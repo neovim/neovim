@@ -4530,7 +4530,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 			global
 			Disallowed in |modeline|. |no-modeline-option|
 	When on allow some options that are an expression to be set in the
-	modeline.  Check the option for whether it is affected by
+	modeline.  Each option documents whether it is affected by
 	'modelineexpr'.  Also see |modeline|.
 
 						*'modelines'* *'mls'*

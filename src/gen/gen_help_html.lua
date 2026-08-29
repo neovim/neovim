@@ -142,6 +142,7 @@ local new_layout = {
   ['treesitter.txt'] = true,
   ['tui.txt'] = true,
   ['ui.txt'] = true,
+  ['usr_toc.txt'] = true,
   ['various.txt'] = true,
   ['vim_diff.txt'] = true,
   ['zip.txt'] = true,

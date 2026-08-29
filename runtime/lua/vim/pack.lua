@@ -1,7 +1,6 @@
 --- @brief
 ---
---- Install, update, and delete external plugins. WARNING: It is still considered
---- experimental, yet should be stable enough for daily use.
+--- Install, update, and delete external plugins.
 ---
 ---Manages plugins only in a dedicated [vim.pack-directory]() (see |packages|):
 ---`site/pack/core/opt` subdirectory of "data" |standard-path|. Subdirectory `site` of "data"

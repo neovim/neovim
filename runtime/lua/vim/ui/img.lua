@@ -9,9 +9,6 @@ local M = {}
 ---This provides a functional API for displaying images in Nvim.
 ---Currently supports PNG images via the Kitty graphics protocol.
 ---
----To override the image backend, replace `vim.ui.img` with your own
----implementation providing set/get/del.
----
 ---Examples:
 ---
 ---```lua

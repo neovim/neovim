@@ -872,6 +872,15 @@ g@{motion}						*g@* *E774* *E775*
 			The '[ mark is positioned at the start of the text
 			moved over by {motion}, the '] mark on the last
 			character of the text.
+
+			If the text is empty (e.g. "g@0" in column 1), '] is
+			before '[, thus to detect empty {motion} you can
+			compare the marks (except at start of buffer, where
+			'] equals '[ like a 1-char {motion}): >lua
+			    local s = vim.pos.mark(0, unpack(vim.api.nvim_buf_get_mark(0, '[')))
+			    local e = vim.pos.mark(0, unpack(vim.api.nvim_buf_get_mark(0, ']')))
+			    local empty = e < s
+<
 			The function is called with one String argument:
 			    "line"	{motion} was |linewise|
 			    "char"	{motion} was |charwise|

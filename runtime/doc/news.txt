@@ -5,80 +5,11 @@
 
 
 ==============================================================================
-Notable changes since Nvim 0.12                                 *news*
+Notable changes in Nvim 0.13                                    *news*
 
 For changes in the previous release, see |news-0.12|.
 
                                        Type |gO| to see the table of contents.
-
-==============================================================================
-BREAKING CHANGES IN HEAD OR EXPERIMENTAL                    *news-breaking-dev*
-
-              ====== Remove this section before release. ======
-
-The following changes to UNRELEASED features were made during the development
-cycle (Nvim HEAD, the "master" branch).
-
-EVENTS
-
-• todo
-
-EXPERIMENTS
-
-• todo
-
-LSP
-
-• todo
-
-LUA
-
-• vim.pos, vim.range always require the `buf` parameter.
-• range.cursor() and range.to_cursor() are removed.
-  Use range.mark() and range.to_mark() instead.
-• pos.to_cursor() returns a (`row,` `col)` tuple
-  instead of returning them as separate values.
-• Renamed current_level param of vim.log.new().
-• `vim.opt.{option}:get()` has improved structure for dict-like options.
-  Some shapes changed:
-  - "key:value" list options (e.g. 'diffopt', 'mousescroll') return a map
-    `{ key = value }` instead of an array of `"key:value"` strings.
-  - The `,,` literal-comma convention (e.g. 'isfname') is not reconstructed in
-    the structured view; the raw string value is unchanged.
-• Backslashes are not supported in URIs/URLs. E.g. "http:\\host" is treated as
-  a filepath, not a URL, in buffer names, |gf|, etc.
-• |vim.uri.to_fname()| returns "/" separators (also on Windows), drops the URI
-  query, and converts a URI host to a UNC path ("file://server/share" =>
-  "//server/share").
-
-DIAGNOSTICS
-
-• todo
-
-OPTIONS
-
-• When |ui2| is enabled, since the ruler is no longer a left-aligned box of
-  fixed width, there is no longer an inconsistent special handling of item
-  groups in 'rulerformat' to configure that fixed width. An old-style left-
-  aligned fixed-width ruler can now be achieved by using item groups exactly
-  as they are documented, e.g. `%-20.20(...%)`.
-
-TREESITTER
-
-• todo
-
-UI
-
-• Healthchecks for |vim.ui.img| were moved to `:checkhealth vim.health`.
-• |ui2| messages pager no longer uses <CR> by default; use |g<| or set
-  'messagesopt' "pager", e.g. `:set messagesopt+=pager:<CR>`.
-• |ui2| `cfg.pager_char` and `cfg.msg.msg.timeout` were replaced by the
-  'messagesopt' items "pager" and "timeout".
-
-VIMSCRIPT
-
-• todo
-
 
 ==============================================================================
 BREAKING CHANGES                                                *news-breaking*
@@ -200,19 +131,13 @@ OPTIONS
 • 'rulerformat' can no longer be set empty, the new default expression will be
   restored instead.
 
-PLUGINS
-
-• todo
-
-TREESITTER
-
-• todo
-
 UI
 
 • The bottom right cell of the screen is no longer left empty when the ruler
   is shown. This was originally intended to prevent unwanted scrolling on
   quirky terminals.
+• Virtual text by |nvim_buf_set_extmark()| virt_text_pos="eol" is placed one
+  cell after any displayed 'listchars' EOL character.
 
 VIMSCRIPT
 
@@ -415,6 +340,8 @@ LSP
     not advertise `completion.dynamicRegistration` by default; set it in
     |vim.lsp.Config| `capabilities` to opt in.
     https://microsoft.github.io/language-server-protocol/specification/#client_registerCapability
+  • Support for `workspace/foldingRange/refresh`:
+    https://microsoft.github.io/language-server-protocol/specification/#workspace_foldingRange_refresh
 • `:checkhealth vim.lsp` highlights the "current buffer".
 • |vim.lsp.buf.declaration()|, |vim.lsp.buf.definition()|,
   |vim.lsp.buf.type_definition()|, and |vim.lsp.buf.implementation()|
@@ -435,8 +362,6 @@ LSP
 • |vim.lsp.buf.format()| respects an explicit `timeout_ms` with `async=true`.
   The timeout applies per client. Async requests have no timeout when the
   option is omitted.
-• Support for `workspace/foldingRange/refresh`:
-  https://microsoft.github.io/language-server-protocol/specifications/lsp/3.18/specification/#workspace_foldingRange_refresh
 • |vim.lsp.completion.get()| accepts a `client_id` to request from only the
   given clients.
 
@@ -581,10 +506,6 @@ STARTUP
   not a pipe (e.g. tty or /dev/null), instead of exiting.
 • A damaged |shada| file (e.g. truncated by a crash) is repaired on the next
   write and keeps any valid entries. |shada-error-handling|
-
-TERMINAL
-
-• todo
 
 TREESITTER
 

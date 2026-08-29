@@ -4,16 +4,21 @@ local new_queue = require('vim.async._queue')
 local runtime = require('vim.async._runtime')
 local F = vim.F
 
---- Structured async API for Lua code that waits on event-loop work.
+--- `vim.async` lets you arrange, wait upon, and control async work (timers, I/O, callbacks)
+--- without blocking. Work is structured as "tasks", which can pause (checkpoint), manage child
+--- tasks, and surface errors/cancellations.
 ---
---- `vim.async` lets Lua code wait for timers, callbacks, and other tasks
---- without blocking Nvim's event loop. Async work runs inside tasks, which can
---- pause at checkpoints and manage child tasks created while they are running.
+--- Use [vim.async.run()] to create a task (an "async context"). Inside a task, use
+--- [vim.async.await()] or [vim.async.pawait()] to wait for callback-style APIs or other tasks
+--- without blocking the [event-loop].
 ---
---- Start async work with [vim.async.run()]. Inside a task, use
---- [vim.async.await()] to wait for callback-style APIs or other tasks without
---- blocking the event loop. Use [vim.async.pawait()] when an awaited operation
---- can fail and the current task should continue.
+--- Key idea: Calling an async function from a task suspends the task until it returns, so async
+--- code is implicitly sequential: there is no `await` at the call site. [vim.async.await()] is
+--- instead the adapter that turns a callback-style API, or another task, into such a suspension
+--- point.
+---
+--- Concurrency is opt-in. Unlike JavaScript where a call runs concurrently and `await` opts-in to
+--- sequencing, with vim.async a call is sequential and [vim.async.run()] opts-in to concurrency.
 ---
 --- Examples in this help use `local async = vim.async` for brevity.
 ---
