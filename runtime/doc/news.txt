@@ -26,7 +26,12 @@ DIAGNOSTICS
 
 EDITOR
 
-• todo
+• |dot-repeat| (".") replays input (|getchar()|, |input()|) read by an
+  operator/mapping, instead of re-prompting. |repeat-payload| This means
+  plugins/mappings that use |getchar()| or |input()| work automatically with
+  ".", without the need for plugins such as vim-repeat or workarounds
+  (caching). Tradeoff: plugins that "cache" input will not work with "."; they
+  must be updated to drop the caching behavior.
 
 EVENTS
 
