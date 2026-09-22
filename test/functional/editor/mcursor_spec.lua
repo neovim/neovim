@@ -986,7 +986,7 @@ describe('multicursor', function()
       -- The emitted atom carries the resolution plus the getchar()'d payload; the cascade
       -- itself re-runs `lhs` (the edit is invisible, so nothing was queued for it).
       local ev = atoms()[#atoms()]
-      eq_partial({ lhs = 'ds)', keys = ':call DelSurround()\n)' }, ev)
+      eq_partial({ lhs = 'ds)', keys = k(':call DelSurround()<NL><Input>=)<NL>') }, ev)
 
       -- Mapping that produces no capturable keys (kKeyOpaque): <Cmd>, K_LUA. Cascades LHS.
       command('nnoremap <F3> <Cmd>normal! x<CR>')
@@ -1006,6 +1006,14 @@ describe('multicursor', function()
       feed('gg0QjQj')
       feed('dzhe')
       eq({ 'here', 'here', 'here' }, get_lines())
+
+      -- Operator entering Insert-mode by :omap motion (vim-sneak "cz{target}"), cascades payload.
+      -- https://github.com/justinmk/vim-sneak/issues/329
+      clear_cursors()
+      fn.setline(1, { 'a1 here', 'b2 here', 'c3 here' })
+      feed('gg0QjQj')
+      feed('czheX<Esc>')
+      eq({ 'Xhere', 'Xhere', 'Xhere' }, get_lines())
 
       -- Lua :omap textobject (starts Visual mode, |omap-info|) cascades by `keys`. #41482
       n.exec_lua([[
@@ -3739,8 +3747,8 @@ describe('multicursor', function()
       atoms_start()
       feed('ysiw"')
       -- The atom is the redobuff plus the getchar()'d payload: the replayed
-      -- opfunc reads the same wrap char.
-      eq({ 'g@iw"' }, atoms_tail(1))
+      -- opfunc gets the same wrap char.
+      eq({ k('g@iw<Input>="<NL>') }, atoms_tail(1))
       eq({ '"alpha" beta', '"gamma" delta', '"epsilon" zeta' }, get_lines())
       -- The whole cascade (primary + replays) is ONE undo step: a single
       -- u/CTRL-R reverts or reapplies it at every cursor.
@@ -3748,6 +3756,49 @@ describe('multicursor', function()
       eq({ 'alpha beta', 'gamma delta', 'epsilon zeta' }, get_lines())
       feed('<C-r>')
       eq({ '"alpha" beta', '"gamma" delta', '"epsilon" zeta' }, get_lines())
+    end)
+
+    it('Lua opfunc reading input() cascades', function()
+      -- Examples from #41657.
+      n.exec_lua(t_atom.opfunc_input_lua)
+      atoms_start()
+      -- Opfunc that reads its input on every call, or only once (payload it does not read is dropped).
+      for _, cache in ipairs({ false, true }) do
+        api.nvim_set_var('opfunc_cache', cache)
+        clear_cursors()
+        cursors({ 'aaa', 'bbb', 'ccc' }, 'Qj0Qj0')
+        -- "sd": not a real operator, "g@l" fixes the motion.
+        feed('sdo<CR>')
+        eq({ k('g@l<Input>=o<NL>') }, atoms_tail(1))
+        eq({ 'ooaaa', 'oobbb', 'ooccc' }, get_lines())
+        -- "sa": true operator, the input is read AFTER the textobject.
+        clear_cursors()
+        cursors({ 'aaa x', 'bbb x', 'ccc x' }, 'Qj0Qj0')
+        feed('saiwo<CR>')
+        eq({ k('g@iw<Input>=o<NL>') }, atoms_tail(1))
+        eq({ 'oaaao x', 'obbbo x', 'occco x' }, get_lines())
+        feed('.')
+        eq({ 'ooaaaoo x', 'oobbboo x', 'oocccoo x' }, get_lines())
+        eq({ mode = 'n', blocking = false }, api.nvim_get_mode())
+      end
+      -- Input read between inputsave()/inputrestore().
+      n.exec([[
+        func SaveOp(type)
+          call inputsave()
+          let s = input('x: ')
+          call inputrestore()
+          call setline('.', s .. getline('.'))
+        endfunc
+        set operatorfunc=SaveOp
+      ]])
+      clear_cursors()
+      cursors({ 'a', 'b', 'c' }, 'Qj0Qj0')
+      feed('g@l')
+      t.retry(nil, nil, function() -- inputsave() hides typeahead.
+        eq('c', api.nvim_get_mode().mode)
+      end)
+      feed('fo<CR>')
+      eq({ 'foa', 'fob', 'foc' }, get_lines())
     end)
 
     it('no-effect operator (aborted "ysa[") does not cascade', function()
@@ -3831,6 +3882,20 @@ describe('multicursor', function()
       eq(2, ncursors()) -- 3 matches: primary + 2 multicursors
       feed('ciwWORD<Esc>') -- a typed edit cascades to the opfunc-placed cursors
       eq({ 'WORD a WORD', 'b WORD c' }, get_lines())
+
+      -- Mapping that places a cursor, then selects: the typed operator cascades.
+      n.exec_lua(function()
+        vim.keymap.set('n', 'gm', function()
+          local ns = vim.api.nvim_create_namespace('nvim.multicursor')
+          vim.api.nvim_buf_set_extmark(0, ns, 1, 0, {})
+          vim.cmd('normal! viw')
+        end)
+      end)
+      clear_cursors()
+      fn.setline(1, { 'foo a', 'foo b' })
+      api.nvim_win_set_cursor(0, { 1, 0 })
+      feed('gmd')
+      eq({ ' a', ' b' }, get_lines())
     end)
   end)
 

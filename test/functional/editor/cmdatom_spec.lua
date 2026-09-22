@@ -267,10 +267,10 @@ describe('CmdAtom', function()
       for _, keys in ipairs({ '2dseq', 'd2seq' }) do
         feed(keys)
         local ev = atom_last()
-        eq_partial(
-          { lhs = 'dseq', keys = k('2d<Cmd>let g:read_input = "e" . getcharstr()<NL>q') },
-          ev
-        )
+        eq_partial({
+          lhs = 'dseq',
+          keys = k('2d<Cmd>let g:read_input = "e" . getcharstr()<NL><Input>=q<NL>'),
+        }, ev)
         eq('eq', api.nvim_get_var('read_input'))
         api.nvim_set_var('read_input', '')
         api.nvim_feedkeys(ev.keys, 'nx', false)
@@ -505,7 +505,7 @@ describe('CmdAtom', function()
       eq('t', api.nvim_get_mode().mode)
     end)
 
-    it('":call" payload mapping appends payload to `keys`', function()
+    it(':call payload mapping appends payload to `keys`', function()
       n.exec(t_atom.delsurround_vim)
       fn.setline(1, { 'a (one)', 'b (two)' })
       feed('gg0f(')
@@ -514,7 +514,7 @@ describe('CmdAtom', function()
       eq({ 'a one', 'b (two)' }, get_lines())
       local ev = atom_last()
       -- getchar() payload is appended to `keys`, replayable.
-      eq_partial({ lhs = 'ds)', keys = ':call DelSurround()\n)' }, ev)
+      eq_partial({ lhs = 'ds)', keys = k(':call DelSurround()<NL><Input>=)<NL>') }, ev)
       feed('2G0f(')
       n.exec_lua(([[vim.api.nvim_feedkeys(%q, 'nx', false)]]):format(ev.keys))
       eq({ 'a one', 'b two' }, get_lines())
@@ -530,7 +530,7 @@ describe('CmdAtom', function()
       feed(',sX<CR>')
       eq('a oneX', fn.getline(1))
       ev = atom_last()
-      eq_partial({ lhs = k(',sX<CR>'), keys = ':call Suffix()\nX\r' }, ev)
+      eq_partial({ lhs = k(',sX<CR>'), keys = k(':call Suffix()<NL><Input>=X<NL>') }, ev)
       feed('j')
       n.exec_lua(([[vim.api.nvim_feedkeys(%q, 'nx', false)]]):format(ev.keys))
       eq('b twoX', fn.getline(2))
@@ -542,25 +542,82 @@ describe('CmdAtom', function()
       feed('dzhe')
       eq('here', fn.getline(1))
       ev = atom_last()
-      eq_partial(
-        { type = 'operator', operator = 'd', lhs = 'dzhe', keys = 'd:call MiniSneak()\nhe' },
-        ev
-      )
+      eq_partial({
+        type = 'operator',
+        operator = 'd',
+        lhs = 'dzhe',
+        keys = k('d:call MiniSneak()<NL><Input>=h<NL><Input>=e<NL>'),
+      }, ev)
       feed('j0')
       n.exec_lua(([[vim.api.nvim_feedkeys(%q, 'nx', false)]]):format(ev.keys))
       eq('here', fn.getline(2))
 
-      -- An :omap that abandons the operator is still one replayable atom.
-      command('onoremap <F2> <Esc>x')
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'abcd' })
-      feed('gg0')
-      local before = #atoms()
-      feed('d<F2>')
-      -- The typed "d" is part of the composite atom.
-      eq(before + 1, #atoms())
-      eq_partial({ type = 'mapping', lhs = k('d<F2>'), keys = k('<Esc>dl') }, atom_last())
-      eq({ 'bcd' }, get_lines())
+      -- Redobuf includes the input-payload, so "." repeats the motion + the payload.
+      api.nvim_buf_set_lines(0, 0, -1, true, { 'a1 here b2 here c3 here' })
+      feed('gg0dzhe')
+      eq('here b2 here c3 here', fn.getline(1))
+      feed('fb.')
+      eq('here here c3 here', fn.getline(1))
+      feed('fc.')
+      eq('here here here', fn.getline(1))
 
+      -- Insert-entering operator ("c"), like vim-sneak "cz{target}". Cascades by `keys`.
+      api.nvim_buf_set_lines(0, 0, -1, true, { 'a1 here b2 here c3 here' })
+      feed('gg0czheX<Esc>')
+      eq('Xhere b2 here c3 here', fn.getline(1))
+      ev = atom_last()
+      eq({
+        type = 'insert',
+        operator = 'c',
+        lhs = k('czheX<Esc>'),
+        -- The op + :call (motion) + payload + inserted-session.
+        keys = k('c:call MiniSneak()<NL><Input>=h<NL><Input>=e<NL>X<Esc>'),
+      }, pick(ev, 'type', 'operator', 'lhs', 'keys'))
+      feed('fb.')
+      eq('Xhere Xhere c3 here', fn.getline(1))
+      feed('fc.')
+      eq('Xhere Xhere Xhere', fn.getline(1))
+    end)
+
+    it('Lua payload mapping has no `keys`, replays `lhs`', function()
+      -- Fake "surround" plugin. Reads input on every call.
+      n.exec_lua(function()
+        vim.keymap.set('n', ',w', function()
+          local char = vim.fn.getcharstr() -- Read input on every call.
+          local word = vim.fn.expand('<cword>')
+          vim.cmd(('normal! "_ciw%s%s%s'):format(char, word, char))
+        end)
+      end)
+      fn.setline(1, { 'foo bar', 'baz bar', 'qux bar' })
+      atoms_start()
+      feed('gg0,w*')
+      eq('*foo* bar', fn.getline(1))
+      local ev = atom_last()
+
+      -- Lua mapping has no `keys` to append the payload to; must replay `lhs` instead.
+      eq(
+        { type = 'mapping', lhs = ',w*', changed = true },
+        pick(ev, 'type', 'lhs', 'keys', 'changed')
+      )
+      feed('2G0')
+      n.exec_lua(([[vim.api.nvim_feedkeys(%q, 'mx', false)]]):format(ev.lhs))
+      eq('*baz* bar', fn.getline(2))
+
+      -- Builtin "." repeats the last change: the Lua mapping's ":norm!" edit, not the mapping LHS.
+      -- Replaying `lhs` does repeat it (|edit-repeat|).
+      feed('3G0.')
+      eq('*baz* bar', fn.getline(3))
+
+      -- Multicursor cascade.
+      fn.setline(1, { 'foo bar', 'baz bar', 'qux bar' })
+      feed('gg0QjQj')
+      feed(',w-')
+      eq({ '-foo- bar', '-baz- bar', '-qux- bar' }, get_lines())
+    end)
+
+    it('burst input: a mapping resolved mid-command is its own atom', function()
+      n.exec(t_atom.delsurround_vim)
+      atoms_start()
       -- Burst input ("f(" and the mapping arrive together): "f" peeks for a composing char with
       -- mappings enabled, so "ds" resolves while "f(" is still executing. The motion is still its
       -- own atom, and the K_IGNORE left by the peek stays out of `lhs`.
@@ -570,7 +627,7 @@ describe('CmdAtom', function()
       eq({ 'a one' }, get_lines())
       eq({
         { type = 'motion', keys = 'f(', lhs = 'f(' },
-        { type = 'excmd', keys = ':call DelSurround()\n)', lhs = 'ds)' },
+        { type = 'excmd', keys = k(':call DelSurround()<NL><Input>=)<NL>'), lhs = 'ds)' },
       }, atoms_tail(2, 'type', 'keys', 'lhs'))
 
       -- Same, mid-op ("t(" + "ds" in one batch): the next mapping is not the pending op's operand.
@@ -581,7 +638,7 @@ describe('CmdAtom', function()
       eq({ 'one' }, get_lines())
       eq({
         { type = 'operator', keys = 'dt(', lhs = ',Dt(' },
-        { type = 'excmd', keys = ':call DelSurround()\n)', lhs = 'ds)' },
+        { type = 'excmd', keys = k(':call DelSurround()<NL><Input>=)<NL>'), lhs = 'ds)' },
       }, atoms_tail(2, 'type', 'keys', 'lhs'))
     end)
 
@@ -788,138 +845,94 @@ describe('CmdAtom', function()
 
   describe('visual', function()
     it('replay; fallback to equal-size if unreplayable', function()
-      -- The core use-case for a plugin: observe CmdAtom, capture a Visual-mode
-      -- operation's resolved `keys`, and replay them verbatim to re-execute it.
-      fn.setline(1, { 'foo bar', 'longword bar' })
-      feed('gg0')
       atoms_start()
-      feed('viwd') -- select the inner word and delete it
-      eq({ ' bar', 'longword bar' }, get_lines())
+
+      --- Types `keys` at the start of `lines`, then `redo`. Returns the atom of `keys`.
+      local function check(lines, keys, expected, redo, redo_expected)
+        feed('ix<Esc>') -- Prior redo: "." inserts "x", unless `keys` replaces it.
+        api.nvim_buf_set_lines(0, 0, -1, true, lines)
+        feed('gg0')
+        local before = #atoms()
+        feed(keys)
+        eq(expected, get_lines())
+        local evs = vim.tbl_filter(function(ev)
+          return ev.changed
+        end, vim.list_slice(atoms(), before + 1))
+        eq(1, #evs) -- One edit => one atom.
+        eq('visual', evs[1].type)
+        feed(redo)
+        eq(redo_expected, get_lines())
+        return evs[1]
+      end
+
+      -- The core use-case for a plugin: observe CmdAtom, and replay its `keys`. The keysequence
+      -- re-executes (not equal-size reselect): "iw" selects the word at the cursor.
+      api.nvim_buf_set_lines(0, 0, -1, true, { 'foo bar', 'longword bar' })
+      feed('gg0viwd')
       local ev = atom_last()
       eq('visual', ev.type)
-
-      -- Replay the captured keys at line 2. The keysequence re-executes (not equal-size reselect):
-      -- "iw" selects cursor-relative word, so the delete adapts to the new context.
       feed('j0')
-      n.exec_lua(([[vim.api.nvim_feedkeys(%q, 'nx', false)]]):format(ev.keys))
+      api.nvim_feedkeys(ev.keys, 'nx', false)
       eq({ ' bar', ' bar' }, get_lines())
 
-      -- A viewport scroll that drags the cursor along (edge/'scrolloff') grows the selection by
-      -- a viewport-dependent amount: void, no atom.
-      local lines = vim.tbl_map(function(i)
-        return 'l' .. i
-      end, fn.range(1, 30))
-      fn.setline(1, lines)
-      feed('gg')
-      local before = #atoms()
-      feed('V<C-e>')
-      eq(2, fn.line('.')) -- Scroll dragged the cursor: selection is lines 1-2.
-      feed('d')
-      -- Publishes with empty `CmdAtom.keys`; the keys that produced it are in `lhs`.
-      eq(before + 1, #atoms())
-      eq_partial({ type = 'visual', keys = '', lhs = k('V<C-E>d'), changed = true }, atom_last())
-      eq('l3', fn.getline(1)) -- The edit itself deleted both selected lines.
+      -- A scroll that drags the cursor grows the selection by a viewport-dependent amount: void, the
+      -- keys are only in `lhs`. "." falls back to equal-size reselect ("1v" + op).
+      ev = check({ '1', '2', '3', '4', '5' }, 'V<C-e>d', { '3', '4', '5' }, '.', { '5' })
+      eq_partial({ keys = '', lhs = k('V<C-E>d') }, ev)
+      -- But a viewport key that preserves cursor ("zz") is replayable.
+      ev = check({ '1', '2', '3' }, 'Vzzd', { '2', '3' }, '.', { '3' })
+      eq_partial({ keys = 'Vzzd', lhs = 'Vzzd' }, ev)
 
-      -- "." on the unreplayable operation falls back to equal-size reselect ("1v" + op).
-      feed('.')
-      eq('l5', fn.getline(1))
-
-      -- But a viewport key that preserves cursor ("zz") does not move the selection: still
-      -- replayable, and collected like any other subatom.
-      fn.setline(1, lines)
-      feed('gg')
-      before = #atoms()
-      feed('Vzzd')
-      eq('l2', fn.getline(1))
-      eq(before + 1, #atoms())
-      -- Nothing was translated, so lhs=keys.
-      eq_partial({ type = 'visual', keys = 'Vzzd', lhs = 'Vzzd' }, atom_last())
-      feed('.')
-      eq('l3', fn.getline(1))
-
-      --
       -- Visual selection moved by a Lua mapping (via API): captured as the mapping cmd. #41956
-      --
       n.exec_lua(function()
         vim.keymap.set('x', 'gh', function()
-          local cursor = vim.api.nvim_win_get_cursor(0)
-          vim.api.nvim_win_set_cursor(0, { cursor[1], cursor[2] + 1 })
+          local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+          vim.api.nvim_win_set_cursor(0, { row, col + 1 })
           vim.cmd('normal! o')
-          vim.api.nvim_win_set_cursor(0, { cursor[1], cursor[2] + 3 })
+          vim.api.nvim_win_set_cursor(0, { row, col + 3 })
         end)
       end)
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'aaaaaaa', 'bbb' })
-      feed('gg0vghd')
-      eq('aaaa', fn.getline(1))
-      eq('visual', atom_last().type)
-      eq(nil, atom_last().atoms[2].text) -- Lua mapping-id is not a user-typed cmdline payload.
-      feed('j0.')
-      eq('b', fn.getline(2)) -- The API move clamps on the short line; "1v" would have emptied it.
+      -- The API move clamps on the short line; "1v" would have emptied it.
+      ev = check({ 'aaaaaaa', 'bbb' }, 'vghd', { 'aaaa', 'bbb' }, 'j0.', { 'aaaa', 'b' })
+      eq(nil, ev.atoms[2].text) -- Lua mapping-id is not a user-typed cmdline payload.
       -- Also when only the fed key follows the API move: "o" alone would replay a 1-char selection.
       -- Defined >=10 times: at least 1 mapping-id ends in "0" (exercises redobuf encoding...).
       for _ = 1, 10 do
         n.exec_lua(function()
           vim.keymap.set('x', 'gH', function()
-            local cursor = vim.api.nvim_win_get_cursor(0)
-            vim.api.nvim_win_set_cursor(0, { cursor[1], cursor[2] + 1 })
+            local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+            vim.api.nvim_win_set_cursor(0, { row, col + 1 })
             vim.cmd('normal! o')
           end)
         end)
-        api.nvim_buf_set_lines(0, 0, -1, true, { 'aaaaaaa', 'bbbbbbb' })
-        feed('gg0vgHd')
-        eq('aaaaa', fn.getline(1))
-        feed('j0.')
-        eq('bbbbb', fn.getline(2))
+        check({ 'aaaa', 'bbbb' }, 'vgHd', { 'aa', 'bbbb' }, 'j0.', { 'aa', 'bb' })
       end
-      -- A fed "gv" reselects marks the mapping set.
+      -- A fed "gv" reselects marks the mapping set (to end of line; "1v" would have left 2 chars).
       n.exec_lua(function()
         vim.keymap.set('x', 'gs', function()
-          local row, col = unpack(vim.api.nvim_win_get_cursor(0))
-          vim.fn.setpos("'<", { 0, row, col + 1, 0 })
-          vim.fn.setpos("'>", { 0, row, vim.fn.col('$') - 1, 0 })
+          vim.fn.setpos("'<", vim.fn.getpos('.'))
+          vim.fn.setpos("'>", { 0, vim.fn.line('.'), vim.fn.col('$') - 1, 0 })
           vim.cmd.normal({ 'gv', bang = true })
         end)
       end)
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'aaaaaaa', 'bbbbbbbbbb' })
-      feed('gg0vgsd')
-      eq('', fn.getline(1))
-      feed('j0.')
-      eq('', fn.getline(2)) -- To end of line again; "1v" would have left 3 chars.
-
+      check({ 'aa', 'bbbb' }, 'vgsd', { '', 'bbbb' }, 'j0.', { '', '' })
       -- Textobject mapping that ends selection and reselects by "norm! <linenr>GV…". #41754
       n.exec_lua(function()
-        vim.keymap.set('x', '<M-m>', function()
+        vim.keymap.set('x', 'gl', function()
           local cur_line = vim.fn.line('.')
           vim.cmd('normal! \27')
           vim.cmd(('normal! %dGV%dG'):format(cur_line, 2 * cur_line))
         end)
       end)
-      api.nvim_buf_set_lines(0, 0, -1, true, { '1', '2', '3', '4', '5', '6', '7', '8' })
-      feed('ggv<M-m>d')
-      eq({ '3', '4', '5', '6', '7', '8' }, get_lines())
-      feed('j.')
-      eq({ '3', '7', '8' }, get_lines())
+      local lines = { '1', '2', '3', '4', '5', '6', '7' }
+      check(lines, 'vgld', { '3', '4', '5', '6', '7' }, 'j.', { '3', '7' })
 
       -- "gv" is replayable, but "." redoes a fixed-size region ("1v"), like Vim.
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'aaa bbb ccc' })
-      feed('gg0viw<Esc>')
-      before = #atoms()
-      feed('gvd')
-      eq(' bbb ccc', fn.getline(1))
-      eq(before + 1, #atoms())
-      eq_partial({ type = 'visual', keys = 'gvd', lhs = 'gvd' }, atom_last())
-      feed('w.') -- "." containing "gv" replays "1v" fallback at the cursor ("bbb").
-      eq('  ccc', fn.getline(1))
+      ev = check({ 'aaa bbb ccc' }, 'viw<Esc>gvd', { ' bbb ccc' }, 'w.', { '  ccc' })
+      eq_partial({ keys = 'gvd', lhs = 'gvd' }, ev)
       -- Visual-entered Insert. The atom has "gv" (as typed), not redo's "1v" fallback.
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'aaa bbb ccc' })
-      feed('gg0viw<Esc>')
-      before = #atoms()
-      feed('gvcX<Esc>')
-      eq('X bbb ccc', fn.getline(1))
-      eq(before + 1, #atoms())
-      eq_partial({ type = 'visual', keys = k('gvcX<Esc>') }, atom_last())
-      feed('w.')
-      eq('X X ccc', fn.getline(1))
+      ev = check({ 'aaa bbb ccc' }, 'viw<Esc>gvcX<Esc>', { 'X bbb ccc' }, 'w.', { 'X X ccc' })
+      eq(k('gvcX<Esc>'), ev.keys)
 
       -- A fed (":normal!") Visual-put preps the selection keysequence, like any fed visual
       -- operator (":normal! vjd"): "." re-executes "Vjp", not a bare "p".
@@ -932,31 +945,20 @@ describe('CmdAtom', function()
 
       -- {Visual}r<C-V><CR> replaces with a literal <CR> (REPLACE_CR_NCHAR): inexpressible as
       -- spec chars, so the literal keys compose the redo tail, which "." replays.
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'abcd', 'efgh' })
-      feed('gg0vlr<C-V><CR>')
-      eq({ '\r\rcd', 'efgh' }, get_lines())
-      feed('j0.')
-      eq({ '\r\rcd', '\r\rgh' }, get_lines())
+      check({ 'abc', 'def' }, 'vlr<C-V><CR>', { '\r\rc', 'def' }, 'j0.', { '\r\rc', '\r\rf' })
 
       -- <Cmd> ":norm" mapping that extends the selection: "." replays it. #41323
       command('xmap <M-m> <Cmd>normal! $<CR>')
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'aaa', 'bbb' })
-      feed('gg0v<M-m>d') -- "$" in Visual is one past EOL, so "d" swallows the newline (= plain v$d)
-      eq({ 'bbb' }, get_lines())
       command('let v:errmsg = ""')
-      feed('.')
+      -- "$" in Visual is one past EOL, so "d" swallows the newline (= plain v$d).
+      check({ 'aaa', 'bbb' }, 'v<M-m>d', { 'bbb' }, '.', { '' })
       eq('', api.nvim_get_vvar('errmsg'))
       eq('n', fn.mode()) -- Not in Visual.
-      eq({ '' }, get_lines())
 
       -- <Cmd> ":norm" captured as itself (not its subatoms).
       command('xmap <M-w> <Cmd>normal! e<CR>')
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'one two three', 'four five six' })
-      feed('gg0v<M-w>d')
-      eq({ ' two three', 'four five six' }, get_lines())
-      eq_partial({ type = 'visual', keys = k('v<Cmd>normal! e<NL>d') }, atom_last())
-      feed('j0.')
-      eq({ ' two three', ' five six' }, get_lines())
+      ev = check({ 'aa b', 'cccc d' }, 'v<M-w>d', { ' b', 'cccc d' }, 'j0.', { ' b', ' d' })
+      eq(k('v<Cmd>normal! e<NL>d'), ev.keys)
 
       -- Nested command can replace the pending selection, not just extend it. #41705
       n.exec_lua(function()
@@ -974,39 +976,25 @@ describe('CmdAtom', function()
 
       -- Buffer-editing <Cmd> is captured as itself.
       command('xmap <M-a> <Cmd>call append(1, "X")<CR>')
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'ab', 'cd' })
-      feed('gg0vl<M-a>d')
-      eq({ '', 'X', 'cd' }, get_lines())
-      eq_partial({ type = 'visual', keys = k('vl<Cmd>call append(1, "X")<NL>d') }, atom_last())
-      feed('3gg0.')
-      eq({ '', 'X', '' }, get_lines())
+      ev = check({ 'ab', 'cd' }, 'vl<M-a>d', { '', 'X', 'cd' }, '3gg0.', { '', 'X', '' })
+      eq(k('vl<Cmd>call append(1, "X")<NL>d'), ev.keys)
 
       -- Search-extended selection: the payload travels in the collected keys.
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'ab META x', 'cdef META y' })
-      feed('gg0v/META<CR>d')
-      eq({ 'ETA x', 'cdef META y' }, get_lines())
-      eq_partial({ type = 'visual', keys = k('v/META<NL>d') }, atom_last())
-      feed('j0.')
-      eq({ 'ETA x', 'ETA y' }, get_lines())
+      ev = check({ 'a XY', 'bcd XY' }, 'v/XY<CR>d', { 'Y', 'bcd XY' }, 'j0.', { 'Y', 'Y' })
+      eq(k('v/XY<NL>d'), ev.keys)
 
       -- Excmd that visually-selects. Replaying ":" prefills "'<,'>"; keys place <C-U> internally.
-      exec([[
-        func SelectWord()
-          normal! viw
-        endfunc
-      ]])
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'foo bar', 'longword bar' })
-      feed('gg0v:<C-U>call SelectWord()<CR>d')
-      eq({ ' bar', 'longword bar' }, get_lines())
-      eq_partial({ type = 'visual', keys = k('v:<C-U>call SelectWord()<NL>d') }, atom_last())
-      feed('j0.')
-      eq({ ' bar', ' bar' }, get_lines())
-
+      command('command Sel normal! viw')
+      ev = check({ 'aa b', 'cccc d' }, 'v:<C-U>Sel<CR>d', { ' b', 'cccc d' }, 'j0.', { ' b', ' d' })
+      eq(k('v:<C-U>Sel<NL>d'), ev.keys)
       -- Nothing typed a <C-U> here: this ":" keeps the prefilled range.
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'a xx', 'b xx', 'c xx' })
-      feed('gg0Vj:s/xx/YY/<CR>')
-      eq({ 'a YY', 'b YY', 'c xx' }, get_lines())
-      eq(k("Vj:<C-U>'<,'>s/xx/YY/<NL>"), atom_last().keys)
+      ev = check({ 'a', 'a', 'a' }, 'Vj:s/a/b/<CR>', { 'b', 'b', 'a' }, '', { 'b', 'b', 'a' })
+      eq(k("Vj:<C-U>'<,'>s/a/b/<NL>"), ev.keys)
+      -- 'operatorfunc' that reads input.
+      n.exec(t_atom.minisurround_vim)
+      command('xnoremap <expr> S MiniSurroundSetup()')
+      ev = check({ 'aa b', 'cc d' }, 'viwS"', { '"aa" b', 'cc d' }, 'j0.', { '"aa" b', '"cc" d' })
+      eq(k('viwg@<Input>="<NL>'), ev.keys)
     end)
 
     it('|visual-fixed-size| example in visual.txt', function()
@@ -1075,7 +1063,7 @@ describe('CmdAtom', function()
         -- No `keys` (Lua callback): the recipe feeds `lhs` with remapping.
         { lhs = ']e', replayed = true },
         -- getchar() ")" is appended to `keys`, replayable.
-        { lhs = 'ds)', keys = ':call DelSurround()\n)', replayed = true },
+        { lhs = 'ds)', keys = k(':call DelSurround()<NL><Input>=)<NL>'), replayed = true },
       }, {
         both('a one two', '', 'dw'),
         both('aaa bbb', '', 'x'),
@@ -1128,23 +1116,95 @@ describe('CmdAtom', function()
       )
     end)
 
-    it('|edit-repeat|', function()
+    it('|edit-repeat| "." mapping', function()
       t_atom.doc_example('edit-repeat')
+      local screen = Screen.new(30, 5)
       n.exec(t_atom.delsurround_vim)
       fn.setline(1, { 'aa bb', 'a (one)', 'b (two)' })
       -- "Builtin" edit.
-      feed('gg0dw.')
-      eq('', fn.getline(1))
+      feed('gg0dw')
+      screen:expect([[
+        ^bb                            |
+        a (one)                       |
+        b (two)                       |
+        {1:~                             }|
+                                      |
+      ]])
+      feed('.')
+      screen:expect([[
+        ^                              |
+        a (one)                       |
+        b (two)                       |
+        {1:~                             }|
+                                      |
+      ]])
       -- Payload mapping: builtin "." could not repeat this (without e.g. vim-repeat).
       feed('2G0f(ds)')
-      eq('a one', fn.getline(2))
+      screen:expect([[
+                                      |
+        a ^one                         |
+        b (two)                       |
+        {1:~                             }|
+                                      |
+      ]])
       feed('3G0f(.')
-      eq('b two', fn.getline(3))
+      screen:expect([[
+                                      |
+        a one                         |
+        b ^two                         |
+        {1:~                             }|
+        :call DelSurround()           |
+      ]])
+
+      -- Operator whose MOTION reads input payload (vim-sneak "dz{target}").
+      -- https://github.com/justinmk/vim-sneak/issues/329
+      n.exec(t_atom.minisneak_vim)
+      api.nvim_buf_set_lines(0, 0, -1, true, { 'a1 here', 'b2 here', 'c3 here' })
+      feed('gg0dzhe')
+      screen:expect([[
+        ^here                          |
+        b2 here                       |
+        c3 here                       |
+        {1:~                             }|
+        :call DelSurround()           |
+      ]])
+      feed('2G0.')
+      screen:expect([[
+        here                          |
+        ^here                          |
+        c3 here                       |
+        {1:~                             }|
+        :call MiniSneak()             |
+      ]])
+      -- Same when the operator enters Insert mode ("cz{target}").
+      api.nvim_buf_set_lines(0, 0, -1, true, { 'a1 here', 'b2 here', 'c3 here' })
+      feed('gg0czheX<Esc>')
+      screen:expect([[
+        ^Xhere                         |
+        b2 here                       |
+        c3 here                       |
+        {1:~                             }|
+                                      |
+      ]])
+      feed('2G0.')
+      screen:expect([[
+        Xhere                         |
+        ^Xhere                         |
+        c3 here                       |
+        {1:~                             }|
+                                      |
+      ]])
 
       -- Typeahead, count: each "." repeats the edit before it, in order.
       api.nvim_buf_set_lines(0, 0, -1, true, { 'abcdef', 'abcdef', '(a) (b) (c)' })
       feed('gg0x.j.2.3G0ds)f(.')
-      eq({ 'cdef', 'def', 'a b (c)' }, get_lines())
+      screen:expect([[
+        cdef                          |
+        def                           |
+        a ^b (c)                       |
+        {1:~                             }|
+        :call DelSurround()           |
+      ]])
 
       -- Edit fed by nvim_feedkeys(…, "mt") #41485.
       n.exec_lua([[
@@ -1154,45 +1214,71 @@ describe('CmdAtom', function()
       ]])
       api.nvim_buf_set_lines(0, 0, -1, true, { 'abcd' })
       feed('gg0<M-m>')
-      eq('bcd', fn.getline(1))
+      screen:expect([[
+        ^bcd                           |
+        {1:~                             }|*3
+        :call DelSurround()           |
+      ]])
       feed('.')
-      eq('cd', fn.getline(1))
+      screen:expect([[
+        ^cd                            |
+        {1:~                             }|*3
+        :call DelSurround()           |
+      ]])
       -- Undo is not captured: "." still repeats the edit.
       feed('u')
-      n.poke_eventloop()
-      eq('bcd', fn.getline(1))
+      screen:expect([[
+        ^bcd                           |
+        {1:~                             }|*3
+        1 change; bef{MATCH:.*}|
+      ]])
       feed('.')
-      retry(nil, 1000, function()
-        eq('cd', fn.getline(1))
-      end)
+      screen:expect([[
+        ^cd                            |
+        {1:~                             }|*3
+        1 change; bef{MATCH:.*}|
+      ]])
 
       -- Visual edit: replays the resolved keys, so "iw" selects the cursor-relative word.
       api.nvim_buf_set_lines(0, 0, -1, true, { 'foo bar', 'longword bar' })
       feed('gg0viwd')
-      n.poke_eventloop()
       feed('j0.')
-      retry(nil, 1000, function()
-        eq({ ' bar', ' bar' }, get_lines())
-      end)
+      screen:expect([[
+         bar                          |
+        ^ bar                          |
+        {1:~                             }|*2
+                                      |
+      ]])
       -- Visual change (insert session): selection, operator, text and <Esc> all replay.
       api.nvim_buf_set_lines(0, 0, -1, true, { 'foo bar', 'longword bar' })
       feed('gg0viwcX<Esc>')
-      n.poke_eventloop()
       feed('j0.')
-      retry(nil, 1000, function()
-        eq({ 'X bar', 'X bar' }, get_lines())
-      end)
+      screen:expect([[
+        X bar                         |
+        ^X bar                         |
+        {1:~                             }|*2
+                                      |
+      ]])
 
       -- While multicursor is active, the "." mapping degrades to builtin "." so it cascades.
       api.nvim_buf_set_lines(0, 0, -1, true, { 'aaa', 'bbb', 'ccc' })
       feed('gg0QjQj')
       feed('x')
-      n.poke_eventloop()
-      eq({ 'aa', 'bb', 'cc' }, api.nvim_buf_get_lines(0, 0, -1, true))
+      screen:expect([[
+        {10:a}a                            |
+        {10:b}b                            |
+        ^cc                            |
+        {1:~                             }|
+                                      |
+      ]])
       feed('.')
-      retry(nil, 1000, function()
-        eq({ 'a', 'b', 'c' }, api.nvim_buf_get_lines(0, 0, -1, true))
-      end)
+      screen:expect([[
+        {10:a}                             |
+        {10:b}                             |
+        ^c                             |
+        {1:~                             }|
+                                      |
+      ]])
     end)
 
     it('|motion-repeat|', function()
@@ -1420,6 +1506,19 @@ describe('CmdAtom', function()
     eq_partial({ operator = 'd', cmd = '/', changed = true, text = 'END' }, atom_last())
     feed('d:call cursor(1, 4)<CR>') -- ":" operator.
     eq_partial({ operator = 'd', cmd = ':', text = 'call cursor(1, 4)' }, atom_last())
+
+    -- Several typed lines: the continuation lines are payload.
+    fn.setline(1, { 'abcdef', 'abcdef' })
+    feed('gg0d:if 1<CR>call cursor(0, 3)<CR>endif<CR>j0.')
+    eq({ 'cdef', 'cdef' }, get_lines())
+    eq_partial(
+      { keys = k('d:if 1<NL><Input>=call cursor(0, 3)<NL><Input>=endif<NL>') },
+      atom_last()
+    )
+    -- Executed by ":normal": "." does not repeat the outer cmdline.
+    fn.setline(1, { 'abcdef', 'abcdef' })
+    feed([[gg0:exe "normal! d:if 1\<lt>CR>call cursor(0, 3)\<lt>CR>endif\<lt>CR>"<CR>j0.]])
+    eq({ 'cdef', 'abcdef' }, get_lines())
 
     -- An operand (mark or register name, target char) is its own field; the second char of a
     -- two-char command NAME ("gJ") composes into `cmd`.
@@ -1862,16 +1961,162 @@ describe('CmdAtom', function()
     eq({ '' }, fn.getbufline(fn.bufnr('#'), 2))
   end)
 
-  it("operatorfunc atom includes the getchar()'d payload", function()
+  it("'operatorfunc' (g@) atom includes its getchar()/input() payload", function()
     n.exec(t_atom.minisurround_vim)
-    fn.setline(1, { 'alpha beta' })
+    fn.setline(1, { 'alpha beta', 'gamma delta' })
     feed('gg0')
     atoms_start()
     feed('ysiw"')
     -- One atom: the mapping captures the operation finished by "iw". `keys` is the redobuff plus
-    -- the getchar() payload: a replayed opfunc reads the same wrap char.
-    eq_partial({ type = 'operator', keys = 'g@iw"', lhs = 'ysiw"' }, atom_last())
-    eq({ '"alpha" beta' }, get_lines())
+    -- the getchar() payload: a replayed opfunc gets the same wrap char.
+    eq_partial({ type = 'operator', keys = k('g@iw<Input>="<NL>'), lhs = 'ysiw"' }, atom_last())
+    eq({ '"alpha" beta', 'gamma delta' }, get_lines())
+
+    -- Redo includes the payload: "." does not prompt again.
+    feed('j0.')
+    eq({ '"alpha" beta', '"gamma" delta' }, get_lines())
+
+    -- Payload supplied by a mapping or a macro.
+    command('nmap gs ysiw*')
+    fn.setreg('q', 'ysiw+')
+    fn.setline(1, { 'aa', 'bb', 'cc', 'dd' })
+    feed('gg0gsj0.j0@qj0.')
+    eq({ '*aa*', '*bb*', '+cc+', '+dd+' }, get_lines())
+
+    --
+    -- Examples from #41657.
+    --
+    n.exec_lua(t_atom.opfunc_input_lua)
+    -- - "sd": not a real operator, "g@l" fixes the motion.
+    fn.setline(1, { 'aaa', 'bbb', 'ccc' })
+    feed('gg0sdo<CR>')
+    eq('ooaaa', fn.getline(1))
+    local ev = atom_last()
+    eq({ lhs = k('sdo<CR>'), keys = k('g@l<Input>=o<NL>') }, pick(ev, 'lhs', 'keys'))
+    feed('j0.')
+    eq('oobbb', fn.getline(2))
+    feed('j0') -- |edit-repeat|: `keys` replays it too.
+    n.exec_lua(([[vim.api.nvim_feedkeys(%q, 'nx', false)]]):format(ev.keys))
+    eq('ooccc', fn.getline(3))
+    -- - "sa": true operator, input read AFTER the textobject.
+    fn.setline(1, { 'aaa x', 'bbb x', 'ccc x' })
+    feed('gg0saiwo<CR>')
+    eq('oaaao x', fn.getline(1))
+    ev = atom_last()
+    eq({ lhs = k('saiwo<CR>'), keys = k('g@iw<Input>=o<NL>') }, pick(ev, 'lhs', 'keys'))
+    feed('j0.')
+    eq('obbbo x', fn.getline(2))
+    feed('j0')
+    n.exec_lua(([[vim.api.nvim_feedkeys(%q, 'nx', false)]]):format(ev.keys))
+    eq('occco x', fn.getline(3))
+  end)
+
+  it("'operatorfunc' input() payload is its result", function()
+    n.exec([[
+      func Op(type)
+        let s = g:Read()
+        if !empty(s)
+          call setline('.', s .. getline('.'))
+        endif
+      endfunc
+      func ReadSaved()
+        call inputsave()
+        let s = input('x: ')
+        call inputrestore()
+        return s
+      endfunc
+      func ReadSecret()
+        let g:pw = inputsecret('pw: ')
+        return input('user: ')
+      endfunc
+      set operatorfunc=Op
+      cnoremap ( ()<Left>
+      cnoremap <expr> <C-K> nr2char(getchar())
+      cabbrev foo bar
+    ]])
+    atoms_start()
+
+    --- Types `keys` as input for the expression `read`, then "." on the next line.
+    local function check(read, keys, expected, redo_expected, payload)
+      command(('let g:Read = {-> %s}'):format(read))
+      api.nvim_buf_set_lines(0, 0, -1, true, { '1', '2' })
+      feed('gg0g@l')
+      if read == 'ReadSaved()' then
+        retry(nil, nil, function() -- inputsave() hides typeahead.
+          eq('c', api.nvim_get_mode().mode)
+        end)
+      end
+      feed(keys)
+      eq(expected, get_lines())
+      eq(k(('g@l<Input>%s<NL>'):format(payload)), atom_last().keys)
+      feed('j0.')
+      eq(redo_expected, get_lines())
+      eq({ mode = 'n', blocking = false }, api.nvim_get_mode())
+    end
+
+    check('ReadSaved()', 'fo<CR>', { 'fo1', '2' }, { 'fo1', 'fo2' }, '=fo')
+    -- Canceled: "." cancels.
+    check('input("")', 'ab<Esc>', { '1', '2' }, { '1', '2' }, '!')
+    check('input(#{cancelreturn: "C"})', 'ab<Esc>', { 'C1', '2' }, { 'C1', 'C2' }, '!')
+    -- Cmdline mapping, abbreviation, nested read, default text: "." gets the result.
+    check('input("")', '(<CR>', { '()1', '2' }, { '()1', '()2' }, '=()')
+    check('input("")', 'foo<CR>', { 'bar1', '2' }, { 'bar1', 'bar2' }, '=bar')
+    check('input("")', 'a<C-K>xb<CR>', { 'axb1', '2' }, { 'axb1', 'axb2' }, '=axb')
+    command('cunmap (')
+    check(
+      'input("")',
+      'a<C-R>=input("")<CR>x<CR>b<CR>',
+      { 'axb1', '2' },
+      { 'axb1', 'axb2' },
+      '=axb'
+    )
+    check('input("", getline("."))', '<BS>x<CR>', { 'x1', '2' }, { 'x1', 'x2' }, '=x')
+    check(
+      'input("")',
+      'a<C-V><C-J>–<CR>',
+      { 'a\0–1', '2' },
+      { 'a\0–1', 'a\0–2' },
+      '=a<C-V><NL>–'
+    )
+    -- Keys.
+    local key = 'keytrans(getcharstr())'
+    check(key, '<C-Up>', { '<C-Up>1', '2' }, { '<C-Up>1', '<C-Up>2' }, '=<C-Up>')
+    check(key, '<C-J>', { '<NL>1', '2' }, { '<NL>1', '<NL>2' }, '=<C-V><NL>')
+    -- Polled key: only its result is payload.
+    command(
+      'func Poll()\n while getchar(1) == 0\n sleep 1m\n endwhile\n return getcharstr(0)\n endfunc'
+    )
+    check('Poll()', 'x', { 'x1', '2' }, { 'x1', 'x2' }, '=x')
+    -- Payload that its cmd does not read is dropped: it is not keys, nor payload of another cmd.
+    command('let g:Read = {-> "k"}')
+    api.nvim_buf_set_lines(0, 0, -1, true, { '1', '2' })
+    api.nvim_feedkeys(k('<Input>=dd<NL>gg0g@l<Input>=ddi<NL><Input>!<NL>j'), 'nx', false)
+    eq({ { 'k1', '2' }, { 2, 0 } }, { get_lines(), api.nvim_win_get_cursor(0) })
+    command(
+      [[let g:Read = {-> execute("normal! l\<Input>=Z\nl") .. (getcharstr(0) ==# 'Z' ? 'Z' : 'k')}]]
+    )
+    api.nvim_feedkeys('ggg@l', 'nx', false)
+    eq({ 'kk1', '2' }, get_lines())
+    command('nnoremap <F3> <Cmd>call inputsave() <Bar> call inputrestore()<CR>')
+    command(
+      [[let g:Read = {-> execute("normal \<F3>\<Input>=Z\n") .. (getcharstr(0) ==# 'Z' ? 'Z' : 'k')}]]
+    )
+    api.nvim_feedkeys('ggg@l', 'nx', false)
+    eq({ 'kkk1', '2' }, get_lines())
+    -- Input read by a ":normal" child is payload of the cmd.
+    command('nnoremap <F2> <Cmd>let g:child = input("")<CR>')
+    check([[execute("normal \<F2>") .. g:child]], 'ch<CR>', { 'ch1', '2' }, { 'ch1', 'ch2' }, '=ch')
+
+    -- inputsecret(): "." prompts for it.
+    command('let g:Read = function("ReadSecret")')
+    api.nvim_buf_set_lines(0, 0, -1, true, { '1', '2' })
+    feed('gg0g@lhunter2<CR>bob<CR>')
+    eq({ 'bob1', '2' }, get_lines())
+    eq(k('g@l<Input>?<NL><Input>=bob<NL>'), atom_last().keys)
+    feed('j0.')
+    feed('pw2<CR>')
+    eq({ 'bob1', 'bob2' }, get_lines())
+    eq('pw2', api.nvim_get_var('pw'))
   end)
 
   it('operator completed by a Lua textobject (:omap) #41482', function()
@@ -1947,6 +2192,17 @@ describe('CmdAtom', function()
     eq('XXX ppp', fn.getline(2))
     eq_partial({ type = 'mapping', lhs = 'dge', changed = false }, atom_last())
     command('set cpo-=E')
+
+    -- An :omap that abandons the operator is still one replayable atom.
+    command('onoremap <F2> <Esc>x')
+    api.nvim_buf_set_lines(0, 0, -1, true, { 'abcd' })
+    feed('gg0')
+    local before = #atoms()
+    feed('d<F2>')
+    -- The typed "d" is part of the composite atom.
+    eq(before + 1, #atoms())
+    eq_partial({ type = 'mapping', lhs = k('d<F2>'), keys = k('<Esc>dl') }, atom_last())
+    eq({ 'bcd' }, get_lines())
   end)
 
   it('does not capture inputsecret() input', function()

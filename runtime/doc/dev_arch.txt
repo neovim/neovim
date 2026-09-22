@@ -620,8 +620,11 @@ CONCEPTS
     `edit()`. Pending literal text is a PREVIEW until its span completes.
 - LOSSY: When capture lost part of a composite (payload with no capturing
   atom, incomplete insert-session): `keys` cannot replay it, `lhs` can.
-- PAYLOAD: Keys a command reads interactively while executing: a search/Ex
-  cmdline (`d/pat<CR>`), `f{char}`, a mapping's `getchar()`.
+- PAYLOAD: Input a command reads while executing (interactively, or from
+  a mapping/register): a search/Ex cmdline (`d/pat<CR>`), `f{char}`,
+  a mapping's `getchar()`, a prompt answer (`:s///c`). Also appended to redo,
+  so "." replays it instead of prompting again. Input read by executing code
+  is stored as the result of each read (|<Input>|, `atom_payload_start()`).
 - REPLAY: Execute keys (dot-repeat, or atom).
 - VOID: When a pending (Visual) atom's keys were tainted/poisoned (by: mouse,
   Select mode, a scroll that drags the cursor, …), thus not replayable.

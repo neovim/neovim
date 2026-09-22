@@ -11,6 +11,7 @@
 #include "nvim/globals.h"
 #include "nvim/highlight_defs.h"
 #include "nvim/input.h"
+#include "nvim/input_cmdatom.h"
 #include "nvim/keycodes.h"
 #include "nvim/main.h"
 #include "nvim/math.h"
@@ -96,8 +97,13 @@ int prompt_for_input(char *prompt, int hl_id, bool one_key, bool *mouse_used)
 
   no_mapping++;  // don't map prompt input
   allow_keys++;  // allow special keys
-  char *resp = getcmdline_prompt(-1, prompt, hl_id, EXPAND_NOTHING, NULL,
-                                 CALLBACK_NONE, one_key, mouse_used);
+  // The answer is the command's payload (":s///c", confirm()).
+  char *resp = NULL;
+  if (!atom_payload_start(true, &resp)) {
+    resp = getcmdline_prompt(-1, prompt, hl_id, EXPAND_NOTHING, NULL,
+                             CALLBACK_NONE, one_key, mouse_used);
+    atom_payload_end(resp, true);
+  }
   allow_keys--;
   no_mapping--;
 
