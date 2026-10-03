@@ -155,6 +155,8 @@ UI
 VIMSCRIPT
 
 • |sha256()| can be called from |api-fast| context (e.g. |vim.uv| callbacks).
+• |state()| returns "l" when text is locked (|textlock|), e.g. in an
+  |:map-<expr>| mapping.
 
 ==============================================================================
 CHANGED FEATURES                                                 *news-changed*
