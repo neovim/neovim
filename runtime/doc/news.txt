@@ -30,7 +30,9 @@ EDITOR
 
 EVENTS
 
-• todo
+• |RecordingLeave| is now triggered after the recorded macro has been written
+  to its register, so calling |getreg()| returns the new contents instead of the
+  previous contents. |reg_recorded()| is still only updated after the event.
 
 LSP
 
@@ -87,7 +89,7 @@ EDITOR
 
 EVENTS
 
-• todo
+• |RegisterChanged| is triggered after a register is written.
 
 HIGHLIGHTS
 
