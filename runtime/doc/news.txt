@@ -129,6 +129,7 @@ PLUGINS
   faster. It also supports strings with NUL bytes, and keeps the exact value of
   floats and of the smallest 64-bit integer.
 • |:DiffTool| now supports `layout = 'unified'` in |difftool.open()|.
+• |:DiffTool| now shows line counts in the quickfix list.
 
 LIFECYCLE
 
