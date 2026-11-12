@@ -117,7 +117,7 @@ PERFORMANCE
 
 PLUGINS
 
-• todo
+• |:DiffTool| now supports `layout = 'unified'` in |difftool.open()|.
 
 STARTUP
 
