@@ -562,6 +562,8 @@ PERFORMANCE
   |nvim_buf_set_text()|, can gain a 2x speedup by passing the string directly.
 • |CTRL-C| responds much faster in various long-running loops (e.g. Vimscript
   |:for| loop calling slow functions).
+• Reading a file with very long lines no longer copies each line once per
+  1 MB read, so a 100 MB single-line file opens in 90 ms instead of 530 ms.
 
 PLUGINS
 
