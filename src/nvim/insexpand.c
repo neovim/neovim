@@ -1179,6 +1179,21 @@ static int ins_compl_add(char *const str, int len, char *const fname, char *cons
   return OK;
 }
 
+/// Returns how many bytes of "match" are already in front of compl_col.
+static size_t ins_compl_skip(compl_T *match)
+  FUNC_ATTR_PURE FUNC_ATTR_NONNULL_ALL
+{
+  if (cpt_sources_array == NULL || match->cp_cpt_source_idx < 0) {
+    return 0;
+  }
+  int startcol = cpt_sources_array[match->cp_cpt_source_idx].cs_startcol;
+  if (startcol < 0 || startcol >= compl_col) {
+    return 0;
+  }
+  size_t skip = (size_t)(compl_col - startcol);
+  return skip <= match->cp_str.size ? skip : 0;
+}
+
 /// Check that "str[len]" matches with "match->cp_str", considering
 /// "match->cp_flags".
 ///
@@ -2795,7 +2810,7 @@ static bool ins_compl_stop(const int c, const int prev_mode, bool retval)
     // CTRL-E then don't use the current match.
     char *ptr = NULL;
     if (compl_curr_match != NULL && compl_used_match && c != Ctrl_E) {
-      ptr = compl_curr_match->cp_str.data;
+      ptr = compl_curr_match->cp_str.data + ins_compl_skip(compl_curr_match);
     }
     ins_compl_fixRedoBufForLeader(ptr);
   }
@@ -5296,21 +5311,13 @@ void ins_compl_insert(bool move_cursor, bool insert_prefix)
         cp_str_len = compl_shown_match->cp_str.size;
       }
     }
-  } else if (cpt_sources_array != NULL) {
+  } else {
     // Since completion sources may provide matches with varying start
     // positions, insert only the portion of the match that corresponds to the
     // intended replacement range.
-    int cpt_idx = compl_shown_match->cp_cpt_source_idx;
-    if (cpt_idx >= 0 && compl_col >= 0) {
-      int startcol = cpt_sources_array[cpt_idx].cs_startcol;
-      if (startcol >= 0 && startcol < (int)compl_col) {
-        int skip = (int)compl_col - startcol;
-        if ((size_t)skip <= cp_str_len) {
-          cp_str_len -= (size_t)skip;
-          cp_str += skip;
-        }
-      }
-    }
+    size_t skip = ins_compl_skip(compl_shown_match);
+    cp_str_len -= skip;
+    cp_str += skip;
   }
 
   // Make sure we don't go over the end of the string, this can happen with
