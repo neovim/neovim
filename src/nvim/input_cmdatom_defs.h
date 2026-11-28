@@ -69,8 +69,6 @@ struct CmdAtom {
   char *keys;     ///< Resolved keysequence (typeahead encoding), including `["x][count]` prefix
                   ///< (unlike `CmdSpec.body`, the raw unprefixed form).
   char *text;     ///< Insert-session text, or Ex/search cmdline payload.
-  char *lhs;      ///< Unresolved user input: mapping LHS, macro ("@q"), Visual op, or translation
-                  ///< ("x" => "dl"). NULL: untranslated, same as `keys`.
   int undoseq;    ///< Undo state at settlement. Not monotonic (decreases on undo).
   bool changed;   ///< The command changed the buffer.
   bool moved;     ///< The command moved the cursor.
