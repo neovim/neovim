@@ -4203,7 +4203,7 @@ describe('multicursor', function()
           vim.cmd('normal! 1q=')
           vim.api.nvim_create_autocmd('CmdAtom', {
             callback = function(ev)
-              if ev.data.lhs == 'q-' then
+              if ev.data.lhs:match('^%d*q%-$') then
                 return
               end
               vim.cmd('normal! 2q=')

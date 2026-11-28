@@ -106,7 +106,7 @@ typedef enum {
 /// - ":norm! viw" typed at cmdline => subatom ":norm! viw<CR>"; enclosing frame resolves a session
 ///   its children opened, ended (":norm! d"), or moved by API. #41705
 static struct {
-  CmdAtomVec atoms;  ///< Accumulated subatoms. A void session collects them as the `lhs` label.
+  CmdAtomVec atoms;  ///< Accumulated subatoms.
   VatomState state;
   CmdOrigin origin;  ///< State at session start (before the "v").
   uint64_t frame;    ///< Frame that pushed the last subatom. An enclosing frame must not recapture
@@ -114,12 +114,14 @@ static struct {
   size_t done;       ///< Subatoms already-cascaded as spans; `atoms[done..]` is the pending tail.
 } vatom;
 
-/// Interactively typed keys of the executing command. Collected during a composite (its `lhs`
-/// suffix) and eval-read (the frame's payload slice, see atom_payload_start()).
+/// Typed keys (gotchars()), except inputsecret(). Sliced as each emitted atom's `lhs`, the
+/// composite's LHS-replay suffix, and a frame's payload (atom_payload_start()).
 static struct {
   kvec_t(uint8_t) keys;
+  size_t lhs_start;  ///< The next emitted atom's `lhs` is keys[lhs_start..lhs_end).
+  size_t lhs_end;    ///< SIZE_MAX: all keys so far. Else a mapping's keys start here.
   size_t map_start;  ///< This composite's slice: keys[map_start..kv_size(keys)), its lhs suffix.
-} typed;
+} typed = { .lhs_end = SIZE_MAX };
 
 static const char *const type_names[] = {
   [kAComp] = "mapping",
@@ -166,7 +168,6 @@ void atom_free(CmdAtom *atom)
 {
   XFREE_CLEAR(atom->keys);
   XFREE_CLEAR(atom->text);
-  XFREE_CLEAR(atom->lhs);
   atoms_free(&atom->atoms);
   kv_destroy(atom->atoms);
 }
@@ -362,7 +363,7 @@ static char *atom_key_name(int c)
 }
 
 /// Gets an atom's (allocated) event-data.
-static Dict atom_dict(const CmdAtom *atom)
+static Dict atom_dict(const CmdAtom *atom, String lhs)
 {
   const CmdSpec *spec = &atom->spec;
   char regname[2] = { (char)spec->regname, NUL };
@@ -415,7 +416,7 @@ static Dict atom_dict(const CmdAtom *atom)
   if (!atom->remap) {
     PUT(d, "keys", CSTR_TO_OBJ(keys));
   }
-  PUT(d, "lhs", CSTR_TO_OBJ(atom->lhs != NULL && *atom->lhs != NUL ? atom->lhs : keys));
+  PUT(d, "lhs", STRING_OBJ(copy_string(lhs, NULL)));
   if (*force != NUL) {
     PUT(d, "motionforce", CSTR_TO_OBJ(force));
   }
@@ -437,14 +438,25 @@ static Dict atom_dict(const CmdAtom *atom)
 /// Schedules a CmdAtom event.
 static void atom_emit(const CmdAtom *atom)
 {
+  size_t end = kv_size(typed.keys);
+  if (!composite.active && composite.lhs[0] != NUL && typebuf_typed()) {
+    // A deferred mapping's RHS ran out in this atom: its keys are part of it.
+    composite.lhs[0] = NUL;
+  } else {
+    end = MIN(MAX(typed.lhs_end, typed.lhs_start), end);
+  }
+  typed.lhs_end = SIZE_MAX;
+  String lhs = { .size = end - typed.lhs_start };
+  lhs.data = lhs.size > 0 ? (char *)typed.keys.items + typed.lhs_start : NULL;
+  typed.lhs_start = end;
   if (!has_event(EVENT_CMDATOM)) {
     return;
   }
-  Dict data = atom_dict(atom);
+  Dict data = atom_dict(atom, lhs);
   if (kv_size(atom->atoms) > 0) {
     Array atoms = ARRAY_DICT_INIT;
     for (size_t i = 0; i < kv_size(atom->atoms); i++) {
-      ADD(atoms, DICT_OBJ(atom_dict(&kv_A(atom->atoms, i))));
+      ADD(atoms, DICT_OBJ(atom_dict(&kv_A(atom->atoms, i), NULL_STRING)));
     }
     PUT(data, "atoms", ARRAY_OBJ(atoms));
   }
@@ -497,7 +509,6 @@ void atom_push_raw(bool cascade, CmdAtom *atom)
     CmdAtom copy = *atom;
     copy.keys = xstrdup(atom->keys);
     copy.text = NULL;  // replay (mc_execute()) reads only type/keys/remap: not the text,
-    copy.lhs = NULL;   // nor the label,
     copy.atoms = (CmdAtomVec)KV_INITIAL_VALUE;  // nor the decomposition
     kv_push(g_atoms, copy);
     if (collect) {
@@ -614,6 +625,7 @@ static void atom_composite_start(const char *lhs, size_t len)
   composite.queued = false;
   composite.lossy = false;
   composite.frame = 0;
+  typed.map_start = kv_size(typed.keys);
 }
 
 /// Emits the composite atom with its collected subatoms (`CmdAtom.atoms`).
@@ -628,21 +640,18 @@ static void atom_composite_end(void)
   }
   // LHS-replay when the capture is lossy, or captured nothing (Ex/Lua edits).
   const bool remap = composite.lossy || kv_size(composite.atoms) == 0;
-  char *lhs = atom_composite_lhs();
   composite.lhs[0] = NUL;
   composite.active = false;
   CmdAtom atom;
   if (kv_size(composite.atoms) == 1) {
     // Single subatom (simple mapping). "Unwrap" it: a motion mapping reports kAMotion, not kAComp.
     atom = kv_pop(composite.atoms);
-    xfree(atom.lhs);
-    atom.lhs = lhs;
     atom.remap = remap;
   } else {
     // Zero subatoms (captured nothing (Ex/Lua, no-op); still a user action, identified by `lhs`),
     // or multiple subatoms.
     atom = (CmdAtom){ .type = kAComp, .keys = atoms_concat_keys(composite.atoms, 0).data,
-                      .lhs = lhs, .remap = remap, .origin = composite.origin,
+                      .remap = remap, .origin = composite.origin,
                       .changed = atom_origin_changed(composite.origin),
                       .moved = atom_origin_moved(composite.origin),
                       .undoseq = atom_origin_undoseq(composite.origin) };
@@ -662,6 +671,11 @@ void atom_composite_abort(void)
   composite.active = false;
   atoms_free(&composite.atoms);
   composite.open = false;
+  if (cur_frame == NULL) {
+    // No command is executing (E223): none will end and drop the mapping's keys.
+    kv_size(typed.keys) = typed.lhs_start = 0;
+    typed.lhs_end = SIZE_MAX;
+  }
 }
 
 /// Entering :terminal mode resolves (ends) the pending atom. Terminal keys are never captured.
@@ -813,13 +827,6 @@ void atom_cmdline_set(int firstc, const char *line, size_t len)
   }
 }
 
-/// True while collecting typed keys: during a composite (for `lhs`), or a CmdFrame's payload slice.
-static bool atom_typed_collecting(void)
-{
-  return atom_composite_active()
-         || (cur_frame != NULL && cur_frame->payload_start != SIZE_MAX);
-}
-
 /// Opens the CmdFrame's payload slice: keys from getchar()/input()/… append to `CmdAtom.keys`.
 void atom_payload_start(void)
 {
@@ -855,7 +862,7 @@ static void atom_payload_append(CmdAtom *atom, CmdFrame *frame)
 /// Collects a typed key (gotchars()) into the stream.
 void atom_typed_add(const uint8_t *chars, size_t len)
 {
-  if (mc_replaying() || !atom_typed_collecting()
+  if (mc_replaying()
       // Skip inputsecret(), to avoid leaking a password e.g. if a plugin logs `CmdAtom.keys`.
       || cmdline_star > 0) {
     return;
@@ -863,6 +870,16 @@ void atom_typed_add(const uint8_t *chars, size_t len)
   if (len == 3 && chars[0] == K_SPECIAL
       && (atom_key_class(TERMCAP2KEY(chars[1], chars[2]), NUL, NUL) & kKeySynthetic)) {
     return;  // Not user input: K_IGNORE from a mapping resolved during peek/K_EVENT/…
+  }
+  if (State & MODE_TERMINAL) {
+    // Job input, as is a mapping that did not leave Terminal mode. Other mappings' keys are
+    // added by atom_map_start().
+    if (!composite.active && composite.lhs[0] != NUL) {
+      kv_size(typed.keys) = MIN(MAX(typed.lhs_end, typed.lhs_start), kv_size(typed.keys));
+      typed.lhs_end = SIZE_MAX;
+      composite.lhs[0] = NUL;
+    }
+    return;
   }
   for (size_t i = 0; i < len; i++) {
     kv_push(typed.keys, chars[i]);
@@ -873,10 +890,11 @@ void atom_typed_add(const uint8_t *chars, size_t len)
 /// into typeahead and will be collected again (ungetchars()).
 void atom_typed_del(size_t len)
 {
-  if (mc_replaying() || !atom_typed_collecting()) {
+  if (mc_replaying() || (State & MODE_TERMINAL)) {
     return;
   }
   kv_size(typed.keys) -= MIN(len, kv_size(typed.keys));
+  typed.lhs_start = MIN(typed.lhs_start, kv_size(typed.keys));
 }
 
 /// Indicates the running cmd already "applied" to all cursors. E.g.: undo, "g CTRL-A", "Q" itself.
@@ -945,14 +963,24 @@ void atom_stuff_start(const cmdarg_T *cap)
 /// Starts a composite for a mapping resolved from typed keys.
 ///
 /// @param peeked  The executing command did not consume the mapping's keys.
-void atom_map_start(const char *lhs, size_t len, bool peeked)
+/// @param typed_len  Typed part of the mapping's keys: a prefix may be another mapping's RHS.
+void atom_map_start(const char *lhs, size_t len, bool peeked, size_t typed_len)
 {
   if (mc_replaying() || reg_executing != 0 || ex_normal_busy != 0) {
     return;
   }
+  if (State & MODE_TERMINAL) {
+    // Terminal keys are not collected (atom_typed_add()), except a mapping's.
+    typed_len = MIN(typed_len, len);
+    kv_concat_len(typed.keys, lhs + len - typed_len, typed_len);
+  }
+  const size_t keys_start = kv_size(typed.keys) - MIN(typed_len, kv_size(typed.keys));
   if (!(State & MODE_NORMAL)) {
     // Label the (potential, deferred) composite but don't start collecting (!MODE_NORMAL).
     atom_composite_label(lhs, len);
+    if (!atom_composite_active()) {  // Else the pending atom is the composite: it keeps the keys.
+      typed.lhs_end = keys_start;
+    }
     return;
   }
   if (atom_composite_active()) {
@@ -963,6 +991,7 @@ void atom_map_start(const char *lhs, size_t len, bool peeked)
     // Mapping resolved from another's trailing prefix ("nmap x j," + "nnoremap ,w w"): end the
     // pending composite, so each `lhs` owns only the keys it produced.
     typed.map_start = kv_size(typed.keys);
+    typed.lhs_end = keys_start;
     atom_composite_end();
   }
   const char *op = get_vim_var_str(VV_OP);  // v:operator
@@ -972,14 +1001,13 @@ void atom_map_start(const char *lhs, size_t len, bool peeked)
     char *full = concat_str(op, lhs);
     atom_composite_start(full, strlen(full));
     xfree(full);
-    typed.map_start = kv_size(typed.keys);
     return;
   }
   atom_composite_start(lhs, len);
   if (peeked && cur_frame != NULL) {
     composite.frame = cur_frame->id;
+    typed.lhs_end = keys_start;
   }
-  typed.map_start = kv_size(typed.keys);
 }
 
 /// Discards the pending visual atom. Not a lifecycle end: also runs before a session starts, and
@@ -994,7 +1022,7 @@ void atom_visual_reset(void)
   mc_vsel_clear();
 }
 
-/// Visual atom is pending. A void session still accumulates, for the `lhs` label.
+/// Visual atom is pending.
 static bool atom_visual_pending(void)
 {
   return vatom.state != kVatomNone;
@@ -1114,17 +1142,11 @@ static bool atom_visual_end_suffix(char *suffix, const CmdSpec *spec, bool redoa
     // whose commands captured nothing (atom_composite_end()).
     bool emit = (vatom.state & kVatomVoid) && atom_visual_typed() && spec != NULL
                 && suffix != NULL && atom_is_user_cmd();
-    char *label = NULL;
-    if (emit) {
-      String collected = atoms_concat_keys(vatom.atoms, 0);
-      label = xrealloc(collected.data, collected.size + strlen(suffix) + 1);
-      STRCPY(label + collected.size, suffix);
-    }
     xfree(suffix);
     atom_visual_reset();  // End the session before staging.
     if (emit) {
       atom_stage_set(&(CmdAtom){ .type = kAVisual, .spec = *spec, .keys = xstrdup(""),
-                                 .lhs = label, .origin = origin });
+                                 .origin = origin });
     }
     return prepped;
   }
@@ -1435,19 +1457,17 @@ void atom_cmd_start(CmdFrame *old, int cmdchar)
   }
   // Deferred composite: now start collecting...
   if (old->parent == NULL && !mc_replaying() && !composite.active && composite.lhs[0] != NUL) {
+    if (typed.lhs_end != SIZE_MAX) {
+      // No atom ended at the mapping: the keys typed before it are no atom's.
+      typed.lhs_start = MIN(MAX(typed.lhs_end, typed.lhs_start), kv_size(typed.keys));
+      typed.lhs_end = SIZE_MAX;
+    }
     if (!KeyTyped && consumers) {
       atom_composite_start(NULL, 0);
-      typed.map_start = kv_size(typed.keys);
       composite.follow = kNone;  // Sampled again later.
     } else {  // Not from the mapping (typed), or no consumers.
       composite.lhs[0] = NUL;
     }
-  }
-  // A toplevel user command starts a new typed stream, unless a mapping slice is still open (its
-  // composite spans commands). Not for a nested frame (":norm!", exec_stuffed()).
-  if (old->parent == NULL && atom_is_user_cmd() && !atom_composite_active()) {
-    kv_size(typed.keys) = 0;
-    typed.map_start = 0;
   }
 }
 
@@ -1688,6 +1708,12 @@ void atom_cmd_end(cmdarg_T *ca, CmdFrame *old)
     if (ca->oap->op_type == OP_NOP && !Visual.active && restart_edit == 0) {
       atom_composite_end();
       composite.open = false;  // Resolved.
+      if (composite.lhs[0] == NUL && !atom_visual_pending() && ca->oap->regname == 0) {
+        // Nothing pending (incl. a '"x' prefix): keys that no atom took (unmapped "<F12>") are
+        // not the next atom's.
+        kv_size(typed.keys) = typed.lhs_start = 0;
+        typed.lhs_end = SIZE_MAX;
+      }
     }
   }
   if (refresh_visual) {

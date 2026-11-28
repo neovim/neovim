@@ -86,7 +86,7 @@ Example: This "," mapping repeats the last motion ("zj", "3w", "fx",
       callback = function(ev)
         -- Skip edits, and the "," mapping itself.
         local motion = ev.data.moved or ev.match == 'motion'
-        if motion and not (ev.data.changed or ev.data.lhs == ',') then
+        if motion and not (ev.data.changed or ev.data.lhs:match('^%d*,$')) then
           last = ev.data
         end
       end,
@@ -110,7 +110,7 @@ vim-repeat or similar. >lua
       callback = function(ev)
         local is_redo_or_undo = ev.data.changed and (ev.data.undoseq or 0) <= (vim.b[ev.buf].maxseq or 0)
         vim.b[ev.buf].maxseq = math.max(vim.b[ev.buf].maxseq or 0, ev.data.undoseq or 0)
-        if ev.data.changed and not is_redo_or_undo and ev.data.lhs ~= '.' then
+        if ev.data.changed and not is_redo_or_undo and not ev.data.lhs:match('^%d*%.$') then
           last = ev.data
         end
       end,
@@ -141,7 +141,7 @@ without a count replays the macro. >lua
     vim.api.nvim_create_autocmd('CmdAtom', {
       callback = function(ev)
         -- Skip this mapping itself, and cmdwin edits.
-        if ev.data.lhs ~= ' ' and vim.fn.getcmdwintype() == '' then
+        if not ev.data.lhs:match('^%d* $') and vim.fn.getcmdwintype() == '' then
           atom_ring[#atom_ring + 1] = ev.data
           if #atom_ring > 20 then
             table.remove(atom_ring, 1)
@@ -165,7 +165,7 @@ without a count replays the macro. >lua
         local parts = {}
         for i = #atom_ring - count + 1, #atom_ring do
           local a = atom_ring[i]
-          local keys = a.keys or ('%s%s'):format(a.count or '', a.lhs)
+          local keys = a.keys or a.lhs
           local field = a.keys and 'keys' or 'lhs'
           parts[#parts + 1] = ('{%s=%q},'):format(field, vim.fn.keytrans(keys))
         end
@@ -499,7 +499,7 @@ cursor, then disables 'follow' mode again. >lua
       vim.cmd('normal! 1q=')
       vim.api.nvim_create_autocmd('CmdAtom', {
         callback = function(ev)
-          if ev.data.lhs == 'q-' then
+          if ev.data.lhs:match('^%d*q%-$') then
             return -- Skip the mapping itself.
           end
           vim.cmd('normal! 2q=')
