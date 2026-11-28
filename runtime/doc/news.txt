@@ -30,7 +30,8 @@ EDITOR
 
 EVENTS
 
-• todo
+• |CmdAtom| `lhs` is the keys typed for the action, as |recording| stores
+  them: it includes the count ("3j", not "j"), and is empty in `atoms`.
 
 LSP
 
