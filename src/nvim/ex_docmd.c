@@ -6762,6 +6762,10 @@ static void ex_copymove(exarg_T *eap)
     return;
   }
   get_flags(eap);
+  if (*eap->arg) {
+    semsg(_(e_trailing_arg), eap->arg);
+    return;
+  }
 
   // move or copy lines from 'eap->line1'-'eap->line2' to below line 'n'
   if (n == MAXLNUM || n < 0 || n > curbuf->b_ml.ml_line_count) {
