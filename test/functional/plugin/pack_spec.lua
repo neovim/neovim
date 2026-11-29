@@ -1008,6 +1008,78 @@ describe('vim.pack', function()
         -- Should source plugin's 'plugin/' files without explicit `load=true`
         assert_works()
       end)
+
+      local function install_first()
+        fn.writefile({ pack_add_cmd, '_G.done = true' }, vim.fs.joinpath(config_dir, 'init.lua'))
+        n.clear({ args_rm = { '-u' } })
+        t.retry(nil, t.is_os('win') and 30000 or 5000, function()
+          eq(true, exec_lua('return _G.done'))
+        end)
+      end
+
+      it('works when called from a FileType autocmd during startup', function()
+        install_first()
+
+        local path = vim.fs.joinpath(fn.tempname(), 'file.lua')
+        fn.mkdir(vim.fs.dirname(path), 'p')
+        fn.writefile({ '' }, path)
+        local init_lua = vim.fs.joinpath(config_dir, 'init.lua')
+        fn.writefile({
+          "vim.api.nvim_create_autocmd('FileType', {",
+          "  pattern = 'lua',",
+          '  once = true,',
+          '  callback = function() ' .. pack_add_cmd .. ' end,',
+          '})',
+        }, init_lua)
+        -- FileType for the initial buffer fires after the startup
+        -- 'after/plugin/' pass but before VimEnter
+        n.clear({ args = { path }, args_rm = { '-u' } })
+        assert_loaded()
+      end)
+
+      -- NOTE: no BufRead-autocmd test. The scenario is real (see the
+      -- standalone repro), but under testnvim's spawn neither the argv
+      -- buffer's BufRead nor a `-c edit` BufRead reaches autocmds
+      -- registered in init.lua in this window, so the test cannot be
+      -- written reliably here. FileType above covers the same window
+      -- (after the startup 'after/plugin/' pass, before VimEnter).
+
+      it('works when called from an after/plugin/ file during startup', function()
+        install_first()
+
+        fn.delete(vim.fs.joinpath(config_dir, 'init.lua'))
+        local after_dir = vim.fs.joinpath(config_dir, 'after', 'plugin')
+        fn.mkdir(after_dir, 'p')
+        fn.writefile({ pack_add_cmd }, vim.fs.joinpath(after_dir, 'mine.lua'))
+        -- The caller itself runs inside the startup 'after/plugin/' pass,
+        -- whose runtime search path is already cached
+        n.clear({ args_rm = { '-u' } })
+        assert_loaded()
+      end)
+
+      it('works with --noplugin if `load=true` is explicit', function()
+        install_first()
+
+        local load_cmd = ('vim.pack.add({ %s }, { load = true })'):format(
+          vim.inspect(repos_src.plugindirs)
+        )
+        fn.writefile({ load_cmd }, vim.fs.joinpath(config_dir, 'init.lua'))
+        -- No startup plugin pass ever runs, so nothing can source
+        -- 'after/plugin/' later; add() must do it itself
+        n.clear({ args = { '--noplugin' }, args_rm = { '-u' } })
+        assert_loaded()
+      end)
+
+      it('works after :packloadall in init.lua', function()
+        install_first()
+
+        local init_lua = vim.fs.joinpath(config_dir, 'init.lua')
+        fn.writefile({ 'vim.cmd("packloadall")', pack_add_cmd }, init_lua)
+        -- Regression guard: the early package scan must not make the
+        -- later startup passes source the plugin a second time
+        n.clear({ args_rm = { '-u' } })
+        assert_loaded()
+      end)
     end)
 
     it('shows progress report during installation', function()

@@ -1004,11 +1004,15 @@ local function pack_add(plug, load)
   vim.cmd.packadd({ vim.fn.escape(plug.spec.name, ' '), bang = not load, magic = { file = false } })
 
   -- The `:packadd` only sources plain 'plugin/' files. Execute 'after/' scripts
-  -- if not during startup (when they will be sourced later, even if
-  -- `vim.pack.add` is inside user's 'plugin/')
+  -- unless the startup 'after/plugin/' pass is still ahead (when they will be
+  -- sourced later, even if `vim.pack.add` is inside user's 'plugin/')
   -- See https://github.com/vim/vim/issues/15584
   -- Deliberately do so after executing all currently known 'plugin/' files.
-  if vim.v.vim_did_enter == 1 and load then
+  -- Before `load_plugins()` (`vim_did_init == 0`), 'loadplugins' off means no
+  -- startup pass will source them later.
+  if
+    load and (vim.v.vim_did_after == 1 or (vim.v.vim_did_init == 0 and not vim.go.loadplugins))
+  then
     local after_paths = vim.fn.glob(plug.path .. '/after/plugin/**/*.{vim,lua}', false, true)
     --- @param path string
     vim.tbl_map(function(path)

@@ -188,6 +188,7 @@ static struct vimvar {
   VV(VV_NUMBERMIN,        "numbermin",        VAR_NUMBER, VV_RO),
   VV(VV_NUMBERSIZE,       "numbersize",       VAR_NUMBER, VV_RO),
   VV(VV_VIM_DID_ENTER,    "vim_did_enter",    VAR_NUMBER, VV_RO),
+  VV(VV_VIM_DID_AFTER,    "vim_did_after",    VAR_NUMBER, VV_RO),
   VV(VV_TESTING,          "testing",          VAR_NUMBER, 0),
   VV(VV_TYPE_NUMBER,      "t_number",         VAR_NUMBER, VV_RO),
   VV(VV_TYPE_STRING,      "t_string",         VAR_NUMBER, VV_RO),

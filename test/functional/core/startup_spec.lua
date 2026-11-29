@@ -1853,6 +1853,32 @@ describe('runtime:', function()
     eq({ 'unos', 'dos' }, exec_lua 'return _G.lista')
   end)
 
+  it('sets v:vim_did_after once the startup after/plugin/ pass begins', function()
+    local plugin_folder_path = ('%s/nvim/plugin'):format(xconfig)
+    local after_folder_path = ('%s/nvim/after/plugin'):format(xconfig)
+    mkdir_p(plugin_folder_path)
+    mkdir_p(after_folder_path)
+    finally(function()
+      rmdir(plugin_folder_path)
+      rmdir(('%s/nvim/after'):format(xconfig))
+    end)
+
+    write_file(('%s/rec.lua'):format(plugin_folder_path), [[vim.g.in_plugin = vim.v.vim_did_after]])
+    write_file(('%s/rec.lua'):format(after_folder_path), [[vim.g.in_after = vim.v.vim_did_after]])
+
+    clear { args_rm = { '-u' }, env = xenv }
+
+    eq(0, eval('g:in_plugin'))
+    eq(1, eval('g:in_after'))
+    eq(1, eval('v:vim_did_after'))
+  end)
+
+  it('sets v:vim_did_after when the startup after/plugin/ pass is skipped', function()
+    clear { args = { '--noplugin' }, args_rm = { '-u' }, env = xenv }
+
+    eq(1, eval('v:vim_did_after'))
+  end)
+
   it('no crash setting &rtp in plugins with :packloadall called before #18315', function()
     local plugin_folder_path = ('%s/nvim/plugin'):format(xconfig)
     mkdir_p(plugin_folder_path)

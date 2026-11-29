@@ -862,6 +862,15 @@ vim.v.version = ...
 --- @type integer
 vim.v.versionlong = ...
 
+--- 0 during startup, 1 once the startup pass that sources
+--- 'after/plugin/' files (`load-plugins`) has begun, or when that
+--- pass is skipped because 'loadplugins' is off. Packages added
+--- with `vim.pack.add()` after this point get their "after/plugin/"
+--- files sourced by `vim.pack.add()` itself.
+--- Read-only.
+--- @type integer
+vim.v.vim_did_after = ...
+
 --- 0 during startup, 1 just before `VimEnter`.
 --- See also `v:vim_did_init`, which is set earlier.
 --- Read-only.

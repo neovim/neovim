@@ -1417,8 +1417,16 @@ void load_plugins(void)
     }
     TIME_MSG("loading packages");
 
+    // From this point on, the startup pass can no longer pick up
+    // 'after/plugin/' files of packages added later (its runtime search
+    // path is already fixed), so `vim.pack.add()` must source them itself.
+    set_vim_var_nr(VV_VIM_DID_AFTER, 1);
+
     source_runtime_vim_lua(plugin_pattern, DIP_ALL | DIP_AFTER);
     TIME_MSG("loading after plugins");
+  } else {
+    // No startup pass will run at all.
+    set_vim_var_nr(VV_VIM_DID_AFTER, 1);
   }
 }
 
