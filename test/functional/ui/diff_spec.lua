@@ -3353,6 +3353,29 @@ describe("'diffanchors'", function()
   end)
 end)
 
+it('runs DiffUpdated after removing the closed diff window #43015', function()
+  Screen.new()
+  exec([[
+    set diffopt=internal,filler
+    let g:buf = bufnr()
+    setlocal buftype=nofile
+    call setline(1, ['a', '', 'b'])
+    diffthis
+    vnew
+    setlocal buftype=nofile bufhidden=wipe
+    call setline(1, ['a', 'b'])
+    diffthis
+    wincmd p
+    diffupdate
+    let g:windows = []
+    autocmd DiffUpdated * let g:windows = win_findbuf(g:buf)
+    only
+    redraw
+  ]])
+
+  eq({ api.nvim_get_current_win() }, n.eval('g:windows'))
+end)
+
 -- oldtest: Test_diffexpr_wipe_buffers()
 it(':%bwipe does not crash when using diffexpr', function()
   local screen = Screen.new(70, 20)

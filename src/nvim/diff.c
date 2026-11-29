@@ -1114,6 +1114,12 @@ int diff_internal(void)
 /// @param eap can be NULL
 void ex_diffupdate(exarg_T *eap)
 {
+  // DiffUpdated can run user code while a closing window is still in the window list.
+  // Leave the diff invalid so it is recomputed after the frame is removed.
+  if (frames_locked()) {
+    return;
+  }
+
   if (diff_busy) {
     diff_need_update = true;
     return;
