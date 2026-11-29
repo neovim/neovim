@@ -2424,7 +2424,7 @@ static int handle_mapping(int *keylenp, const bool *timedout, int *mapdepth, boo
           }
 
           // If one of the typed keys cannot be remapped, skip the entry.
-          for (n = mlen; --n >= 0;) {
+          for (n = tb_mlen; --n >= 0;) {
             if (*s++ & (RM_NONE|RM_ABBR)) {
               break;
             }
@@ -2433,7 +2433,7 @@ static int handle_mapping(int *keylenp, const bool *timedout, int *mapdepth, boo
             continue;
           }
 
-          if (keylen > typebuf.tb_len) {
+          if (mlen < keylen) {
             if (!*timedout && !(mp_match != NULL && mp_match->m_nowait)) {
               // break at a partly match
               keylen = KEYLEN_PART_MAP;
