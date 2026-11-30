@@ -26,8 +26,8 @@ t.describe('vim.net.request', function()
 
   -- curl separates header fields with newlines and writes another before the closing brace.
   local headers = '{"content-length":["4"],\n"set-cookie":["a=1","b=2"]\n}'
-  local function metadata(status, size)
-    return ('\nvim.net response: %s\n%d %d\n'):format(headers, status, size)
+  local function metadata(status, size, header_output)
+    return ('\nvim.net response: %s\n%d %d\n'):format(header_output or headers, status, size)
   end
 
   t.it('completes a streamed response with multiline curl metadata', function()
@@ -87,6 +87,43 @@ t.describe('vim.net.request', function()
       },
     }, result)
   end)
+
+  for _, case in ipairs({
+    { status = 200, code = 0, chunk = 'body' },
+    {
+      status = 404,
+      code = 22,
+      stderr = 'curl: (22) The requested URL returned error: 404\n',
+      err = 'Request failed with status 404',
+    },
+  }) do
+    t.it(('returns a streamed HTTP %d response without header JSON'):format(case.status), function()
+      local chunks, result = {}, nil
+      vim.net.request('https://example.test/', {
+        on_data = function(chunk)
+          chunks[#chunks + 1] = chunk
+        end,
+      }, function(err, res)
+        result = { err = err, response = res }
+      end)
+
+      if case.chunk then
+        stdout(nil, case.chunk)
+      end
+      stdout(nil, nil)
+      local warning = "curl: unknown --write-out variable: 'header_json'\n"
+      local stderr = (case.stderr or '') .. metadata(case.status, #(case.chunk or ''), warning)
+      exit({ code = case.code, signal = 0, stderr = stderr })
+      assert(vim.wait(1000, function()
+        return result ~= nil
+      end))
+      eq({ case.chunk }, chunks)
+      eq({
+        err = case.err,
+        response = { status = case.status, body = '', headers = {} },
+      }, result)
+    end)
+  end
 
   t.it('drops queued body data when closed through the transport', function()
     local chunks, result = {}, nil

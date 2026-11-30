@@ -302,9 +302,9 @@ function M.request(method, url, opts, on_response)
       local killed = closing or signal ~= 0 -- If curl is killed: partial output, no trailer.
       local output, stderr = res.stdout or '', res.stderr or ''
       if on_data and not killed then
-        -- curl writes header_json across multiple lines.
+        -- The status follows header_json even when older curl writes a warning instead.
         local start, stop, metadata =
-          stderr:find('\r?\n' .. vim.pesc(response_marker) .. '({.-}\r?\n%d+ %d+)\r?\n')
+          stderr:find('\r?\n' .. vim.pesc(response_marker) .. '(.-\r?\n%d+ %d+)\r?\n')
         if start and stop and metadata then
           output = metadata
           stderr = stderr:sub(1, start - 1) .. stderr:sub(stop + 1)
