@@ -455,6 +455,7 @@ LUA
   • Works with |vim.async.await()|: closing the task cancels the request.
   • Accepts `method` and `opts.headers` params. `url` can be |vim.Uri|.
   • Response includes `status` and `headers`. `on_response` is scheduled.
+  • `opts.on_data` streams response body chunks as they arrive.
 • |vim.rpcrequest()| can specify `opts.timeout`.
 • |SystemObj:wait()| accepts a `cond` predicate which allows you to wait for
   a condition instead of process termination.

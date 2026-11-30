@@ -14,9 +14,9 @@ local strbuffer = require('vim._core.stringbuffer')
 --- @class (private, exact) vim.net.TransportRun : vim.net.Transport
 --- @field private cmd string[] Command to start the process.
 --- @field private extra_spawn_params? vim.net.transport.ExtraSpawnParams
---- @field private log vim.Log
+--- @field private log? vim.Log Stderr logger. If unset, stderr is collected in the result.
 --- @field private sysobj? vim.SystemObj
---- @field new fun(cmd: string[], extra_spawn_params?: vim.net.transport.ExtraSpawnParams, log: vim.Log): vim.net.TransportRun
+--- @field new fun(cmd: string[], extra_spawn_params?: vim.net.transport.ExtraSpawnParams, log?: vim.Log): vim.net.TransportRun
 local TransportRun = {}
 
 function TransportRun.new(cmd, extra_spawn_params, log)
@@ -27,51 +27,53 @@ function TransportRun.new(cmd, extra_spawn_params, log)
   }, { __index = TransportRun })
 end
 
---- @param on_read fun(err: string?, data: string?)
---- @param on_exit fun(code: integer, signal: integer)
-function TransportRun:listen(on_read, on_exit)
+--- @param on_read fun(err: string?, data: string?)|nil If nil, stdout is collected in the result.
+--- @param on_exit fun(code: integer, signal: integer, result: vim.SystemCompleted)
+--- @param stdin? string Initial stdin data. If supplied, stdin is closed after writing it.
+function TransportRun:listen(on_read, on_exit, stdin)
+  local log = self.log
   --- @param chunk string?
   local function on_stderr(_, chunk)
-    if chunk then
-      self.log.error('transport', self.cmd[1], 'stderr', chunk)
+    if log and chunk then
+      log.error('transport', self.cmd[1], 'stderr', chunk)
     end
   end
 
-  self.extra_spawn_params = self.extra_spawn_params or {}
+  local params = self.extra_spawn_params or {}
 
-  if self.extra_spawn_params.cwd then
-    local stat = uv.fs_stat(self.extra_spawn_params.cwd)
+  if params.cwd then
+    local stat = uv.fs_stat(params.cwd)
     assert(stat and stat.type == 'directory' or false, 'cwd must be a directory')
   end
 
   -- Default to non-detached on Windows.
-  local detached = vim.fn.has('win32') ~= 1
-  if self.extra_spawn_params.detached ~= nil then
-    detached = self.extra_spawn_params.detached
+  local detached = params.detached
+  if detached == nil then
+    detached = vim.fn.has('win32') ~= 1
   end
 
-  ---@type boolean, vim.SystemObj|string
   local ok, sysobj_or_err = pcall(vim.system, self.cmd, {
-    stdin = true,
+    stdin = stdin or true,
     stdout = on_read,
-    stderr = on_stderr,
-    cwd = self.extra_spawn_params.cwd,
-    env = self.extra_spawn_params.env,
+    stderr = log and on_stderr or nil,
+    cwd = params.cwd,
+    env = params.env,
     detach = detached,
   }, function(obj)
-    on_exit(obj.code, obj.signal)
+    on_exit(obj.code, obj.signal, obj)
   end)
-
-  if not ok then ---@cast sysobj_or_err string
-    local err = sysobj_or_err
+  if not ok then
+    local err = sysobj_or_err --[[@as string]]
+    if not log then
+      error(err, 0)
+    end
     local sfx = err:match('ENOENT')
         and '. The command is either not installed, missing from PATH, or not executable.'
       or string.format(' with error message: %s', err)
 
-    error(('Spawning process with cmd: `%s` failed%s'):format(vim.inspect(self.cmd), sfx))
-  end ---@cast sysobj_or_err vim.SystemObj
-
-  self.sysobj = sysobj_or_err
+    error(('Spawning process with cmd: `%s` failed%s'):format(vim.inspect(self.cmd), sfx), 0)
+  end
+  self.sysobj = sysobj_or_err --[[@as vim.SystemObj]]
 end
 
 function TransportRun:write(msg)
@@ -80,6 +82,11 @@ end
 
 function TransportRun:is_closing()
   return self.sysobj == nil or self.sysobj:is_closing()
+end
+
+--- @param on_close? fun()
+function TransportRun:close(on_close)
+  assert(self.sysobj):close(on_close)
 end
 
 function TransportRun:terminate()

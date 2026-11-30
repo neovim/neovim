@@ -6,6 +6,7 @@ local skip_integ = os.getenv('NVIM_TEST_INTEG') ~= '1'
 local exec_lua = n.exec_lua
 
 -- Serve one request per status (default "200 OK") and record what curl sent.
+---@param body string|string[] A pair of chunks waits for `finish_http_response()` before sending the second.
 ---@param status? string|string[]
 ---@param length? integer Content-Length (default: `#body`).
 local function http_server(body, status, length)
@@ -46,13 +47,22 @@ local function http_server(body, status, length)
         _G.http_request = { method = method, headers = headers, body = request_body, raw = data }
         local response_head = ('HTTP/1.1 %s\r\nContent-Length: %d\r\nSet-Cookie: a=1\r\nSet-Cookie: b=2\r\nConnection: close\r\n\r\n'):format(
           client_status,
-          length or #body
+          length or (type(body) == 'table' and #table.concat(body) or #body)
         )
-        -- Body is not format()ed: PUC Lua 5.1 "%s" truncates at NUL.
-        client:write({ response_head, method == 'HEAD' and '' or body }, function(write_err)
+        local function on_write(write_err)
           assert(not write_err, write_err)
           client:close()
-        end)
+        end
+        -- Body is not format()ed: PUC Lua 5.1 "%s" truncates at NUL.
+        if type(body) == 'table' then
+          _G.http_client = client
+          _G.finish_http_response = function()
+            client:write(body[2], on_write)
+          end
+          client:write({ response_head, body[1] })
+        else
+          client:write({ response_head, method == 'HEAD' and '' or body }, on_write)
+        end
       end)
     end))
     return ('http://127.0.0.1:%d/'):format(server:getsockname().port)
@@ -73,6 +83,30 @@ local function request(method, url, opts)
   local msg = assert(n.next_msg(), 'Timed out waiting for HTTP response')
   t.eq({ 'notification', 'response' }, { msg[1], msg[2] })
   return msg[3][1]
+end
+
+local function stream(method, url, verbose)
+  return exec_lua(function()
+    local chunks = {}
+    local result
+    vim.net.request(method, url, {
+      verbose = verbose,
+      on_data = function(chunk)
+        assert(not result, 'received body data after on_response')
+        chunks[#chunks + 1] = chunk
+      end,
+    }, function(err, res)
+      result = { error = err, response = res }
+    end)
+    assert(
+      vim.wait(5000, function()
+        return result ~= nil
+      end),
+      'Timed out waiting for HTTP response'
+    )
+    result.data = table.concat(chunks)
+    return result
+  end)
 end
 
 describe('vim.net.request', function()
@@ -125,6 +159,142 @@ describe('vim.net.request', function()
     t.eq('ok', result.response.body)
     t.eq(nil, exec_lua('return http_request.headers')['accept-encoding'])
     n.rmdir(curl_home)
+  end)
+
+  it('streams response body bytes before the request completes', function()
+    local first = 'first\0chunk'
+    local last = '\nvim.net response: {}\n200 0'
+    local url = http_server({ first, last })
+    t.eq(
+      {
+        data = first .. last,
+        buffer = first .. last,
+        response = { body = '', status = 200, cookies = { 'a=1', 'b=2' } },
+      },
+      exec_lua(function()
+        local data = ''
+        local result
+        local buf = vim.api.nvim_create_buf(false, true)
+        vim.net.request(url, {
+          outbuf = buf,
+          on_data = function(chunk)
+            assert(not vim.in_fast_event())
+            assert(not result, 'received body data after on_response')
+            data = data .. chunk
+            if data == first then
+              assert(vim.api.nvim_buf_get_lines(buf, 0, -1, true)[1] == '')
+              _G.finish_http_response()
+            end
+          end,
+        }, function(err, res)
+          result = {
+            error = err,
+            response = res
+              and { body = res.body, status = res.status, cookies = res.headers['set-cookie'] },
+          }
+        end)
+        assert(
+          vim.wait(5000, function()
+            return result ~= nil
+          end),
+          'Timed out waiting for streamed data'
+        )
+        result.data = data
+        result.buffer = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, true), '\n')
+        return result
+      end)
+    )
+  end)
+
+  it('streams the final response after retries, redirects and informational responses', function()
+    local url = http_server('final', {
+      '503 Service Unavailable',
+      '303 See Other\r\nLocation: /done',
+      '103 Early Hints\r\nLink: </style.css>; rel=preload\r\n\r\nHTTP/1.1 200 OK',
+    })
+    local result = stream('GET', url, true)
+    t.eq(nil, result.error)
+    t.eq('final', result.data)
+    t.eq(200, result.response.status)
+    t.eq(nil, result.response.headers.link)
+
+    -- A redirect without Location is itself the final response.
+    result = stream('GET', http_server('redirect', '302 Found'))
+    t.eq(nil, result.error)
+    t.eq('redirect', result.data)
+    t.eq(302, result.response.status)
+  end)
+
+  it('completes streaming requests without a body', function()
+    local result = stream('HEAD', http_server('abc'))
+    t.eq(nil, result.error)
+    t.eq('', result.data)
+    t.eq(200, result.response.status)
+    t.eq('3', result.response.headers['content-length'])
+
+    result = stream('GET', http_server('', '204 No Content'))
+    t.eq(nil, result.error)
+    t.eq('', result.data)
+    t.eq(204, result.response.status)
+
+    result = stream('GET', http_server('not found page', '404 Not Found'))
+    t.eq('Request failed with status 404', result.error)
+    t.eq('', result.data)
+    t.eq('', result.response.body)
+    t.eq(404, result.response.status)
+    t.eq({ 'a=1', 'b=2' }, result.response.headers['set-cookie'])
+  end)
+
+  it('streams file URLs and reports transfer failures at completion', function()
+    local fname = t.tmpname()
+    t.write_file(fname, 'local\0file')
+    local result = stream('GET', exec_lua('return vim.uri.from_fname(...)', fname))
+    t.eq({
+      data = 'local\0file',
+      response = { body = '', status = 0, headers = {} },
+    }, result)
+
+    result = stream('GET', 'http://127.0.0.1/a b')
+    t.eq('', result.data)
+    t.eq(nil, result.response)
+    t.matches('^curl: %(3%)', result.error)
+    t.eq(nil, result.error:find('vim.net response:', 1, true))
+
+    result = stream('GET', http_server('partial', nil, 100))
+    t.eq('partial', result.data)
+    t.eq(nil, result.response)
+    t.matches('^curl: %(18%)', result.error)
+  end)
+
+  it('can close a streaming request from on_data', function()
+    local url = http_server({ 'a', 'b' })
+    t.eq(
+      { error = 'Request closed', data = 'a', closed = true },
+      exec_lua(function()
+        local data = ''
+        local result, req
+        local closed = false
+        req = vim.net.request(url, {
+          on_data = function(chunk)
+            data = data .. chunk
+            req:close(function()
+              closed = true
+            end)
+          end,
+        }, function(err, res)
+          _G.http_client:close()
+          result =
+            { error = err, response = res, data = data, closed = closed and req:is_closing() }
+        end)
+        assert(
+          vim.wait(5000, function()
+            return result ~= nil
+          end),
+          'Timed out waiting for request to close'
+        )
+        return result
+      end)
+    )
   end)
 
   it("detects filetype, sets 'nomodified'", function()
@@ -607,6 +777,13 @@ describe('vim.net.request', function()
     )
 
     assert_wrong_request('opts.outbuf: expected number, got string', { outbuf = 'x' })
+    assert_wrong_request('opts.on_data: expected function, got boolean', { on_data = true })
+    t.matches(
+      'opts.on_data and opts.outpath are mutually exclusive',
+      t.pcall_err(exec_lua, function()
+        vim.net.request('https://example.com', { on_data = function() end, outpath = 'out' })
+      end)
+    )
     assert_wrong_request('headers keys/values must be strings', { headers = { Header = 123 } })
     assert_wrong_request(
       'headers must not contain CR or LF',

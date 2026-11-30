@@ -1,4 +1,7 @@
+local TransportRun = require('vim.net._transport').TransportRun
 local M = {}
+
+local response_marker = 'vim.net response: '
 
 local http_methods = {
   GET = true,
@@ -9,27 +12,27 @@ local http_methods = {
   DELETE = true,
 }
 
---- Splits curl stdout `<body><header_json>\n<status> <body size>` (see `--write-out`) into the
+--- Splits curl output `<body><header_json>\n<status> <body size>` (see `--write-out`) into the
 --- status, headers and body of the last response (after redirects).
---- @param stdout string
---- @param has_body boolean False if the body is in `--output`.
+--- @param output string
+--- @param has_body boolean False when the body is saved to a file or streamed.
 --- @return integer status 0 if there is no HTTP response (e.g. `file://`).
 --- @return table<string, string|string[]> headers
 --- @return string body
-local function parse_output(stdout, has_body)
-  local trailer, _, code, body_size = stdout:find('\n(%d+) (%d+)$')
+local function parse_output(output, has_body)
+  local trailer, _, code, body_size = output:find('\r?\n(%d+) (%d+)$')
   if not trailer then -- Killed.
-    return 0, {}, stdout
+    return 0, {}, output
   end
   local status = tonumber(code) --[[@as integer]]
   local body_end = (has_body and tonumber(body_size) or 0) --[[@as integer]]
-  local ok, json = pcall(vim.json.decode, stdout:sub(body_end + 1, trailer - 1))
+  local ok, json = pcall(vim.json.decode, output:sub(body_end + 1, trailer - 1))
   ---@cast json table<string, string[]>
   local headers = {} ---@type table<string, string|string[]>
   for name, values in pairs(ok and json or {}) do
     headers[name] = #values == 1 and values[1] or values
   end
-  return status, headers, stdout:sub(1, body_end)
+  return status, headers, output:sub(1, body_end)
 end
 
 ---@alias vim.net.HttpMethod string "GET" | "POST" | "PUT" | "PATCH" | "HEAD" | "DELETE"
@@ -52,6 +55,13 @@ end
 ---Buffer to save the response body to.
 ---@field outbuf? integer
 ---
+---Called (|deferred|) with each chunk of the response body as it arrives. Chunks are raw bytes
+---and may split lines or characters. On transfer failure, some chunks may already have been
+---delivered. Calling `close()` stops delivery. Use `on_response` for the final result.
+---Requires `outpath` to be unset. With `outbuf`, the body is also buffered for writing to the
+---buffer on success.
+---@field on_data? fun(chunk: string)
+---
 ---Custom headers to send with the request (not visible to other processes, for security, unlike
 ---curl args). Supports key/value, or empty value; does not support "@filename" style, nor internal
 ---header deletion ("Header:"). List value expands to one header per item: `{ Accept = { 'text/html', 'application/json' } }`.
@@ -59,7 +69,7 @@ end
 
 ---@class vim.net.request.Response
 ---
----The HTTP body of the request.
+---The response body. Empty when using `on_data` or `outpath`.
 ---@field body string
 ---
 ---Status code of the last response (after redirects), or 0 if the protocol has none (`file://`).
@@ -70,7 +80,7 @@ end
 ---@field headers table<string, string|string[]>
 
 --- Makes an HTTP request to the given URL, asynchronously passing the result to the specified
---- `on_response`, `outpath` or `outbuf`.
+--- `on_response`, `on_data`, `outpath` or `outbuf`.
 ---
 --- Ignores user ".curlrc". Use environment variables to set a proxy or CA bundle (`https_proxy`,
 --- `no_proxy`, `CURL_CA_BUNDLE`).
@@ -89,6 +99,13 @@ end
 ---   vim.print(('Neovim currently has %d stars'):format(stars))
 ---   vim.print(res.status, res.headers['content-type'])
 --- end)
+---
+--- -- Process bytes as they arrive.
+--- vim.net.request('https://example.com/events', {
+---   on_data = function(chunk)
+---     io.stdout:write(chunk)
+---   end,
+--- })
 ---
 --- -- Write to both file and current buffer, but cancel it.
 --- local job = vim.net.request('https://neovim.io/charter/', {
@@ -155,25 +172,37 @@ function M.request(method, url, opts, on_response)
   vim.validate('opts.headers', opts.headers, 'table', true)
   vim.validate('opts.outpath', opts.outpath, 'string', true)
   vim.validate('opts.outbuf', opts.outbuf, 'number', true)
+  vim.validate('opts.on_data', opts.on_data, 'function', true)
   vim.validate('opts.retry', opts.retry, 'number', true)
   vim.validate('opts.body', opts.body, 'string', true)
   vim.validate('on_response', on_response, 'function', true)
   ---@cast on_response -vim.net.request.Opts
 
   local retry = opts.retry or 3
+  local on_data = opts.on_data
+  if on_data and opts.outpath then
+    error('opts.on_data and opts.outpath are mutually exclusive')
+  end
   local outbuf = opts.outbuf == 0 and vim.api.nvim_get_current_buf() or opts.outbuf
   local outpath = opts.outpath and vim.fs.abspath(opts.outpath) -- Absolute in case of :cd.
 
   -- Build curl command.
   -- --disable: (must be first) ignore ".curlrc", which can change the output.
-  -- --fail: don't write error response to `outpath`/`outbuf`.
+  -- --fail: skip HTTP error bodies, including responses that curl may retry.
   local args =
     { 'curl', '--disable', '--fail', '--globoff', '--location', '--retry', tostring(retry) }
-  vim.list_extend(args, opts.verbose and { '--verbose' } or { '--silent', '--show-error' })
+  if on_data or not opts.verbose then
+    vim.list_extend(args, { '--silent', '--show-error' })
+  end
+  if opts.verbose then
+    args[#args + 1] = '--verbose'
+  end
 
   if outpath then
     -- --remove-on-error: don't leave a partial file.
     vim.list_extend(args, { '--output', outpath, '--remove-on-error' })
+  elseif on_data then
+    args[#args + 1] = '--no-buffer'
   end
 
   local req_body = vim.list_contains({ 'POST', 'PUT', 'PATCH' }, method) and opts.body or nil
@@ -227,34 +256,72 @@ function M.request(method, url, opts, on_response)
     vim.list_extend(args, { '--data-binary', ('@%s'):format(path) })
   end
 
-  vim.list_extend(args, {
-    '--write-out',
-    '%{header_json}\\n%{response_code} %{size_download}',
-    '--header',
-    '@-',
-    url,
-  })
+  local write_out = '%{header_json}\\n%{response_code} %{size_download}'
+  if on_data then
+    -- Leave headers (including proxy CONNECT headers) off stdout. Write metadata to
+    -- stderr so every stdout byte belongs to the body and can be delivered immediately.
+    write_out = '%{stderr}\\n' .. response_marker .. write_out .. '\\n'
+  end
+  vim.list_extend(args, { '--write-out', write_out, '--header', '@-', url })
 
-  local system_opts = { stdin = table.concat(header_stdin, '\n') }
+  local transport = TransportRun.new(args, { detached = false })
   local closing = false -- close() was called.
-  local job = vim.system(args, system_opts, function(res)
+  local chunks = on_data and outbuf and {} or nil ---@type string[]?
+  local read_error ---@type string?
+  local on_read ---@type (fun(err: string?, data: string?))?
+  if on_data then
+    on_read = function(err, data)
+      if err then
+        read_error = err
+      elseif data and data ~= '' and not closing then
+        if chunks then
+          chunks[#chunks + 1] = data
+        end
+        vim.schedule(function()
+          if not closing then
+            on_data(data)
+          end
+        end)
+      end
+    end
+  end
+  local function remove_request_body()
     if body_path then
       os.remove(body_path)
     end
+  end
+
+  ---@param code integer
+  ---@param signal integer
+  ---@param res vim.SystemCompleted
+  local function on_exit(code, signal, res)
+    remove_request_body()
     vim.schedule(function() -- Deferred so `outbuf` and `on_response` may call non-fast API.
-      --- @cast res.stdout -?
-      local killed = closing or res.signal ~= 0 -- If curl is killed: partial output, no trailer.
-      local status, headers, body = parse_output(killed and '' or res.stdout, not outpath)
+      local outbuf_chunks = chunks
+      chunks = nil
+      local killed = closing or signal ~= 0 -- If curl is killed: partial output, no trailer.
+      local output, stderr = res.stdout or '', res.stderr or ''
+      if on_data and not killed then
+        -- curl writes header_json across multiple lines.
+        local start, stop, metadata =
+          stderr:find('\r?\n' .. vim.pesc(response_marker) .. '({.-}\r?\n%d+ %d+)\r?\n')
+        if start and stop and metadata then
+          output = metadata
+          stderr = stderr:sub(1, start - 1) .. stderr:sub(stop + 1)
+        end
+      end
+      local status, headers, body = parse_output(killed and '' or output, not (outpath or on_data))
       local err ---@type string?
       if closing then
         err = 'Request closed'
-      elseif res.signal ~= 0 then
-        err = ('Request killed with signal %d'):format(res.signal)
+      elseif signal ~= 0 then
+        err = ('Request killed with signal %d'):format(signal)
       elseif status >= 400 then
         err = ('Request failed with status %d'):format(status)
-      elseif res.code ~= 0 then
-        err = res.stderr ~= '' and res.stderr
-          or ('Request failed with exit code %d'):format(res.code)
+      elseif read_error then
+        err = read_error
+      elseif code ~= 0 then
+        err = stderr ~= '' and stderr or ('Request failed with exit code %d'):format(code)
       end
       -- An HTTP error has a response; a failed transfer (e.g. DNS) does not.
       local response = (not err or status >= 400)
@@ -263,7 +330,9 @@ function M.request(method, url, opts, on_response)
 
       if not err and outbuf and vim.api.nvim_buf_is_loaded(outbuf) then
         local ok, write_err = pcall(function()
-          local text = outpath and vim.fn.readblob(outpath) or body
+          local text = outpath and vim.fn.readblob(outpath)
+            or outbuf_chunks and table.concat(outbuf_chunks)
+            or body
           vim.api.nvim_buf_set_lines(outbuf, 0, -1, true, text)
         end)
         if not ok then
@@ -277,18 +346,25 @@ function M.request(method, url, opts, on_response)
         on_response(err, response)
       end
     end)
-  end)
+  end
+
+  local ok, spawn_err =
+    pcall(transport.listen, transport, on_read, on_exit, table.concat(header_stdin, '\n'))
+  if not ok then
+    remove_request_body()
+    error(spawn_err, 0)
+  end
 
   return {
     -- Calls `on_close` after the request stops. |vim.async.Closable|
     --- @param on_close? fun()
     close = function(_, on_close)
       closing = true
-      job:close(on_close)
+      transport:close(on_close)
     end,
     -- Returns true if close() was called, or the request stopped.
     is_closing = function()
-      return closing or job:is_closing()
+      return closing or transport:is_closing()
     end,
   }
 end
