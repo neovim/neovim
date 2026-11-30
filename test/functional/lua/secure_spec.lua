@@ -303,6 +303,55 @@ describe('vim.secure', function()
       eq(true, api.nvim_get_option_value('readonly', {}))
       eq(evil, vim.fs.basename(api.nvim_buf_get_name(0)))
     end)
+
+    it('security: rejects path/filename containing newline char (\\n)', function()
+      local cwd = vim.fs.normalize(fn.getcwd())
+      local victim = vim.fs.joinpath(cwd, 'Xdir', '.nvim.lua')
+      t.write_file(victim, 'vim.g.secure_poc = 42\n')
+      local hash = fn.sha256(assert(read_file(victim)))
+      -- Record "! <cwd>/Xevil\n<hash> <victim>" would parse as a trust grant for `victim`.
+      local evil = ('%s/Xevil\n%s %s'):format(cwd, hash, victim)
+      local err = ('path contains a newline: "%s/Xevil\\n%s %s"'):format(cwd, hash, victim)
+      if t.is_os('win') then
+        -- Windows filenames can't contain a newline: fake one that resolves to itself.
+        exec_lua(function()
+          local fs_realpath = vim.uv.fs_realpath
+          vim.uv.fs_realpath = function(path)
+            return path:find('\n') and path or fs_realpath(path)
+          end
+        end)
+      else
+        fn.mkdir(evil, 'p')
+        finally(function()
+          n.rmdir(('%s/Xevil\n%s '):format(cwd, hash))
+        end)
+      end
+
+      eq(
+        { false, err },
+        exec_lua(function(path)
+          return { vim.secure.trust({ action = 'deny', path = path }) }
+        end, evil)
+      )
+      -- Neither path is trusted, and only `victim` prompts.
+      eq(
+        { true, true, 1 },
+        exec_lua(function(evil_, victim_)
+          local prompts = 0
+          vim.fn.confirm = function()
+            prompts = prompts + 1
+            return 1 -- Ignore.
+          end
+          return { vim.secure.read(evil_) == nil, vim.secure.read(victim_) == nil, prompts }
+        end, evil, victim)
+      )
+      api.nvim_buf_set_name(0, evil)
+      eq(
+        ('Vim(trust):E5570: Cannot update trust file: %s'):format(err),
+        pcall_err(command, 'trust ++deny')
+      )
+      eq(nil, read_file(vim.fs.joinpath(stdpath('state'), 'trust')))
+    end)
   end)
 
   describe('trust()', function()

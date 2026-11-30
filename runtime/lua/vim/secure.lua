@@ -72,6 +72,22 @@ local function compute_hash(fullpath, bufnr)
   return contents, hash
 end
 
+--- Gets the trust database key of `path`: its full path.
+---
+---@param path string
+---@return string? fullpath
+---@return string? err
+local function realpath(path)
+  local fullpath = vim.uv.fs_realpath(vim.fs.normalize(path))
+  if not fullpath then
+    return nil, ('invalid path: %s'):format(path)
+  elseif fullpath:find('\n') then
+    -- SECURITY: disallow newline char in a filename.
+    return nil, ('path contains a newline: %s'):format(vim.inspect(fullpath))
+  end
+  return fullpath
+end
+
 --- Writes provided {trust} table to trust database at
 --- $XDG_STATE_HOME/nvim/trust.
 ---
@@ -106,7 +122,7 @@ end
 ---        returns the contents of {path} if it is a file, or true if {path} is a directory.
 function M.read(path)
   vim.validate('path', path, 'string')
-  local fullpath = vim.uv.fs_realpath(vim.fs.normalize(path))
+  local fullpath = realpath(path)
   if not fullpath then
     return nil
   end
@@ -202,21 +218,21 @@ function M.trust(opts)
 
   assert(not path or not bufnr, '"path" and "bufnr" are mutually exclusive')
 
-  local fullpath ---@type string?
+  local fullpath, err ---@type string?, string?
   if path then
-    fullpath = vim.uv.fs_realpath(vim.fs.normalize(path))
+    fullpath, err = realpath(path)
   elseif bufnr then
     local bufname = vim.api.nvim_buf_get_name(bufnr)
     if bufname == '' then
       return false, 'buffer is not associated with a file'
     end
-    fullpath = vim.uv.fs_realpath(vim.fs.normalize(bufname))
+    fullpath, err = realpath(bufname)
   else
     error('one of "path" or "bufnr" is required')
   end
 
   if not fullpath then
-    return false, string.format('invalid path: %s', path)
+    return false, assert(err)
   end
 
   local trust = read_trust()
