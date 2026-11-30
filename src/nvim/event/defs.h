@@ -124,6 +124,7 @@ typedef void (*socket_close_cb)(SocketWatcher *watcher, void *data);
 struct socket_watcher {
   // Pipe/socket path, or TCP address string
   char addr[ADDRESS_MAX_SIZE];
+  bool inherited;  ///< Listener restored during :restart.
   // TCP server or unix socket (named pipe on Windows)
   union {
     struct {

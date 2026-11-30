@@ -258,7 +258,7 @@ the editor.
 	3. Attach to the server.
 
 							*ui-event-restart*
-["restart", listen_addr, chan_config] ~
+["restart", listen_addr, chan_config, server_pid?] ~
 	User invoked the |:restart| command. Nvim started a new server. The
 	old server is about to exit and close its channel.
 
@@ -266,6 +266,9 @@ the editor.
 	  `addr` (|nvim_chan_set()|).
 	- `chan_config`: Channel properties from the old server, which the UI
 	  should restore intact via |nvim_chan_set()|.
+	- `server_pid`: When present, the replacement may still be restoring
+	  its listeners. Retry the connection until `getpid()` over RPC
+	  returns this PID, even if the tunnel accepts the connection earlier.
 
 	UI is expected to:
 	1. Wait for the channel to be closed, to confirm that the old server

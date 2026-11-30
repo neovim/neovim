@@ -51,7 +51,6 @@ int socket_watcher_init(Loop *loop, SocketWatcher *watcher, const char *endpoint
 
   if (host_end) {
     // Split user specified address into two strings, addr (hostname) and port.
-    // The port part in watcher->addr will be updated later.
     *host_end = NUL;
     char *port = host_end + 1;
     intmax_t iport;
@@ -77,6 +76,7 @@ int socket_watcher_init(Loop *loop, SocketWatcher *watcher, const char *endpoint
       ELOG("Host lookup failed: %s", endpoint);
       return retval;
     }
+    snprintf(host_end, sizeof(watcher->addr) - (size_t)(host_end - addr), ":%" PRIdMAX, iport);
     watcher->uv.tcp.addrinfo = request.addrinfo;
 
     uv_tcp_init(&loop->uv, &watcher->uv.tcp.handle);
@@ -161,7 +161,7 @@ int socket_watcher_start(SocketWatcher *watcher, int backlog, socket_cb cb)
         uint16_t port = (sas.ss_family == AF_INET) ? ((struct sockaddr_in *)(&sas))->sin_port
                                                    : ((struct sockaddr_in6 *)(&sas))->sin6_port;
         // v:servername uses the string from watcher->addr
-        size_t len = strlen(watcher->addr);
+        size_t len = (size_t)(strrchr(watcher->addr, ':') - watcher->addr);
         snprintf(watcher->addr + len, sizeof(watcher->addr) - len, ":%" PRIu16,
                  ntohs(port));
         break;

@@ -4,6 +4,7 @@
 #include <stdio.h>  // IWYU pragma: keep
 #include <time.h>  // IWYU pragma: keep
 
+#include "nvim/api/private/defs.h"
 #include "nvim/eval/typval_defs.h"
 #include "nvim/ex_cmds_defs.h"  // IWYU pragma: keep
 #include "nvim/garray_defs.h"  // IWYU pragma: keep

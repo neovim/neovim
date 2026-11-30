@@ -347,7 +347,8 @@ void remote_ui_connect(uint64_t channel_id, char *server_addr, Error *err)
 /// @param listen_addr New server address.
 /// @param reuse_addr The new server reused its listener addresses, so UIs can connect via their
 /// channel-stored `addr` (which may be e.g. a tunnel to that address: |remote-ssh|).
-void remote_ui_restart(String listen_addr, bool reuse_addr)
+/// @param server_pid Replacement PID when listeners are restored after the old server exits.
+void remote_ui_restart(String listen_addr, bool reuse_addr, Integer server_pid)
 {
   RemoteUI *ui;
   map_foreach_value(&connected_uis, ui, {
@@ -360,9 +361,12 @@ void remote_ui_restart(String listen_addr, bool reuse_addr)
     if (addr) {
       PUT_C(chan_config, "addr", CSTR_AS_OBJ(addr));
     }
-    MAXSIZE_TEMP_ARRAY(args, 2);
+    MAXSIZE_TEMP_ARRAY(args, 3);
     ADD_C(args, reuse_addr && addr ? CSTR_AS_OBJ(addr) : STRING_OBJ(listen_addr));
     ADD_C(args, DICT_OBJ(chan_config));
+    if (server_pid > 0) {
+      ADD_C(args, INTEGER_OBJ(server_pid));
+    }
     push_call(ui, "restart", args);
   });
 }

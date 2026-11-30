@@ -25,6 +25,7 @@
 #include "nvim/msgpack_rpc/channel.h"
 #include "nvim/msgpack_rpc/channel_defs.h"
 #include "nvim/os/os.h"
+#include "nvim/os/time.h"
 #include "nvim/profile.h"
 #include "nvim/tui/tui.h"
 #include "nvim/tui/tui_defs.h"
@@ -374,6 +375,42 @@ void ui_client_event__set_restart_on_crash_exit(Array args)
   restart_args_after_crash_exit = copy_array(args, NULL);
 }
 
+/// A tunnel can accept a connection before its remote listener is ready. Verify that the
+/// replacement answers RPC before attaching and retry if the tunnel closed or reached the old PID.
+static uint64_t ui_client_connect_after_restart(const char *addr, Integer server_pid)
+{
+  const bool is_tcp = socket_address_tcp_host_end(addr) != NULL;
+  const proftime_T deadline = profile_setlimit(10000);
+  const char *err = NULL;
+  do {
+    uint64_t chan = channel_connect(is_tcp, addr, true, false, CALLBACK_READER_INIT, 500, &err);
+    if (chan) {
+      if (server_pid <= 0) {
+        return chan;
+      }
+
+      MAXSIZE_TEMP_ARRAY(args, 1);
+      ADD_C(args, CSTR_AS_OBJ("getpid()"));
+      ArenaMem result_mem = NULL;
+      Error rpc_err = ERROR_INIT;
+      Object pid = rpc_send_call(chan, "nvim_eval", args, 500, &result_mem, &rpc_err);
+      arena_mem_free(result_mem);
+      api_clear_error(&rpc_err);
+      if (pid.type == kObjectTypeInteger && pid.data.integer == server_pid) {
+        return chan;
+      }
+      channel_close(chan, kChannelPartAll, NULL);
+    }
+    if (server_pid <= 0) {
+      break;
+    }
+    os_delay(50, true);
+  } while (!profile_passed_limit(deadline));
+
+  ELOG("cannot connect to restarted server %s: %s", addr, err ? err : "server not ready");
+  return 0;
+}
+
 /// Called during "restart" when the old server just exited.
 void ui_client_attach_to_restarted_server(bool error_restart)
 {
@@ -416,11 +453,10 @@ void ui_client_attach_to_restarted_server(bool error_restart)
     xfree(argv);
     ui_client_error_exit = -1;
   } else {  // "restart" UI event: connect to the new server.
-    bool is_tcp = socket_address_tcp_host_end(first_arg) != NULL;
-    const char *err = NULL;
-    chan_id = channel_connect(is_tcp, first_arg, true, false, CALLBACK_READER_INIT, 500, &err);
-    if (err != NULL) {
-      ELOG("cannot connect to server %s: %s", first_arg, err);
+    Integer server_pid = args.size > 2 && args.items[2].type == kObjectTypeInteger
+                         ? args.items[2].data.integer : 0;
+    chan_id = ui_client_connect_after_restart(first_arg, server_pid);
+    if (!chan_id) {
       goto cleanup;
     }
     if (args.size > 1 && args.items[1].type == kObjectTypeDict) {

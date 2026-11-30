@@ -528,7 +528,6 @@ describe('TUI :restart', function()
   end)
 
   it('reconnects through a tunnel to a serverstart() address', function()
-    t.skip(is_os('win'), 'Windows restores the old listeners after the UI reconnects')
     local server_pipe = new_pipename()
     local proxy_pipe = new_pipename()
     local tunneled_pipe = new_pipename()
@@ -538,10 +537,14 @@ describe('TUI :restart', function()
       _G.proxy = assert(vim.uv.new_pipe())
       assert(_G.proxy:bind(proxy_addr))
       _G.proxy:listen(8, function()
-        _G.proxied = _G.proxied + 1
         local client = assert(vim.uv.new_pipe())
-        local server = assert(vim.uv.new_pipe())
         _G.proxy:accept(client)
+        if _G.drop_next then
+          _G.drop_next = false
+          client:close()
+          return
+        end
+        local server = assert(vim.uv.new_pipe())
         local function relay(from, to)
           from:read_start(function(_, data)
             if data and not to:is_closing() then
@@ -555,14 +558,29 @@ describe('TUI :restart', function()
             end
           end)
         end
-        server:connect(server_addr, function()
+        server:connect(server_addr, function(err)
+          if err then
+            client:close()
+            server:close()
+            return
+          end
+          _G.proxied = _G.proxied + 1
           relay(client, server)
           relay(server, client)
         end)
       end)
     end, proxy_pipe, tunneled_pipe)
 
-    local job = fn.jobstart({ nvim_prog, '--clean', '--headless', '--listen', server_pipe })
+    local init = t.tmpname(false) .. '.lua'
+    write_file(
+      init,
+      ('vim.g.address = vim.fn.serverstart(%q)\nvim.g.init_completed = true'):format(tunneled_pipe)
+    )
+    finally(function()
+      os.remove(init)
+    end)
+    local job =
+      fn.jobstart({ nvim_prog, '--headless', '-i', 'NONE', '-u', init, '--listen', server_pipe })
     local server_session ---@type test.Session
     retry(nil, nil, function()
       server_session = n.connect(server_pipe)
@@ -573,9 +591,7 @@ describe('TUI :restart', function()
       pcall(fn.jobstop, job)
       exec_lua('_G.proxy:close()') -- Release resource, for EXITFREE.
     end)
-    eq({ true, tunneled_pipe }, {
-      server_session:request('nvim_call_function', 'serverstart', { tunneled_pipe }),
-    })
+    eq({ true, tunneled_pipe }, { server_session:request('nvim_get_var', 'address') })
     local _, starttime = server_session:request('nvim_eval', 'v:starttime')
 
     local screen = tt.setup_child_nvim(
@@ -586,11 +602,17 @@ describe('TUI :restart', function()
 
     --- Restarts, and returns the UI channel of the new server.
     local function restart(msg)
+      if is_os('win') then
+        -- A tunnel can accept the local connection before its backend is ready.
+        exec_lua('_G.drop_next = true')
+      end
       feed_data(':restart!\r')
       local chan
       starttime, server_session, chan = assert_restarted(starttime, server_session, server_pipe)
       feed_data((':echo "%s"\r'):format(msg))
       screen:expect({ any = msg })
+      eq({ true, true }, { server_session:request('nvim_get_var', 'init_completed') })
+      eq({ true, tunneled_pipe }, { server_session:request('nvim_get_var', 'address') })
       return chan
     end
     local function chan_addr(chan)
@@ -600,7 +622,7 @@ describe('TUI :restart', function()
     -- Reconnects through the tunnel (also after the next restart).
     restart('restarted 1')
     local chan = restart('restarted 2')
-    eq(3, exec_lua('return _G.proxied'))
+    ok(exec_lua('return _G.proxied') >= 3)
     eq(proxy_pipe, chan_addr(chan))
   end)
 

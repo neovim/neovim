@@ -6068,26 +6068,13 @@ static void f_serverstart(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
     address = server_address_new(NULL);
   }
 
-  int result = server_start(address);
+  int result = server_start(address, &rettv->vval.v_string);
   xfree(address);
 
   if (result != 0) {
     semsg("Failed to start server: %s",
           result > 0 ? "Unknown system error" : uv_strerror(result));
-    return;
   }
-
-  // Since it's possible server_start adjusted the given {address} (e.g.,
-  // "localhost:" will now have a port), return the final value to the user.
-  size_t n;
-  char **addrs = server_address_list(&n);
-  rettv->vval.v_string = addrs[n - 1];
-
-  n--;
-  for (size_t i = 0; i < n; i++) {
-    xfree(addrs[i]);
-  }
-  xfree(addrs);
 }
 
 /// "serverstop()" function

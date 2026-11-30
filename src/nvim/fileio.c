@@ -16,6 +16,7 @@
 #include <uv.h>
 
 #include "auto/config.h"
+#include "nvim/api/private/helpers.h"
 #include "nvim/ascii_defs.h"
 #include "nvim/autocmd.h"
 #include "nvim/autocmd_defs.h"
@@ -3388,6 +3389,117 @@ static bool vim_tempdir_kept = false;
 static DIR *vim_tempdir_dp = NULL;  ///< File descriptor of temp dir
 #endif
 
+#ifndef MSWIN
+typedef struct {
+  char *path;
+  int fd;
+  FileID id;
+} RestartTempdir;
+
+static FileInfo vim_tempdir_info;
+static garray_T restart_tempdirs = GA_EMPTY_INIT_VALUE;
+
+static bool tempdir_matches(const char *path, FileID id)
+{
+  FileInfo info;
+  return os_fileinfo_link(path, &info) && S_ISDIR(info.stat.st_mode)
+         && info.stat.st_dev == id.device_id && info.stat.st_ino == id.inode;
+}
+
+/// Return the original temp directory path if it contains a listener.
+char *vim_restart_own_tempdir(char **addrs, size_t count)
+{
+  if (!vim_tempdir) {
+    return NULL;
+  }
+  size_t len = strlen(vim_tempdir);
+  for (size_t i = 0; i < count; i++) {
+    if (strncmp(addrs[i], vim_tempdir, len) == 0) {
+      return xmemdupz(vim_tempdir, len - 1);
+    }
+  }
+  return NULL;
+}
+
+Array vim_restart_tempdirs(const char *own_dir, Arena *arena)
+{
+  Array dirs = arena_array(arena, (size_t)restart_tempdirs.ga_len + (own_dir != NULL));
+  for (int i = 0; i <= restart_tempdirs.ga_len; i++) {
+    RestartTempdir dir;
+    if (i < restart_tempdirs.ga_len) {
+      dir = ((RestartTempdir *)restart_tempdirs.ga_data)[i];
+    } else if (own_dir) {
+      dir.path = (char *)own_dir;
+      os_fileinfo_id(&vim_tempdir_info, &dir.id);
+    } else {
+      break;
+    }
+    if (tempdir_matches(dir.path, dir.id)) {
+      Array entry = arena_array(arena, 3);
+      ADD_C(entry, CSTR_AS_OBJ(dir.path));
+      ADD_C(entry, INTEGER_OBJ((Integer)dir.id.device_id));
+      ADD_C(entry, INTEGER_OBJ((Integer)dir.id.inode));
+      ADD_C(dirs, ARRAY_OBJ(entry));
+    }
+  }
+  return dirs;
+}
+
+/// Hold the actual directory open so its inode cannot be reused between restarts.
+void vim_adopt_restart_tempdirs(Array dirs)
+{
+  if (!restart_tempdirs.ga_data) {
+    ga_init(&restart_tempdirs, sizeof(RestartTempdir), 1);
+  }
+  for (size_t i = 0; i < dirs.size; i++) {
+    if (dirs.items[i].type != kObjectTypeArray) {
+      continue;
+    }
+    Array entry = dirs.items[i].data.array;
+    if (entry.size != 3 || entry.items[0].type != kObjectTypeString
+        || entry.items[1].type != kObjectTypeInteger || entry.items[2].type != kObjectTypeInteger) {
+      continue;
+    }
+    String path = entry.items[0].data.string;
+    FileID id = { .device_id = (uint64_t)entry.items[1].data.integer,
+                  .inode = (uint64_t)entry.items[2].data.integer };
+    if (path.size == 0 || path.data[0] != '/' || strlen(path.data) != path.size
+        || path.data[path.size - 1] == '/') {
+      continue;
+    }
+    int fd = os_open(path.data, O_RDONLY | O_DIRECTORY | O_NOFOLLOW, 0);
+    if (fd < 0) {
+      continue;
+    }
+    FileInfo info;
+    if (!os_fileinfo_fd(fd, &info) || info.stat.st_dev != id.device_id
+        || info.stat.st_ino != id.inode) {
+      os_close(fd);
+      continue;
+    }
+# ifdef HAVE_DIRFD_AND_FLOCK
+    flock(fd, LOCK_SH);
+# endif
+    RestartTempdir dir = { .path = xstrdup(path.data), .fd = fd, .id = id };
+    GA_APPEND(RestartTempdir, &restart_tempdirs, dir);
+  }
+}
+
+/// Only remove empty inherited directories after libuv has removed the listener sockets.
+void vim_clear_restart_tempdirs(bool transferred)
+{
+  for (int i = 0; i < restart_tempdirs.ga_len; i++) {
+    RestartTempdir dir = ((RestartTempdir *)restart_tempdirs.ga_data)[i];
+    if (!transferred && tempdir_matches(dir.path, dir.id)) {
+      os_rmdir(dir.path);
+    }
+    os_close(dir.fd);
+    xfree(dir.path);
+  }
+  ga_clear(&restart_tempdirs);
+}
+#endif
+
 /// Creates a directory for private use by this instance of Nvim, trying each of
 /// `TEMP_DIR_NAMES` until one succeeds.
 ///
@@ -3602,9 +3714,11 @@ static void vim_closetempdir(void)
 #endif
 
 /// Leave this directory for the replacement server, which is listening on paths inside it.
-void vim_keep_tempdir(void)
+void vim_keep_tempdir(const char *path)
 {
-  vim_tempdir_kept = true;
+  size_t len = strlen(path);
+  vim_tempdir_kept = vim_tempdir && strlen(vim_tempdir) == len + 1
+                     && strncmp(vim_tempdir, path, len) == 0;
 }
 
 /// Delete the temp directory and all files it contains.
@@ -3620,7 +3734,15 @@ void vim_deltempdir(void)
   if (!vim_tempdir_kept) {
     // Remove the trailing path separator.
     path_tail(vim_tempdir)[-1] = NUL;
+#ifndef MSWIN
+    FileID id;
+    os_fileinfo_id(&vim_tempdir_info, &id);
+    if (tempdir_matches(vim_tempdir, id)) {
+      delete_recursive(vim_tempdir);
+    }
+#else
     delete_recursive(vim_tempdir);
+#endif
   }
   XFREE_CLEAR(vim_tempdir);
   vim_tempdir_kept = false;
@@ -3676,6 +3798,9 @@ static bool vim_settempdir(char *tempdir)
     buflen += STRLEN_LITERAL(PATHSEPSTR);
   }
   vim_tempdir = xmemdupz(buf, buflen);
+#ifndef MSWIN
+  os_fileinfo(vim_tempdir, &vim_tempdir_info);
+#endif
 #ifdef HAVE_DIRFD_AND_FLOCK
   vim_opentempdir();
 #endif

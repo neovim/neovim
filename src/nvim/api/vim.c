@@ -37,6 +37,7 @@
 #include "nvim/eval/vars.h"
 #include "nvim/ex_docmd.h"
 #include "nvim/ex_eval.h"
+#include "nvim/fileio.h"
 #include "nvim/fold.h"
 #include "nvim/globals.h"
 #include "nvim/grid.h"
@@ -67,6 +68,7 @@
 #include "nvim/move.h"
 #include "nvim/msgpack_rpc/channel.h"
 #include "nvim/msgpack_rpc/channel_defs.h"
+#include "nvim/msgpack_rpc/server.h"
 #include "nvim/msgpack_rpc/unpacker.h"
 #include "nvim/normal.h"
 #include "nvim/option.h"
@@ -1800,6 +1802,27 @@ void nvim_chan_set(uint64_t channel_id, Integer chan, Dict(chan_set) *config, Er
       || HAS_KEY(config, chan_set, addr)) {
     channel_event(channel, EVENT_CHANINFO);
   }
+}
+
+/// @nodoc
+void nvim__restart_listeners(uint64_t channel_id, ArrayOf(String) addresses, Error *err)
+  FUNC_API_REMOTE_ONLY
+{
+  server_prepare_restart(channel_id, addresses, err);
+}
+
+/// @nodoc
+void nvim__restart_tempdirs(uint64_t channel_id, Array dirs, Error *err)
+  FUNC_API_REMOTE_ONLY
+{
+  const char *reason = get_vim_var_str(VV_STARTREASON);
+  if (channel_id != CHAN_STDIO || (!strequal(reason, "restart") && !strequal(reason, "restart!"))) {
+    api_set_error(err, kErrorTypeException, "Expected the restart parent channel");
+    return;
+  }
+#ifndef MSWIN
+  vim_adopt_restart_tempdirs(dirs);
+#endif
 }
 
 /// Records the cmdwin scratchbuf and type, or clears both when type="" / buf=0. Internal use only.

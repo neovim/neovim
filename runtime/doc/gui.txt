@@ -121,8 +121,7 @@ Restart Nvim
                 • A UI connected through a tunnel reconnects through the same
                   tunnel when it forwards one of the old server's addresses.
                 • On Windows, addresses are restored after the old server
-                  exits. UIs reconnect using a temporary address, so remote
-                  restart through a tunnel is unavailable.
+                  closes its connections. This may briefly delay reconnection.
                 • If no UI handles the "restart" event, this leaves a dangling
                   process.
                 • To adjust what `:restart` restores, set 'sessionoptions'.

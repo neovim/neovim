@@ -420,6 +420,8 @@ int main(int argc, char **argv)
   // Set the break level after the terminal is initialized.
   debug_break_level = params.use_debug_break_level;
 
+  server_wait_for_restart();
+
   // Wait for UIs to set up Nvim or show early messages and prompts (--cmd, swapfile dialog, …).
   bool use_remote_ui = (embedded_mode && !headless_mode);
   if (use_remote_ui) {
@@ -738,6 +740,9 @@ void os_exit(int r)
 #endif
   } else {
     ml_close_all(true);  // remove all memfiles
+#ifndef MSWIN
+    vim_clear_restart_tempdirs(false);
+#endif
   }
 
   ILOG("Nvim exit: %d", r);
@@ -1435,7 +1440,7 @@ static void command_line_scan(mparm_T *parmp)
               mainerr(err_extra_cmd, NULL, NULL);
             }
             parmp->pre_commands[parmp->n_pre_commands++] = argv[0];
-          } else if (strequal(argv[-1], "--listen")) {
+          } else if (STRICMP(argv[-1], "--listen") == 0) {
             // "--listen {address}"
             TO_SLASH(argv[0]);
             parmp->listen_addr = argv[0];

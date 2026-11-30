@@ -4,10 +4,14 @@
 #include <string.h>
 #include <uv.h>
 
+#include "nvim/api/private/helpers.h"
 #include "nvim/ascii_defs.h"
 #include "nvim/channel.h"
 #include "nvim/eval/vars.h"
+#include "nvim/eval_defs.h"
 #include "nvim/event/defs.h"
+#include "nvim/event/loop.h"
+#include "nvim/event/multiqueue.h"
 #include "nvim/event/socket.h"
 #include "nvim/garray.h"
 #include "nvim/garray_defs.h"
@@ -20,12 +24,17 @@
 #include "nvim/os/os_defs.h"
 #include "nvim/os/stdpaths_defs.h"
 #include "nvim/path.h"
+#include "nvim/profile.h"
 #include "nvim/types_defs.h"
 
 #define MAX_CONNECTIONS 32
 #define ENV_LISTEN "NVIM_LISTEN_ADDRESS"  // deprecated
 
 static garray_T watchers = GA_EMPTY_INIT_VALUE;
+static bool restart_received;
+#ifdef MSWIN
+static Array restart_addresses = ARRAY_DICT_INIT;
+#endif
 
 #include "msgpack_rpc/server.c.generated.h"
 
@@ -51,7 +60,7 @@ bool server_init(const char *listen_addr)
     must_free = true;
   }
 
-  int rv = server_start(listen_addr);
+  int rv = server_start(listen_addr, NULL);
 
   // TODO(justinmk): this is for log_spec. Can remove this after nvim_log #7062 is merged.
   if (os_env_exists(ENV_TEST_LOG, false)) {
@@ -162,8 +171,10 @@ bool server_owns_pipe_address(const char *address)
 ///
 /// @param addr Server address: a "ip:[port]" string or arbitrary name or filepath (max 256 bytes)
 ///             for the Unix socket or named pipe.
+/// @param started_addr If provided by serverstart(), returns the allocated address of the new
+///                     listener or a listener already restored before startup finished.
 /// @returns 0: success, 1: validation error, 2: already listening, -errno: failed to bind/listen.
-int server_start(const char *addr)
+int server_start(const char *addr, char **started_addr)
 {
   if (addr == NULL || addr[0] == NUL) {
     WLOG("Empty or NULL address");
@@ -180,15 +191,22 @@ int server_start(const char *addr)
     return result;
   }
 
+  watcher->inherited = false;
   // Check if a watcher for the address already exists.
   for (int i = 0; i < watchers.ga_len; i++) {
-    if (!strcmp(watcher->addr, ((SocketWatcher **)watchers.ga_data)[i]->addr)) {
-      ELOG("Already listening on %s", watcher->addr);
+    SocketWatcher *existing = ((SocketWatcher **)watchers.ga_data)[i];
+    if (strequal(watcher->addr, existing->addr)) {
+      bool reuse = started_addr && existing->inherited && !get_vim_var_nr(VV_VIM_DID_ENTER);
+      if (reuse) {
+        *started_addr = xstrdup(existing->addr);
+      } else {
+        ELOG("Already listening on %s", watcher->addr);
+      }
       if (watcher->stream->type == UV_TCP) {
         uv_freeaddrinfo(watcher->uv.tcp.addrinfo);
       }
       socket_watcher_close(watcher, free_server);
-      return 2;
+      return reuse ? 0 : 2;
     }
   }
 
@@ -208,7 +226,100 @@ int server_start(const char *addr)
     set_vservername(&watchers);
   }
 
+  if (started_addr) {
+    *started_addr = xstrdup(watcher->addr);
+  }
   return 0;
+}
+
+/// Wait for the old server to send its listeners before sourcing startup scripts.
+void server_wait_for_restart(void)
+{
+  const char *reason = get_vim_var_str(VV_STARTREASON);
+  Channel *parent = find_channel(CHAN_STDIO);
+  if (!parent || (!strequal(reason, "restart") && !strequal(reason, "restart!"))) {
+    return;
+  }
+
+  channel_incref(parent);
+  LOOP_PROCESS_EVENTS_UNTIL(&main_loop, parent->events, -1, parent->rpc.closed);
+#ifdef MSWIN
+  if (restart_received && restart_addresses.size > 0) {
+    // Named pipes can remain bound until the old server's clients have disconnected.
+    // The old server closes its listening handles during teardown, before closing stdio.
+    char *bootstrap = xstrdup(get_vim_var_str(VV_SEND_SERVER));
+    if (*bootstrap) {
+      server_stop(bootstrap, false);
+    }
+    xfree(bootstrap);
+
+    proftime_T deadline = profile_setlimit(5000);
+    for (size_t i = 0; i < restart_addresses.size; i++) {
+      const char *addr = restart_addresses.items[i].data.string.data;
+      int result;
+      while ((result = server_restore_listener(addr)) != 0 && !profile_passed_limit(deadline)) {
+        loop_poll_events(&main_loop, 50);
+      }
+      if (result != 0) {
+        ELOG("Couldn't restore listener %s after restart: %s", addr, uv_strerror(result));
+      }
+    }
+    api_free_array(restart_addresses);
+    restart_addresses = (Array)ARRAY_DICT_INIT;
+  }
+#endif
+  channel_decref(parent);
+}
+
+/// Accept the listener list only on the replacement server's stdio channel.
+void server_prepare_restart(uint64_t channel_id, ArrayOf(String) addresses, Error *err)
+{
+  const char *reason = get_vim_var_str(VV_STARTREASON);
+  if (channel_id != CHAN_STDIO || restart_received
+      || (!strequal(reason, "restart") && !strequal(reason, "restart!"))) {
+    api_set_error(err, kErrorTypeException, "Expected the restart parent channel");
+    return;
+  }
+
+  for (size_t i = 0; i < addresses.size; i++) {
+    Object item = addresses.items[i];
+    if (item.type != kObjectTypeString || item.data.string.size == 0
+        || strlen(item.data.string.data) != item.data.string.size) {
+      api_set_error(err, kErrorTypeValidation, "Invalid restart listener address");
+      return;
+    }
+  }
+
+#ifdef MSWIN
+  restart_addresses = copy_array(addresses, NULL);
+#else
+  for (size_t i = 0; i < addresses.size; i++) {
+    const char *addr = addresses.items[i].data.string.data;
+    int result = server_restore_listener(addr);
+    if (result != 0) {
+      api_set_error(err, kErrorTypeException, "Couldn't restore listener %s: %s",
+                    addr, uv_strerror(result));
+      return;
+    }
+  }
+#endif
+  restart_received = true;
+}
+
+static int server_restore_listener(const char *addr)
+{
+  for (int i = 0; i < watchers.ga_len; i++) {
+    SocketWatcher *watcher = ((SocketWatcher **)watchers.ga_data)[i];
+    if (strequal(watcher->addr, addr)) {
+      watcher->inherited = true;
+      return 0;
+    }
+  }
+  int result = server_start(addr, NULL);
+  if (result == 0) {
+    ((SocketWatcher **)watchers.ga_data)[watchers.ga_len - 1]->inherited = true;
+  }
+  return result;
 }
 
 /// Stops listening on the address specified by `endpoint`.

@@ -4895,54 +4895,34 @@ static void ex_exmode(exarg_T *eap)
 static uint64_t restart_channel;
 static char *restart_tempdir;
 
-/// Transfer temporary directories to the replacement on successful restart.
-/// On final exit, clean up directories inherited from past restarts.
+/// Hand off the original directory identities before closing the restart channel.
 void ex_restart_cleanup(void)
 {
-  uint64_t channel = restart_channel;
-  restart_channel = 0;
+  if (!restart_channel) {
+    return;
+  }
 
-  Error err = ERROR_INIT;
-  Object dirs = NLUA_EXEC_STATIC("local m = package.loaded['vim._core.server'];"
-                                 "return m and m.restart_tempdirs",
-                                 (Array)ARRAY_DICT_INIT, kRetObject, NULL, &err);
-  if (!ERROR_SET(&err) && (dirs.type == kObjectTypeArray || restart_tempdir)) {
-    Array inherited = dirs.type == kObjectTypeArray ? dirs.data.array : (Array)ARRAY_DICT_INIT;
-    if (channel && (inherited.size > 0 || restart_tempdir)) {
-      Arena arena = ARENA_EMPTY;
-      Array transferred = arena_array(&arena, inherited.size + 1);
-      for (size_t i = 0; i < inherited.size; i++) {
-        ADD_C(transferred, inherited.items[i]);
-      }
+  Arena arena = ARENA_EMPTY;
+  Array dirs = vim_restart_tempdirs(restart_tempdir, &arena);
+  if (dirs.size > 0) {
+    Error err = ERROR_INIT;
+    MAXSIZE_TEMP_ARRAY(args, 1);
+    ADD_C(args, ARRAY_OBJ(dirs));
+    ArenaMem result_mem = NULL;
+    rpc_send_call(restart_channel, "nvim__restart_tempdirs", args, -1, &result_mem, &err);
+    arena_mem_free(result_mem);
+    if (ERROR_SET(&err)) {
+      ELOG("Failed to transfer restart temporary directories: %s", err.msg);
+      api_clear_error(&err);
+    } else {
       if (restart_tempdir) {
-        ADD_C(transferred, CSTR_AS_OBJ(restart_tempdir));
+        vim_keep_tempdir(restart_tempdir);
       }
-      MAXSIZE_TEMP_ARRAY(params, 1);
-      ADD_C(params, ARRAY_OBJ(transferred));
-      MAXSIZE_TEMP_ARRAY(lua_args, 2);
-      ADD_C(lua_args, CSTR_AS_OBJ("require('vim._core.server').restart_tempdirs = ..."));
-      ADD_C(lua_args, ARRAY_OBJ(params));
-      ArenaMem result_mem = NULL;
-      rpc_send_call(channel, "nvim_exec_lua", lua_args, -1, &result_mem, &err);
-      arena_mem_free(result_mem);
-      arena_mem_free(arena_finish(&arena));
-      if (!ERROR_SET(&err) && restart_tempdir) {
-        vim_keep_tempdir();
-      }
-    }
-    if (!channel || ERROR_SET(&err)) {
-      for (size_t i = 0; i < inherited.size; i++) {
-        if (inherited.items[i].type == kObjectTypeString) {
-          delete_recursive(inherited.items[i].data.string.data);
-        }
-      }
+      vim_clear_restart_tempdirs(true);
     }
   }
-  if (ERROR_SET(&err)) {
-    ELOG("Failed to transfer restart temporary directories: %s", err.msg);
-  }
-  api_free_object(dirs);
-  api_clear_error(&err);
+  arena_mem_free(arena_finish(&arena));
+  restart_channel = 0;
   XFREE_CLEAR(restart_tempdir);
 }
 #endif
@@ -5012,14 +4992,14 @@ static void ex_restart(exarg_T *eap)
       continue;
     }
     // Use the actual listener addresses below, including any assigned TCP port.
-    if (i > 0 && strequal(arg, "--listen") && li->li_next != NULL) {
+    if (i > 0 && STRICMP(arg, "--listen") == 0 && li->li_next != NULL) {
       li = li->li_next;
       continue;
     }
     // Replace `--embed` OR `--headless` with `--embed` or `--embed --headless` once.
     // Drop stdin ("-") argument.
-    if (i == 0
-        || (!strequal(arg, "--embed") && !strequal(arg, "--headless") && !strequal(arg, "-"))) {
+    if (i == 0 || (STRICMP(arg, "--embed") != 0 && STRICMP(arg, "--headless") != 0
+                   && !strequal(arg, "-"))) {
       argv[i++] = xstrdup(arg);
       if (i == 1) {
         argv[i++] = xstrdup("--embed");
@@ -5039,16 +5019,7 @@ static void ex_restart(exarg_T *eap)
   }
 
 #ifndef MSWIN
-  char *tempdir = NULL;
-  if (addr_count > 0) {
-    const char *dir = vim_gettempdir();
-    for (size_t j = 0; j < addr_count; j++) {
-      if (dir && strncmp(addrs[j], dir, strlen(dir)) == 0) {
-        tempdir = xmemdupz(dir, strlen(dir) - 1);
-        break;
-      }
-    }
-  }
+  char *tempdir = vim_restart_own_tempdir(addrs, addr_count);
   for (size_t j = 0; j < addr_count; j++) {
     server_stop(addrs[j], true);
   }
@@ -5108,27 +5079,20 @@ static void ex_restart(exarg_T *eap)
     result_mem = NULL;
   }
 
-  if (addr_count > 0) {
-    Arena arena = ARENA_EMPTY;
-    Array addresses = arena_array(&arena, addr_count);
-    for (size_t j = 0; j < addr_count; j++) {
-      ADD_C(addresses, CSTR_AS_OBJ(addrs[j]));
-    }
-
-    MAXSIZE_TEMP_ARRAY(params, 2);
-    ADD_C(params, ARRAY_OBJ(addresses));
-    ADD_C(params, INTEGER_OBJ((Integer)ui_active()));
-    MAXSIZE_TEMP_ARRAY(lua_args, 2);
-    ADD_C(lua_args, CSTR_AS_OBJ("require('vim._core.server').rebind_after_restart(...)"));
-    ADD_C(lua_args, ARRAY_OBJ(params));
-    rpc_send_call(channel->id, "nvim_exec_lua", lua_args, -1, &result_mem, &err);
-    arena_mem_free(arena_finish(&arena));
-    if (ERROR_SET(&err)) {
-      goto fail_2;
-    }
-    arena_mem_free(result_mem);
-    result_mem = NULL;
+  Arena arena = ARENA_EMPTY;
+  Array addresses = arena_array(&arena, addr_count);
+  for (size_t j = 0; j < addr_count; j++) {
+    ADD_C(addresses, CSTR_AS_OBJ(addrs[j]));
   }
+  MAXSIZE_TEMP_ARRAY(listener_args, 1);
+  ADD_C(listener_args, ARRAY_OBJ(addresses));
+  rpc_send_call(channel->id, "nvim__restart_listeners", listener_args, -1, &result_mem, &err);
+  arena_mem_free(arena_finish(&arena));
+  if (ERROR_SET(&err)) {
+    goto fail_2;
+  }
+  arena_mem_free(result_mem);
+  result_mem = NULL;
 
   MAXSIZE_TEMP_ARRAY(servername_args, 1);
   ADD_C(servername_args, CSTR_AS_OBJ("servername"));
@@ -5143,10 +5107,20 @@ static void ex_restart(exarg_T *eap)
   }
 
 #ifdef MSWIN
-  // Windows clients use the bootstrap address while the old addresses are still bound.
-  remote_ui_restart(result.data.string, false);
+  const char *addr = addr_count > 0 ? addrs[0] : result.data.string.data;
+  char loopback[ADDRESS_MAX_SIZE];
+  // A UI originally attached over stdio needs a connectable address for wildcard listeners.
+  if (strncmp(addr, "0.0.0.0:", 8) == 0) {
+    snprintf(loopback, sizeof(loopback), "127.0.0.1%s", addr + 7);
+    addr = loopback;
+  } else if (strncmp(addr, ":::", 3) == 0) {
+    snprintf(loopback, sizeof(loopback), "::1%s", addr + 2);
+    addr = loopback;
+  }
+  remote_ui_restart(cstr_as_string(addr), addr_count > 0,
+                    addr_count > 0 ? channel->stream.proc.pid : 0);
 #else
-  remote_ui_restart(result.data.string, addr_count > 0);
+  remote_ui_restart(result.data.string, addr_count > 0, 0);
   restart_channel = channel->id;
   restart_tempdir = tempdir;
 #endif
@@ -5206,7 +5180,7 @@ fail_1:
 #ifndef MSWIN
   // Restore every listener if the replacement could not start or the old server did not quit.
   for (size_t j = 0; j < addr_count; j++) {
-    if (server_start(addrs[j]) != 0) {
+    if (server_start(addrs[j], NULL) != 0) {
       semsg("couldn't resume listening on %s", addrs[j]);
     }
   }
