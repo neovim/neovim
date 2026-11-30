@@ -45,6 +45,7 @@
 ^f_test_settime(
 ^f_test_srand_seed(
 ^f_test_void(
+^handle_tabmenu(
 ^init_longVersion(
 ^l\?alloc(size_t
 ^l\?alloc[a-zA-Z0-9_]\+(size_t
