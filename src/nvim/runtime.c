@@ -1426,27 +1426,31 @@ void load_plugins(void)
 void ex_packadd(exarg_T *eap)
 {
   static const char plugpat[] = "pack/*/%s/%s";  // NOLINT
+  // {name} is a directory name, not a glob pattern. Escape wildcard and
+  // shell-special characters before passing it to do_in_path().
+  char *name = vim_strsave_escaped(eap->arg, "\\*?[]{}'`$~");
   int res = OK;
 
-  const size_t len = sizeof(plugpat) + strlen(eap->arg) + 5;
+  const size_t len = sizeof(plugpat) + strlen(name) + 5;
   char *pat = xmallocz(len);
   void *cookie = eap->forceit ? &APP_ADD_DIR : &APP_BOTH;
 
   // Only look under "start" when loading packages wasn't done yet.
   if (!did_source_packages) {
-    vim_snprintf(pat, len, plugpat, "start", eap->arg);
+    vim_snprintf(pat, len, plugpat, "start", name);
     res = do_in_path(p_pp, "", pat, DIP_ALL + DIP_DIR,
                      add_start_pack_plugins, cookie);
   }
 
   // Give a "not found" error if nothing was found in 'start' or 'opt'.
-  vim_snprintf(pat, len, plugpat, "opt", eap->arg);
+  vim_snprintf(pat, len, plugpat, "opt", name);
   do_in_path(p_pp, "", pat, DIP_ALL + DIP_DIR + (res == FAIL ? DIP_ERR : 0),
              add_opt_pack_plugins, cookie);
 
   update_runtime_search_path_thread(false);
 
   xfree(pat);
+  xfree(name);
 }
 
 static void ExpandRTDir_int(char *pat, size_t pat_len, int flags, bool keep_ext, garray_T *gap,

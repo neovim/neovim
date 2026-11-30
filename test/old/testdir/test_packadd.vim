@@ -128,6 +128,22 @@ func Test_packadd_noload()
   call assert_equal(new_rtp, &rtp)
 endfunc
 
+func Test_packadd_glob_chars_are_literal()
+  let name = 'special[ab]'
+  let plugdir = s:topdir . '/pack/mine/opt/' . name
+  let globdir = s:topdir . '/pack/mine/opt/speciala'
+  call mkdir(plugdir . '/plugin', 'p')
+  call mkdir(globdir . '/plugin', 'p')
+  call writefile(['let g:packadd_literal = 1'], plugdir . '/plugin/test.vim')
+  call writefile(['let g:packadd_glob_match = 1'], globdir . '/plugin/test.vim')
+
+  execute 'packadd ' . name
+
+  call assert_equal(1, g:packadd_literal)
+  call assert_false(exists('g:packadd_glob_match'))
+  call assert_true(stridx(&rtp, plugdir) >= 0)
+endfunc
+
 func Test_packadd_symlink_dir()
   if !has('unix')
     return
