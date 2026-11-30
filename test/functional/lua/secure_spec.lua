@@ -285,29 +285,41 @@ describe('vim.secure', function()
       eq(evil, vim.fs.basename(api.nvim_buf_get_name(0)))
     end)
 
-    it('security: rejects path/filename containing newline char (\\n)', function()
+    it('security: rejects path/filename containing control chars (\\n, \\t)', function()
       local cwd = vim.fs.normalize(fn.getcwd())
       local victim = vim.fs.joinpath(cwd, 'Xdir', '.nvim.lua')
       t.write_file(victim, 'vim.g.secure_poc = 42\n')
       local hash = fn.sha256(assert(read_file(victim)))
       -- Record "! <cwd>/Xevil\n<hash> <victim>" would parse as a trust grant for `victim`.
       local evil = ('%s/Xevil\n%s %s'):format(cwd, hash, victim)
-      local err = ('path contains a newline: "%s/Xevil\\n%s %s"'):format(cwd, hash, victim)
+      local err = ('path contains a control character: "%s/Xevil\\n%s %s"'):format(
+        cwd,
+        hash,
+        victim
+      )
+      local tab = vim.fs.joinpath(cwd, 'Xdir', 'X\tfile')
       if t.is_os('win') then
-        -- Windows filenames can't contain a newline: fake one that resolves to itself.
+        -- Windows filenames can't contain control chars: fake them, resolving to themselves.
         exec_lua(function()
           local fs_realpath = vim.uv.fs_realpath
           vim.uv.fs_realpath = function(path)
-            return path:find('\n') and path or fs_realpath(path)
+            return path:find('%c') and path or fs_realpath(path)
           end
         end)
       else
         fn.mkdir(evil, 'p')
+        t.write_file(tab, '')
         finally(function()
           n.rmdir(('%s/Xevil\n%s '):format(cwd, hash))
         end)
       end
 
+      eq(
+        { false, ('path contains a control character: "%s/Xdir/X\\tfile"'):format(cwd) },
+        exec_lua(function(path)
+          return { vim.secure.trust({ action = 'allow', path = path }) }
+        end, tab)
+      )
       eq(
         { false, err },
         exec_lua(function(path)
