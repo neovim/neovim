@@ -159,17 +159,26 @@ local function ui_callback(redraw_msg, event, ...)
   local handler = M.msg[event] or M.cmd[event] --[[@as function]]
   M.check_targets()
   handler(...)
-  -- Cmdline mode, non-fast message and non-empty showcmd require an immediate redraw.
+
   if
     (M.cmd[event] or redraw_msg or (event == 'msg_showcmd' and select(1, ...)[1]))
     and event ~= 'cmdline_hide'
   then
     M.redrawing = true
-    api.nvim__redraw({
-      flush = handler ~= M.cmd.cmdline_hide or nil,
+
+    local opts = {
+      flush = true,
       cursor = handler == M.cmd[event] and true or nil,
       win = handler == M.cmd[event] and M.wins.cmd or nil,
-    })
+    }
+
+    -- Keep visual selection highlighted when entering cmdline from Visual.
+    if event == 'cmdline_show' and vim.fn.mode(1):match('^[vV\22]') then
+      opts.buf = 0
+      opts.valid = false
+    end
+
+    api.nvim__redraw(opts)
     M.redrawing = false
   end
 end
