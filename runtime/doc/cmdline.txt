@@ -932,9 +932,9 @@ These flags are supported by a selection of Ex commands.  They print the line
 that the cursor ends up after executing the command:
 
 	Flag	Meaning ~
-	l	output like for |:list|
-	#	add line number
-	p	output like for |:print|
+	l	output like for `:list`
+	#	output like for `:number`
+	p	output like for `:print`
 
 The flags can be combined, thus "l#" uses both a line number and |:list| style
 output.

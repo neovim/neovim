@@ -1406,16 +1406,18 @@ labelled '"').
 
 The next three commands always work on whole lines.
 
-:[range]co[py] {address}				*:co* *:copy*
+:[range]co[py] {address} [flags]			*:co* *:copy*
 			Copy the lines given by [range] to below the line
 			given by {address}.
+			See |ex-flags| for [flags].
 
 :t							*:t*
 			Synonym for copy.
 
-:[range]m[ove] {address}			*:m* *:mo* *:move* *E134*
+:[range]m[ove] {address} [flags]		*:m* *:mo* *:move* *E134*
 			Move the lines given by [range] to below the line
 			given by {address}.
+			See |ex-flags| for [flags].
 
 ==============================================================================
 6. Formatting text					*formatting*
