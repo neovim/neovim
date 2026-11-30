@@ -87,9 +87,9 @@ local function realpath(path)
   local fullpath = vim.uv.fs_realpath(vim.fs.normalize(path))
   if not fullpath then
     return nil, ('invalid path: %s'):format(path)
-  elseif fullpath:find('\n') then
-    -- SECURITY: disallow newline char in a filename.
-    return nil, ('path contains a newline: %s'):format(vim.inspect(fullpath))
+  elseif fullpath:find('%c') then
+    -- SECURITY: disallow control chars (e.g. newline) in a filename.
+    return nil, ('path contains a control character: %s'):format(vim.inspect(fullpath))
   end
   return vim.fs.normalize(fullpath) -- Ensure "/" slashes, even on Windows.
 end
