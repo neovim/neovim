@@ -864,6 +864,10 @@ void getout(int exitval)
     }
   }
 
+#ifndef MSWIN
+  ex_restart_cleanup();
+#endif
+
   profile_dump();
 
   if (did_emsg) {

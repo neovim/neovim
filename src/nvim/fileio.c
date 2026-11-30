@@ -3383,6 +3383,7 @@ void write_lnum_adjust(linenr_T offset)
 
 /// Path to Nvim's own temp dir. Ends in a slash.
 static char *vim_tempdir = NULL;
+static bool vim_tempdir_kept = false;
 #ifdef HAVE_DIRFD_AND_FLOCK
 static DIR *vim_tempdir_dp = NULL;  ///< File descriptor of temp dir
 #endif
@@ -3600,6 +3601,12 @@ static void vim_closetempdir(void)
 }
 #endif
 
+/// Leave this directory for the replacement server, which is listening on paths inside it.
+void vim_keep_tempdir(void)
+{
+  vim_tempdir_kept = true;
+}
+
 /// Delete the temp directory and all files it contains.
 void vim_deltempdir(void)
 {
@@ -3610,10 +3617,13 @@ void vim_deltempdir(void)
 #ifdef HAVE_DIRFD_AND_FLOCK
   vim_closetempdir();
 #endif
-  // remove the trailing path separator
-  path_tail(vim_tempdir)[-1] = NUL;
-  delete_recursive(vim_tempdir);
+  if (!vim_tempdir_kept) {
+    // Remove the trailing path separator.
+    path_tail(vim_tempdir)[-1] = NUL;
+    delete_recursive(vim_tempdir);
+  }
   XFREE_CLEAR(vim_tempdir);
+  vim_tempdir_kept = false;
 }
 
 /// Gets path to Nvim's own temp dir (ending with slash).

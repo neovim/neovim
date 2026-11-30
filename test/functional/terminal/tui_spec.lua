@@ -527,11 +527,12 @@ describe('TUI :restart', function()
     screen:expect({ any = vim.pesc('[Process exited 0]') })
   end)
 
-  it('reconnects through a tunnel to the --listen address (e.g. remote-ssh)', function()
-    t.skip(is_os('win'), 'new server takes over --listen only after the old server exits')
+  it('reconnects through a tunnel to a serverstart() address', function()
+    t.skip(is_os('win'), 'Windows restores the old listeners after the UI reconnects')
     local server_pipe = new_pipename()
     local proxy_pipe = new_pipename()
-    -- Simulates `ssh -L`: forwards `proxy_pipe` to `server_pipe`.
+    local tunneled_pipe = new_pipename()
+    -- Simulates `ssh -L`: forwards `proxy_pipe` to `tunneled_pipe`.
     exec_lua(function(proxy_addr, server_addr)
       _G.proxied = 0 -- Count connections.
       _G.proxy = assert(vim.uv.new_pipe())
@@ -559,7 +560,7 @@ describe('TUI :restart', function()
           relay(server, client)
         end)
       end)
-    end, proxy_pipe, server_pipe)
+    end, proxy_pipe, tunneled_pipe)
 
     local job = fn.jobstart({ nvim_prog, '--clean', '--headless', '--listen', server_pipe })
     local server_session ---@type test.Session
@@ -572,6 +573,9 @@ describe('TUI :restart', function()
       pcall(fn.jobstop, job)
       exec_lua('_G.proxy:close()') -- Release resource, for EXITFREE.
     end)
+    eq({ true, tunneled_pipe }, {
+      server_session:request('nvim_call_function', 'serverstart', { tunneled_pipe }),
+    })
     local _, starttime = server_session:request('nvim_eval', 'v:starttime')
 
     local screen = tt.setup_child_nvim(
@@ -598,13 +602,6 @@ describe('TUI :restart', function()
     local chan = restart('restarted 2')
     eq(3, exec_lua('return _G.proxied'))
     eq(proxy_pipe, chan_addr(chan))
-
-    -- Not through another address of the server (it exits with the server).
-    local other = new_pipename()
-    server_session:request('nvim_call_function', 'serverstart', { other })
-    server_session:request('nvim_chan_set', chan, { addr = other })
-    restart('restarted 3')
-    eq(3, exec_lua('return _G.proxied'))
   end)
 
   it('ZR', function()

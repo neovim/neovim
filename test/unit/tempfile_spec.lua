@@ -40,6 +40,23 @@ describe('tempfile related functions', function()
     end)
   end)
 
+  itp('keeps a temp directory handed off during restart', function()
+    local dir = vim_gettempdir()
+    local file = t.ffi.string(lib.vim_tempname())
+    t.write_file(file, 'contents')
+
+    lib.vim_keep_tempdir()
+    lib.vim_deltempdir()
+    local contents = t.read_file(file)
+    vim.fs.rm(dir, { recursive = true, force = true })
+    eq('contents', contents)
+
+    local next_dir = vim_gettempdir()
+    neq(dir, next_dir)
+    lib.vim_deltempdir()
+    eq(nil, vim.uv.fs_stat(next_dir))
+  end)
+
   describe('vim_tempname', function()
     local vim_tempname = function()
       return t.ffi.string(lib.vim_tempname())

@@ -4891,6 +4891,62 @@ static void ex_exmode(exarg_T *eap)
   nlua_call_typval("vim._core.exmode", "open", args, NULL);
 }
 
+#ifndef MSWIN
+static uint64_t restart_channel;
+static char *restart_tempdir;
+
+/// Transfer temporary directories to the replacement on successful restart.
+/// On final exit, clean up directories inherited from past restarts.
+void ex_restart_cleanup(void)
+{
+  uint64_t channel = restart_channel;
+  restart_channel = 0;
+
+  Error err = ERROR_INIT;
+  Object dirs = NLUA_EXEC_STATIC("local m = package.loaded['vim._core.server'];"
+                                 "return m and m.restart_tempdirs",
+                                 (Array)ARRAY_DICT_INIT, kRetObject, NULL, &err);
+  if (!ERROR_SET(&err) && (dirs.type == kObjectTypeArray || restart_tempdir)) {
+    Array inherited = dirs.type == kObjectTypeArray ? dirs.data.array : (Array)ARRAY_DICT_INIT;
+    if (channel && (inherited.size > 0 || restart_tempdir)) {
+      Arena arena = ARENA_EMPTY;
+      Array transferred = arena_array(&arena, inherited.size + 1);
+      for (size_t i = 0; i < inherited.size; i++) {
+        ADD_C(transferred, inherited.items[i]);
+      }
+      if (restart_tempdir) {
+        ADD_C(transferred, CSTR_AS_OBJ(restart_tempdir));
+      }
+      MAXSIZE_TEMP_ARRAY(params, 1);
+      ADD_C(params, ARRAY_OBJ(transferred));
+      MAXSIZE_TEMP_ARRAY(lua_args, 2);
+      ADD_C(lua_args, CSTR_AS_OBJ("require('vim._core.server').restart_tempdirs = ..."));
+      ADD_C(lua_args, ARRAY_OBJ(params));
+      ArenaMem result_mem = NULL;
+      rpc_send_call(channel, "nvim_exec_lua", lua_args, -1, &result_mem, &err);
+      arena_mem_free(result_mem);
+      arena_mem_free(arena_finish(&arena));
+      if (!ERROR_SET(&err) && restart_tempdir) {
+        vim_keep_tempdir();
+      }
+    }
+    if (!channel || ERROR_SET(&err)) {
+      for (size_t i = 0; i < inherited.size; i++) {
+        if (inherited.items[i].type == kObjectTypeString) {
+          delete_recursive(inherited.items[i].data.string.data);
+        }
+      }
+    }
+  }
+  if (ERROR_SET(&err)) {
+    ELOG("Failed to transfer restart temporary directories: %s", err.msg);
+  }
+  api_free_object(dirs);
+  api_clear_error(&err);
+  XFREE_CLEAR(restart_tempdir);
+}
+#endif
+
 /// ":restart": restart the Nvim server (using ":qall!").
 /// ":restart +cmd": restart the Nvim server using ":cmd".
 /// ":restart +cmd <command>": restart the Nvim server using ":cmd" and runs <command> in the new server.
@@ -4928,9 +4984,10 @@ static void ex_restart(exarg_T *eap)
   const list_T *l = get_vim_var_list(VV_ARGV);
   int argc = tv_list_len(l);
 
-  char **argv = xcalloc((size_t)argc + 3, sizeof(char *));
+  size_t addr_count;
+  char **addrs = server_address_list(&addr_count);
+  char **argv = xcalloc((size_t)argc + 5, sizeof(char *));
   size_t i = 0;
-  const char *listen_arg = NULL;  // --listen arg given by user, if any.
 
   // Build args to start the new Nvim, based on the current v:argv.
   for (const listitem_T *li = l->lv_first; li != NULL; li = li->li_next) {
@@ -4954,22 +5011,10 @@ static void ex_restart(exarg_T *eap)
       li = li->li_next;
       continue;
     }
-    // The address after --listen may be in use by the current server.
-    if (i > 0 && strequal(arg, "--listen")) {
-      const listitem_T *next_li = li->li_next;
-      if (next_li != NULL) {
-        const char *addr = tv_get_string(TV_LIST_ITEM_TV(next_li));
-        if (strstr(addr, ":") || strstr(addr, "/") || strstr(addr, "\\")) {
-          XFREE_CLEAR(listen_arg);
-          listen_arg = TO_SLASH_SAVE(addr);
-#ifdef MSWIN
-          // On Windows, don't pass --listen to new server (named pipe can't be reused immediately).
-          // Instead pass the address via RPC; new server rebinds after startup.
-          li = next_li;
-          continue;
-#endif
-        }
-      }
+    // Use the actual listener addresses below, including any assigned TCP port.
+    if (i > 0 && strequal(arg, "--listen") && li->li_next != NULL) {
+      li = li->li_next;
+      continue;
     }
     // Replace `--embed` OR `--headless` with `--embed` or `--embed --headless` once.
     // Drop stdin ("-") argument.
@@ -4983,28 +5028,30 @@ static void ex_restart(exarg_T *eap)
         if (no_ui) {
           argv[i++] = xstrdup("--headless");
         }
+#ifndef MSWIN
+        if (addr_count > 0) {
+          argv[i++] = xstrdup("--listen");
+          argv[i++] = xstrdup(addrs[0]);
+        }
+#endif
       }
     }
   }
 
-#ifdef MSWIN
-  // On Windows, --listen is omitted from child argv because the named pipe can't be reused immediately.
-  // Recover the canonical address from the Lua module state (set by the previous rebind_after_restart() call),
-  // and keep the current listener alive (new server reclaims it).
-  if (listen_arg == NULL) {
-    Error lua_err = ERROR_INIT;
-    Object rv = NLUA_EXEC_STATIC("return require('vim._core.server').restart_canonical_addr",
-                                 (Array)ARRAY_DICT_INIT, kRetObject, NULL, &lua_err);
-    if (!ERROR_SET(&lua_err) && rv.type == kObjectTypeString && rv.data.string.size > 0) {
-      listen_arg = xstrdup(rv.data.string.data);
+#ifndef MSWIN
+  char *tempdir = NULL;
+  if (addr_count > 0) {
+    const char *dir = vim_gettempdir();
+    for (size_t j = 0; j < addr_count; j++) {
+      if (dir && strncmp(addrs[j], dir, strlen(dir)) == 0) {
+        tempdir = xmemdupz(dir, strlen(dir) - 1);
+        break;
+      }
     }
-    api_free_object(rv);
-    api_clear_error(&lua_err);
   }
-  bool server_stopped = false;
-#else
-  // Stop listening on the --listen address so that the new server can listen.
-  bool server_stopped = listen_arg ? server_stop(listen_arg, true) : false;
+  for (size_t j = 0; j < addr_count; j++) {
+    server_stop(addrs[j], true);
+  }
 #endif
 
   dict_T *env = create_environment(NULL, false, false, false, NULL);
@@ -5061,7 +5108,28 @@ static void ex_restart(exarg_T *eap)
     result_mem = NULL;
   }
 
-  // Get the new server's initial address. On Windows this is the temporary self-generated address.
+  if (addr_count > 0) {
+    Arena arena = ARENA_EMPTY;
+    Array addresses = arena_array(&arena, addr_count);
+    for (size_t j = 0; j < addr_count; j++) {
+      ADD_C(addresses, CSTR_AS_OBJ(addrs[j]));
+    }
+
+    MAXSIZE_TEMP_ARRAY(params, 2);
+    ADD_C(params, ARRAY_OBJ(addresses));
+    ADD_C(params, INTEGER_OBJ((Integer)ui_active()));
+    MAXSIZE_TEMP_ARRAY(lua_args, 2);
+    ADD_C(lua_args, CSTR_AS_OBJ("require('vim._core.server').rebind_after_restart(...)"));
+    ADD_C(lua_args, ARRAY_OBJ(params));
+    rpc_send_call(channel->id, "nvim_exec_lua", lua_args, -1, &result_mem, &err);
+    arena_mem_free(arena_finish(&arena));
+    if (ERROR_SET(&err)) {
+      goto fail_2;
+    }
+    arena_mem_free(result_mem);
+    result_mem = NULL;
+  }
+
   MAXSIZE_TEMP_ARRAY(servername_args, 1);
   ADD_C(servername_args, CSTR_AS_OBJ("servername"));
   Object result = rpc_send_call(channel->id, "nvim_get_vvar", servername_args, -1, &result_mem,
@@ -5073,38 +5141,18 @@ static void ex_restart(exarg_T *eap)
     emsg("restart failed: could not get listen address from new server");
     goto fail_2;
   }
-  // New server's self-generated address.
-  char *listen_addr = xmemdupz(result.data.string.data, result.data.string.size);
-  arena_mem_free(result_mem);
-  result_mem = NULL;
 
 #ifdef MSWIN
-  if (listen_arg != NULL) {
-    // Tell the new server to reclaim the canonical --listen address once the old listener exits,
-    // then retire the bootstrap address after all UIs have reattached (or timeout).
-    MAXSIZE_TEMP_ARRAY(lua_args, 2);
-    ADD_C(lua_args,
-          CSTR_AS_OBJ("return require('vim._core.server').rebind_after_restart(...)"));
-    MAXSIZE_TEMP_ARRAY(handoff_params, 3);
-    ADD_C(handoff_params, CSTR_AS_OBJ(listen_arg));
-    ADD_C(handoff_params, INTEGER_OBJ((Integer)ui_active()));
-    ADD_C(lua_args, ARRAY_OBJ(handoff_params));
-    rpc_send_call(channel->id, "nvim_exec_lua", lua_args, -1, &result_mem, &err);
-    if (ERROR_SET(&err)) {
-      goto fail_2;
-    }
-    arena_mem_free(result_mem);
-    result_mem = NULL;
-  }
+  // Windows clients use the bootstrap address while the old addresses are still bound.
+  remote_ui_restart(result.data.string, false);
+#else
+  remote_ui_restart(result.data.string, addr_count > 0);
+  restart_channel = channel->id;
+  restart_tempdir = tempdir;
 #endif
-
-  // Send restart event with new listen address to all UIs.
-  // If the new server reused the --listen address (TODO: not on Windows, it rebinds on exit), UI
-  // reconnects through the `addr` (e.g. a tunnel) stored on its channel (nvim_chan_set).
-  bool reuse_addr = listen_arg != NULL && strequal(listen_addr, listen_arg);
-  remote_ui_restart(cstr_as_string(listen_addr), reuse_addr);
+  arena_mem_free(result_mem);
+  result_mem = NULL;
   ui_flush();
-  xfree(listen_addr);
 
   set_vim_var_string(VV_EXITREASON, startreason, -1);
 
@@ -5127,6 +5175,10 @@ static void ex_restart(exarg_T *eap)
   xfree(quit_cmd_copy);
 
 fail_2:
+#ifndef MSWIN
+  restart_channel = 0;
+  restart_tempdir = NULL;
+#endif
   set_vim_var_string(VV_EXITREASON, NULL, -1);
   if (ERROR_SET(&err)) {
     emsg(err.msg);
@@ -5151,11 +5203,19 @@ fail_2:
   }
 
 fail_1:
-  // Restart listening on the --listen address.
-  if (server_stopped && server_start(listen_arg) != 0) {
-    semsg("couldn't resume listening on %s", listen_arg);
+#ifndef MSWIN
+  // Restore every listener if the replacement could not start or the old server did not quit.
+  for (size_t j = 0; j < addr_count; j++) {
+    if (server_start(addrs[j]) != 0) {
+      semsg("couldn't resume listening on %s", addrs[j]);
+    }
   }
-  XFREE_CLEAR(listen_arg);
+  xfree(tempdir);
+#endif
+  for (size_t j = 0; j < addr_count; j++) {
+    xfree(addrs[j]);
+  }
+  xfree(addrs);
 }
 
 /// ":close": close current window, unless it is the last one
