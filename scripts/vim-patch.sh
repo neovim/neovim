@@ -1038,6 +1038,7 @@ is_na_patch() {
           '-I^static\s(char(|_u)|hashtab_T|int|void)\s\*?[^*]+\(.+\);$' \
           '-I^static\schar\s\*\(p_tpl_values' \
           '-I#\s*define.*ex_ni$' \
+          '-I[ (]gui\.[a-z]' \
           '-I[.>]b_p_key' \
           '-I[_.>]sc_version = ' \
           '-I[_.>]uf_script_ctx_version = ' \
