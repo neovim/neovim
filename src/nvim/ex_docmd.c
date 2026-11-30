@@ -4959,14 +4959,15 @@ static void ex_restart(exarg_T *eap)
   }
 
   Error err = ERROR_INIT;
-  const bool no_ui = !ui_active();
+  const size_t ui_count = ui_active();
   const char *exepath = get_vim_var_str(VV_PROGPATH);
   const list_T *l = get_vim_var_list(VV_ARGV);
   int argc = tv_list_len(l);
 
   size_t addr_count;
-  char **addrs = server_address_list(&addr_count);
-  char **argv = xcalloc((size_t)argc + 5, sizeof(char *));
+  char **addrs = server_address_list(&addr_count, false);
+  char **paths = server_address_list(&addr_count, true);
+  char **argv = xcalloc((size_t)argc + 3, sizeof(char *));
   size_t i = 0;
 
   // Build args to start the new Nvim, based on the current v:argv.
@@ -5005,21 +5006,15 @@ static void ex_restart(exarg_T *eap)
         argv[i++] = xstrdup("--embed");
         // Without --headless, embed waits for UI to attach.
         // Only add --headless when there is no UI.
-        if (no_ui) {
+        if (ui_count == 0) {
           argv[i++] = xstrdup("--headless");
         }
-#ifndef MSWIN
-        if (addr_count > 0) {
-          argv[i++] = xstrdup("--listen");
-          argv[i++] = xstrdup(addrs[0]);
-        }
-#endif
       }
     }
   }
 
 #ifndef MSWIN
-  char *tempdir = vim_restart_own_tempdir(addrs, addr_count);
+  char *tempdir = vim_restart_own_tempdir(paths, addr_count);
   for (size_t j = 0; j < addr_count; j++) {
     server_stop(addrs[j], true);
   }
@@ -5081,11 +5076,15 @@ static void ex_restart(exarg_T *eap)
 
   Arena arena = ARENA_EMPTY;
   Array addresses = arena_array(&arena, addr_count);
+  Array bound_paths = arena_array(&arena, addr_count);
   for (size_t j = 0; j < addr_count; j++) {
     ADD_C(addresses, CSTR_AS_OBJ(addrs[j]));
+    ADD_C(bound_paths, CSTR_AS_OBJ(paths[j]));
   }
-  MAXSIZE_TEMP_ARRAY(listener_args, 1);
+  MAXSIZE_TEMP_ARRAY(listener_args, 3);
   ADD_C(listener_args, ARRAY_OBJ(addresses));
+  ADD_C(listener_args, ARRAY_OBJ(bound_paths));
+  ADD_C(listener_args, INTEGER_OBJ((Integer)ui_count));
   rpc_send_call(channel->id, "nvim__restart_listeners", listener_args, -1, &result_mem, &err);
   arena_mem_free(arena_finish(&arena));
   if (ERROR_SET(&err)) {
@@ -5107,20 +5106,11 @@ static void ex_restart(exarg_T *eap)
   }
 
 #ifdef MSWIN
-  const char *addr = addr_count > 0 ? addrs[0] : result.data.string.data;
-  char loopback[ADDRESS_MAX_SIZE];
-  // A UI originally attached over stdio needs a connectable address for wildcard listeners.
-  if (strncmp(addr, "0.0.0.0:", 8) == 0) {
-    snprintf(loopback, sizeof(loopback), "127.0.0.1%s", addr + 7);
-    addr = loopback;
-  } else if (strncmp(addr, ":::", 3) == 0) {
-    snprintf(loopback, sizeof(loopback), "::1%s", addr + 2);
-    addr = loopback;
-  }
-  remote_ui_restart(cstr_as_string(addr), addr_count > 0,
+  remote_ui_restart(result.data.string, addr_count > 0,
                     addr_count > 0 ? channel->stream.proc.pid : 0);
 #else
-  remote_ui_restart(result.data.string, addr_count > 0, 0);
+  String listen_addr = addr_count > 0 ? cstr_as_string(paths[0]) : result.data.string;
+  remote_ui_restart(listen_addr, addr_count > 0, 0);
   restart_channel = channel->id;
   restart_tempdir = tempdir;
 #endif
@@ -5180,7 +5170,7 @@ fail_1:
 #ifndef MSWIN
   // Restore every listener if the replacement could not start or the old server did not quit.
   for (size_t j = 0; j < addr_count; j++) {
-    if (server_start(addrs[j], NULL) != 0) {
+    if (server_resume_listener(addrs[j], paths[j]) != 0) {
       semsg("couldn't resume listening on %s", addrs[j]);
     }
   }
@@ -5188,8 +5178,10 @@ fail_1:
 #endif
   for (size_t j = 0; j < addr_count; j++) {
     xfree(addrs[j]);
+    xfree(paths[j]);
   }
   xfree(addrs);
+  xfree(paths);
 }
 
 /// ":close": close current window, unless it is the last one

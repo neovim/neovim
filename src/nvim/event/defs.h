@@ -6,6 +6,7 @@
 #include <uv.h>
 
 #include "nvim/eval/typval_defs.h"
+#include "nvim/os/fs_defs.h"
 #include "nvim/types_defs.h"
 
 enum { EVENT_HANDLER_MAX_ARGC = 10, };
@@ -133,6 +134,10 @@ struct socket_watcher {
     } tcp;
     struct {
       uv_pipe_t handle;
+#ifndef MSWIN
+      char *path;  ///< Absolute filesystem path, independent of :cd.
+      FileID id;
+#endif
     } pipe;
   } uv;
   uv_stream_t *stream;

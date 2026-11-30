@@ -455,7 +455,19 @@ void ui_client_attach_to_restarted_server(bool error_restart)
   } else {  // "restart" UI event: connect to the new server.
     Integer server_pid = args.size > 2 && args.items[2].type == kObjectTypeInteger
                          ? args.items[2].data.integer : 0;
-    chan_id = ui_client_connect_after_restart(first_arg, server_pid);
+    const char *addr = first_arg;
+    if (server_pid > 0 && args.size > 1 && args.items[1].type == kObjectTypeDict) {
+      Dict config = args.items[1].data.dict;
+      for (size_t i = 0; i < config.size; i++) {
+        Object value = config.items[i].value;
+        if (strequal(config.items[i].key.data, "addr") && value.type == kObjectTypeString
+            && value.data.string.size > 0) {
+          addr = value.data.string.data;
+          break;
+        }
+      }
+    }
+    chan_id = ui_client_connect_after_restart(addr, addr != first_arg ? server_pid : 0);
     if (!chan_id) {
       goto cleanup;
     }

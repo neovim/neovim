@@ -13,6 +13,7 @@
 #include "nvim/event/loop.h"
 #include "nvim/event/multiqueue.h"
 #include "nvim/event/socket.h"
+#include "nvim/event/time.h"
 #include "nvim/garray.h"
 #include "nvim/garray_defs.h"
 #include "nvim/globals.h"
@@ -26,6 +27,7 @@
 #include "nvim/path.h"
 #include "nvim/profile.h"
 #include "nvim/types_defs.h"
+#include "nvim/ui.h"
 
 #define MAX_CONNECTIONS 32
 #define ENV_LISTEN "NVIM_LISTEN_ADDRESS"  // deprecated
@@ -34,6 +36,10 @@ static garray_T watchers = GA_EMPTY_INIT_VALUE;
 static bool restart_received;
 #ifdef MSWIN
 static Array restart_addresses = ARRAY_DICT_INIT;
+static size_t restart_ui_count;
+static char *restart_bootstrap;
+static TimeWatcher restart_bootstrap_timer;
+static proftime_T restart_bootstrap_deadline;
 #endif
 
 #include "msgpack_rpc/server.c.generated.h"
@@ -114,6 +120,13 @@ static void set_vservername(garray_T *srvs)
 /// Teardown the server module
 void server_teardown(void)
 {
+#ifdef MSWIN
+  if (restart_bootstrap) {
+    time_watcher_stop(&restart_bootstrap_timer);
+    time_watcher_close(&restart_bootstrap_timer, NULL);
+    XFREE_CLEAR(restart_bootstrap);
+  }
+#endif
   GA_DEEP_CLEAR(&watchers, SocketWatcher *, close_socket_watcher);
 }
 
@@ -150,7 +163,7 @@ bool server_owns_pipe_address(const char *address)
   bool result = false;
   char *path = fix_fname(address);
   for (int i = 0; i < watchers.ga_len; i++) {
-    char *addr = fix_fname(((SocketWatcher **)watchers.ga_data)[i]->addr);
+    char *addr = fix_fname(server_bound_address(((SocketWatcher **)watchers.ga_data)[i]));
     result = strequal(path, addr);
     xfree(addr);
     if (result) {
@@ -176,15 +189,21 @@ bool server_owns_pipe_address(const char *address)
 /// @returns 0: success, 1: validation error, 2: already listening, -errno: failed to bind/listen.
 int server_start(const char *addr, char **started_addr)
 {
+  return server_start_impl(addr, NULL, started_addr);
+}
+
+static int server_start_impl(const char *addr, const char *bound_path, char **started_addr)
+{
   if (addr == NULL || addr[0] == NUL) {
     WLOG("Empty or NULL address");
     return 1;
   }
 
-  bool isname = !strstr(addr, ":") && !strstr(addr, "/") && !strstr(addr, "\\");
+  bool isname = !bound_path && !strstr(addr, ":") && !strstr(addr, "/") && !strstr(addr, "\\");
   char *addr_gen = isname ? server_address_new(addr) : NULL;
+  const char *endpoint = isname ? addr_gen : addr;
   SocketWatcher *watcher = xmalloc(sizeof(SocketWatcher));
-  int result = socket_watcher_init(&main_loop, watcher, isname ? addr_gen : addr);
+  int result = socket_watcher_init(&main_loop, watcher, endpoint, bound_path);
   xfree(addr_gen);
   if (result < 0) {
     xfree(watcher);
@@ -195,7 +214,9 @@ int server_start(const char *addr, char **started_addr)
   // Check if a watcher for the address already exists.
   for (int i = 0; i < watchers.ga_len; i++) {
     SocketWatcher *existing = ((SocketWatcher **)watchers.ga_data)[i];
-    if (strequal(watcher->addr, existing->addr)) {
+    if (strequal(watcher->addr, existing->addr)
+        || (watcher->stream->type == UV_NAMED_PIPE && existing->stream->type == UV_NAMED_PIPE
+            && strequal(server_bound_address(watcher), server_bound_address(existing)))) {
       bool reuse = started_addr && existing->inherited && !get_vim_var_nr(VV_VIM_DID_ENTER);
       if (reuse) {
         *started_addr = xstrdup(existing->addr);
@@ -210,7 +231,7 @@ int server_start(const char *addr, char **started_addr)
     }
   }
 
-  result = socket_watcher_start(watcher, MAX_CONNECTIONS, connection_cb);
+  result = socket_watcher_start(watcher, MAX_CONNECTIONS, connection_cb, bound_path != NULL);
   if (result < 0) {
     WLOG("Failed to start server: %s: %s", uv_strerror(result), watcher->addr);
     socket_watcher_close(watcher, free_server);
@@ -232,6 +253,25 @@ int server_start(const char *addr, char **started_addr)
   return 0;
 }
 
+/// Resume a listener without reclaiming any occupied path.
+int server_resume_listener(const char *addr, const char *bound_path)
+{
+  return server_start_impl(addr, bound_path, NULL);
+}
+
+#ifdef MSWIN
+static void retire_restart_bootstrap(TimeWatcher *timer, void *data)
+{
+  if (restart_bootstrap
+      && (ui_active() >= restart_ui_count || profile_passed_limit(restart_bootstrap_deadline))) {
+    server_stop(restart_bootstrap, false);
+    XFREE_CLEAR(restart_bootstrap);
+    time_watcher_stop(timer);
+    time_watcher_close(timer, NULL);
+  }
+}
+#endif
+
 /// Wait for the old server to send its listeners before sourcing startup scripts.
 void server_wait_for_restart(void)
 {
@@ -247,17 +287,14 @@ void server_wait_for_restart(void)
   if (restart_received && restart_addresses.size > 0) {
     // Named pipes can remain bound until the old server's clients have disconnected.
     // The old server closes its listening handles during teardown, before closing stdio.
-    char *bootstrap = xstrdup(get_vim_var_str(VV_SEND_SERVER));
-    if (*bootstrap) {
-      server_stop(bootstrap, false);
-    }
-    xfree(bootstrap);
+    SocketWatcher *bootstrap = watchers.ga_len > 0 ? ((SocketWatcher **)watchers.ga_data)[0] : NULL;
 
     proftime_T deadline = profile_setlimit(5000);
     for (size_t i = 0; i < restart_addresses.size; i++) {
       const char *addr = restart_addresses.items[i].data.string.data;
       int result;
-      while ((result = server_restore_listener(addr)) != 0 && !profile_passed_limit(deadline)) {
+      while ((result = server_restore_listener(addr, addr)) != 0
+             && !profile_passed_limit(deadline)) {
         loop_poll_events(&main_loop, 50);
       }
       if (result != 0) {
@@ -266,13 +303,29 @@ void server_wait_for_restart(void)
     }
     api_free_array(restart_addresses);
     restart_addresses = (Array)ARRAY_DICT_INIT;
+    if (bootstrap && watchers.ga_len > 1) {
+      // Keep the ready endpoint for clients that reconnect using only the first event argument.
+      SocketWatcher **list = watchers.ga_data;
+      memmove(list, list + 1, (size_t)(watchers.ga_len - 1) * sizeof(*list));
+      list[watchers.ga_len - 1] = bootstrap;
+      set_vservername(&watchers);
+      if (restart_ui_count == 0) {
+        server_stop(bootstrap->addr, false);
+      } else {
+        restart_bootstrap = xstrdup(bootstrap->addr);
+        restart_bootstrap_deadline = profile_setlimit(30000);
+        time_watcher_init(&main_loop, &restart_bootstrap_timer, NULL);
+        time_watcher_start(&restart_bootstrap_timer, retire_restart_bootstrap, 50, 50);
+      }
+    }
   }
 #endif
   channel_decref(parent);
 }
 
 /// Accept the listener list only on the replacement server's stdio channel.
-void server_prepare_restart(uint64_t channel_id, ArrayOf(String) addresses, Error *err)
+void server_prepare_restart(uint64_t channel_id, ArrayOf(String) addresses, ArrayOf(String) paths,
+                            size_t ui_count, Error *err)
 {
   const char *reason = get_vim_var_str(VV_STARTREASON);
   if (channel_id != CHAN_STDIO || restart_received
@@ -281,10 +334,12 @@ void server_prepare_restart(uint64_t channel_id, ArrayOf(String) addresses, Erro
     return;
   }
 
+  if (addresses.size != paths.size) {
+    api_set_error(err, kErrorTypeValidation, "Mismatched restart listener addresses and paths");
+    return;
+  }
   for (size_t i = 0; i < addresses.size; i++) {
-    Object item = addresses.items[i];
-    if (item.type != kObjectTypeString || item.data.string.size == 0
-        || strlen(item.data.string.data) != item.data.string.size) {
+    if (!valid_restart_address(addresses.items[i]) || !valid_restart_address(paths.items[i])) {
       api_set_error(err, kErrorTypeValidation, "Invalid restart listener address");
       return;
     }
@@ -292,10 +347,16 @@ void server_prepare_restart(uint64_t channel_id, ArrayOf(String) addresses, Erro
 
 #ifdef MSWIN
   restart_addresses = copy_array(addresses, NULL);
+  restart_ui_count = ui_count;
 #else
+  const char *bootstrap = get_vim_var_str(VV_SEND_SERVER);
+  if (addresses.size > 0 && *bootstrap && !strequal(bootstrap,
+                                                    addresses.items[0].data.string.data)) {
+    server_stop(bootstrap, false);
+  }
   for (size_t i = 0; i < addresses.size; i++) {
     const char *addr = addresses.items[i].data.string.data;
-    int result = server_restore_listener(addr);
+    int result = server_restore_listener(addr, paths.items[i].data.string.data);
     if (result != 0) {
       api_set_error(err, kErrorTypeException, "Couldn't restore listener %s: %s",
                     addr, uv_strerror(result));
@@ -306,16 +367,22 @@ void server_prepare_restart(uint64_t channel_id, ArrayOf(String) addresses, Erro
   restart_received = true;
 }
 
-static int server_restore_listener(const char *addr)
+static bool valid_restart_address(Object item)
+{
+  return item.type == kObjectTypeString && item.data.string.size > 0
+         && strlen(item.data.string.data) == item.data.string.size;
+}
+
+static int server_restore_listener(const char *addr, const char *bound_path)
 {
   for (int i = 0; i < watchers.ga_len; i++) {
     SocketWatcher *watcher = ((SocketWatcher **)watchers.ga_data)[i];
-    if (strequal(watcher->addr, addr)) {
+    if (strequal(watcher->addr, addr) && strequal(server_bound_address(watcher), bound_path)) {
       watcher->inherited = true;
       return 0;
     }
   }
-  int result = server_start(addr, NULL);
+  int result = server_resume_listener(addr, bound_path);
   if (result == 0) {
     ((SocketWatcher **)watchers.ga_data)[watchers.ga_len - 1]->inherited = true;
   }
@@ -368,7 +435,8 @@ bool server_stop(const char *endpoint, bool keep_vservername)
 
 /// Returns an allocated array of server addresses.
 /// @param[out] size The size of the returned array.
-char **server_address_list(size_t *size)
+/// @param bound Use absolute paths for Unix sockets.
+char **server_address_list(size_t *size, bool bound)
   FUNC_ATTR_NONNULL_ALL
 {
   if ((*size = (size_t)watchers.ga_len) == 0) {
@@ -377,9 +445,20 @@ char **server_address_list(size_t *size)
 
   char **addrs = xcalloc((size_t)watchers.ga_len, sizeof(const char *));
   for (int i = 0; i < watchers.ga_len; i++) {
-    addrs[i] = xstrdup(((SocketWatcher **)watchers.ga_data)[i]->addr);
+    SocketWatcher *watcher = ((SocketWatcher **)watchers.ga_data)[i];
+    addrs[i] = xstrdup(bound ? server_bound_address(watcher) : watcher->addr);
   }
   return addrs;
+}
+
+static const char *server_bound_address(const SocketWatcher *watcher)
+{
+#ifndef MSWIN
+  if (watcher->stream->type == UV_NAMED_PIPE) {
+    return watcher->uv.pipe.path;
+  }
+#endif
+  return watcher->addr;
 }
 
 static void connection_cb(SocketWatcher *watcher, int result, void *data)

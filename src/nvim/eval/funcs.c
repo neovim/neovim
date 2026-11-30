@@ -6027,7 +6027,7 @@ static void f_searchpos(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 static void f_serverlist(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 {
   size_t n;
-  char **addrs = server_address_list(&n);
+  char **addrs = server_address_list(&n, false);
 
   // Get the (internal) address list as a typval to pass to Lua.
   typval_T addrs_tv;

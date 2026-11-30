@@ -1,9 +1,16 @@
 #include <assert.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 #include <uv.h>
+#ifndef MSWIN
+# include <sys/socket.h>
+# include <sys/un.h>
+# include <unistd.h>
+#endif
 
 #include "nvim/ascii_defs.h"
 #include "nvim/charset.h"
@@ -17,6 +24,7 @@
 #include "nvim/main.h"
 #include "nvim/memory.h"
 #include "nvim/os/fs.h"
+#include "nvim/os/fs_defs.h"
 #include "nvim/os/os_defs.h"
 #include "nvim/path.h"
 #include "nvim/types_defs.h"
@@ -42,8 +50,9 @@ char *socket_address_tcp_host_end(const char *address)
   return colon != NULL && colon != address ? colon : NULL;
 }
 
-int socket_watcher_init(Loop *loop, SocketWatcher *watcher, const char *endpoint)
-  FUNC_ATTR_NONNULL_ALL
+int socket_watcher_init(Loop *loop, SocketWatcher *watcher, const char *endpoint,
+                        const char *bound_path)
+  FUNC_ATTR_NONNULL_ARG(1, 2, 3)
 {
   xstrlcpy(watcher->addr, endpoint, sizeof(watcher->addr));
   char *addr = watcher->addr;
@@ -83,6 +92,17 @@ int socket_watcher_init(Loop *loop, SocketWatcher *watcher, const char *endpoint
     uv_tcp_nodelay(&watcher->uv.tcp.handle, true);
     watcher->stream = (uv_stream_t *)(&watcher->uv.tcp.handle);
   } else {
+#ifndef MSWIN
+    char absolute[MAXPATHL];
+    if (!bound_path && addr[0] != '/') {
+      if (vim_FullName(addr, absolute, sizeof(absolute), true) == FAIL) {
+        return UV_ENOENT;
+      }
+      bound_path = absolute;
+    }
+    watcher->uv.pipe.path = xstrdup(bound_path ? bound_path : addr);
+    watcher->uv.pipe.id = FILE_ID_EMPTY;
+#endif
     uv_pipe_init(&loop->uv, &watcher->uv.pipe.handle, 0);
     watcher->stream = (uv_stream_t *)(&watcher->uv.pipe.handle);
   }
@@ -129,13 +149,100 @@ bool socket_alive(Loop *loop, bool is_tcp, const char *addr, const char **error)
   return true;
 }
 
-static void early_server_close_cb(uv_handle_t *handle)
+#ifndef MSWIN
+static bool socket_file_matches(const char *path, FileID id)
 {
-  bool *closed = handle->data;
-  *closed = true;
+  FileInfo info;
+  return os_fileinfo_link(path, &info) && S_ISSOCK(info.stat.st_mode)
+         && info.stat.st_dev == id.device_id && info.stat.st_ino == id.inode;
 }
 
-int socket_watcher_start(SocketWatcher *watcher, int backlog, socket_cb cb)
+static int bind_unix_socket(int fd, const char *path)
+{
+  struct sockaddr_un addr = { .sun_family = AF_UNIX };
+  size_t len = strlen(path);
+  if (len > sizeof(addr.sun_path)) {
+    return UV_EINVAL;
+  }
+  memcpy(addr.sun_path, path, len);
+  return bind(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0 ? 0
+                                                               : os_translate_sys_error(errno);
+}
+
+static int bind_unix_socket_at_path(int fd, const char *path)
+{
+  if (strlen(path) <= sizeof(((struct sockaddr_un *)0)->sun_path)) {
+    return bind_unix_socket(fd, path);
+  }
+
+  // A socket originally bound by a short relative name can have a longer absolute
+  // path than sockaddr_un allows. Bind from its directory without processing events.
+  const char *tail = path_tail(path);
+  char *dir = xmemdupz(path, (size_t)(tail - path));
+  int cwd = os_open(".", O_RDONLY | O_DIRECTORY, 0);
+  int result = cwd;
+  if (cwd >= 0) {
+    if (chdir(dir) == 0) {
+      result = bind_unix_socket(fd, tail);
+      if (fchdir(cwd) != 0) {
+        preserve_exit(_("Failed to restore working directory after binding server socket"));
+      }
+    } else {
+      result = os_translate_sys_error(errno);
+    }
+    os_close(cwd);
+  }
+  xfree(dir);
+  return result;
+}
+
+static int socket_watcher_bind_unix(SocketWatcher *watcher, bool handoff)
+{
+  const char *path = watcher->uv.pipe.path;
+  int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+  if (fd < 0) {
+    return os_translate_sys_error(errno);
+  }
+  if (os_set_cloexec(fd) != 0) {
+    int result = os_translate_sys_error(errno);
+    os_close(fd);
+    return result;
+  }
+
+  int result = handoff ? bind_unix_socket_at_path(fd, path)
+                       : bind_unix_socket(fd, watcher->addr);
+  FileInfo info;
+  if (!handoff && (result == UV_EACCES || result == UV_EADDRINUSE)
+      && os_fileinfo_link(path, &info) && S_ISSOCK(info.stat.st_mode)) {
+    Loop *loop = watcher->stream->loop->data;
+    const char *error = NULL;
+    FileID id;
+    os_fileinfo_id(&info, &id);
+    if (socket_alive(loop, false, watcher->addr, &error)) {
+      ELOG("Socket already in use by another Nvim instance: %s", watcher->addr);
+    } else if (socket_file_matches(path, id)) {
+      ILOG("Removing stale socket: %s", path);
+      if (os_remove(path) == 0) {
+        result = bind_unix_socket_at_path(fd, path);
+      }
+    }
+  }
+
+  if (result == 0) {
+    if (os_fileinfo_link(path, &info) && S_ISSOCK(info.stat.st_mode)) {
+      os_fileinfo_id(&info, &watcher->uv.pipe.id);
+    }
+    // Use uv_pipe_open so libuv does not unlink a replacement file on close.
+    result = uv_pipe_open(&watcher->uv.pipe.handle, fd);
+  }
+  if (result != 0) {
+    os_close(fd);
+  }
+  return result;
+}
+#endif
+
+int socket_watcher_start(SocketWatcher *watcher, int backlog, socket_cb cb, bool handoff)
   FUNC_ATTR_NONNULL_ALL
 {
   watcher->cb = cb;
@@ -169,63 +276,19 @@ int socket_watcher_start(SocketWatcher *watcher, int backlog, socket_cb cb)
     }
     uv_freeaddrinfo(watcher->uv.tcp.addrinfo);
   } else {
+#ifdef MSWIN
     result = uv_pipe_bind2(&watcher->uv.pipe.handle, watcher->addr, strlen(watcher->addr),
                            UV_PIPE_NO_TRUNCATE);
-
-    // If bind failed with EACCES/EADDRINUSE, check if socket is stale
-    if (result == UV_EACCES || result == UV_EADDRINUSE) {
-      Loop *loop = watcher->stream->loop->data;
-
-      const char *error = NULL;
-      if (!socket_alive(loop, false, watcher->addr, &error)) {
-        // Socket exists but is dead - remove it
-        ILOG("Removing stale socket: %s", watcher->addr);
-        int rm_result = os_remove(watcher->addr);
-
-        if (rm_result != 0) {
-          WLOG("Failed to remove stale socket %s: %s",
-               watcher->addr, uv_strerror(rm_result));
-        } else {
-          // Close and reinit the pipe handle before retrying bind
-          uv_loop_t *uv_loop = watcher->uv.pipe.handle.loop;
-          bool closed = false;
-          watcher->uv.pipe.handle.data = &closed;
-          uv_close((uv_handle_t *)&watcher->uv.pipe.handle, early_server_close_cb);
-          LOOP_PROCESS_EVENTS_UNTIL(&main_loop, NULL, -1, closed);
-
-          uv_pipe_init(uv_loop, &watcher->uv.pipe.handle, 0);
-          watcher->stream = (uv_stream_t *)(&watcher->uv.pipe.handle);
-          watcher->stream->data = watcher;
-
-          // Retry bind with fresh handle
-          result = uv_pipe_bind2(&watcher->uv.pipe.handle, watcher->addr, strlen(watcher->addr),
-                                 UV_PIPE_NO_TRUNCATE);
-        }
-      } else {
-        // Socket is alive - this is a real error
-        ELOG("Socket already in use by another Nvim instance: %s", watcher->addr);
-      }
-    }
-
+#else
+    result = socket_watcher_bind_unix(watcher, handoff);
+#endif
     if (result == 0) {
       result = uv_listen(watcher->stream, backlog, connection_cb);
     }
   }
 
   assert(result <= 0);  // libuv should return negative error code or zero.
-  if (result < 0) {
-    if (result == UV_EACCES) {
-      // Libuv converts ENOENT to EACCES for Windows compatibility, but if
-      // the parent directory does not exist, ENOENT would be more accurate.
-      *path_tail(watcher->addr) = NUL;
-      if (!os_path_exists(watcher->addr)) {
-        result = UV_ENOENT;
-      }
-    }
-    return result;
-  }
-
-  return 0;
+  return result;
 }
 
 int socket_watcher_accept(SocketWatcher *watcher, RStream *stream)
@@ -256,6 +319,15 @@ int socket_watcher_accept(SocketWatcher *watcher, RStream *stream)
 void socket_watcher_close(SocketWatcher *watcher, socket_close_cb cb)
   FUNC_ATTR_NONNULL_ARG(1)
 {
+#ifndef MSWIN
+  if (watcher->stream->type == UV_NAMED_PIPE) {
+    const char *path = watcher->uv.pipe.path;
+    if (watcher->uv.pipe.id.inode && socket_file_matches(path, watcher->uv.pipe.id)) {
+      os_remove(path);
+    }
+    xfree(watcher->uv.pipe.path);
+  }
+#endif
   watcher->close_cb = cb;
   uv_close((uv_handle_t *)watcher->stream, close_cb);
 }

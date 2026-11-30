@@ -1805,10 +1805,14 @@ void nvim_chan_set(uint64_t channel_id, Integer chan, Dict(chan_set) *config, Er
 }
 
 /// @nodoc
-void nvim__restart_listeners(uint64_t channel_id, ArrayOf(String) addresses, Error *err)
+void nvim__restart_listeners(uint64_t channel_id, ArrayOf(String) addresses, ArrayOf(String) paths,
+                             Integer ui_count, Error *err)
   FUNC_API_REMOTE_ONLY
 {
-  server_prepare_restart(channel_id, addresses, err);
+  VALIDATE_RANGE(ui_count >= 0, "ui_count", {
+    return;
+  });
+  server_prepare_restart(channel_id, addresses, paths, (size_t)ui_count, err);
 }
 
 /// @nodoc

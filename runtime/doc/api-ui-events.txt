@@ -266,9 +266,11 @@ the editor.
 	  `addr` (|nvim_chan_set()|).
 	- `chan_config`: Channel properties from the old server, which the UI
 	  should restore intact via |nvim_chan_set()|.
-	- `server_pid`: When present, the replacement may still be restoring
-	  its listeners. Retry the connection until `getpid()` over RPC
-	  returns this PID, even if the tunnel accepts the connection earlier.
+	- `server_pid`: When present, `listen_addr` is a temporary endpoint
+	  that is ready for reconnection. To reconnect through the previous
+	  endpoint instead, use `chan_config.addr` and retry until `getpid()`
+	  over RPC returns this PID. A tunnel can accept the connection
+	  before the replacement is ready.
 
 	UI is expected to:
 	1. Wait for the channel to be closed, to confirm that the old server

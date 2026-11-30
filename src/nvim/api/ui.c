@@ -362,7 +362,8 @@ void remote_ui_restart(String listen_addr, bool reuse_addr, Integer server_pid)
       PUT_C(chan_config, "addr", CSTR_AS_OBJ(addr));
     }
     MAXSIZE_TEMP_ARRAY(args, 3);
-    ADD_C(args, reuse_addr && addr ? CSTR_AS_OBJ(addr) : STRING_OBJ(listen_addr));
+    ADD_C(args,
+          reuse_addr && addr && server_pid == 0 ? CSTR_AS_OBJ(addr) : STRING_OBJ(listen_addr));
     ADD_C(args, DICT_OBJ(chan_config));
     if (server_pid > 0) {
       ADD_C(args, INTEGER_OBJ(server_pid));
