@@ -1012,6 +1012,7 @@ is_na_patch() {
           '-I\slist_T\s+\*w_popup_mask;' \
           '-I\spopclose_T\sw_popup_close;' \
           '-I\s\*?w_popup_prop_[_a-z]+;' \
+          '-I\sp_term\("t_.+\)' \
           "$patch" -- "${file}")
         if test -n "$HUNKS"; then
           HUNK_NUM_FINAL=$(echo "$HUNKS" | grep '^@@ .* @@' | sed 's/^@@ .* @@ //' | grep -cv -f "$NA_HUNKS_H")
@@ -1037,6 +1038,7 @@ is_na_patch() {
           '-I^static\s(char(|_u)|hashtab_T|int|void)\s\*?[^*]+\(.+\);$' \
           '-I^static\schar\s\*\(p_tpl_values' \
           '-I#\s*define.*ex_ni$' \
+          '-I[ (]gui\.[a-z]' \
           '-I[.>]b_p_key' \
           '-I[_.>]sc_version = ' \
           '-I[_.>]uf_script_ctx_version = ' \
