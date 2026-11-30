@@ -943,6 +943,38 @@ describe('treesitter highlighting (C)', function()
     })
   end)
 
+  it('supports @noconceal with conceal_lines', function()
+    insert([[
+      int foo = bar;
+    ]])
+
+    exec_lua(function()
+      vim.opt.cole = 2
+      local parser = vim.treesitter.get_parser(0, 'c')
+      vim.treesitter.highlighter.new(parser, {
+        queries = {
+          c = [[
+        ((identifier) @conceal
+         (#eq? @conceal "foo")
+         (#set! conceal_lines ""))
+
+        ((identifier) @noconceal
+         (#eq? @noconceal "foo"))
+      ]],
+        },
+      })
+    end)
+
+    screen:expect({
+      grid = [[
+        int foo = bar;                                                   |
+        ^                                                                 |
+        {1:~                                                                }|*15
+                                                                         |
+      ]],
+    })
+  end)
+
   describe('conceal geometry', function()
     local text = 'int HIDDENIDENTIFIER = b;'
     local conceal_query = [[

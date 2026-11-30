@@ -525,8 +525,8 @@ character will be used: >query
     ; identifiers will be concealed with 'f'.
     ((identifier) @conceal (#set! conceal "foo"))
 <
-To remove a conceal highlight, you can use the `@noconceal` capture to
-override any existing conceal highlight set for the range. >query
+To remove a conceal or line conceal, you can use the `@noconceal` capture to
+override any existing conceal set for the range. >query
 
     ((identifier) @noconceal)
 <

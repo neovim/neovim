@@ -965,7 +965,88 @@ static bool decor_row_has_mark(win_T *wp, int row, MetaIndex meta, uint32_t flag
   return false;
 }
 
-/// @return Whether a conceal mark of `wp` overlaps `row`. Does not invoke `_on_conceal`.
+static void decor_get_conceal_priorities(DecorInline decor, bool *has_conceal_lines,
+                                         DecorPriority *conceal_lines_priority,
+                                         bool *has_conceal_off, DecorPriority *conceal_off_priority)
+{
+  if (decor.ext) {
+    uint32_t decor_id = decor.data.ext.sh_idx;
+    while (decor_id != DECOR_ID_INVALID) {
+      DecorSignHighlight *sh = &kv_A(decor_items, decor_id);
+      if (sh->flags & kSHConcealLines) {
+        *has_conceal_lines = true;
+        *conceal_lines_priority = MAX(*conceal_lines_priority, sh->priority);
+      }
+      if (sh->flags & kSHConcealOff) {
+        *has_conceal_off = true;
+        *conceal_off_priority = MAX(*conceal_off_priority, sh->priority);
+      }
+      decor_id = sh->next;
+    }
+  } else {
+    DecorSignHighlight sh = decor_sh_from_inline(decor.data.hl);
+    if (sh.flags & kSHConcealLines) {
+      *has_conceal_lines = true;
+      *conceal_lines_priority = MAX(*conceal_lines_priority, sh.priority);
+    }
+    if (sh.flags & kSHConcealOff) {
+      *has_conceal_off = true;
+      *conceal_off_priority = MAX(*conceal_off_priority, sh.priority);
+    }
+  }
+}
+
+/// @return Whether a `conceal_lines` mark of `wp` overlaps `row` and is not
+///         overridden by a higher-priority `conceal = false` mark.
+static bool decor_row_has_conceal_lines(win_T *wp, int row)
+{
+  if (!buf_meta_total(wp->w_buffer, kMTMetaConcealLines)) {
+    return false;
+  }
+
+  uint32_t filter[kMTMetaCount] = { 0 };
+  filter[kMTMetaConceal] = kMTFilterSelect;
+  filter[kMTMetaConcealLines] = kMTFilterSelect;
+
+  bool has_conceal_lines = false;
+  bool has_conceal_off = false;
+  DecorPriority conceal_lines_priority = 0;
+  DecorPriority conceal_off_priority = 0;
+  MarkTree *const tree = wp->w_buffer->b_marktree;
+  MTPair pair;
+  MarkTreeIter itr[1];
+  marktree_itr_get_overlap(tree, row, 0, itr);
+  while (marktree_itr_step_overlap(tree, itr, &pair)) {
+    if (!mt_invalid(pair.start) && (pair.start.flags & (MT_FLAG_DECOR_CONCEAL
+                                                        | MT_FLAG_DECOR_CONCEAL_LINES))
+        && ns_in_win(pair.start.ns, wp)) {
+      decor_get_conceal_priorities(mt_decor(pair.start), &has_conceal_lines,
+                                   &conceal_lines_priority, &has_conceal_off,
+                                   &conceal_off_priority);
+    }
+  }
+
+  marktree_itr_step_out_filter(tree, itr, filter);
+
+  while (itr->x) {
+    MTKey mark = marktree_itr_current(itr);
+    if (mark.pos.row > row) {
+      break;
+    }
+    if (!mt_invalid(mark) && (mark.flags & (MT_FLAG_DECOR_CONCEAL
+                                            | MT_FLAG_DECOR_CONCEAL_LINES))
+        && ns_in_win(mark.ns, wp)) {
+      decor_get_conceal_priorities(mt_decor(mark), &has_conceal_lines,
+                                   &conceal_lines_priority, &has_conceal_off,
+                                   &conceal_off_priority);
+    }
+    marktree_itr_next_filter(tree, itr, row + 1, 0, filter);
+  }
+
+  return has_conceal_lines && (!has_conceal_off || conceal_lines_priority > conceal_off_priority);
+}
+
+/// @return Whether a conceal or reveal mark of `wp` overlaps `row`. Does not invoke `_on_conceal`.
 bool decor_row_has_conceal(win_T *wp, int row)
 {
   return decor_row_has_mark(wp, row, kMTMetaConceal, MT_FLAG_DECOR_CONCEAL);
@@ -989,7 +1070,7 @@ bool decor_conceal_line(win_T *wp, int row, bool check_cursor)
   }
 
   decor_providers_invoke_conceal(wp, row, true);
-  return decor_row_has_mark(wp, row, kMTMetaConcealLines, MT_FLAG_DECOR_CONCEAL_LINES);
+  return decor_row_has_conceal_lines(wp, row);
 }
 
 /// @return whether a window may have folded or concealed lines

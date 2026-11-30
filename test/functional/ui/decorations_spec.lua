@@ -3957,6 +3957,50 @@ describe('extmark decorations', function()
     ]])
   end)
 
+  it('conceal false reveals lower-priority conceal_lines', function()
+    screen:try_resize(10, 4)
+    api.nvim_buf_set_lines(0, 0, -1, false, { 'foo', 'bar' })
+    api.nvim_win_set_cursor(0, { 2, 0 })
+    exec('set conceallevel=3 concealcursor=nvic')
+    api.nvim_buf_set_extmark(0, ns, 0, 0, {
+      end_col = 3,
+      conceal_lines = '',
+      priority = 100,
+    })
+    screen:expect({
+      grid = [[
+        ^bar         |
+        {1:~           }|*2
+                    |
+      ]],
+    })
+    api.nvim_buf_set_extmark(0, ns, 0, 0, {
+      end_col = 3,
+      conceal = false,
+      priority = 101,
+    })
+    screen:expect({
+      grid = [[
+        foo         |
+        ^bar         |
+        {1:~           }|
+                    |
+      ]],
+    })
+    api.nvim_buf_set_extmark(0, ns, 0, 0, {
+      end_col = 3,
+      conceal_lines = '',
+      priority = 102,
+    })
+    screen:expect({
+      grid = [[
+        ^bar         |
+        {1:~           }|*2
+                    |
+      ]],
+    })
+  end)
+
   it('<C-Y> scrolls past conceal_lines above virt_lines_above #42317', function()
     api.nvim_buf_set_lines(0, 0, -1, true, fn.map(fn.range(1, 100), '"line " .. v:val'))
     command('set conceallevel=2')

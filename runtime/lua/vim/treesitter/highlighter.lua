@@ -519,16 +519,18 @@ local function on_range_impl(
 
           local url = get_url(match, buf, capture, metadata)
 
-          if hl and not on_conceal and (not on_spell or spell ~= nil) then
+          -- `_on_conceal` needs reveal marks to resolve line conceal, but adding other marks can
+          -- change the row height while it is being measured.
+          if hl and (not on_conceal or conceal == false) and (not on_spell or spell ~= nil) then
             -- Workaround for #35814: ensure the range is within buffer bounds,
             -- allowing the last line if end_col is 0.
             -- TODO(skewb1k): investigate a proper concurrency-safe handling of extmarks.
             if (end_row + (end_col > 0 and 1 or 0)) <= api.nvim_buf_line_count(buf) then
-              api.nvim_buf_set_extmark(buf, ns, start_row, start_col, {
+              api.nvim_buf_set_extmark(buf, on_conceal and conceal_ns or ns, start_row, start_col, {
                 end_row = end_row,
                 end_col = end_col,
                 hl_group = hl,
-                ephemeral = true,
+                ephemeral = not on_conceal,
                 priority = priority,
                 conceal = conceal,
                 spell = spell,
@@ -546,6 +548,7 @@ local function on_range_impl(
               -- Inclusive, unlike the capture's end: a capture ending at column 0 excludes that row.
               end_line = end_col == 0 and math.max(start_row, end_row - 1) or end_row,
               conceal_lines = '',
+              priority = priority,
             })
           end
 
