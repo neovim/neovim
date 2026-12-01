@@ -410,21 +410,24 @@ function M._check(eap)
   local emptybuf = vim.fn.bufnr('$') == 1 and vim.fn.getline(1) == '' and 1 == vim.fn.line('$')
 
   local bufnr ---@type integer
-  if vim.tbl_get(vim.g, 'health', 'style') == 'float' then
-    local available_lines = vim.o.lines - 12
-    local max_height = math.min(math.floor(vim.o.lines * 0.8), available_lines)
+  if vim.o.previewpopup ~= '' then
+    local max_height = math.floor(vim.o.lines * 0.8)
     local max_width = 80
     local float_winid
-    bufnr, float_winid = vim.lsp.util.open_floating_preview({}, '', {
-      height = max_height,
-      width = max_width,
-      offset_x = math.floor((vim.o.columns - max_width) / 2),
-      offset_y = math.floor((available_lines - max_height) / 2),
+    -- Close existing preview window.
+    vim.api.nvim_cmd({ cmd = 'pclose' })
+    bufnr = vim.api.nvim_create_buf(false, true)
+    float_winid = vim.api.nvim_open_win(bufnr, true, {
       relative = 'editor',
-      close_events = {},
+      row = math.floor((vim.o.lines - max_height) / 2),
+      col = math.floor((vim.o.columns - max_width) / 2),
+      width = max_width,
+      height = max_height,
+      border = 'single',
     })
     vim.api.nvim_set_current_win(float_winid)
     vim.wo[float_winid].list = false
+    vim.wo[float_winid].previewwindow = true
   else
     bufnr = vim.api.nvim_create_buf(true, true)
     -- When no command modifiers are used:
