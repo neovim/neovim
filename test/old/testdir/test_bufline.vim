@@ -52,6 +52,11 @@ func Test_setbufline_getbufline()
                     \ "no process"],
                     \ getbufline(b, 2, 4))
   endif
+
+  let ret = 0
+  call assert_fails("let ret = setbufline(b, {}, '')", ['E728:', 'E728:'])
+  call assert_equal(1, ret)
+
   exe "bwipe! " . b
 endfunc
 
@@ -155,27 +160,33 @@ func Test_appendbufline()
   call assert_equal(['d'], getbufline(b, 4))
   call assert_equal(['e'], getbufline(b, 5))
   call assert_equal([], getbufline(b, 6))
+
+  let ret = 0
+  call assert_fails("let ret = appendbufline(b, {}, '')", ['E728:', 'E728:'])
+  call assert_equal(1, ret)
+
   exe "bwipe! " . b
 endfunc
 
 func Test_appendbufline_no_E315()
-  let after = [
-    \ 'set stl=%f ls=2',
-    \ 'new',
-    \ 'let buf = bufnr("%")',
-    \ 'quit',
-    \ 'vsp',
-    \ 'exec "buffer" buf',
-    \ 'wincmd w',
-    \ 'call appendbufline(buf, 0, "abc")',
-    \ 'redraw',
-    \ 'while getbufline(buf, 1)[0] =~ "^\\s*$"',
-    \ '  sleep 10m',
-    \ 'endwhile',
-    \ 'au VimLeavePre * call writefile([v:errmsg], "Xerror")',
-    \ 'au VimLeavePre * call writefile(["done"], "Xdone")',
-    \ 'qall!',
-    \ ]
+  let after =<< trim [CODE]
+    set stl=%f ls=2
+    new
+    let buf = bufnr("%")
+    quit
+    vsp
+    exec "buffer" buf
+    wincmd w
+    call appendbufline(buf, 0, "abc")
+    redraw
+    while getbufline(buf, 1)[0] =~ "^\\s*$"
+      sleep 10m
+    endwhile
+    au VimLeavePre * call writefile([v:errmsg], "Xerror")
+    au VimLeavePre * call writefile(["done"], "Xdone")
+    qall!
+  [CODE]
+
   if !RunVim([], after, '--clean')
     return
   endif
@@ -218,6 +229,11 @@ func Test_deletebufline()
   call assert_equal(1, deletebufline(b, 4))
   call assert_equal(0, deletebufline(b, 1))
   call assert_equal(['b', 'c'], getbufline(b, 1, 2))
+
+  let ret = 0
+  call assert_fails('let ret = deletebufline(b, {})', ['E728:', 'E728:'])
+  call assert_equal(1, ret)
+
   exe "bwipe! " . b
 
   edit XbufOne
