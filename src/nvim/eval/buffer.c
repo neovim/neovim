@@ -252,6 +252,8 @@ void f_append(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
   const linenr_T lnum = tv_get_lnum(&argvars[0]);
   if (did_emsg == did_emsg_before) {
     set_buffer_lines(curbuf, lnum, true, &argvars[1], rettv);
+  } else {
+    rettv->vval.v_number = 1;  // FAIL
   }
 }
 
@@ -266,6 +268,8 @@ static void buf_set_append_line(typval_T *argvars, typval_T *rettv, bool append)
     const linenr_T lnum = tv_get_lnum_buf(&argvars[1], buf);
     if (did_emsg == did_emsg_before) {
       set_buffer_lines(buf, lnum, append, &argvars[2], rettv);
+    } else {
+      rettv->vval.v_number = 1;  // FAIL
     }
   }
 }
@@ -860,6 +864,8 @@ void f_setline(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
   linenr_T lnum = tv_get_lnum(&argvars[0]);
   if (did_emsg == did_emsg_before) {
     set_buffer_lines(curbuf, lnum, false, &argvars[1], rettv);
+  } else {
+    rettv->vval.v_number = 1;  // FAIL
   }
 }
 
