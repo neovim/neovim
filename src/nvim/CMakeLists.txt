@@ -965,13 +965,15 @@ add_glob_target(
   TARGET lintc-uncrustify
   COMMAND ${UNCRUSTIFY_PRG}
   FLAGS -c ${UNCRUSTIFY_CONFIG} -q --check
-  FILES ${UNCRUSTIFY_NVIM_SOURCES})
+  FILES ${UNCRUSTIFY_NVIM_SOURCES}
+  DEPENDS ${UNCRUSTIFY_CONFIG})
 
 add_glob_target(
   TARGET formatc
   COMMAND ${UNCRUSTIFY_PRG}
   FLAGS -c ${UNCRUSTIFY_CONFIG} --replace --no-backup
-  FILES ${UNCRUSTIFY_NVIM_SOURCES})
+  FILES ${UNCRUSTIFY_NVIM_SOURCES}
+  DEPENDS ${UNCRUSTIFY_CONFIG})
 
 # TODO(bfredl): there is a bug in "uncrustify --update-config-with-doc" which breaks
 # our config (backslash escape in strings). Once fixed these two lines should be deleted

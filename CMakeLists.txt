@@ -227,6 +227,7 @@ add_glob_target(
   TARGET lintlua-stylua
   COMMAND ${STYLUA_PRG}
   FLAGS --color=always --check --respect-ignores
+  DEPENDS ${PROJECT_SOURCE_DIR}/.stylua.toml ${PROJECT_SOURCE_DIR}/.styluaignore
   GLOB_DIRS ${STYLUA_DIRS}
   GLOB_PAT *.lua
   TOUCH_STRATEGY PER_DIR)
@@ -281,6 +282,7 @@ add_glob_target(
   TARGET formatlua
   COMMAND ${STYLUA_PRG}
   FLAGS --respect-ignores
+  DEPENDS ${PROJECT_SOURCE_DIR}/.stylua.toml ${PROJECT_SOURCE_DIR}/.styluaignore
   GLOB_DIRS ${STYLUA_DIRS}
   GLOB_PAT *.lua
   TOUCH_STRATEGY PER_DIR)
