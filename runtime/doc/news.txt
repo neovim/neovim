@@ -66,6 +66,8 @@ LSP
     • Values outside the range of `signatures[activeSignature].parameters`
       are now treated as `nil` instead of `#signatures[activeSignature].parameters`
 • `client.attached_buffers[buf]` now stores `languageId` string (was boolean).
+• `vim.lsp.ClientConfig.cmd` given as a string array now uses
+  `vim.lsp.ClientConfig.root_dir` as its default process working directory.
 
 LUA
 
