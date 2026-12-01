@@ -356,7 +356,7 @@ set(LUA_TTY_MODULE_SOURCE ${NVIM_RUNTIME_DIR}/lua/vim/tty.lua)
 set(LUA_URI_MODULE_SOURCE ${NVIM_RUNTIME_DIR}/lua/vim/uri.lua)
 
 # Find all Lua modules in the _core/ directory.
-file(GLOB LUA_CORE_MODULE_SOURCES ${NVIM_RUNTIME_DIR}/lua/vim/_core/*.lua)
+file(GLOB LUA_CORE_MODULE_SOURCES CONFIGURE_DEPENDS ${NVIM_RUNTIME_DIR}/lua/vim/_core/*.lua)
 set(LUA_CORE_COMMAND_ARGS)
 foreach(core_source ${LUA_CORE_MODULE_SOURCES})
   get_filename_component(core_filename ${core_source} NAME_WE)
