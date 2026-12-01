@@ -2001,6 +2001,41 @@ describe('vim.lsp.completion: integration', function()
     feed('=')
     eq('f.bar=', n.api.nvim_get_current_line())
   end)
+
+  it('does not duplicate prefix across multiple clients with differing start boundaries', function()
+    n.command('set completeopt=menu,menuone,fuzzy,noinsert')
+    create_server('snippet_ls', {
+      isIncomplete = false,
+      items = {
+        {
+          label = 'for',
+          kind = 15,
+          insertText = 'for (let ${1:i} = 0; ${1:i} < ${2:n}; ${1:i}++) {}',
+          insertTextFormat = 2,
+        },
+      },
+    })
+    create_server('other_ls', {
+      isIncomplete = false,
+      items = {
+        {
+          label = 'for_edit',
+          textEdit = {
+            range = {
+              start = { line = 0, character = 3 },
+              ['end'] = { line = 0, character = 3 },
+            },
+            newText = '_edit',
+          },
+        },
+      },
+    })
+
+    feed('ifor<C-x><C-o>')
+    wait_for_pum()
+    feed('<C-y><Esc>')
+    eq('for (let i = 0; i < n; i++) {}', n.api.nvim_get_current_line())
+  end)
 end)
 
 describe("vim.lsp.completion: omnifunc + 'autocomplete'", function()

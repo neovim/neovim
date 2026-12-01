@@ -1129,6 +1129,7 @@ local function trigger(bufnr, clients, ctx)
     local matches = {}
 
     local server_start_boundary --- @type integer?
+    local valid_responses = {} --- @type { client_id: integer, result: vim.lsp.CompletionResult, encoding: 'utf-8'|'utf-16'|'utf-32' }[]
     for client_id, response in pairs(responses) do
       local client = lsp.get_client_by_id(client_id)
       if response.err then
@@ -1153,22 +1154,36 @@ local function trigger(bufnr, clients, ctx)
         Context.isIncomplete = Context.isIncomplete or result.isIncomplete
         if #(result.items or result) > 0 then
           local encoding = client and client.offset_encoding or 'utf-16'
-          local client_matches, tmp_server_start_boundary
-          client_matches, tmp_server_start_boundary = M._convert_results(
-            line,
+          local client_boundary = adjust_start_col(
             cursor_row - 1,
-            cursor_col,
-            client_id,
-            word_boundary,
-            nil,
-            result,
+            line,
+            get_items(result),
             encoding
-          )
-
-          server_start_boundary = tmp_server_start_boundary or server_start_boundary
-          vim.list_extend(matches, client_matches)
+          ) or word_boundary
+          server_start_boundary = server_start_boundary
+              and math.min(server_start_boundary, client_boundary)
+            or client_boundary
+          table.insert(valid_responses, {
+            client_id = client_id,
+            result = result,
+            encoding = encoding,
+          })
         end
       end
+    end
+
+    for _, resp in ipairs(valid_responses) do
+      local client_matches = M._convert_results(
+        line,
+        cursor_row - 1,
+        cursor_col,
+        resp.client_id,
+        word_boundary,
+        server_start_boundary,
+        resp.result,
+        resp.encoding
+      )
+      vim.list_extend(matches, client_matches)
     end
 
     --- @type table[]
