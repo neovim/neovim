@@ -51,12 +51,17 @@ function M.open(type, init_line, init_col)
   type = type or ':'
   assert(cmdwin_types[type], 'cmdwin: unknown type: ' .. tostring(type))
   if state ~= nil then
-    vim.api.nvim_echo(
-      { { 'E1292: Command-line window is already open', 'ErrorMsg' } },
-      true,
-      { err = true }
-    )
-    return
+    if vim.list_contains(vim.fn.tabpagebuflist(), state.buf) then
+      vim.api.nvim_echo(
+        { { 'E1292: Command-line window is already open', 'ErrorMsg' } },
+        true,
+        { err = true }
+      )
+      return
+    end
+    -- Replace the cmdwin in another tabpage, staying in this window.
+    state.caller_win = vim.api.nvim_get_current_win()
+    M._cleanup()
   end
 
   local caller = vim.api.nvim_get_current_win()

@@ -4465,8 +4465,8 @@ static int open_cmdwin(void)
     beep_flush();
     return K_IGNORE;
   }
-  // Already open (also guarded in `vim._core.cmdwin`, but check here to avoid scheduling).
-  if (cmdwin_buf != NULL) {
+  // Already open in curtab (guarded in `vim._core.cmdwin`, but check here to avoid scheduling).
+  if (cmdwin_in_curtab()) {
     beep_flush();
     return K_IGNORE;
   }
@@ -4497,6 +4497,21 @@ bool is_in_cmdwin(void)
   FUNC_ATTR_PURE FUNC_ATTR_WARN_UNUSED_RESULT
 {
   return bt_cmdwin(curbuf) && get_cmdline_type() == NUL;
+}
+
+/// @return true if the cmdwin is shown in the current tabpage.
+bool cmdwin_in_curtab(void)
+  FUNC_ATTR_PURE FUNC_ATTR_WARN_UNUSED_RESULT
+{
+  if (cmdwin_buf == NULL) {
+    return false;
+  }
+  FOR_ALL_WINDOWS_IN_TAB(wp, curtab) {
+    if (wp->w_buffer == cmdwin_buf) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /// Get script string

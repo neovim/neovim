@@ -67,19 +67,34 @@ describe('cmdwin', function()
     eq(1, #api.nvim_list_wins()) -- The one plain tab window
   end)
 
-  it('<CR> executes when cmdwin was moved to another tabpage #40484', function()
+  it('cmdwin moved to another tabpage #40484', function()
     feed('q:')
     feed('ilet g:cmdwin_result = 9<Esc>')
     feed('<C-w>T') -- Move the cmdwin to its own new tabpage.
     eq(2, fn.tabpagenr('$')) -- sanity: the new tabpage exists
     local cmdwin_buf = api.nvim_get_current_buf()
 
+    -- <CR> executes.
     feed('<CR>')
     eq(9, api.nvim_get_var('cmdwin_result')) -- the cmdline executed.
     eq('', fn.getcmdwintype())
     eq(0, #fn.win_findbuf(cmdwin_buf)) -- cmdwin window closed.
     eq(1, fn.tabpagenr('$')) -- cmdwin's tabpage is gone.
     eq(1, #api.nvim_list_wins())
+
+    -- c_CTRL-F replaces cmdwin in another tabpage (closing that tabpage).
+    feed('q:<C-w>TgT:new<CR>')
+    eq(2, fn.tabpagenr('$')) -- sanity: the new tabpage exists
+    local win = api.nvim_get_current_win()
+    feed(':echo "hi"<C-F>')
+    n.poke_eventloop()
+    eq({ ':', 'echo "hi"', 1 }, { fn.getcmdwintype(), fn.getline('.'), fn.tabpagenr('$') })
+    feed(':quit<CR>')
+    eq(win, api.nvim_get_current_win()) -- Returned to the window that opened it.
+
+    -- q: (q/, q?) replaces cmdwin in another tabpage.
+    feed('q:<C-w>TgTq/')
+    eq({ '/', 1 }, { fn.getcmdwintype(), fn.tabpagenr('$') })
   end)
 
   it('q/ opens cmdwin with search history', function()
