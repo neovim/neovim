@@ -48,6 +48,13 @@ Later advisories, found by the weekly CI audit:
   `audit-ignore.txt`. Also new, as a warning only: rustix 1.1.5 RUSTSEC-2026-0486 (unsound
   xattr functions); rustix is not in `harper-ls` either.
 
+- 2026-12-02: **zip 7.2.0 / 8.6.0**, RUSTSEC-2026-0545, -0546, -0547 and -0548 (archive reading
+  and extraction), and **url 2.5.8**, RUSTSEC-2026-0592 (stack overflow in `Url::origin()`).
+  Neither crate is in `harper-ls`: no symbols of `zip`'s archive code or of `url`, `idna` or
+  `form_urlencoded`, and none of their source paths or error messages in the pinned binary
+  (SHA-256 checked); `harper-ls` handles URIs with `fluent-uri`. Accepted in
+  `audit-ignore.txt`.
+
 ## Updating to a new Harper release
 
 1. Put the new `.vsix` in `deps/`, and its SHA-256 and that of `extension/bin/harper-ls` in
