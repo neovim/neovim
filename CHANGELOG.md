@@ -16,6 +16,8 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
 - Mermaid: a bundled tree-sitter parser (tree-sitter-mermaid 0.3.5) for all Mermaid diagram
   types, used for `.mmd` and `.mermaid` files and for ` ```mermaid ` blocks in Markdown; the
   context line and folding work in diagrams (`:help wgvim-mermaid`).
+- Rainbow colouring of Mermaid node shapes (`A[...]`, `B{...}`, `E((...))`), through a
+  `brackets` query that any language can provide (`:help wgvim-rainbow`).
 
 ## 1.0.0
 

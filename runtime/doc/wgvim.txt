@@ -313,6 +313,12 @@ Rainbow delimiters                                      *wgvim-rainbow*
 	brackets in strings and comments are left alone; buffers without a
 	parser are not coloured. Seven colours from the Okabe-Ito palette,
 	which stays distinguishable with the common forms of colour blindness.
+	Some grammars mark their brackets as named nodes (Mermaid's node
+	shapes, "A[...]", "E((...))"); such a language provides a "brackets"
+	query, queries/{lang}/brackets.scm, with @delimiter nodes inside each
+	@container (the convention of rainbow-delimiters.nvim). Its punctuation
+	delimiters are coloured in the same way; keyword pairs in it
+	("subgraph" ... "end") keep their keyword colour.
 	To turn it off for one buffer (in an ftplugin, say): >lua
 	    require('wgvim.reading').rainbow_buf(0, false)
 <
@@ -467,9 +473,8 @@ many more.
   the older regex syntax file.
 - So are ```mermaid blocks in Markdown files.
 - The reading aids (|wgvim-reading|) use it: the context line shows the
-  diagram and "subgraph" headings, for example. Rainbow colouring does not
-  yet colour the brackets of node shapes ("A[...]", "B{...}"), which this
-  grammar does not mark as ordinary brackets.
+  diagram and "subgraph" headings, and rainbow colouring colours the
+  brackets of node shapes ("A[...]", "B{...}", "D[(...)]", "E((...))").
 - With 'foldmethod' set to "expr", blocks (subgraphs, loops, sections) fold.
 
 Parts of a diagram written in another language are highlighted as that

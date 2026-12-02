@@ -2,7 +2,8 @@
 --
 -- - rainbow: colour each nesting level of (), [] and {} differently, from the treesitter tree
 --   (brackets in strings and comments are not part of the tree's bracket nodes, so they are
---   left alone);
+--   left alone); a language whose brackets are not plain tokens (Mermaid's node shapes) says
+--   where they are in a "brackets" query (queries/<lang>/brackets.scm);
 -- - scope: draw a thin vertical line along the block the cursor is in;
 -- - references: highlight other uses of the name under the cursor (LSP documentHighlight when
 --   a language server provides it, otherwise the word under the cursor in the window);
@@ -101,6 +102,21 @@ local function bracket_query(lang)
   return queries[lang]
 end
 
+--- @type table<string, vim.treesitter.Query|false>
+local delimiter_queries = {}
+
+--- The language's "brackets" query (rainbow-delimiters convention: @delimiter nodes inside an
+--- @container), for grammars whose brackets are named nodes rather than "(" tokens, or false.
+--- @param lang string
+--- @return vim.treesitter.Query|false
+local function delimiter_query(lang)
+  if delimiter_queries[lang] == nil then
+    local ok, q = pcall(vim.treesitter.query.get, lang, 'brackets')
+    delimiter_queries[lang] = ok and q or false
+  end
+  return delimiter_queries[lang]
+end
+
 --- Whether `node` has a bracket token as a direct child (cached per redraw).
 --- @param node TSNode
 --- @param cache table<string, boolean>
@@ -114,6 +130,10 @@ local function owns_bracket(node, cache)
         v = true
         break
       end
+    end
+    -- A delimiter pair given by fields (the "brackets" queries: open: / close:).
+    if not v and node:field('open')[1] ~= nil then
+      v = true
     end
     cache[id] = v
   end
@@ -151,7 +171,22 @@ local function rainbow_marks(buf, top, bot, emit)
   end
   local cache = {}
   parser:for_each_tree(function(tree, ltree)
-    local q = bracket_query(ltree:lang())
+    local lang = ltree:lang()
+    local dq = delimiter_query(lang)
+    if dq then
+      for id, node in dq:iter_captures(tree:root(), buf, top, bot + 1) do
+        local srow, scol, erow, ecol = node:range()
+        -- Delimiters only; keyword pairs ("subgraph" ... "end") keep their keyword colour,
+        -- as in the other languages.
+        if dq.captures[id] == 'delimiter' and srow == erow and ecol > scol
+          and not vim.treesitter.get_node_text(node, buf):find('%a')
+        then
+          emit(srow, scol, ecol, 'WgvimRainbow' .. (level_of(node, cache) % M.levels + 1))
+        end
+      end
+      return
+    end
+    local q = bracket_query(lang)
     if not q then
       return
     end
