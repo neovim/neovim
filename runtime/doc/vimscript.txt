@@ -302,11 +302,11 @@ space at the end of a line is hard to see and may be accidentally deleted. >
 		\ "very long regexp"
 		\ keepend
 
-There is a problem with the ":append" and ":insert" commands: >
+There is a problem with the `:append`, `:change` and `:insert` commands: >
    :1append
    \asdf
    .
-The backslash is seen as a line-continuation symbol, thus this results in the
+The backslash is seen as a line-continuation symbol, so this results in the
 command: >
    :1appendasdf
    .

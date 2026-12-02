@@ -244,13 +244,24 @@ following white space.
 If you prefer "cw" to include the space after a word, see |cpo-_| to change
 the behavior.  Alternatively, use "caw" (see |aw|).
 
-:{range}c[hange][!]					*:c* *:ch* *:change*
-			Replace lines of text with some different text.
-			Type a line containing only "." to stop replacing.
-			Without {range}, this command changes only the current
-			line.
+:[range]c[hange][!]					*:c* *:ch* *:change*
+{text}
+.
+			Replace [range] lines of text with some different
+			text.  A line containing only "." terminates the
+			replacement text.
+			If [range] is not given, the text will replace the
+			current line.
 			Adding [!] toggles 'autoindent' for the time this
 			command is executed.
+			See |ex-text-input|.
+
+:[range]c[hange][!] {count}
+{text}
+.
+			Replace {count} lines of text, starting with [range]
+			(default: current line |cmdline-ranges|), with some
+			different text.
 
 ==============================================================================
 3. Simple changes				*simple-change* *changing*
