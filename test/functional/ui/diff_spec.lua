@@ -3428,3 +3428,21 @@ it(':diffput to empty buffer redraws properly', function()
                                                                                |
   ]])
 end)
+
+-- oldtest: Test_diffupdated_while_closing_window()
+it('DiffUpdated does not run while a diff window is closing', function()
+  exec([[
+    call setline(1, ['a', '', 'b'])
+    diffthis
+    let g:wins = []
+    autocmd DiffUpdated * call add(g:wins, win_findbuf(bufnr()))
+    vnew
+    setlocal buftype=nofile bufhidden=wipe
+    call setline(1, ['a', 'b'])
+    diffthis
+    wincmd p
+    only
+    redraw
+  ]])
+  eq({ { api.nvim_get_current_win() } }, n.exec_lua('return g:wins'))
+end)
