@@ -523,9 +523,15 @@ static void ctx_dirs_restore(CtxSwitch *cs)
     do_autochdir();
   } else if (cs->cs_cwd != NULL
              && ((cs->cs_flags & kCtxKeepDirs) || !_ctx_did_chdir || ctx_in_entered_dir(cs))) {
+    char cwd[MAXPATHL];
+    bool moved = os_dirname(cwd, MAXPATHL) != OK
+                 || !path_equal(cwd, cs->cs_cwd, kPathCmpLiteral);
     os_chdir(cs->cs_cwd);
-    // Buffer names are relative to the CWD, so they must follow it back. #41424
-    shorten_fnames(true);
+    if (moved) {
+      // Buffer names are relative to the CWD, so they must follow it back. #41424
+      // Not otherwise: "./f" would become "f", which readfile() reports as E812. #43033
+      shorten_fnames(true);
+    }
   }
   XFREE_CLEAR(cs->cs_cwd);
   XFREE_CLEAR(cs->cs_entered_dir);

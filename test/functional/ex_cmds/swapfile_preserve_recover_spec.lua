@@ -437,7 +437,7 @@ describe('swapfile detection', function()
 
   -- ui2 opens windows to show a message, which chdirs in and out of the target window's context.
   -- readfile() aliases the buffer name across that.
-  it('ui2 message from the SwapExists handler does not abort the read #41454', function()
+  it('ui2 message from the SwapExists handler does not abort the read #41454 #43033', function()
     exec(init)
     write_file('Xfile1', 'some text...\n')
     command('edit Xfile1')
@@ -453,26 +453,27 @@ describe('swapfile detection', function()
       os.remove('Xfile1')
     end)
 
-    local nvim1 = n.new_session(true)
-    set_session(nvim1)
-    local screen = Screen.new(75, 10)
-    -- ui2 needs a UI attached while the file argument is read, i.e. a real TTY.
-    fn.jobstart({ nvim_prog, '-i', 'NONE', '--noplugin', '-u', initfile, 'Xfile1' }, {
-      term = true,
-      env = { VIMRUNTIME = os.getenv('VIMRUNTIME') },
-    })
-    screen:expect({
-      grid = [[
-        ^some text...                                                               |
-        ~                                                                          |*6
-        Xfile1                                                   1,1            All|
-        {MATCH:W325: Ignoring swapfile from Nvim process %d+ *}|
-                                                                                   |
-      ]],
-      attr_ids = {},
-    })
-
-    nvim1:close()
+    for _, path in ipairs({ 'Xfile1', './Xfile1', fn.fnamemodify('Xfile1', ':p') }) do
+      local nvim1 = n.new_session(true)
+      set_session(nvim1)
+      local screen = Screen.new(75, 10)
+      -- ui2 needs a UI attached while the file argument is read, i.e. a real TTY.
+      fn.jobstart({ nvim_prog, '-i', 'NONE', '--noplugin', '-u', initfile, path }, {
+        term = true,
+        env = { VIMRUNTIME = os.getenv('VIMRUNTIME') },
+      })
+      screen:expect({
+        grid = [[
+          ^some text...                                                               |
+          ~                                                                          |*6
+          {MATCH:%S*Xfile1 +1,1 +All}|
+          {MATCH:W325: Ignoring swapfile from Nvim process %d+ *}|
+                                                                                     |
+        ]],
+        attr_ids = {},
+      })
+      nvim1:close()
+    end
   end)
 
   it('attention message kind', function()
