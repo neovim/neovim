@@ -60,6 +60,7 @@
 \*'print[a-z]\+'\*
 \*'prompt'\*
 \*'remap'\*
+\*'renderoptions'\*
 \*'restorescreen'\*
 \*'shelltype'\*
 \*'shortname'\*
