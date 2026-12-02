@@ -1142,22 +1142,24 @@ static void f_eventhandler(typval_T *argvars, typval_T *rettv, EvalFuncData fptr
   rettv->vval.v_number = vgetc_busy;
 }
 
+/// Cookie for get_list_line(): the List and the index of the next line.
 typedef struct {
-  const list_T *const l;
-  const listitem_T *li;
-} GetListLineCookie;
+  list_T *const ll_list;
+  int ll_idx;
+} listline_T;
 
 char *get_list_line(int c, void *cookie, int indent, bool do_concat)
 {
-  GetListLineCookie *const p = (GetListLineCookie *)cookie;
+  listline_T *const ll = (listline_T *)cookie;
 
-  const listitem_T *const item = p->li;
+  // A command may have changed the List, find the item by its index.
+  listitem_T *item = tv_list_find(ll->ll_list, ll->ll_idx);
   if (item == NULL) {
     return NULL;
   }
   char buf[NUMBUFLEN];
   const char *const s = tv_get_string_buf_chk(TV_LIST_ITEM_TV(item), buf);
-  p->li = TV_LIST_ITEM_NEXT(p->l, item);
+  ll->ll_idx++;
   return s == NULL ? NULL : xstrdup(s);
 }
 
@@ -1209,11 +1211,11 @@ void execute_common(typval_T *argvars, typval_T *rettv, int arg_off)
   } else if (argvars[arg_off].vval.v_list != NULL) {
     list_T *const list = argvars[arg_off].vval.v_list;
     tv_list_ref(list);
-    GetListLineCookie cookie = {
-      .l = list,
-      .li = tv_list_first(list),
+    listline_T ll = {
+      .ll_list = list,
+      .ll_idx = 0,
     };
-    do_cmdline(NULL, get_list_line, (void *)&cookie,
+    do_cmdline(NULL, get_list_line, (void *)&ll,
                DOCMD_NOWAIT|DOCMD_VERBOSE|DOCMD_REPEAT|DOCMD_KEYTYPED);
     tv_list_unref(list);
   }
