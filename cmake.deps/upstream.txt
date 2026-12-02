@@ -21,6 +21,7 @@ TREESITTER_C | tree-sitter-c | 0.24.2 | MIT | https://github.com/tree-sitter/tre
 TREESITTER_CPP | tree-sitter-cpp | 0.23.4 | MIT | https://github.com/tree-sitter/tree-sitter-cpp/tree/v0.23.4 | pkg:github/tree-sitter/tree-sitter-cpp@v0.23.4
 TREESITTER_DIFF | tree-sitter-diff | 0.2.0 | MIT | https://github.com/tree-sitter-grammars/tree-sitter-diff/archive/v0.2.0.tar.gz | pkg:github/tree-sitter-grammars/tree-sitter-diff@v0.2.0
 TREESITTER_LUA | tree-sitter-lua | 0.5.0 | MIT | https://github.com/tree-sitter-grammars/tree-sitter-lua/archive/v0.5.0.tar.gz | pkg:github/tree-sitter-grammars/tree-sitter-lua@v0.5.0
+TREESITTER_MERMAID | tree-sitter-mermaid | 0.3.5 | MIT | https://static.crates.io/crates/tree-sitter-mermaid/tree-sitter-mermaid-0.3.5.crate | pkg:cargo/tree-sitter-mermaid@0.3.5
 TREESITTER_MARKDOWN | tree-sitter-markdown | 0.5.4 | MIT | https://github.com/tree-sitter-grammars/tree-sitter-markdown/archive/v0.5.4.tar.gz | pkg:github/tree-sitter-grammars/tree-sitter-markdown@v0.5.4
 TREESITTER_QUERY | tree-sitter-query | 0.8.0 | Apache-2.0 | https://github.com/tree-sitter-grammars/tree-sitter-query/archive/v0.8.0.tar.gz | pkg:github/tree-sitter-grammars/tree-sitter-query@v0.8.0
 TREESITTER_VIM | tree-sitter-vim | 0.8.1 | MIT | https://github.com/tree-sitter-grammars/tree-sitter-vim/archive/v0.8.1.tar.gz | pkg:github/tree-sitter-grammars/tree-sitter-vim@v0.8.1
@@ -34,4 +35,5 @@ src/cjson | lua-cjson | 91ca29db9a4a4fd0eedaebcd5d5f3ba2ace5ae63 | MIT | https:/
 src/klib | klib (kvec.h) | NOASSERTION | MIT | https://github.com/attractivechaos/klib | -
 src/nvim/vterm | libvterm (adapted) | NOASSERTION | MIT | https://www.leonerd.org.uk/code/libvterm/ | -
 src/nvim/tui/termkey | libtermkey (adapted) | NOASSERTION | MIT | https://github.com/neovim/libtermkey | -
+runtime/queries/mermaid | tree-sitter-mermaid Neovim queries | 2ce0fa4589f13c6c80c4e0be9d3292eedfbc4471 | MIT | https://github.com/Latias94/merman/tree/2ce0fa4589f13c6c80c4e0be9d3292eedfbc4471/distribution/tree-sitter-mermaid/queries | pkg:github/latias94/merman@2ce0fa4589f13c6c80c4e0be9d3292eedfbc4471
 runtime/queries/cpp+matlab | nvim-treesitter queries (cpp, matlab) | cf12346a3414fa1b06af75c79faebe7f76df080a | Apache-2.0 | https://github.com/nvim-treesitter/nvim-treesitter/tree/cf12346a3414fa1b06af75c79faebe7f76df080a/queries | pkg:github/nvim-treesitter/nvim-treesitter@cf12346a3414fa1b06af75c79faebe7f76df080a

@@ -962,7 +962,7 @@ if(WGVIM_FUZZ)
   # instrumentation (the libraries the editor links are not instrumented). One harness per
   # language, which also runs that language's queries from runtime/queries.
   set(TS_SRC ${DEPS_PREFIX}/../build/src)
-  set(WGVIM_TS_LANGS c cpp diff lua vim vimdoc query markdown markdown_inline)
+  set(WGVIM_TS_LANGS c cpp diff lua mermaid vim vimdoc query markdown markdown_inline)
   foreach(lang ${WGVIM_TS_LANGS})
     if(lang STREQUAL "markdown")
       set(dir ${TS_SRC}/treesitter_markdown/tree-sitter-markdown/src)

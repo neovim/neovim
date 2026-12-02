@@ -301,6 +301,35 @@ describe('reading aids', function()
       ]])
     end)
 
+    it('works in Mermaid diagrams (the diagram and subgraph headings)', function()
+      exec_lua(function()
+        vim.api.nvim_buf_set_lines(0, 0, -1, true, {
+          'flowchart TD',
+          '    subgraph outer [Outer box]',
+          '        A[Start] --> B{Decision}',
+          '        B --> C(Do it)',
+          '        C --> D[(Store)]',
+          '        D --> E((Circle))',
+          '        E --> F>Flag]',
+          '    end',
+        })
+        vim.bo.filetype = 'mermaid'
+        vim.treesitter.query.set('mermaid', 'highlights', '') -- only the reading aids
+        vim.treesitter.start(0, 'mermaid')
+        require('wgvim.reading').setup({ context = true })
+      end)
+      feed('4Gzt6G')
+      screen:add_extra_attr_ids({ [105] = { background = Screen.colors.LightGrey } })
+      screen:expect([[
+        {105:flowchart TD                                      }|
+        {24:    subgraph outer [Outer box]                    }|
+                ^D --> E((Circle))                         |
+                E --> F>Flag]                             |
+            end                                           |
+                                                          |
+      ]])
+    end)
+
     it('context_jump() goes to the innermost context line', function()
       c_buffer(c_lines)
       exec_lua(function()
