@@ -2024,22 +2024,33 @@ too long when appending characters a line break is automatically inserted.
 ==============================================================================
 9. Ex insert commands					*inserting-ex*
 
-:{range}a[ppend][!]					*:a* *:append*
-			Insert several lines of text below the specified
-			line.  If the {range} is missing, the text will be
-			inserted after the current line.
+:[range]a[ppend][!]					*:a* *:append*
+{text}
+.
+			Insert several lines of text after the specified line.
+			A line containing only "." terminates the inserted
+			text.
+			If [range] is not given, the text will be inserted
+			after the current line.
 			Adding [!] toggles 'autoindent' for the time this
 			command is executed.
+			See |ex-text-input|.
 
-:{range}i[nsert][!]					*:i* *:in* *:insert*
-			Insert several lines of text above the specified
-			line.  If the {range} is missing, the text will be
-			inserted before the current line.
+:[range]i[nsert][!]					*:i* *:in* *:insert*
+{text}
+.
+			Insert several lines of text before the specified
+			line.  A line containing only "." terminates the
+			inserted text.
+			If [range] is not given, the text will be inserted
+			before the current line.
 			Adding [!] toggles 'autoindent' for the time this
 			command is executed.
+			See |ex-text-input|.
 
-These two commands will keep on asking for lines, until you type a line
-containing only a ".".  Watch out for lines starting with a backslash, see
+							*ex-text-input*
+When the `:append`, `:change` and `:insert` commands are used in a script,
+input lines starting with a backslash are joined to the previous line, see
 |line-continuation|.
 
 Text typed after a "|" command separator is used first.  So the following
@@ -2052,9 +2063,9 @@ appends the following text, after the cursor line: >
 	one
 	two
 <
-NOTE: These commands cannot be used with |:global| or |:vglobal|.
-":append" and ":insert" don't work properly in between ":if" and
-":endif", ":for" and ":endfor", ":while" and ":endwhile".
+NOTE: These commands cannot be used with `:global` or `:vglobal`.
+NOTE: `:append`, `:change` and `:insert` don't work properly in between `:if` and
+`:endif`, `:for` and `:endfor`, `:while` and `:endwhile`.
 
 :star[tinsert][!]				*:start* *:startinsert*
 			Start Insert mode (or |Terminal-mode| in a |terminal|
@@ -2073,7 +2084,8 @@ NOTE: These commands cannot be used with |:global| or |:vglobal|.
 			Can be used in an autocommand, example: >
 				:au BufEnter scratch stopinsert
 <
-:startr[eplace][!]				*replacing-ex* *:startreplace*
+							*replacing-ex*
+:startr[eplace][!]					*:startr* *:startreplace*
 			Start Replace mode just after executing this command.
 			Works just like typing "R" in Normal mode.  When the
 			! is included it acts just like "$R" had been typed
@@ -2083,7 +2095,7 @@ NOTE: These commands cannot be used with |:global| or |:vglobal|.
 			script that the replacement will only start after
 			the function or script is finished.
 
-:startg[replace][!]					*:startgreplace*
+:startg[replace][!]					*:startg* *:startgreplace*
 			Just like |:startreplace|, but use Virtual Replace
 			mode, like with |gR|.
 
