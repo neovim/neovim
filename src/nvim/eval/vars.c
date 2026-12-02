@@ -1069,13 +1069,17 @@ int ex_let_vars(char *arg_start, typval_T *tv, int copy, int semicolon, int var_
   // if you try to do ":let [] = v:_null_list".
   assert(l != NULL);
 
-  listitem_T *item = tv_list_first(l);
-  size_t rest_len = (size_t)tv_list_len(l);
+  int ret = FAIL;
+  // Evaluating a target may change the List, use a copy.
+  list_T *copy_l = tv_list_copy(NULL, l, false, 0);
+  listitem_T *item = tv_list_first(copy_l);
+  size_t rest_len = (size_t)tv_list_len(copy_l);
+
   while (*arg != ']') {
     arg = skipwhite(arg + 1);
     arg = ex_let_one(arg, TV_LIST_ITEM_TV(item), true, is_const, ",;]", op);
     if (arg == NULL) {
-      return FAIL;
+      goto theend;
     }
     rest_len--;
 
@@ -1098,16 +1102,19 @@ int ex_let_vars(char *arg_start, typval_T *tv, int copy, int semicolon, int var_
       arg = ex_let_one(skipwhite(arg + 1), &ltv, false, is_const, "]", op);
       tv_clear(&ltv);
       if (arg == NULL) {
-        return FAIL;
+        goto theend;
       }
       break;
     } else if (*arg != ',' && *arg != ']') {
       internal_error("ex_let_vars()");
-      return FAIL;
+      goto theend;
     }
   }
+  ret = OK;
 
-  return OK;
+theend:
+  tv_list_unref(copy_l);
+  return ret;
 }
 
 /// Skip over assignable variable "var" or list of variables "[var, var]".
