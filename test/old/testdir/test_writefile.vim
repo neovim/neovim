@@ -886,10 +886,10 @@ endfunc
 func Test_write_utf16()
   new
   call setline(1, ["\U00010001"])
-  write ++enc=utf-16 Xfile
+  write ++enc=utf-16 Xw16file
   bw!
-  call assert_equal(0zD800DC01, readfile('Xfile', 'B')[0:3])
-  call delete('Xfile')
+  call assert_equal(0zD800DC01, readfile('Xw16file', 'B')[0:3])
+  call delete('Xw16file')
 endfunc
 
 " Test for trying to save a backup file when the backup file is a symbolic
@@ -898,33 +898,34 @@ func Test_write_backup_symlink()
   CheckUnix
   call mkdir('Xbackup')
   let save_backupdir = &backupdir
-  set backupdir=.,./Xbackup
-  call writefile(['1111'], 'Xfile')
-  silent !ln -s Xfile Xfile.bak
+  let save_backupskip = &backupskip
+  set backupdir=.,./Xbackup backupskip=
+  call writefile(['1111'], 'Xwbsfile', 'D')
+  silent !ln -s Xwbsfile Xwbsfile.bak
 
-  new Xfile
+  new Xwbsfile
   set backup backupcopy=yes backupext=.bak
   write
-  call assert_equal('link', getftype('Xfile.bak'))
-  call assert_equal('Xfile', resolve('Xfile.bak'))
+  call assert_equal('link', getftype('Xwbsfile.bak'))
+  call assert_equal('Xwbsfile', resolve('Xwbsfile.bak'))
   " backup file should be created in the 'backup' directory
   if !has('bsd')
     " This check fails on FreeBSD
-    call assert_true(filereadable('./Xbackup/Xfile.bak'))
+    call assert_true(filereadable('./Xbackup/Xwbsfile.bak'))
   endif
   set backup& backupcopy& backupext&
   %bw
 
-  call delete('Xfile')
-  call delete('Xfile.bak')
+  call delete('Xwbsfile.bak')
   call delete('Xbackup', 'rf')
   let &backupdir = save_backupdir
+  let &backupskip = save_backupskip
 endfunc
 
 " Test for ':write ++bin' and ':write ++nobin'
 func Test_write_binary_file()
   " create a file without an eol/eof character
-  call writefile(0z616161, 'Xwbfile1', 'b')
+  call writefile(0z616161, 'Xwbfile1', 'bD')
   new Xwbfile1
   write ++bin Xwbfile2
   write ++nobin Xwbfile3
@@ -934,7 +935,6 @@ func Test_write_binary_file()
   else
     call assert_equal(0z6161610A, readblob('Xwbfile3'))
   endif
-  call delete('Xwbfile1')
   call delete('Xwbfile2')
   call delete('Xwbfile3')
 endfunc
