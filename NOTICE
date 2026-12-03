@@ -71,8 +71,8 @@ Provenance of files added by wgvim (recorded 2026-11-15)
     distribution/tree-sitter-mermaid/. Licence: MIT; it derives from earlier MIT-licensed
     Mermaid grammars, Mermaid and ZenUML, whose notices it carries (THIRD_PARTY_LICENSES/,
     copied into the tarball's licenses/).
-  * runtime/queries/mermaid/*.scm: from the same commit, queries/neovim/ (injections, folds)
-    and queries/portable/highlights.scm followed by queries/neovim/highlights.scm, with one
+  * runtime/queries/mermaid/*.scm: from the same commit, queries/neovim/ (injections, folds,
+    brackets) and queries/portable/highlights.scm followed by queries/neovim/highlights.scm, with one
     local change: the @namespace capture is written @module, the name Neovim's colour
     schemes use. Licence: MIT.
   * runtime/queries/cpp/*.scm and runtime/queries/matlab/*.scm: byte-identical to

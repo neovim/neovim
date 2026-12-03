@@ -65,6 +65,30 @@ describe('reading aids', function()
     ]])
   end)
 
+  it('rainbow: Mermaid node shapes, through the "brackets" query; keywords keep theirs', function()
+    exec_lua(function()
+      vim.api.nvim_buf_set_lines(0, 0, -1, true, {
+        'flowchart TD',
+        '  subgraph s [Title]',
+        '    A[Start] --> B{Ask} --> D[(Store)]',
+        '    E((C)) --> F>Flag] --> G["x (y)"]',
+        '  end %% [not] (coloured)',
+      })
+      vim.bo.filetype = 'mermaid'
+      vim.treesitter.query.set('mermaid', 'highlights', '') -- only the reading aids
+      vim.treesitter.start(0, 'mermaid')
+      require('wgvim.reading').setup({ rainbow = true })
+    end)
+    screen:expect([[
+      ^flowchart TD                                      |
+        subgraph s {100:[}Title{100:]}                              |
+          A{100:[}Start{100:]} --> B{100:{}Ask{100:}} --> D{100:[(}Store{100:)]}            |
+          E{100:((}C{100:))} --> F{100:>}Flag{100:]} --> G{100:[}"x (y)"{100:]}             |
+        end %% [not] (coloured)                         |
+                                                        |
+    ]])
+  end)
+
   it('rainbow: off by default, and :Reading toggles it', function()
     c_buffer({ 'f(a[1]);' })
     screen:expect([[
