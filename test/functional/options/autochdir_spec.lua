@@ -66,5 +66,27 @@ describe("'autochdir'", function()
     fn.win_execute(win_b, 'echo')
 
     eq({ 'a/file_a', 'b/file_b' }, { fn.bufname('%'), fn.bufname(buf_b) })
+
+    -- Bufname may become stale after a raw chdir(). It is updated even if CWD did not change.
+    command('cd a')
+    n.exec_lua(
+      [[
+        local dir, win = ...
+        vim.uv.chdir(dir)
+        vim.api.nvim_win_call(win, function() end)
+        vim.uv.chdir(('%s/a'):format(dir))
+      ]],
+      root,
+      win_b
+    )
+    eq('a/file_a', fn.bufname('%'))
+    command('split | close')
+    eq('file_a', fn.bufname('%'))
+
+    -- 'autochdir' does not apply to an unnamed buffer: its CWD is restored.
+    command(('enew | cd %s'):format(root))
+    local cwd = fn.getcwd()
+    fn.win_execute(win_b, 'split | close | let g:cwd = getcwd()')
+    eq({ ('%s/b'):format(cwd), cwd }, { api.nvim_get_var('cwd'), fn.getcwd() })
   end)
 end)

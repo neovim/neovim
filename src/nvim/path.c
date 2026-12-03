@@ -2030,7 +2030,8 @@ char *path_shorten_fname(char *full_path, char *dir_name)
 
   // If full_path and dir_name do not match, it's impossible to make one
   // relative to the other.
-  if (path_cmp(p_fic, dir_name, full_path, len) != 0) {
+  if (strncmp(dir_name, full_path, len) != 0  // Fast path: byte-equal (common case).
+      && path_cmp(p_fic, dir_name, full_path, len) != 0) {
     return NULL;
   }
 

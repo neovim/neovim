@@ -177,6 +177,19 @@ static char *readfile_progress(char *s, char *msg_id, char *status, int percent,
   return rv;
 }
 
+/// @return true if `fname` is (still) equivalent to curbuf file, eg "./f" if `b_fname` is now "f".
+static bool is_curbuf_fname(const char *fname)
+{
+  if (fname == NULL) {
+    return curbuf->b_fname == NULL;
+  }
+  // Resolve even if unchanged: after a raw chdir, a relative name is another file.
+  char *ffname = fix_fname(fname);  // Like `b_ffname`.
+  bool same = !otherfile(ffname);
+  xfree(ffname);
+  return same;
+}
+
 /// Read lines from file "fname" into the buffer after line "from".
 ///
 /// 1. We allocate blocks with try_malloc, as big as possible.
@@ -304,8 +317,8 @@ int readfile(char *fname, char *sfname, linenr_T from, linenr_T lines_to_skip,
   old_b_ffname = curbuf->b_ffname;
   using_b_ffname = (fname == curbuf->b_ffname) || (sfname == curbuf->b_ffname);
   using_b_fname = (fname == curbuf->b_fname) || (sfname == curbuf->b_fname);
-  // Continue with a copy of `b_fname`. Compare by content: a CWD round trip (e.g. ctx_switch enters
-  // a :bcd dir) may reallocate `b_fname`.
+  // Continue with a copy of `b_fname`: a CWD round trip (e.g. ctx_switch enters a :bcd dir) may
+  // reallocate or re-shorten `b_fname`.
   if (curbuf->b_fname != NULL) {
     old_b_fname = xstrdup(curbuf->b_fname);
     fname = fname == curbuf->b_fname ? old_b_fname : fname;
@@ -512,8 +525,7 @@ int readfile(char *fname, char *sfname, linenr_T from, linenr_T lines_to_skip,
         if (curbuf != old_curbuf
             || (using_b_ffname
                 && (old_b_ffname != curbuf->b_ffname))
-            || (using_b_fname
-                && !strequal(old_b_fname, curbuf->b_fname))) {
+            || (using_b_fname && !is_curbuf_fname(old_b_fname))) {
           emsg(_(e_auchangedbuf));
           goto theend;
         }
@@ -585,7 +597,7 @@ int readfile(char *fname, char *sfname, linenr_T from, linenr_T lines_to_skip,
     if (!read_stdin
         && (curbuf != old_curbuf
             || (using_b_ffname && (old_b_ffname != curbuf->b_ffname))
-            || (using_b_fname && !strequal(old_b_fname, curbuf->b_fname)))) {
+            || (using_b_fname && !is_curbuf_fname(old_b_fname)))) {
       emsg(_(e_auchangedbuf));
       if (!read_buffer) {
         close(fd);
@@ -690,7 +702,7 @@ int readfile(char *fname, char *sfname, linenr_T from, linenr_T lines_to_skip,
     // (cd for example) if it invalidates fname or sfname.
     if (!read_stdin && (curbuf != old_curbuf
                         || (using_b_ffname && (old_b_ffname != curbuf->b_ffname))
-                        || (using_b_fname && !strequal(old_b_fname, curbuf->b_fname))
+                        || (using_b_fname && !is_curbuf_fname(old_b_fname))
                         || (fd = os_open(fname, O_RDONLY, 0)) < 0)) {
       no_wait_return--;
       msg_scroll = msg_save;

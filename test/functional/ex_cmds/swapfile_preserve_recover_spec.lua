@@ -453,7 +453,12 @@ describe('swapfile detection', function()
       os.remove('Xfile1')
     end)
 
-    for _, path in ipairs({ 'Xfile1', './Xfile1', fn.fnamemodify('Xfile1', ':p') }) do
+    for _, v in ipairs({
+      { 'Xfile1', 'Xfile1' },
+      { './Xfile1', '%.[/\\]Xfile1' }, -- Not shortened.
+      { fn.fnamemodify('Xfile1', ':p'), 'Xfile1' },
+    }) do
+      local path, name = unpack(v)
       local nvim1 = n.new_session(true)
       set_session(nvim1)
       local screen = Screen.new(75, 10)
@@ -463,13 +468,13 @@ describe('swapfile detection', function()
         env = { VIMRUNTIME = os.getenv('VIMRUNTIME') },
       })
       screen:expect({
-        grid = [[
+        grid = ([[
           ^some text...                                                               |
           ~                                                                          |*6
-          {MATCH:%S*Xfile1 +1,1 +All}|
-          {MATCH:W325: Ignoring swapfile from Nvim process %d+ *}|
+          {MATCH:%s +1,1 +All}|
+          {MATCH:W325: Ignoring swapfile from Nvim process %%d+ *}|
                                                                                      |
-        ]],
+        ]]):format(name),
         attr_ids = {},
       })
       nvim1:close()
