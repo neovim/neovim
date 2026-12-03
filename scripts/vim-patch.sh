@@ -871,7 +871,7 @@ is_na_patch() {
           diff-tree --no-commit-id -r -b -U0 \
           '-I^\s+$' \
           '-I^[-=]+$' \
-          '-I^(Functions:|GUI|Other)\s~$' \
+          '-I^(Configure Switches:|Functions:|GUI|Other)\s~$' \
           '-I^[A-Z]\s+\*\+sodium\*\s+compiled with ' \
           '-I^\|(ch|popup)_[_a-z]+\(\)\|' \
           '-I^'\''tabpanel[a-z]*'\' \
