@@ -2510,15 +2510,14 @@ static int get_function_body(exarg_T *eap, garray_T *newlines, char *line_arg_in
         }
       }
 
+      p = skip_range(p, NULL);
+
       // Check for ":append", ":change", ":insert".
-      char *const tp = p = skip_range(p, NULL);
-      if ((checkforcmd(&p, "append", 1)
-           || checkforcmd(&p, "change", 1)
-           || checkforcmd(&p, "insert", 1))
-          && (*p == '!' || *p == '|' || ascii_iswhite_nl_or_nul(*p))) {
+      arg = p;
+      if ((checkforcmd(&arg, "append", 1)
+           || checkforcmd(&arg, "change", 1)
+           || checkforcmd(&arg, "insert", 1))) {
         skip_until = xmemdupz(".", 1);
-      } else {
-        p = tp;
       }
 
       // heredoc: Check for ":python <<EOF", ":lua <<EOF", etc.
