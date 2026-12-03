@@ -16,6 +16,12 @@ RUSTSEC-2026-0367 zip: not in harper-ls
 RUSTSEC-2026-0368 zip: not in harper-ls
 RUSTSEC-2026-0369 zip: not in harper-ls
 RUSTSEC-2026-0429 zip: not in harper-ls
+# Published later, checked 2026-12-02 the same way (no ZipArchive, zip::read, ZipStreamReader,
+# zip::aes, zip::legacy or extract code, no zip-7.2.0/zip-8.6.0 source paths or error strings).
+RUSTSEC-2026-0545 zip: not in harper-ls
+RUSTSEC-2026-0546 zip: not in harper-ls
+RUSTSEC-2026-0547 zip: not in harper-ls
+RUSTSEC-2026-0548 zip: not in harper-ls
 
 # TLS certificates. harper-ls contains no TLS code (no rustls or webpki symbols), and runs with
 # no network in wgvim's sandbox.
@@ -34,6 +40,12 @@ RUSTSEC-2026-0410 zstd-sys: not in harper-ls
 # symbols of ammonia, nor of html5ever, the HTML parser it is built on. harper-core depends on
 # it, but harper-ls does not use that code.
 RUSTSEC-2026-0533 ammonia: not in harper-ls
+
+# url 2.5.8: URL parsing (stack overflow in Url::origin() on nested blob: URLs, published
+# 2026-11-20). Not in harper-ls: no symbols of url, idna or form_urlencoded, no url-2.5.8 source
+# paths or its error messages. Only ammonia (above), reqwest and tower-http depend on it; the
+# language server handles URIs with fluent-uri (through lsp-types), which is a different crate.
+RUSTSEC-2026-0592 url: not in harper-ls
 
 # pulldown-cmark 0.13.4: these DO affect harper-ls, which parses Markdown with
 # Options::all() (wiki links on). A small crafted Markdown file makes it use CPU and memory
