@@ -72,6 +72,11 @@ Inside the editor, `:help wgvim` has the full list. In short:
   clang-format and then tablefmt on a buffer or a range. See
   `:help wgvim-tablefmt`.
 
+**Mermaid diagrams**
+- A bundled tree-sitter parser for Mermaid highlights `.mmd` files and
+  ` ```mermaid ` blocks in Markdown, for all of Mermaid's diagram types. See
+  `:help wgvim-mermaid`.
+
 **Build and names**
 - Built only from vendored, hash-checked dependencies in [deps/](deps/); the
   build refuses network URLs.

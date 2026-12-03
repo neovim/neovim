@@ -37,6 +37,11 @@ TREESITTER_C_URL deps/v0.24.2.tar.gz
 TREESITTER_C_SHA256 2eeb4db31f8fa0865e45488503d13403923bcb485a1bdb637abff8c42dd97364
 TREESITTER_CPP_URL deps/tree-sitter-cpp-0.23.4.tar.gz
 TREESITTER_CPP_SHA256 9ed1486debbb68b6456c20783f98b5d00e62099a217199ea0565e5cadb95ab83
+# tree-sitter-mermaid 0.3.5: the crates.io package (a .tar.gz; renamed from .crate), whose SHA256
+# matches the crates.io index; its sources are identical to tag tree-sitter-mermaid-v0.3.5 of
+# github.com/Latias94/merman (NOTICE).
+TREESITTER_MERMAID_URL deps/tree-sitter-mermaid-0.3.5.tar.gz
+TREESITTER_MERMAID_SHA256 f97811080fad54678168044ef218325f7521e60fc9038ebcce7494dc9c5a232f
 TREESITTER_DIFF_URL deps/v0.2.0.tar.gz
 TREESITTER_DIFF_SHA256 6092f7fd11e186d96d3c130fdbe8d03cfc426ee9cc62cf4a2112571b1b0372e6
 TREESITTER_LUA_URL deps/v0.5.0.tar.gz

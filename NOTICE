@@ -62,6 +62,19 @@ Modifications made for wgvim
 
 Provenance of files added by wgvim (recorded 2026-11-15)
 --------------------------------------------------------
+  * deps/tree-sitter-mermaid-0.3.5.tar.gz (added 2026-12-02): the crates.io
+    package tree-sitter-mermaid 0.3.5
+    (https://static.crates.io/crates/tree-sitter-mermaid/tree-sitter-mermaid-0.3.5.crate,
+    saved with a .tar.gz name), whose SHA256 matches the crates.io index. Its parser,
+    scanner, headers, licence and queries are identical to tag tree-sitter-mermaid-v0.3.5
+    (commit 2ce0fa4589f13c6c80c4e0be9d3292eedfbc4471) of https://github.com/Latias94/merman,
+    distribution/tree-sitter-mermaid/. Licence: MIT; it derives from earlier MIT-licensed
+    Mermaid grammars, Mermaid and ZenUML, whose notices it carries (THIRD_PARTY_LICENSES/,
+    copied into the tarball's licenses/).
+  * runtime/queries/mermaid/*.scm: from the same commit, queries/neovim/ (injections, folds)
+    and queries/portable/highlights.scm followed by queries/neovim/highlights.scm, with one
+    local change: the @namespace capture is written @module, the name Neovim's colour
+    schemes use. Licence: MIT.
   * runtime/queries/cpp/*.scm and runtime/queries/matlab/*.scm: byte-identical to
     queries/cpp/*.scm and queries/matlab/*.scm of nvim-treesitter
     (https://github.com/nvim-treesitter/nvim-treesitter), branch master, commit

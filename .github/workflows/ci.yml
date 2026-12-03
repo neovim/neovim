@@ -258,8 +258,9 @@ jobs:
             max_len: 8192
           - harness: treesitter
             fuzzers: >-
-              treesitter_c treesitter_cpp treesitter_diff treesitter_lua treesitter_vim
-              treesitter_vimdoc treesitter_query treesitter_markdown treesitter_markdown_inline
+              treesitter_c treesitter_cpp treesitter_diff treesitter_lua treesitter_mermaid
+              treesitter_vim treesitter_vimdoc treesitter_query treesitter_markdown
+              treesitter_markdown_inline
             max_len: 4096
     env:
       FUZZ_SECONDS: ${{ github.event_name == 'schedule' && '1800' || '300' }}

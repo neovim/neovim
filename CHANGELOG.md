@@ -10,6 +10,13 @@ refusing something it allowed), a minor version for new features, a patch versio
 updated dependencies or a newer Neovim base that changes nothing a config relies on.
 `has('nvim-x.y')` and `vim.version()` stay Neovim's, so plugins keep working.
 
+## Unreleased
+
+**Added**
+- Mermaid: a bundled tree-sitter parser (tree-sitter-mermaid 0.3.5) for all Mermaid diagram
+  types, used for `.mmd` and `.mermaid` files and for ` ```mermaid ` blocks in Markdown; the
+  context line and folding work in diagrams (`:help wgvim-mermaid`).
+
 ## 1.0.0
 
 The first release with its own version number. Based on Neovim v0.13.0-dev, snapshot

@@ -455,6 +455,31 @@ tablefmt's own options (--hug-commas, --no-attach-braces, --column-limit,
 ...) are in src/tablefmt/README.md. It is fuzzed in CI (test/fuzz).
 
 ==============================================================================
+Mermaid diagrams                                        *wgvim-mermaid*
+
+Mermaid (https://mermaid.js.org) describes diagrams as text. wgvim bundles a
+|treesitter| parser for it, tree-sitter-mermaid (MIT, from the Merman project),
+which knows all of Mermaid's diagram types: flowcharts, sequence, class,
+state, entity-relationship, Gantt, git graphs, mind maps, pie charts and
+many more.
+
+- Files ending in ".mmd" or ".mermaid" are highlighted with it, instead of
+  the older regex syntax file.
+- So are ```mermaid blocks in Markdown files.
+- The reading aids (|wgvim-reading|) use it: the context line shows the
+  diagram and "subgraph" headings, for example. Rainbow colouring does not
+  yet colour the brackets of node shapes ("A[...]", "B{...}"), which this
+  grammar does not mark as ordinary brackets.
+- With 'foldmethod' set to "expr", blocks (subgraphs, loops, sections) fold.
+
+Parts of a diagram written in another language are highlighted as that
+language: Markdown in labels. JSON and HTML data blocks (in event modeling
+diagrams) stay plain text, as wgvim has no parsers for them.
+
+The parser was fuzzed before it was added and is fuzzed in CI (test/fuzz),
+like the other bundled parsers. Rendering diagrams is not part of wgvim yet.
+
+==============================================================================
 Names                                                   *wgvim-names*
 
 The executable is `wgvim`. Per-user directories and environment variables use

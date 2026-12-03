@@ -112,6 +112,10 @@ for d in "$DEPS"/build/src/*/; do
     case "$(basename "$f" | tr '[:upper:]' '[:lower:]')" in
       licen[cs]e*|copying*|copyright*|notice*)
         mkdir -p "$L/$dep"; cp "$f" "$L/$dep/"; found=1 ;;
+      # The licences and notices of the projects a dependency derives from (tree-sitter-mermaid:
+      # earlier Mermaid grammars, Mermaid, ZenUML), which MIT requires to be kept with it.
+      third_party_licen[cs]es|third_party_notices*)
+        mkdir -p "$L/$dep"; cp -R "$f" "$L/$dep/" ;;
     esac
   done
   [ "$found" = 1 ] || die "no licence file found for bundled dependency $dep"
