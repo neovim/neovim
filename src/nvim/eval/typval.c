@@ -794,7 +794,7 @@ void tv_list_flatten(list_T *list, listitem_T *first, int64_t maxitems, int64_t 
       if (maxdepth > 0) {
         tv_list_flatten(list,
                         item->li_prev == NULL ? list->lv_first : item->li_prev->li_next,
-                        itemlist->lv_len, maxdepth - 1);
+                        tv_list_len(itemlist), maxdepth - 1);
       }
       tv_clear(&item->li_tv);
       xfree(item);
