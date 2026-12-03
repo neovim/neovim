@@ -6445,7 +6445,7 @@ static void nv_q(cmdarg_T *cap)
   } else if (cap->nchar == '=') {  // "1q=" on, "2q=" off.
     mc_follow_set(cap->count0 == 0 ? kNone : cap->count0 == 1 ? kTrue : kFalse);
   } else if (cap->nchar == ':' || cap->nchar == '/' || cap->nchar == '?') {
-    if (cmdwin_buf != NULL) {
+    if (cmdwin_in_curtab()) {  // Cannot _enter_ multiple different cmdwins.
       emsg(_(e_cmdline_window_already_open));
       return;
     }

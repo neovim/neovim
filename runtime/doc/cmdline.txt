@@ -1226,7 +1226,8 @@ window: clicks focus other windows, and statuslines and vertical separators
 can be dragged to resize.
 
 								*E1292*
-Only one command-line window can be open at a time.
+Only one command-line window can be open at a time. If it is in another
+tabpage, |q:| and |c_CTRL-F| close it and open a new one.
 
 
 EDIT
