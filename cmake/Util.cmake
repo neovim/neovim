@@ -48,13 +48,14 @@
 #             simple be added to FILES
 # GLOB_DIRS - The directories to recursively search for files with extension
 #             GLOB_PAT
+# DEPENDS   - Additional inputs that invalidate each stamp.
 # EXCLUDE   - List of paths to skip (regex). Works on both directories and
 #             files.
 function(add_glob_target)
   cmake_parse_arguments(ARG
     ""
     "TARGET;COMMAND;GLOB_PAT;TOUCH_STRATEGY"
-    "FLAGS;FILES;GLOB_DIRS;EXCLUDE"
+    "FLAGS;FILES;GLOB_DIRS;EXCLUDE;DEPENDS"
     ${ARGN}
   )
 
@@ -96,7 +97,7 @@ function(add_glob_target)
       COMMAND ${CMAKE_COMMAND} -E touch ${touch_file}
       COMMAND ${ARG_COMMAND} ${ARG_FLAGS} ${ARG_FILES}
       WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
-      DEPENDS ${ARG_FILES})
+      DEPENDS ${ARG_FILES} ${ARG_DEPENDS})
     list(APPEND touch_list ${touch_file})
   elseif(ARG_TOUCH_STRATEGY STREQUAL PER_FILE)
     set(touch_dir ${TOUCHES_DIR}/${ARG_TARGET})
@@ -110,7 +111,7 @@ function(add_glob_target)
         COMMAND ${CMAKE_COMMAND} -E touch ${touch_file}
         COMMAND ${ARG_COMMAND} ${ARG_FLAGS} ${f}
         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
-        DEPENDS ${f})
+        DEPENDS ${f} ${ARG_DEPENDS})
       list(APPEND touch_list ${touch_file})
     endforeach()
   elseif(ARG_TOUCH_STRATEGY STREQUAL PER_DIR)
@@ -141,7 +142,7 @@ function(add_glob_target)
         COMMAND ${CMAKE_COMMAND} -E touch ${touch_file}
         COMMAND ${ARG_COMMAND} ${ARG_FLAGS} ${relevant_files}
         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
-        DEPENDS ${relevant_files})
+        DEPENDS ${relevant_files} ${ARG_DEPENDS})
       list(APPEND touch_list ${touch_file})
     endforeach()
   endif()

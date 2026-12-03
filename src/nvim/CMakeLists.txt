@@ -356,7 +356,7 @@ set(LUA_TTY_MODULE_SOURCE ${NVIM_RUNTIME_DIR}/lua/vim/tty.lua)
 set(LUA_URI_MODULE_SOURCE ${NVIM_RUNTIME_DIR}/lua/vim/uri.lua)
 
 # Find all Lua modules in the _core/ directory.
-file(GLOB LUA_CORE_MODULE_SOURCES ${NVIM_RUNTIME_DIR}/lua/vim/_core/*.lua)
+file(GLOB LUA_CORE_MODULE_SOURCES CONFIGURE_DEPENDS ${NVIM_RUNTIME_DIR}/lua/vim/_core/*.lua)
 set(LUA_CORE_COMMAND_ARGS)
 foreach(core_source ${LUA_CORE_MODULE_SOURCES})
   get_filename_component(core_filename ${core_source} NAME_WE)
@@ -965,13 +965,15 @@ add_glob_target(
   TARGET lintc-uncrustify
   COMMAND ${UNCRUSTIFY_PRG}
   FLAGS -c ${UNCRUSTIFY_CONFIG} -q --check
-  FILES ${UNCRUSTIFY_NVIM_SOURCES})
+  FILES ${UNCRUSTIFY_NVIM_SOURCES}
+  DEPENDS ${UNCRUSTIFY_CONFIG})
 
 add_glob_target(
   TARGET formatc
   COMMAND ${UNCRUSTIFY_PRG}
   FLAGS -c ${UNCRUSTIFY_CONFIG} --replace --no-backup
-  FILES ${UNCRUSTIFY_NVIM_SOURCES})
+  FILES ${UNCRUSTIFY_NVIM_SOURCES}
+  DEPENDS ${UNCRUSTIFY_CONFIG})
 
 # TODO(bfredl): there is a bug in "uncrustify --update-config-with-doc" which breaks
 # our config (backslash escape in strings). Once fixed these two lines should be deleted
