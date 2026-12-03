@@ -254,7 +254,7 @@ function M.ex_terminal(eap, shell_argv)
   if has_mods then
     vim.cmd.new { mods = smods }
   else
-    vim.cmd.enew { bang = eap.bang }
+    vim.cmd.enew { bang = eap.bang, mods = { hide = smods.hide } }
   end
 
   vim.fn.jobstart(
