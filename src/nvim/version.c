@@ -59,7 +59,7 @@ char *version_cflags = "Compilation: " NVIM_VERSION_CFLAGS;
 
 static const int vim_versions[] = { 801, 802, 900, 901, 902 };
 
-static const int num_patches[] = { 2409, 4054, 1652, 1741, 956 };
+static const int num_patches[] = { 2409, 4054, 1652, 1741, 962 };
 
 static const int *included_patchsets[] = {
   (const int[]) {  // 801
@@ -3277,6 +3277,14 @@ static const int *included_patchsets[] = {
     5, 4, 3, 2, 1, 0,
   },
   (const int[]) {  // 902
+    1444, 1443,
+    // 1440-1442
+    1439, 1438,
+    // 1437
+    1436,
+    // 1426-1435
+    1425,
+    // 1423-1424
     1422,
     // 1421
     1420,
