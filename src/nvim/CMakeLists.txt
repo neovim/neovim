@@ -356,7 +356,7 @@ set(LUA_TTY_MODULE_SOURCE ${NVIM_RUNTIME_DIR}/lua/vim/tty.lua)
 set(LUA_URI_MODULE_SOURCE ${NVIM_RUNTIME_DIR}/lua/vim/uri.lua)
 
 # Find all Lua modules in the _core/ directory.
-file(GLOB LUA_CORE_MODULE_SOURCES CONFIGURE_DEPENDS ${NVIM_RUNTIME_DIR}/lua/vim/_core/*.lua)
+file(GLOB LUA_CORE_MODULE_SOURCES CONFIGURE_DEPENDS ${NVIM_RUNTIME_DIR}/lua/vim/_core/[!.]*.lua)
 set(LUA_CORE_COMMAND_ARGS)
 foreach(core_source ${LUA_CORE_MODULE_SOURCES})
   get_filename_component(core_filename ${core_source} NAME_WE)
@@ -368,9 +368,9 @@ if(COMPILE_LUA AND NOT WIN32)
   set(LUA_BLOB_COMPILE_FLAG -c)
 endif()
 
-file(GLOB API_HEADERS CONFIGURE_DEPENDS api/*.h)
+file(GLOB API_HEADERS CONFIGURE_DEPENDS api/[!.]*.h)
 list(REMOVE_ITEM API_HEADERS ${CMAKE_CURRENT_LIST_DIR}/api/ui_events.in.h)
-file(GLOB MSGPACK_RPC_HEADERS CONFIGURE_DEPENDS msgpack_rpc/*.h)
+file(GLOB MSGPACK_RPC_HEADERS CONFIGURE_DEPENDS msgpack_rpc/[!.]*.h)
 
 target_include_directories(main_lib INTERFACE
   ${GENERATED_DIR}
@@ -385,12 +385,12 @@ target_include_directories(nlua0 PUBLIC
 
 file(MAKE_DIRECTORY ${TOUCHES_DIR} ${GENERATED_DIR} ${GENERATED_INCLUDES_DIR})
 
-file(GLOB NVIM_SOURCES CONFIGURE_DEPENDS *.c)
-file(GLOB NVIM_HEADERS CONFIGURE_DEPENDS *.h)
-file(GLOB EXTERNAL_SOURCES CONFIGURE_DEPENDS ../xdiff/*.c ../mpack/*.c ../cjson/*.c ../klib/*.c ../lpeg/*.c)
-file(GLOB EXTERNAL_HEADERS CONFIGURE_DEPENDS ../xdiff/*.h ../mpack/*.h ../cjson/*.h ../klib/*.h ../lpeg/*.h)
+file(GLOB NVIM_SOURCES CONFIGURE_DEPENDS [!.]*.c)
+file(GLOB NVIM_HEADERS CONFIGURE_DEPENDS [!.]*.h)
+file(GLOB EXTERNAL_SOURCES CONFIGURE_DEPENDS ../xdiff/[!.]*.c ../mpack/[!.]*.c ../cjson/[!.]*.c ../klib/[!.]*.c ../lpeg/[!.]*.c)
+file(GLOB EXTERNAL_HEADERS CONFIGURE_DEPENDS ../xdiff/[!.]*.h ../mpack/[!.]*.h ../cjson/[!.]*.h ../klib/[!.]*.h ../lpeg/[!.]*.h)
 
-file(GLOB NLUA0_SOURCES CONFIGURE_DEPENDS ../mpack/*.c ../lpeg/*.c)
+file(GLOB NLUA0_SOURCES CONFIGURE_DEPENDS ../mpack/[!.]*.c ../lpeg/[!.]*.c)
 
 if(PREFER_LUA)
   # luajit not used, use a vendored copy of the bit module
@@ -428,8 +428,8 @@ foreach(subdir
 
   file(MAKE_DIRECTORY ${GENERATED_DIR}/${subdir})
   file(MAKE_DIRECTORY ${GENERATED_INCLUDES_DIR}/${subdir})
-  file(GLOB sources CONFIGURE_DEPENDS ${subdir}/*.c)
-  file(GLOB headers CONFIGURE_DEPENDS ${subdir}/*.h)
+  file(GLOB sources CONFIGURE_DEPENDS ${subdir}/[!.]*.c)
+  file(GLOB headers CONFIGURE_DEPENDS ${subdir}/[!.]*.h)
   list(APPEND NVIM_SOURCES ${sources})
   list(APPEND NVIM_HEADERS ${headers})
 endforeach()
@@ -752,7 +752,7 @@ endforeach()
 if(PREFER_LUA)
   message(STATUS "luajit not used, skipping unit tests")
 else()
-  file(GLOB UNIT_TEST_FIXTURES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/test/unit/fixtures/*.c)
+  file(GLOB UNIT_TEST_FIXTURES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/test/unit/fixtures/[!.]*.c)
   target_sources(nvim_bin PRIVATE ${UNIT_TEST_FIXTURES})
   target_compile_definitions(nvim_bin PRIVATE UNIT_TESTING)
 endif()
@@ -904,6 +904,7 @@ add_glob_target(
   COMMAND ${CLANG_TIDY_PRG}
   FILES ${LINT_NVIM_SOURCES}
   FLAGS --quiet
+  DEPENDS ${CLANG_TIDY_PRG} ${PROJECT_SOURCE_DIR}/.clang-tidy
   EXCLUDE ${EXCLUDE_CLANG_TIDY})
 
 # The checks we ignore are meant to be removed eventually, but we can only
@@ -932,6 +933,7 @@ add_glob_target(
   -clang-analyzer-unix.Stream,
   ${CLANG_ANALYZER_IGNORE}
   '
+  DEPENDS ${CLANG_TIDY_PRG} ${PROJECT_SOURCE_DIR}/.clang-tidy
   EXCLUDE ${EXCLUDE_CLANG_TIDY})
 
 add_custom_target(copy_compile_commands
@@ -950,30 +952,32 @@ add_glob_target(
   COMMAND $<TARGET_FILE:nvim_bin>
   FLAGS --clean -l ${PROJECT_SOURCE_DIR}/src/clint.lua --output=${LINT_OUTPUT_FORMAT}
   FILES ${LINT_NVIM_SOURCES}
+  DEPENDS ${PROJECT_SOURCE_DIR}/src/clint.lua
   EXCLUDE
     tui/terminfo_defs.h
     xxd/xxd.c)
 add_dependencies(lintc-clint nvim_bin)
 
-set(UNCRUSTIFY_PRG ${DEPS_BIN_DIR}/uncrustify)
 set(UNCRUSTIFY_CONFIG ${PROJECT_SOURCE_DIR}/src/uncrustify.cfg)
 
 add_custom_target(uncrustify_update_config
-  ${UNCRUSTIFY_PRG} -c ${UNCRUSTIFY_CONFIG} --update-config-with-doc -o ${UNCRUSTIFY_CONFIG})
+  COMMAND ${UNCRUSTIFY_PRG} -c ${UNCRUSTIFY_CONFIG} --update-config-with-doc -o ${PROJECT_BINARY_DIR}/uncrustify.cfg
+  # copy_if_different: keeps mtime of an unchanged config, which every touch file depends on.
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${PROJECT_BINARY_DIR}/uncrustify.cfg ${UNCRUSTIFY_CONFIG})
 
 add_glob_target(
   TARGET lintc-uncrustify
   COMMAND ${UNCRUSTIFY_PRG}
   FLAGS -c ${UNCRUSTIFY_CONFIG} -q --check
   FILES ${UNCRUSTIFY_NVIM_SOURCES}
-  DEPENDS ${UNCRUSTIFY_CONFIG})
+  DEPENDS ${UNCRUSTIFY_PRG} ${UNCRUSTIFY_CONFIG})
 
 add_glob_target(
   TARGET formatc
   COMMAND ${UNCRUSTIFY_PRG}
   FLAGS -c ${UNCRUSTIFY_CONFIG} --replace --no-backup
   FILES ${UNCRUSTIFY_NVIM_SOURCES}
-  DEPENDS ${UNCRUSTIFY_CONFIG})
+  DEPENDS ${UNCRUSTIFY_PRG} ${UNCRUSTIFY_CONFIG})
 
 # TODO(bfredl): there is a bug in "uncrustify --update-config-with-doc" which breaks
 # our config (backslash escape in strings). Once fixed these two lines should be deleted
@@ -999,16 +1003,11 @@ add_custom_target(generated-sources DEPENDS
   ${NVIM_GENERATED_FOR_SOURCES}
 )
 
-file(GLOB API_SOURCES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/src/nvim/api/*.c)
+file(GLOB API_SOURCES CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/src/nvim/api/[!.]*.c)
 
-file(GLOB LUA_SOURCES CONFIGURE_DEPENDS
-  ${NVIM_RUNTIME_DIR}/lua/uv/*.lua
-  ${NVIM_RUNTIME_DIR}/lua/vim/*.lua
-  ${NVIM_RUNTIME_DIR}/lua/vim/async/*.lua
-  ${NVIM_RUNTIME_DIR}/lua/vim/_meta/*.lua
-  ${NVIM_RUNTIME_DIR}/lua/vim/filetype/*.lua
-  ${NVIM_RUNTIME_DIR}/lua/vim/lsp/*.lua
-  ${NVIM_RUNTIME_DIR}/lua/vim/treesitter/*.lua
+file(GLOB_RECURSE LUA_SOURCES CONFIGURE_DEPENDS
+  ${NVIM_RUNTIME_DIR}/lua/[!.]*.lua
+  ${NVIM_RUNTIME_DIR}/pack/dist/opt/[!.]*.lua
 )
 
 add_target(doc-vim
@@ -1042,14 +1041,18 @@ add_target(doc-eval
 add_custom_target(doc)
 add_dependencies(doc doc-vim doc-eval)
 
+set(LINTDOC_SCRIPTS
+  ${PROJECT_SOURCE_DIR}/scripts/lintdoc.lua
+  ${PROJECT_SOURCE_DIR}/src/gen/gen_help_html.lua)
+
 add_target(lintdoc
   COMMAND ${NVIM_LUA} scripts/lintdoc.lua
-  DEPENDS ${DOCFILES}
+  DEPENDS ${DOCFILES} ${LINTDOC_SCRIPTS}
   CUSTOM_COMMAND_ARGS USES_TERMINAL)
 add_dependencies(lintdoc nvim)
 
 add_target(lintdocurls
   COMMAND ${NVIM_LUA} scripts/lintdoc.lua true
-  DEPENDS ${DOCFILES}
+  DEPENDS ${DOCFILES} ${LINTDOC_SCRIPTS}
   CUSTOM_COMMAND_ARGS USES_TERMINAL)
 add_dependencies(lintdocurls nvim)

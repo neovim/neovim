@@ -48,7 +48,7 @@
 #             simple be added to FILES
 # GLOB_DIRS - The directories to recursively search for files with extension
 #             GLOB_PAT
-# DEPENDS   - Additional inputs that invalidate each stamp.
+# DEPENDS   - Files (absolute paths) every touch file depends on, e.g. the tool and its config.
 # EXCLUDE   - List of paths to skip (regex). Works on both directories and
 #             files.
 function(add_glob_target)
@@ -68,7 +68,7 @@ function(add_glob_target)
   endif()
 
   foreach(gd ${ARG_GLOB_DIRS})
-    file(GLOB_RECURSE globfiles_unnormalized ${PROJECT_SOURCE_DIR}/${gd}/${ARG_GLOB_PAT})
+    file(GLOB_RECURSE globfiles_unnormalized CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/${gd}/${ARG_GLOB_PAT})
     set(globfiles)
     foreach(f ${globfiles_unnormalized})
       file(TO_CMAKE_PATH "${f}" f)
