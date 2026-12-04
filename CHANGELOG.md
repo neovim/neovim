@@ -19,6 +19,28 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
 - Rainbow colouring of Mermaid node shapes (`A[...]`, `B{...}`, `E((...))`), through a
   `brackets` query that any language can provide (`:help wgvim-rainbow`).
 
+**Changed (can break a working setup: by the rule above, the next release is a major version)**
+- wgvim no longer starts when the sandbox cannot be applied (a kernel without Landlock, such as
+  RHEL 9.0 to 9.5). Before, it started unconfined and said so only in the log. Start it with
+  `--sandbox off` to run without the sandbox. `--sandbox require` now means the same as the
+  default.
+- A network filter is installed in every mode, `--sandbox off` included: programs started from
+  wgvim can create Unix sockets only (`:help wgvim-network-filter`). With `--sandbox off` this
+  means that `sudo` and `su` no longer work in `:!` and `:terminal`, that network tools fail
+  there, and that 32-bit programs do not run.
+- In the sandbox, Unix datagram sockets cannot be created, and files and sockets that wgvim
+  inherited from the program that started it are not passed on to the programs it starts.
+
+**Security** (the independent review of 2026-12-03, `SECURITY-AUDIT.md`)
+- `:checkhealth` no longer runs `git ls-remote https://github.com/neovim/neovim`: an update
+  check inherited from Neovim, which contacted github.com wherever the sandbox was not active.
+- Ported from Neovim: Vim's security patches 9.2.1309 (spell file; reachable through a
+  modeline), 9.2.1342 (CSS completion) and 9.2.1346 (PowerShell ftplugin), the memory-safety
+  fixes 9.2.1266, 9.2.1306, 9.2.1391 and 9.2.1392, and Neovim's fixes for undo files and for
+  what the terminal UI accepts from the editor process. 1.0.0 is affected by all of them.
+- Closed two gaps in the sandbox: `sendmsg()` to a Unix datagram socket outside it, and
+  descriptors inherited at startup.
+
 ## 1.0.0
 
 The first release with its own version number. Based on Neovim v0.13.0-dev, snapshot
