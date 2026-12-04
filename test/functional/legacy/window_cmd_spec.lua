@@ -409,6 +409,32 @@ it("'winfixwidth/height' does not leave stray vseps/statuslines", function()
   eq(4, fn.winheight(2))
 end)
 
+for _, laststatus in ipairs({ 2, 3 }) do
+  it(
+    ('closing a full-width bottom split with winfixheight and laststatus=%d #42990'):format(
+      laststatus
+    ),
+    function()
+      clear()
+      Screen.new(80, 24)
+      command('set laststatus=' .. laststatus)
+      command('botright vsplit | belowright split | setlocal winfixheight | botright new')
+      local fixed_height = fn.winheight(3)
+
+      command('quit')
+      if laststatus == 3 then
+        command('3resize ' .. fn.winheight(3))
+      end
+
+      eq(fixed_height, fn.winheight(3))
+      local bottom = fn.winheight(1)
+      local row = fn.win_screenpos(3)[1]
+      eq(fn.winheight(2) + 2, row)
+      eq(bottom, row + fixed_height - 1)
+    end
+  )
+end
+
 -- oldtest: Test_resize_from_another_tabpage()
 it('resizing window from another tabpage', function()
   clear()

@@ -1563,7 +1563,7 @@ win_T *win_split_ins(int size, int flags, win_T *new_wp, int dir, frame_T *to_fl
       int new_fr_height = curfrp->fr_height - new_size;
       if (is_stl_global) {
         if (flags & WSP_BOT) {
-          frame_add_hsep(curfrp);
+          frame_set_hsep(curfrp, true);
         } else {
           new_fr_height -= 1;
         }
@@ -3438,21 +3438,30 @@ win_T *winframe_remove(win_T *win, int *dirp, tabpage_T *tp, frame_T **unflat_al
     frame_set_vsep(frp_close->fr_prev, false);
   }
 
+  const int new_height = altfr->fr_height + frp_close->fr_height;
+
+  // Free the bottom separator before distributing space: fixed-height
+  // descendants may be skipped by frame_new_height().
+  if (*dirp == 'v' && altfr == frp_close->fr_prev && altfr->fr_layout != FR_LEAF
+      && win_is_bottom(win) && win->w_status_height == 0) {
+    frame_set_hsep(altfr, false);
+  }
+
   // Remove this frame from the list of frames.
   frame_remove(frp_close);
 
   if (*dirp == 'v') {
-    frame_new_height(altfr, altfr->fr_height + frp_close->fr_height,
-                     altfr == frp_close->fr_next, !frame_fixed_height(altfr), false);
+    frame_new_height(altfr, new_height, altfr == frp_close->fr_next, !frame_fixed_height(altfr),
+                     false);
   } else {
     assert(*dirp == 'h');
     frame_new_width(altfr, altfr->fr_width + frp_close->fr_width,
                     altfr == frp_close->fr_next, !frame_fixed_height(altfr));
   }
 
-  // If the altframe wasn't adjacent and left/above, resizing it will have
-  // changed window positions within the parent frame.  Recompute them.
-  if (altfr != frp_close->fr_prev) {
+  // Resizing can move windows within a non-leaf altframe or between siblings
+  // when the altframe isn't immediately to the left or above.
+  if (altfr != frp_close->fr_prev || altfr->fr_layout != FR_LEAF) {
     frame_comp_pos(frp_close->fr_parent, &row, &col);
   }
 
@@ -3640,7 +3649,7 @@ void winframe_restore(win_T *wp, int dir, frame_T *unflat_altfr)
     if (global_stl_height() == 0 && wp->w_status_height == 0) {
       frame_add_statusline(frp->fr_prev);
     } else if (global_stl_height() > 0 && wp->w_hsep_height == 0) {
-      frame_add_hsep(frp->fr_prev);
+      frame_set_hsep(frp->fr_prev, true);
     }
   }
 
@@ -3655,8 +3664,8 @@ void winframe_restore(win_T *wp, int dir, frame_T *unflat_altfr)
   }
 
   // Recompute window positions within the parent frame to restore them.
-  // Positions were unchanged if the altframe was adjacent and left/above.
-  if (unflat_altfr != frp->fr_prev) {
+  // Positions were unchanged if the altframe was a leaf immediately to the left or above.
+  if (unflat_altfr != frp->fr_prev || unflat_altfr->fr_layout != FR_LEAF) {
     const win_T *const topleft = frame2win(frp->fr_parent);
     int row = topleft->w_winrow;
     int col = topleft->w_wincol;
@@ -4112,28 +4121,34 @@ static void frame_set_vsep(const frame_T *frp, bool add)
   }
 }
 
-/// Add the horizontal separator to windows at the bottom of "frp".
-/// Note: Does not check if there is room or whether the windows have a statusline!
-static void frame_add_hsep(const frame_T *frp)
+/// Set the horizontal separators at the bottom of "frp".
+/// When removing separators, free the row without changing window heights.
+/// When adding separators, the caller must resize the windows to make room.
+static void frame_set_hsep(frame_T *frp, bool add)
   FUNC_ATTR_NONNULL_ARG(1)
 {
   if (frp->fr_layout == FR_LEAF) {
     win_T *wp = frp->fr_win;
-    wp->w_hsep_height = 1;
-  } else if (frp->fr_layout == FR_ROW) {
-    // Handle all the frames in the row.
-    FOR_ALL_FRAMES(frp, frp->fr_child) {
-      frame_add_hsep(frp);
+    if (!add) {
+      frp->fr_height -= wp->w_hsep_height;
     }
-  } else {
-    assert(frp->fr_layout == FR_COL);
-    // Only need to handle the last frame in the column.
-    frp = frp->fr_child;
-    while (frp->fr_next != NULL) {
-      frp = frp->fr_next;
-    }
-    frame_add_hsep(frp);
+    wp->w_hsep_height = add;
+    return;
   }
+
+  // Use all children in a row, or only the last child in a column.
+  frame_T *bottom = frp->fr_child;
+  if (frp->fr_layout == FR_COL) {
+    while (bottom->fr_next != NULL) {
+      bottom = bottom->fr_next;
+    }
+  }
+  const int old_height = bottom->fr_height;
+  frame_T *child;
+  FOR_ALL_FRAMES(child, bottom) {
+    frame_set_hsep(child, add);
+  }
+  frp->fr_height += bottom->fr_height - old_height;
 }
 
 // Set frame width from the window it contains.
