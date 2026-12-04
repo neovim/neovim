@@ -50,6 +50,7 @@
 # include <spawn.h>
 # include <signal.h>
 # include <sys/socket.h>
+# include <sys/file.h>
 # include <sys/wait.h>
 # include <termios.h>
 # include <time.h>
@@ -165,7 +166,7 @@ static struct {
   bool seccomp;        // the system call filter is installed
   bool net_filter;     // the network filter is installed (every mode, see landlock_early())
   bool connect;        // connect() is allowed (the TUI process, to wgvim's own sockets only)
-  char *temp_root;     // wgvim's temp root, where its own sockets live
+  char *temp_root;     // this process's temp directory; the sockets of what it starts are in it
   int clip_fd;         // socket to the clipboard helper, or -1
   const char *clip_tool;  // "wl-clipboard", "xclip", "xsel", or NULL
   LLRule rules[MAX_RULES];
@@ -256,7 +257,6 @@ static struct {
   int master;   // kept open for the lifetime of the process
   char *slave;  // "/dev/pts/N"
   bool lent;    // a job of this process has it
-  bool used;    // it was lent before
 } ll_pty[PTY_POOL];
 static int ll_npty = 0;
 
@@ -462,6 +462,15 @@ static void pty_pool_start(void)
       close(m);
       break;
     }
+    // Opened and closed once, the master side reports "hung up" (POLLHUP) until the slave side
+    // is opened again. That is how a free terminal is told from one in use, also by an editor
+    // process that takes the pool over and does not know its history (landlock_openpty()).
+    int sl = open(name, O_RDWR | O_NOCTTY | O_CLOEXEC);
+    if (sl < 0) {
+      close(m);
+      break;
+    }
+    close(sl);
     ll_pty[ll_npty].master = m;
     ll_pty[ll_npty].slave = xstrdup(name);
     ll_npty++;
@@ -726,7 +735,7 @@ static bool install_seccomp(bool allow_connect)
     BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SOCK_DGRAM, 0, 1),
     SC_ERRNO(EACCES),
     SC_ALLOW,
-    // connect(): refused, or allowed for the TUI process (checked against the temp root in C).
+    // connect(): refused, or allowed for the TUI process (landlock_connect_path() checks where).
     BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_connect, 0, 1),
     BPF_STMT(BPF_RET | BPF_K,
              allow_connect ? SECCOMP_RET_ALLOW : (SECCOMP_RET_ERRNO | (EACCES & SECCOMP_RET_DATA))),
@@ -1000,8 +1009,8 @@ static const char *writable_rule(const char *real)
 
 /// The absolute path of clipboard program `name`, or NULL. The helper runs it outside the
 /// sandbox, so it must not be in a directory that sandboxed processes can write to (the project,
-/// the temp root, stdpath() "state" and "cache", --sandbox-allow paths, ...): a program planted
-/// there, e.g. in a project directory that is in $PATH, would otherwise run unconfined.
+/// the temp directory, stdpath() "state" and "cache", --sandbox-allow paths, ...): a program
+/// planted there, e.g. in a project directory that is in $PATH, would otherwise run unconfined.
 static char *clip_tool_path(const char *name)
 {
   char *abs = NULL;
@@ -2232,23 +2241,50 @@ String landlock_clipboard(bool paste, bool primary, String data, Arena *arena, E
 #endif
 }
 
-/// Whether the TUI may connect to `addr` (for :restart and :connect): only to wgvim's own
-/// sockets, in the temp root, when the sandbox is active.
-bool landlock_connect_ok(const char *addr)
+/// For the TUI process, which alone may connect(): whether it may connect to the socket at
+/// `addr`, and through what. Only wgvim's own sockets may be reached: those in this process's
+/// temp directory, where the editor process that it starts keeps its own.
+///
+/// The socket is opened once here (as a location, O_PATH), checked, and then connected to
+/// through that descriptor, so that what is checked is what is connected to: a path that is
+/// looked up twice could lead somewhere else the second time.
+///
+/// @return [allocated] the path to connect to (`addr` itself without the sandbox), or NULL when
+///         the connection is refused.
+char *landlock_connect_path(const char *addr)
 {
   if (!landlock_active()) {
-    return true;
+    return xstrdup(addr);
   }
 #ifdef __linux__
-  char *real = real_path(addr);
+  static int held = -1;  // open until the next call: the connection is made through it
+  if (held >= 0) {
+    close(held);
+    held = -1;
+  }
   char *root = real_path(ll.temp_root);  // no trailing separator
-  bool ok = real != NULL && root != NULL && path_within(real, root);
-  xfree(real);
+  int fd = root != NULL ? open(addr, O_PATH | O_CLOEXEC) : -1;
+  char link[64];
+  char real[MAXPATHL];
+  struct stat st;
+  ssize_t n = -1;
+  if (fd >= 0) {
+    snprintf(link, sizeof(link), "/proc/self/fd/%d", fd);
+    n = readlink(link, real, sizeof(real) - 1);
+  }
+  real[n > 0 ? n : 0] = NUL;
+  bool ok = n > 0 && fstat(fd, &st) == 0 && S_ISSOCK(st.st_mode) && path_within(real, root);
   xfree(root);
-  return ok;
+  if (!ok) {
+    if (fd >= 0) {
+      close(fd);
+    }
+    return NULL;
+  }
+  held = fd;
+  return xstrdup(link);
 #else
-  (void)addr;
-  return true;
+  return xstrdup(addr);
 #endif
 }
 
@@ -2343,10 +2379,11 @@ void landlock_init(const char *mode, char **allow_rw, int n_rw, char **allow_ro,
   for (size_t i = 0; i < ARRAY_SIZE(devs); i++) {
     add_rule(rfd, handled, devs[i], "dev", false);
   }
+  bool of_tui = false;  // this is the editor process that a wgvim TUI process started
   if (tui) {
     pty_pool_start();
     pty_pool_pass();
-  } else if (!pty_pool_take()) {
+  } else if (!(of_tui = pty_pool_take())) {
     pty_pool_start();
   }
   for (int i = 0; i < ll_npty; i++) {
@@ -2402,8 +2439,10 @@ void landlock_init(const char *mode, char **allow_rw, int n_rw, char **allow_ro,
     }
     add_rule(rfd, handled, logfile, "rw", false);
   }
-  // The temp root ("/tmp/wgvim.<user>/"): this process's temp dir is created in it, and so are
-  // those of child processes, which get it as $TMPDIR below.
+  // This process's own temp directory ("/tmp/wgvim.<user>/XXXXXX"), which child processes get
+  // as $TMPDIR below: not the directory above it, which the user's other wgvim sessions share.
+  // A sandboxed program of one session could otherwise replace the temp files and the socket
+  // of another.
   char *temp_root = NULL;
   char *tempdir = vim_gettempdir();
   if (tempdir != NULL) {
@@ -2412,8 +2451,22 @@ void landlock_init(const char *mode, char **allow_rw, int n_rw, char **allow_ro,
     while (end > temp_root + 1 && end[-1] == '/') {
       *--end = NUL;
     }
-    *path_tail(temp_root) = NUL;
-    add_rule(rfd, handled, temp_root, "rw", true);
+    if (of_tui) {
+      // The directory it is in is the TUI process's own (our $TMPDIR). It is one session with
+      // us: :restart leaves the session file there for the editor process that comes after.
+      char *session = xstrdup(temp_root);
+      *path_tail_with_sep(session) = NUL;
+      add_rule(rfd, handled, session, "rw", true);
+      xfree(session);
+    } else {
+      add_rule(rfd, handled, temp_root, "rw", true);
+    }
+    // The sandbox cannot make another one if a cleaner of old files in /tmp removes this one
+    // during a long session. systemd-tmpfiles skips a directory that is locked like this.
+    int fd = open(temp_root, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    if (fd >= 0 && flock(fd, LOCK_SH | LOCK_NB) != 0) {
+      close(fd);  // otherwise kept open, with the lock, for as long as this process runs
+    }
   }
 
   // Dotfiles that :! and :terminal shells, git and clangd read; private tool directories.
@@ -2512,7 +2565,18 @@ void landlock_init(const char *mode, char **allow_rw, int n_rw, char **allow_ro,
     os_exit(1);
   }
   if (temp_root != NULL) {
-    os_setenv("TMPDIR", temp_root, 1);  // child programs: compilers, clangd preambles, ...
+    // Child programs (compilers, clangd preambles, ...) get the session's directory as $TMPDIR:
+    // our own, or the TUI process's, which we already have. Not our own inside the TUI's:
+    // :restart starts the next editor process from this one, and what that one puts in its
+    // $TMPDIR must still be there when this one has exited and removed its own.
+    //
+    // The same directory is their $XDG_RUNTIME_DIR. The user's ("/run/user/<uid>") is outside
+    // the sandbox, with the desktop's sockets in it; wgvim itself would put the socket of the
+    // editor process that :restart starts there, and fail.
+    if (!of_tui) {
+      os_setenv("TMPDIR", temp_root, 1);
+      os_setenv("XDG_RUNTIME_DIR", temp_root, 1);
+    }
     ll.temp_root = temp_root;
   }
   ILOG("sandbox active: Landlock ABI %d, %d rules", abi, ll.nrules);
@@ -2524,6 +2588,41 @@ done:
             "start wgvim with \"--sandbox off\" (:help wgvim-sandbox).\n", ll.reason);
     os_exit(1);
   }
+}
+
+/// For :restart, around starting the editor process that replaces this one: with `on`, lets
+/// that process inherit what this one got from the TUI process (the terminals, the clipboard
+/// helper, what the .git watch watches), as the TUI process did for this one; with `on` false,
+/// takes that back, so that no other program started from here inherits it.
+void landlock_pass_on(bool on)
+{
+#ifdef __linux__
+  if (ll.status != kLandlockActive) {
+    return;
+  }
+  if (on) {
+    pty_pool_pass();
+    pass_clipboard_helper();
+    if (git_watch_root != NULL) {
+      char buf[MAXPATHL + 32];
+      snprintf(buf, sizeof(buf), "%d:%d:%s", git_watch_nfiles, git_watch_tree ? 1 : 0,
+               git_watch_root);
+      os_setenv(GIT_WATCH_ENV, buf, 1);
+    }
+    return;
+  }
+  for (int i = 0; i < ll_npty; i++) {
+    fcntl(ll_pty[i].master, F_SETFD, FD_CLOEXEC);
+  }
+  if (ll.clip_fd >= 0) {
+    fcntl(ll.clip_fd, F_SETFD, FD_CLOEXEC);
+  }
+  os_unsetenv(PTY_ENV);
+  os_unsetenv(CLIP_ENV);
+  os_unsetenv(GIT_WATCH_ENV);
+#else
+  (void)on;
+#endif
 }
 
 /// Takes a terminal from the pool for a job (|wgvim-sandbox-terminals|): opens its two sides
@@ -2539,13 +2638,11 @@ int landlock_openpty(int *master, int *slave, const struct termios *termp,
     if (ll_pty[i].lent) {
       continue;
     }
-    if (ll_pty[i].used) {
-      // Free again only when nothing has its slave side open: a program of the job before
-      // could still be running in the background.
-      struct pollfd pfd = { .fd = ll_pty[i].master, .events = 0 };
-      if (poll(&pfd, 1, 0) != 1 || !(pfd.revents & POLLHUP)) {
-        continue;
-      }
+    // Free only when nothing has its slave side open: a program of the job before could still
+    // be running in the background.
+    struct pollfd pfd = { .fd = ll_pty[i].master, .events = 0 };
+    if (poll(&pfd, 1, 0) != 1 || !(pfd.revents & POLLHUP)) {
+      continue;
     }
     int s = open(ll_pty[i].slave, O_RDWR | O_NOCTTY | O_CLOEXEC);
     int m = s >= 0 ? fcntl(ll_pty[i].master, F_DUPFD_CLOEXEC, 3) : -1;
@@ -2563,7 +2660,7 @@ int landlock_openpty(int *master, int *slave, const struct termios *termp,
     if (winp != NULL) {
       ioctl(s, TIOCSWINSZ, winp);
     }
-    ll_pty[i].lent = ll_pty[i].used = true;
+    ll_pty[i].lent = true;
     *master = m;
     *slave = s;
     return i;

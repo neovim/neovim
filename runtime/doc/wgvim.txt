@@ -91,7 +91,9 @@ What it allows:
   - Paths given with |--sandbox-allow|.
   Read-write ~
   - |stdpath()| "state" and "cache" (ShaDa, swap, undo and backup files, logs)
-    and the temp directory ("/tmp/wgvim.<user>/").
+    and this session's own temp directory ("/tmp/wgvim.<user>/XXXXXX", which
+    programs get as $TMPDIR). The temp directories of your other wgvim
+    sessions, next to it, are out of reach.
   - "~/.cache/clangd", when clangd is installed (its index for files outside
     a project; the index of a project goes to ".cache/clangd" in the project).
   Read and execute ~
@@ -342,6 +344,10 @@ keeps moving into a new process may stay ahead of that, and wgvim then says
 that programs are still running. If wgvim itself is killed or crashes, it
 ends nothing; the watcher then says in its report that wgvim did not exit in
 the usual way.
+
+|:restart| is not affected with the terminal UI, which stays while the editor
+process is replaced. Without it (|--headless|) the editor process that
+:restart starts is ended with the one that started it.
 
 Limits ~
 - Landlock needs Linux 5.13 or later; on RHEL 9 it is available from 9.6.

@@ -35,6 +35,10 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
   those. tmux, screen and `script` therefore do not work inside a `:terminal`, and at most 16
   terminals can be in use at a time. `--sandbox-allow /dev/ptmx --sandbox-allow /dev/pts`
   brings the old behaviour back (`:help wgvim-sandbox-terminals`).
+- In the sandbox, `$TMPDIR` and `$XDG_RUNTIME_DIR` of the programs that wgvim starts are the
+  session's own temp directory. `:restart` now works in the sandbox with a runtime directory
+  set, as it is in every normal login; before, the new editor process could not make its
+  socket there.
 - Programs do not outlive a sandboxed wgvim: when it exits, it ends every program that it
   started and that is still running, including ones started in the background, with `nohup` or
   `setsid`, or as a detached job, and says how many (`:help wgvim-sandbox-exit`). A program left
@@ -62,6 +66,11 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
   `iconv()` made the C library load a "converter" from a directory of the script's choice.
   wgvim now fixes the converter path before any script runs. LuaJIT is built without its `ffi`
   library (`-DLUAJIT_DISABLE_FFI`), which was only hidden before.
+- The temp directory that the sandbox can write to is now the session's own
+  (`/tmp/wgvim.<user>/XXXXXX`), not the directory above it that all of a user's sessions share:
+  a program in one session could replace another session's temp files and socket. The terminal
+  UI now connects through a descriptor of the socket that it has checked, not through a path
+  that could lead elsewhere the second time it is looked up.
 - Ported from Neovim: Vim's security patches 9.2.1309 (spell file; reachable through a
   modeline), 9.2.1342 (CSS completion) and 9.2.1346 (PowerShell ftplugin), the memory-safety
   fixes 9.2.1266, 9.2.1306, 9.2.1391 and 9.2.1392, and Neovim's fixes for undo files and for

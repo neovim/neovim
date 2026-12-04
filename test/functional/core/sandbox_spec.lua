@@ -41,7 +41,9 @@ local function run(script, opts)
     write(cwd .. '/_test2.lua', opts.then_script)
     vim.list_extend(cmd, { '-c', 'luafile _test2.lua' })
   end
-  vim.list_extend(cmd, { '-c', 'qa!' })
+  if not opts.no_quit then
+    vim.list_extend(cmd, { '-c', 'qa!' })
+  end
   if opts.tui then
     -- The terminal UI, in a pseudo-terminal: a TUI process that starts the editor process.
     local quoted = vim.tbl_map(vim.fn.shellescape, cmd)
@@ -219,6 +221,64 @@ describe('sandbox', function()
       io.stdout:write(r.stdout)
     ]])
     eq('ok\n', out)
+  end)
+
+  it('the temp directory is this session\'s own: another session\'s is out of reach', function()
+    skip_unless_active()
+    -- As another wgvim session of the same user would have it, next to ours.
+    local user = vim.uv.os_get_passwd().username
+    local other = ('%s/tmp/wgvim.%s/other'):format(root, user)
+    write(other .. '/file', 'theirs\n')
+    vim.uv.fs_chmod(vim.fs.dirname(other), 448) -- 0700, as wgvim makes it
+    local r = vim.json.decode((run(([[
+      local other = %q
+      local r = { tmpdir = vim.env.TMPDIR, tempname = vim.fn.tempname() }
+      r.read = select(2, io.open(other .. '/file')) or 'read'
+      r.write = select(2, io.open(other .. '/file', 'w')) or 'written'
+      r.create = select(2, io.open(vim.fs.dirname(other) .. '/new', 'w')) or 'created'
+      r.own = vim.fn.writefile({ 'x' }, r.tempname) == 0
+      io.stdout:write(vim.json.encode(r))
+    ]]):format(other))))
+    matches('/tmp/wgvim%.' .. vim.pesc(user) .. '/[^/]+$', r.tmpdir)
+    eq(r.tmpdir, vim.fs.dirname(r.tempname))
+    eq(true, r.own)
+    matches('Permission denied', r.read)
+    matches('Permission denied', r.write)
+    matches('Permission denied', r.create)
+    eq('theirs\n', t.read_file(other .. '/file'))
+  end)
+
+  it(':restart keeps the session: its directory, the terminals, and the connection', function()
+    local i = skip_unless_active()
+    t.skip(not i.seccomp, 'no system call filter on this platform')
+    t.skip(vim.fn.executable('script') == 0, 'needs script(1)')
+    -- The script runs in the first editor process and again in the one that replaces it.
+    run([[
+      local stage = vim.uv.fs_stat('stage1') and 'stage2' or 'stage1'
+      local out = {}
+      local id = vim.fn.jobstart({ 'tty' }, {
+        pty = true,
+        on_stdout = function(_, d) vim.list_extend(out, d) end,
+      })
+      vim.fn.jobwait({ id }, 10000)
+      vim.fn.writefile({ vim.json.encode({
+        pid = vim.fn.getpid(),
+        terminals = vim.api.nvim__sandbox_info().terminals,
+        tty = table.concat(out, ''):match('/dev/pts/%d+') or '',
+        tmpdir = vim.env.TMPDIR,
+        uis = #vim.api.nvim_list_uis(),
+      }) }, stage)
+      vim.defer_fn(function()
+        vim.cmd(stage == 'stage1' and 'restart' or 'qa!')
+      end, 300)
+    ]], { tui = true, no_quit = true })
+    local a = vim.json.decode(t.read_file(proj .. '/stage1'))
+    local b = vim.json.decode(t.read_file(proj .. '/stage2'))
+    neq(a.pid, b.pid)
+    eq({ 16, 16 }, { a.terminals, b.terminals })
+    matches('^/dev/pts/%d+$', b.tty)
+    eq(a.tmpdir, b.tmpdir)
+    eq(1, b.uis) -- the terminal UI connected to the new editor process
   end)
 
   it('blocks TCP connections', function()

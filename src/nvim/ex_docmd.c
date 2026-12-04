@@ -91,6 +91,7 @@
 #include "nvim/optionstr.h"
 #include "nvim/os/fs.h"
 #include "nvim/os/input.h"
+#include "nvim/os/landlock.h"
 #include "nvim/os/os.h"
 #include "nvim/os/os_defs.h"
 #ifdef MSWIN
@@ -5005,6 +5006,8 @@ static void ex_restart(exarg_T *eap)
   bool server_stopped = listen_arg ? server_stop(listen_arg, true) : false;
 #endif
 
+  // wgvim: the new server takes over the sandbox's terminals and helpers from this one.
+  landlock_pass_on(true);
   dict_T *env = create_environment(NULL, false, false, false, NULL);
   tv_dict_add_str(env, S_LEN(ENV_STARTREASON), startreason);
 
@@ -5023,6 +5026,7 @@ static void ex_restart(exarg_T *eap)
                                        CALLBACK_READER_INIT, on_err, CALLBACK_NONE,
                                        false, true, true, detach, kChannelStdinPipe,
                                        globaldir, 0, 0, env, &exit_status);
+  landlock_pass_on(false);
   if (!channel) {
     emsg("cannot create a channel job");
     goto fail_1;
