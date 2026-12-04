@@ -12,7 +12,7 @@ error('Cannot require a meta file')
 --- @field cmdarg? string Operand of `cmd` ("fx" => "x").
 --- @field count? integer Effective count.
 --- @field keys? string Resolved keysequence, raw bytes. Replay via `feedkeys(keys, 'n')`. Nil: lossy capture, replay via `feedkeys(lhs, 'm')` instead. Empty: unreplayable.
---- @field lhs string High-level user input: mapping LHS + any payload it read, or macro register ("gj", "ds'", "@q"). Raw bytes.
+--- @field lhs string Keys typed for the action, as a recording stores them ("3j", "vlq", "ds'"). Empty in subatoms. Raw bytes.
 --- @field motionforce? 'v'|'V'|'<C-V>' forced-motion type.
 --- @field moved? boolean Moved the cursor.
 --- @field operator? string Operator name ("d", "g~", "g@"). key-notation.

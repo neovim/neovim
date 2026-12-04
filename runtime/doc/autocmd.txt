@@ -470,10 +470,10 @@ CmdAtom							*CmdAtom*
 				  key-notation): feed to |nvim_feedkeys()|
 				  (mode "n") to replay. Empty: unreplayable.
 				  Nil: lossy capture, replay `lhs` (mode "m").
-				- lhs: User input, before it is resolved.
-				  Mapping LHS plus any payload it read
-				  (|getchar()|), macro register ("@q"), or
-				  Visual sequence. Raw bytes, like `keys`.
+				- lhs: Keys typed for the action, as
+				  |recording| stores them, except
+				  |inputsecret()| input. Empty in `atoms`.
+				  Raw bytes, like `keys`.
 				- motionforce |forced-motion|: "v", "V", or
 				  "<C-V>" (|key-notation|).
 				- moved: Cursor moved. May be `false` even if
