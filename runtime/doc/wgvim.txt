@@ -212,35 +212,76 @@ aliases, filters, credential helpers) and the scripts in the hooks directory,
 and it runs them outside the sandbox, the next time you use git there: a
 plain "git status", which many shell prompts run on their own, is enough. So
 a sandboxed program that wrote there would get out of the sandbox later.
+Git also looks for a repository in each directory above the one it is run in,
+so a new ".git" in any directory that you later work in does the same.
 Landlock cannot make one subdirectory read-only inside a writable tree, so
 wgvim cannot prevent the write. It detects it instead:
 
 - At startup, before the sandbox is applied, wgvim starts a small watcher
-  process outside it. It records ".git/config", ".git/config.worktree", the
-  hooks, a "core.hooksPath" directory (such as ".husky" or ".githooks"),
-  files named by "include.path", and the same for submodules and linked
-  worktrees. It only reads them (never following symlinks); it runs nothing.
-- When wgvim exits, the watcher compares, and prints to the terminal each
-  file that was added, removed or changed, with the lines added to a config
-  file. Names and lines are printed with control characters replaced.
-- Sandboxed programs cannot trace or (from Linux 6.12) signal the watcher.
-  On older kernels they could kill it; wgvim then says at exit that the
-  check did not run.
+  process outside it. It reads every directory that the sandbox can write to
+  (the project, directories given with |--sandbox-allow|, and wgvim's own
+  state, cache and temp directories) and records what git would use in each:
+  ".git" itself (a directory, or a file or symbolic link that names a git
+  directory somewhere else), "config", "config.worktree", the hooks, a
+  "core.hooksPath" directory (such as ".husky" or ".githooks"), files named by
+  "include.path", "commondir" and the git directory it names, and the same
+  for submodules and linked worktrees. A directory with a "HEAD" file and
+  "objects" is recorded as a repository too (git accepts one without a work
+  tree wherever it is). The watcher only reads (never following symlinks into
+  other directories); it runs nothing.
+- When wgvim exits, the watcher reads again, compares, and prints to the
+  terminal each file that was added, removed or changed, with the lines added
+  to a config file. A repository that was not there before shows as added
+  files. "unreadable" marks a directory that can no longer be listed (git
+  still works in one that can be entered). Names and lines are printed with
+  control characters replaced.
+- The watcher tells wgvim when it has compared. If it does not (it was
+  stopped or killed), wgvim says at exit that nothing was checked. Sandboxed
+  programs cannot trace the watcher, nor (from Linux 6.12) signal it.
+- Before the watcher compares, wgvim ends every program that is still running
+  in the sandbox (|wgvim-sandbox-exit|), so nothing can change the files after
+  the report or write over it.
 
-If you see the warning and did not make the change yourself (git remote add,
-git branch -u and installing hooks all change these files), check the listed
-files before you run git in that project again, e.g. with
+If you see the warning and did not make the change yourself (git init, git
+remote add, git branch -u and installing hooks all change these files), check
+the listed files before you run git in that directory again, e.g. with
 "git config --list --show-origin" and "ls -la .git/hooks". The warning does
 not stop the change, and it only comes at exit: git run in another terminal
 while wgvim is open is not protected. |:checkhealth| wgvim shows what is
-watched. Only the repository in the working directory is watched (not other
-repositories below it), and only when wgvim is not running with |--embed|
-behind another UI.
+watched. There is no watch when wgvim runs with |--embed| behind another UI.
+
+The watcher reads at most 50000 directories, and for at most 1.5 seconds at
+startup (wgvim waits for it). The repository of the project itself is always
+recorded. When the rest could not be read in full, wgvim says at exit that a
+new repository may have gone unnoticed, and |:checkhealth| wgvim says so
+before: start wgvim in the project rather than in a directory that holds many
+projects. Setting "safe.bareRepository" to "explicit" in your git config
+(git 2.38) makes git ignore repositories without a work tree that it comes
+across, which is one kind fewer to watch for.
 
 Some files in the project itself also run outside the sandbox, at your
 request rather than git's: build scripts, and hook frameworks (husky,
 pre-commit, lint-staged) that run project scripts from a hook. Review changes
 to those as you would any change to the code.
+
+                                                *wgvim-sandbox-exit*
+Programs do not outlive a sandboxed wgvim. When wgvim exits, it ends every
+program that it started and that is still running, also one that was put in
+the background, started with "nohup" or "setsid", or started as a detached
+job (|jobstart()| with "detach"): for example a build left running with
+":!make &", or a terminal multiplexer started in a |:terminal|. wgvim prints
+how many it ended and the names of the first few. This is on purpose: a
+program left behind in the sandbox could wait until wgvim's report on ".git"
+is printed and change the files afterwards. Start long-running programs from
+a shell outside wgvim.
+
+From Linux 6.12 (Landlock ABI 6) this is certain: the kernel lets wgvim signal
+the processes in its sandbox, all at once, and no others. On older kernels
+wgvim ends the processes that descend from it, one by one; a program that
+keeps moving into a new process may stay ahead of that, and wgvim then says
+that programs are still running. If wgvim itself is killed or crashes, it
+ends nothing; the watcher then says in its report that wgvim did not exit in
+the usual way.
 
 Limits ~
 - Landlock needs Linux 5.13 or later; on RHEL 9 it is available from 9.6.
@@ -264,8 +305,9 @@ Limits ~
 - Programs cannot be run from the temp directory ($TMPDIR), only written
   there. "go run" builds its program there: set $GOTMPDIR to a directory in
   the project, or use "go build".
-- ".git" is writable; changes to it are reported at exit, not prevented
-  (|wgvim-sandbox-git|).
+- ".git" is writable, and a new repository can be made anywhere in the
+  project; both are reported at exit, not prevented (|wgvim-sandbox-git|).
+- Programs started from wgvim are ended when it exits (|wgvim-sandbox-exit|).
 - The terminal UI process may connect() to sockets (|wgvim-sandbox-tui|).
 - The policy is fixed at startup. A directory created later, or a file named
   in |:cd|, |:e| or a plugin, gets no extra access.

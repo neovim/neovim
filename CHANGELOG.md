@@ -30,10 +30,20 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
   there, and that 32-bit programs do not run.
 - In the sandbox, Unix datagram sockets cannot be created, and files and sockets that wgvim
   inherited from the program that started it are not passed on to the programs it starts.
+- Programs do not outlive a sandboxed wgvim: when it exits, it ends every program that it
+  started and that is still running, including ones started in the background, with `nohup` or
+  `setsid`, or as a detached job, and says how many (`:help wgvim-sandbox-exit`). A program left
+  in the sandbox could otherwise change `.git` after wgvim's report on it.
 
 **Security** (the independent review of 2026-12-03, `SECURITY-AUDIT.md`)
 - `:checkhealth` no longer runs `git ls-remote https://github.com/neovim/neovim`: an update
   check inherited from Neovim, which contacted github.com wherever the sandbox was not active.
+- The `.git` watch could be bypassed, so that a change that makes git run a command outside the
+  sandbox went unreported. It now also records `.git/commondir` and the git directory it names,
+  `.git` files, and repositories that appear during the session anywhere the sandbox can write
+  (in a project that had none, in a subdirectory, or without a work tree); and wgvim says so
+  when the watcher was stopped or killed instead of exiting silently
+  (`:help wgvim-sandbox-git`).
 - Ported from Neovim: Vim's security patches 9.2.1309 (spell file; reachable through a
   modeline), 9.2.1342 (CSS completion) and 9.2.1346 (PowerShell ftplugin), the memory-safety
   fixes 9.2.1266, 9.2.1306, 9.2.1391 and 9.2.1392, and Neovim's fixes for undo files and for

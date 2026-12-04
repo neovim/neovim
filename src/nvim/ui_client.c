@@ -70,6 +70,7 @@ uint64_t ui_client_start_server(const char *exepath, size_t argc, char **argv)
   if (!channel) {
     return 0;
   }
+  landlock_server_started(channel->stream.proc.pid);
 
   // If stdin is not a pty, it is forwarded to the client.
   // Replace stdin in the TUI process with the tty fd.

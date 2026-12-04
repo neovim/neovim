@@ -51,6 +51,7 @@
 # include <signal.h>
 # include <sys/socket.h>
 # include <sys/wait.h>
+# include <time.h>
 # include <sys/stat.h>
 # include <sys/syscall.h>
 # include <unistd.h>
@@ -125,17 +126,33 @@ typedef struct {
 } LLRule;
 
 // A file of the .git watch (|wgvim-sandbox-git|), and a record of them.
-#define GIT_MAX_FILES 1024
+#define GIT_MAX_FILES 20000
 typedef struct {
   char *path;                       // absolute
   uint8_t digest[SHA256_SUM_SIZE];  // file type and mode, and contents or symlink target
   char *text;                       // a config file's contents, for the report; or NULL
+  bool top;                         // of a repository at the top of a watched directory
+  bool unreadable;                  // a directory that could not be listed
 } GitFile;
 
 typedef struct {
-  GitFile f[GIT_MAX_FILES];
-  int n;
+  GitFile *f;
+  int n, cap;
+  char **gitdirs;     // the git directories collected so far
+  int ngitdirs, gitdirs_cap;
+  size_t text_bytes;  // config text kept
+  size_t hashed;      // bytes read
+  int ndirs;          // directories read while looking for repositories
+  bool top;           // what is added now belongs to a watched directory's own repository
+  bool complete;      // everything below the watched directories was read
 } GitSnap;
+
+// A process, as end_leftover() sees it in /proc.
+typedef struct {
+  int pid, ppid;
+  char state;  // 'R', 'S', 'T' stopped, 'Z' zombie, ...
+  bool mark;   // it was started in this sandbox
+} LLProc;
 
 
 static struct {
@@ -222,6 +239,8 @@ bool landlock_blocked(const char *path, int err, bool write)
 }
 
 #ifdef __linux__
+
+static pid_t ll_clip_pid = 0;  // the clipboard helper, when it is our child
 
 static char *real_path(const char *p)
 {
@@ -896,6 +915,20 @@ static bool clip_choose(const char *copy, const char *paste)
   return true;
 }
 
+/// In a helper process that was just forked, before the restrictions. Without Landlock's signal
+/// scope (ABI 6), wgvim finds the programs that are left in the sandbox at exit by descent, as
+/// its children and theirs (end_leftover()), and the helpers must not be among those: the helper
+/// goes on in a child of its own, which the process in between leaves behind at once.
+///
+/// @return true if the helper is still wgvim's child.
+static bool helper_stays_child(void)
+{
+  if (!ll.scoped && fork() != 0) {
+    _exit(0);
+  }
+  return ll.scoped;
+}
+
 /// Starts the clipboard helper, if there is a local display and a clipboard tool.
 static void start_clipboard_helper(void)
 {
@@ -926,7 +959,9 @@ static void start_clipboard_helper(void)
     return;
   }
   if (pid == 0) {
-    prctl(PR_SET_PDEATHSIG, SIGTERM);
+    if (helper_stays_child()) {
+      prctl(PR_SET_PDEATHSIG, SIGTERM);  // otherwise it exits when its socket closes
+    }
     // Not in the project: the clipboard programs then never see it as their working directory.
     if (chdir("/") != 0) {
       _exit(1);
@@ -954,6 +989,11 @@ static void start_clipboard_helper(void)
     clip_helper_main(3, tool);
   }
   close(sv[1]);
+  if (!ll.scoped) {
+    waitpid(pid, NULL, 0);  // the process in between (helper_stays_child())
+  } else {
+    ll_clip_pid = pid;
+  }
   ll.clip_fd = sv[0];
   ll.clip_tool = tool;
 }
@@ -1025,29 +1065,82 @@ static bool take_clipboard_helper(void)
 // Landlock cannot make .git read-only inside a writable project, so instead a watcher process
 // records those files at startup and, when wgvim exits, reports any that changed.
 //
+// Git looks for a repository in the directory it is run in and then in each directory above it,
+// so a repository that a sandboxed program creates anywhere in a writable directory works as
+// well as a change to the project's own. The watcher therefore reads every directory the sandbox
+// can write to (GIT_MAX_DIRS of them, for GIT_SCAN_MS_START milliseconds at most) and records, in
+// each directory: ".git" (a directory; or a file or symlink that names one elsewhere), and the
+// directory itself when it has the files of a repository without a work tree ("HEAD" with
+// "objects" or "commondir"). For each repository it follows "commondir", submodules and linked
+// worktrees.
+//
 // The watcher is forked before the sandbox is applied, so it is outside every sandbox domain:
-// sandboxed processes cannot ptrace it (Landlock), nor signal it (Landlock ABI 6), and on older
-// kernels, where they could kill it, the process that started it says so at exit. It only reads
-// files (never following symlinks) and writes its report to stderr; it runs nothing.
+// sandboxed processes cannot ptrace it (Landlock), nor signal it (Landlock ABI 6). It only reads
+// files (never following symlinks) and writes its report to stderr; it runs nothing. When it has
+// compared and reported it says so on its socket: without that, the process that started it
+// tells the user that nothing was checked (landlock_git_check()). That process first ends every
+// program that is left over in the sandbox (end_leftover()): one that went on running could
+// change the files after the report.
 
-# define GIT_MAX_TEXT (256 * 1024)   // config files kept for the report
-# define GIT_MAX_HASH (16u << 20)    // bytes hashed per file
+# define GIT_MAX_TEXT (256 * 1024)     // a config file's text kept for the report
+# define GIT_MAX_TEXT_ALL (16u << 20)  // and of all of them
+# define GIT_MAX_HASH (16u << 20)      // bytes hashed per file
+# define GIT_MAX_HASH_ALL (512u << 20)  // and in all
+# define GIT_MAX_DIRS 50000            // directories read while looking for repositories
+# define GIT_SCAN_MS_START 1500        // time for that at startup (wgvim waits for it)
+# define GIT_SCAN_MS_EXIT 4000         // and at exit
+# define GIT_MAX_ROOTS 32              // directories watched
 
 static pid_t git_watch_pid = 0;  // the watcher, in the process that started it
-static int git_watch_fd = -1;    // its socket: EOF tells it that wgvim exits
+static int git_watch_fd = -1;    // its socket
 static char *git_watch_root = NULL;  // the project it watches (also for :checkhealth)
 static int git_watch_nfiles = -1;    // files it recorded
+static bool git_watch_tree = false;  // it read every directory: new repositories are noticed too
+static bool git_watch_failed = false;  // it could not be started
+static bool ll_outermost = false;  // this process ends what is left over in the sandbox at exit
+static pid_t ll_server_pid = 0;    // the editor process that this (TUI) process started
 
-static void git_add(GitSnap *s, const char *path, bool keep_text)
+static uint64_t now_ms(void)
+{
+  struct timespec ts;
+  clock_gettime(CLOCK_MONOTONIC, &ts);
+  return (uint64_t)ts.tv_sec * 1000 + (uint64_t)ts.tv_nsec / 1000000;
+}
+
+/// @return a new entry for `path`, or NULL when the record is full.
+static GitFile *git_new(GitSnap *s, const char *path)
+{
+  if (s->n >= GIT_MAX_FILES) {
+    s->complete = false;
+    return NULL;
+  }
+  if (s->n == s->cap) {
+    s->cap = s->cap > 0 ? 2 * s->cap : 64;
+    s->f = xrealloc(s->f, (size_t)s->cap * sizeof(GitFile));
+  }
+  GitFile *f = &s->f[s->n++];
+  CLEAR_POINTER(f);
+  f->path = xstrdup(path);
+  f->top = s->top;
+  return f;
+}
+
+/// Records `path`, without following a symlink. Nothing is recorded when it does not exist.
+///
+/// @return its text when `keep_text` and it is a regular file (the record owns it), else NULL.
+static const char *git_add(GitSnap *s, const char *path, bool keep_text)
 {
   struct stat st;
-  if (s->n >= GIT_MAX_FILES || lstat(path, &st) != 0) {
-    return;
+  if (lstat(path, &st) != 0) {
+    return NULL;
   }
-  for (int i = 0; i < s->n; i++) {
-    if (strcmp(s->f[i].path, path) == 0) {
-      return;
-    }
+  if (s->hashed >= GIT_MAX_HASH_ALL || (keep_text && s->text_bytes >= GIT_MAX_TEXT_ALL)) {
+    s->complete = false;
+    return NULL;
+  }
+  GitFile *f = git_new(s, path);
+  if (f == NULL) {
+    return NULL;
   }
   context_sha256_T ctx;
   sha256_start(&ctx);
@@ -1075,15 +1168,26 @@ static void git_add(GitSnap *s, const char *path, bool keep_text)
         total += (size_t)n;
       }
       close(fd);
+      s->hashed += total;
       if (text != NULL) {
         text[MIN(total, cap)] = NUL;
+        s->text_bytes += MIN(total, cap) + 1;
       }
     }
   }
-  GitFile *f = &s->f[s->n++];
   sha256_finish(&ctx, f->digest);
-  f->path = xstrdup(path);
   f->text = text;
+  return text;
+}
+
+/// Records that directory `dir` is there but cannot be listed: git can still be run in it, and
+/// can still run a hook in it, by name.
+static void git_add_unreadable(GitSnap *s, const char *dir)
+{
+  GitFile *f = git_new(s, dir);
+  if (f != NULL) {
+    f->unreadable = true;
+  }
 }
 
 /// Adds the entries of directory `dir` (and of its subdirectories, one level: husky keeps its
@@ -1091,8 +1195,14 @@ static void git_add(GitSnap *s, const char *path, bool keep_text)
 static void git_add_dir(GitSnap *s, const char *dir, int depth)
 {
   DIR *d = opendir(dir);
+  if (d == NULL) {
+    if (errno == EACCES) {
+      git_add_unreadable(s, dir);
+    }
+    return;
+  }
   struct dirent *e;
-  while (d != NULL && (e = readdir(d)) != NULL) {
+  while (s->n < GIT_MAX_FILES && (e = readdir(d)) != NULL) {
     if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0) {
       continue;
     }
@@ -1104,9 +1214,7 @@ static void git_add_dir(GitSnap *s, const char *dir, int depth)
     }
     xfree(p);
   }
-  if (d != NULL) {
-    closedir(d);
-  }
+  closedir(d);
 }
 
 /// Calls `fn` for each value of `key` (lowercase) in sections named `section` (lowercase, or a
@@ -1197,68 +1305,264 @@ static void git_value_path(const char *value, void *data)
   xfree(p);
 }
 
+/// The path on the first line of `text`, after `prefix` when one is given: what git reads from a
+/// ".git" file ("gitdir: <path>") and from "commondir". A relative path is relative to `base`.
+///
+/// @return [allocated] the path (resolved, when it exists), or NULL.
+static char *git_pointer(const char *text, const char *prefix, const char *base)
+{
+  size_t plen = prefix != NULL ? strlen(prefix) : 0;
+  if (plen > 0 && strncmp(text, prefix, plen) != 0) {
+    return NULL;
+  }
+  const char *v = text + plen;
+  while (*v == ' ' || *v == '\t') {
+    v++;
+  }
+  size_t len = strcspn(v, "\r\n");
+  while (len > 0 && (v[len - 1] == ' ' || v[len - 1] == '\t')) {
+    len--;
+  }
+  if (len == 0 || len >= MAXPATHL) {
+    return NULL;
+  }
+  char *val = xmemdupz(v, len);
+  char *p = val;
+  if (val[0] != '/') {
+    p = join_path(base, val);
+    xfree(val);
+  }
+  char *real = real_path(p);
+  if (real != NULL) {
+    xfree(p);
+    return real;
+  }
+  return p;
+}
+
 /// Adds what git takes commands from in git directory `gitdir` (of the worktree `worktree`).
 static void git_collect(GitSnap *s, const char *gitdir, const char *worktree, int depth)
 {
-  int first = s->n;
+  for (int i = 0; i < s->ngitdirs; i++) {
+    if (strcmp(s->gitdirs[i], gitdir) == 0) {
+      return;  // e.g. the "commondir" that linked worktrees share
+    }
+  }
+  if (s->ngitdirs == s->gitdirs_cap) {
+    s->gitdirs_cap = s->gitdirs_cap > 0 ? 2 * s->gitdirs_cap : 16;
+    s->gitdirs = xrealloc(s->gitdirs, (size_t)s->gitdirs_cap * sizeof(char *));
+  }
+  s->gitdirs[s->ngitdirs++] = xstrdup(gitdir);
+
   static const char *const configs[] = { "config", "config.worktree" };
   for (size_t i = 0; i < ARRAY_SIZE(configs); i++) {
     char *p = join_path(gitdir, configs[i]);
-    git_add(s, p, true);
+    const char *text = git_add(s, p, true);
     xfree(p);
+    if (text != NULL) {
+      // core.hooksPath (often a directory in the project: .husky, .githooks), included files.
+      GitValueCtx hc = { s, worktree, true };
+      git_config_values(text, "core", "hookspath", git_value_path, &hc);
+      GitValueCtx ic = { s, gitdir, false };
+      git_config_values(text, "include", "path", git_value_path, &ic);
+      git_config_values(text, "includeif*", "path", git_value_path, &ic);
+    }
   }
   char *hooks = join_path(gitdir, "hooks");
   git_add_dir(s, hooks, 0);
   xfree(hooks);
-  // core.hooksPath (often a directory in the project: .husky, .githooks) and included files.
-  for (int i = first; i < s->n && i < first + 2; i++) {
-    if (s->f[i].text != NULL) {
-      GitValueCtx hc = { s, worktree, true };
-      git_config_values(s->f[i].text, "core", "hookspath", git_value_path, &hc);
-      GitValueCtx ic = { s, gitdir, false };
-      git_config_values(s->f[i].text, "include", "path", git_value_path, &ic);
-      git_config_values(s->f[i].text, "includeif*", "path", git_value_path, &ic);
-    }
+  if (depth >= 4) {
+    return;
   }
-  if (depth < 4) {
-    // Submodules (and theirs), and the per-worktree config of linked worktrees.
-    static const char *const subs[] = { "modules", "worktrees" };
-    for (size_t i = 0; i < ARRAY_SIZE(subs); i++) {
-      char *dir = join_path(gitdir, subs[i]);
-      DIR *d = opendir(dir);
-      struct dirent *e;
-      while (d != NULL && (e = readdir(d)) != NULL) {
-        if (e->d_name[0] != '.') {
-          char *g = join_path(dir, e->d_name);
-          git_collect(s, g, worktree, depth + 1);
-          xfree(g);
-        }
+  // "commondir" names the git directory that the config and the hooks are really taken from: a
+  // linked worktree has one; written into a plain .git, it moves them out of it.
+  char *cd = join_path(gitdir, "commondir");
+  const char *text = git_add(s, cd, true);
+  xfree(cd);
+  char *common = text != NULL ? git_pointer(text, NULL, gitdir) : NULL;
+  if (common != NULL) {
+    git_collect(s, common, worktree, depth + 1);
+    xfree(common);
+  }
+  // Submodules (and theirs), and the per-worktree config of linked worktrees.
+  static const char *const subs[] = { "modules", "worktrees" };
+  for (size_t i = 0; i < ARRAY_SIZE(subs); i++) {
+    char *dir = join_path(gitdir, subs[i]);
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    while (d != NULL && (e = readdir(d)) != NULL) {
+      if (e->d_name[0] != '.') {
+        char *g = join_path(dir, e->d_name);
+        git_collect(s, g, worktree, depth + 1);
+        xfree(g);
       }
-      if (d != NULL) {
-        closedir(d);
-      }
-      xfree(dir);
     }
+    if (d != NULL) {
+      closedir(d);
+    }
+    xfree(dir);
   }
 }
 
-static GitSnap *git_snapshot(const char *root)
+/// Adds the repository that "dir/.git" makes of directory `dir`, if there is one.
+static void git_dotgit(GitSnap *s, const char *dir)
+{
+  char *dotgit = join_path(dir, ".git");
+  struct stat st;
+  if (lstat(dotgit, &st) == 0) {
+    const char *text = git_add(s, dotgit, true);
+    if (S_ISREG(st.st_mode)) {
+      // "gitdir: <path>": a linked worktree's or a submodule's; or one put there to send git to
+      // a git directory somewhere else.
+      char *gitdir = text != NULL ? git_pointer(text, "gitdir:", dir) : NULL;
+      if (gitdir != NULL) {
+        git_collect(s, gitdir, dir, 1);
+        xfree(gitdir);
+      }
+    } else {
+      git_collect(s, dotgit, dir, 0);  // a directory, or a symlink to one
+    }
+  }
+  xfree(dotgit);
+}
+
+static bool git_exists(const char *dir, const char *name)
+{
+  char *p = join_path(dir, name);
+  struct stat st;
+  bool r = lstat(p, &st) == 0;
+  xfree(p);
+  return r;
+}
+
+/// Reads the directories `roots` and all below them, and records the repositories in them. The
+/// roots' own come first and are always recorded; the search below them stops after `budget_ms`.
+static void git_scan(GitSnap *s, char **roots, int nroots, uint64_t budget_ms)
+{
+  uint64_t deadline = now_ms() + budget_ms;
+  size_t qn = 0;
+  size_t qcap = 256;
+  char **q = xmalloc(qcap * sizeof(char *));
+  for (int i = 0; i < nroots; i++) {
+    q[qn++] = xstrdup(roots[i]);
+  }
+  for (size_t head = 0; head < qn; head++) {
+    const char *dir = q[head];
+    s->top = head < (size_t)nroots;
+    if (!s->top) {
+      if (s->ndirs >= GIT_MAX_DIRS || s->n >= GIT_MAX_FILES || now_ms() > deadline) {
+        s->complete = false;
+        break;
+      }
+      bool is_root = false;  // a watched directory inside another one: read once
+      for (int i = 0; i < nroots && !is_root; i++) {
+        is_root = strcmp(dir, roots[i]) == 0;
+      }
+      if (is_root) {
+        continue;
+      }
+    }
+    s->ndirs++;
+    bool dotgit = false;
+    bool head_file = false;
+    bool objects = false;
+    int fd = open(dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK);
+    DIR *d = fd >= 0 ? fdopendir(fd) : NULL;
+    if (d == NULL) {
+      if (fd >= 0) {
+        close(fd);
+      } else if (errno == EACCES) {
+        // Not listable, but git can be run in it when it can be entered: look by name.
+        git_add_unreadable(s, dir);
+        dotgit = git_exists(dir, ".git");
+        head_file = git_exists(dir, "HEAD");
+        objects = git_exists(dir, "objects") || git_exists(dir, "commondir");
+      }
+    } else {
+      struct dirent *e;
+      while ((e = readdir(d)) != NULL) {
+        const char *name = e->d_name;
+        if (strcmp(name, ".") == 0 || strcmp(name, "..") == 0) {
+          continue;
+        }
+        if (strcmp(name, ".git") == 0) {
+          dotgit = true;
+          continue;  // not searched: git_collect() knows what is in it
+        }
+        head_file = head_file || strcmp(name, "HEAD") == 0;
+        objects = objects || strcmp(name, "objects") == 0 || strcmp(name, "commondir") == 0;
+        bool is_dir = e->d_type == DT_DIR;
+        if (e->d_type == DT_UNKNOWN) {
+          char *p = join_path(dir, name);
+          struct stat st;
+          is_dir = lstat(p, &st) == 0 && S_ISDIR(st.st_mode);
+          xfree(p);
+        }
+        if (!is_dir) {
+          continue;
+        }
+        if (qn >= (size_t)GIT_MAX_DIRS + GIT_MAX_ROOTS) {
+          s->complete = false;
+          continue;
+        }
+        if (qn == qcap) {
+          qcap *= 2;
+          q = xrealloc(q, qcap * sizeof(char *));
+        }
+        q[qn++] = join_path(dir, name);
+      }
+      closedir(d);
+    }
+    if (dotgit) {
+      git_dotgit(s, dir);
+    }
+    if (head_file && objects) {
+      // A repository without a work tree ("bare"), or made to look like one: git uses the
+      // directory it is run in as the git directory, config and hooks included.
+      char *p = join_path(dir, "HEAD");
+      git_add(s, p, false);
+      xfree(p);
+      git_collect(s, dir, dir, 0);
+    }
+  }
+  for (size_t i = 0; i < qn; i++) {
+    xfree(q[i]);
+  }
+  xfree(q);
+  s->top = false;
+}
+
+static int git_cmp(const void *a, const void *b)
+{
+  return strcmp(((const GitFile *)a)->path, ((const GitFile *)b)->path);
+}
+
+/// Records the repositories in and below the directories `roots`, sorted by path.
+static GitSnap *git_snapshot(char **roots, int nroots, uint64_t budget_ms)
 {
   GitSnap *s = xcalloc(1, sizeof(GitSnap));
-  char *gitdir = join_path(root, ".git");
-  git_collect(s, gitdir, root, 0);
-  xfree(gitdir);
-  return s;
-}
-
-static const GitFile *git_find(const GitSnap *s, const char *path)
-{
+  s->complete = true;
+  git_scan(s, roots, nroots, budget_ms);
+  if (s->n > 1) {
+    qsort(s->f, (size_t)s->n, sizeof(GitFile), git_cmp);
+  }
+  // A file can be reached twice (a hook directory that two repositories share).
+  int k = 0;
   for (int i = 0; i < s->n; i++) {
-    if (strcmp(s->f[i].path, path) == 0) {
-      return &s->f[i];
+    if (k > 0 && strcmp(s->f[k - 1].path, s->f[i].path) == 0) {
+      s->f[k - 1].top = s->f[k - 1].top || s->f[i].top;
+      if (s->f[k - 1].text == NULL) {
+        s->f[k - 1].text = s->f[i].text;
+      } else {
+        xfree(s->f[i].text);
+      }
+      xfree(s->f[i].path);
+    } else {
+      s->f[k++] = s->f[i];
     }
   }
-  return NULL;
+  s->n = k;
+  return s;
 }
 
 /// Writes `str` to stderr with anything but printable ASCII and tabs replaced by '?': names and
@@ -1304,94 +1608,148 @@ static void git_put_added_lines(const char *before, const char *now)
   }
 }
 
-static void git_report(const GitSnap *before, const GitSnap *now, const char *root)
+/// Prints what differs between the two records (both sorted). `root` is left off the paths in
+/// it. `usual`: wgvim said that it exits, after ending the programs it had started.
+static void git_report(const GitSnap *before, const GitSnap *now, const char *root, bool usual)
 {
   bool header = false;
-  for (int pass = 0; pass < 2; pass++) {
-    const GitSnap *a = pass == 0 ? now : before;
-    const GitSnap *b = pass == 0 ? before : now;
-    for (int i = 0; i < a->n; i++) {
-      const GitFile *f = &a->f[i];
-      const GitFile *other = git_find(b, f->path);
-      const char *what = other == NULL ? (pass == 0 ? "added" : "removed")
-                         : (pass == 0 && memcmp(other->digest, f->digest, SHA256_SUM_SIZE) != 0)
-                         ? "changed" : NULL;
-      if (what == NULL) {
-        continue;
-      }
-      if (!header) {
-        fputs("\nwgvim: while wgvim ran, these files changed that git takes commands from, and "
-              "runs outside the sandbox (in ", stderr);
-        git_put(root, 200);
-        fputs("):\n", stderr);
-        header = true;
-      }
-      const char *rel = f->path;
-      if (path_within(f->path, root) && f->path[strlen(root)] == '/') {
-        rel = f->path + strlen(root) + 1;
-      }
-      fprintf(stderr, "  %-9s  ", what);
-      git_put(rel, 200);
-      fputs("\n", stderr);
-      if (pass == 0 && f->text != NULL) {
-        git_put_added_lines(other != NULL ? other->text : NULL, f->text);
-      }
+  int i = 0;
+  int j = 0;
+  while (i < before->n || j < now->n) {
+    int c = i >= before->n ? 1 : j >= now->n ? -1 : strcmp(before->f[i].path, now->f[j].path);
+    const GitFile *b = c <= 0 ? &before->f[i++] : NULL;
+    const GitFile *a = c >= 0 ? &now->f[j++] : NULL;
+    const GitFile *f = a != NULL ? a : b;
+    const char *what = NULL;
+    if (a == NULL) {
+      // Only when everything was read again does "not found" mean "removed"; and only when
+      // everything was read the first time does "not recorded" mean "added". A watched
+      // directory's own repository is always read.
+      what = (now->complete || b->top) ? "removed" : NULL;
+    } else if (b == NULL) {
+      what = !(before->complete || a->top) ? NULL : a->unreadable ? "unreadable" : "added";
+    } else if (memcmp(a->digest, b->digest, SHA256_SUM_SIZE) != 0
+               || a->unreadable != b->unreadable) {
+      what = a->unreadable ? "unreadable" : "changed";
+    }
+    if (what == NULL) {
+      continue;
+    }
+    if (!header) {
+      fputs("\nwgvim: while wgvim ran, these files changed that git takes commands from, and "
+            "runs outside the sandbox (in ", stderr);
+      git_put(root, 200);
+      fputs("):\n", stderr);
+      header = true;
+    }
+    const char *rel = f->path;
+    if (path_within(f->path, root) && f->path[strlen(root)] == '/') {
+      rel = f->path + strlen(root) + 1;
+    }
+    fprintf(stderr, "  %-10s  ", what);
+    git_put(rel, 200);
+    fputs("\n", stderr);
+    if (a != NULL && a->text != NULL) {
+      git_put_added_lines(b != NULL ? b->text : NULL, a->text);
     }
   }
   if (header) {
-    fputs("If you made these changes yourself (git remote add, git branch -u, installing hooks), "
-          "there is nothing to do. Otherwise check them before you run git there again "
+    fputs("If you made these changes yourself (git init, git remote add, git branch -u, "
+          "installing hooks), there is nothing to do. Otherwise check them before you run git "
+          "there again (:help wgvim-sandbox-git).\n", stderr);
+  }
+  if (!before->complete || !now->complete) {
+    fputs("\nwgvim: the directories that the sandbox can write to were not all read (there are "
+          "too many, or it took too long), so a git repository that was added to one of them "
+          "may not be reported (:help wgvim-sandbox-git).\n", stderr);
+  }
+  if (!usual) {
+    fputs("\nwgvim: wgvim did not exit in the usual way, so programs that it started may still "
+          "be running, and can still change the files that git takes commands from "
           "(:help wgvim-sandbox-git).\n", stderr);
   }
 }
 
-/// The watcher: records, waits for wgvim to exit (EOF on `fd`), compares, reports.
-static void git_watch_main(int fd, const char *root)
+/// The watcher: records, waits for wgvim to exit (EOF on `fd`), compares, reports, and says on
+/// `fd` that it did.
+static void git_watch_main(int fd, char **roots, int nroots, const char *root)
   FUNC_ATTR_NORETURN
 {
-  GitSnap *before = git_snapshot(root);
-  int32_t n = before->n;
-  if (write(fd, &n, sizeof(n)) != (ssize_t)sizeof(n)) {
+  GitSnap *before = git_snapshot(roots, nroots, GIT_SCAN_MS_START);
+  int32_t msg[3] = { before->n, before->complete, (int32_t)getpid() };
+  if (write(fd, msg, sizeof(msg)) != (ssize_t)sizeof(msg)) {
     _exit(1);
   }
+  bool usual = false;  // 'x' came before the end: wgvim exits, and has ended what it started
   char c;
   ssize_t r;
   while ((r = read(fd, &c, 1)) != 0) {
     if (r < 0 && errno != EINTR) {
       break;
     }
+    if (r == 1 && c == 'q') {
+      _exit(0);  // wgvim did not wait for the record: it goes on without the watch
+    }
+    usual = usual || (r == 1 && c == 'x');
   }
-  GitSnap *now = git_snapshot(root);
-  git_report(before, now, root);
+  GitSnap *now = git_snapshot(roots, nroots, GIT_SCAN_MS_EXIT);
+  git_report(before, now, root, usual);
   fflush(stderr);
+  if (write(fd, "k", 1) != 1) {
+    _exit(1);
+  }
   _exit(0);
 }
 
-/// Starts the watcher for the working directory's repository, if it has one that the sandbox can
-/// write to. Call before the restrictions, in the outermost wgvim process.
+/// Starts the watcher for the directories that the sandbox can write to. Call when the rules are
+/// known and before the restrictions, in the outermost wgvim process.
 static void git_watch_start(void)
 {
-  char *root = real_path(".");
-  if (root == NULL) {
-    return;
+  // The current directory first (the report shows paths relative to it); then the rest.
+  char *roots[GIT_MAX_ROOTS];
+  int nroots = 0;
+  bool all = true;
+  char *cwd = real_path(".");
+  if (cwd != NULL && writable_rule(cwd) != NULL) {
+    roots[nroots++] = xstrdup(cwd);
   }
-  char *dotgit = join_path(root, ".git");
-  struct stat st;
-  bool ok = lstat(dotgit, &st) == 0 && S_ISDIR(st.st_mode) && writable_rule(root) != NULL;
-  xfree(dotgit);
+  for (int i = 0; i < ll.nrules; i++) {
+    const char *k = ll.rules[i].access;
+    if (!ll.rules[i].ok || (strcmp(k, "rw") != 0 && strcmp(k, "rwx") != 0)) {
+      continue;
+    }
+    char *r = real_path(ll.rules[i].path);
+    struct stat st;
+    bool add = r != NULL && stat(r, &st) == 0 && S_ISDIR(st.st_mode);
+    for (int j = 0; j < nroots && add; j++) {
+      add = strcmp(roots[j], r) != 0;
+    }
+    if (add && nroots == GIT_MAX_ROOTS) {
+      all = add = false;
+    }
+    if (add) {
+      roots[nroots++] = r;
+    } else {
+      xfree(r);
+    }
+  }
+  if (nroots == 0) {
+    xfree(cwd);
+    return;  // nothing is writable
+  }
+  char *root = cwd != NULL ? cwd : xstrdup(roots[0]);
+
   int sv[2];
-  if (!ok || socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sv) != 0) {
-    xfree(root);
-    return;
-  }
-  pid_t pid = fork();
-  if (pid < 0) {
-    close(sv[0]);
-    close(sv[1]);
-    xfree(root);
-    return;
+  pid_t pid = -1;
+  if (socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, sv) == 0) {
+    pid = fork();
+    if (pid < 0) {
+      close(sv[0]);
+      close(sv[1]);
+    }
   }
   if (pid == 0) {
+    (void)helper_stays_child();
     for (int sig = 1; sig < NSIG; sig++) {
       signal(sig, SIG_DFL);
     }
@@ -1401,6 +1759,7 @@ static void git_watch_start(void)
     signal(SIGQUIT, SIG_IGN);
     signal(SIGPIPE, SIG_IGN);
     signal(SIGTTOU, SIG_IGN);
+    signal(SIGHUP, SIG_IGN);  // wgvim's terminal was closed: the watcher still has to answer
     sigset_t none;
     sigemptyset(&none);
     sigprocmask(SIG_SETMASK, &none, NULL);
@@ -1414,28 +1773,49 @@ static void git_watch_start(void)
     if (chdir("/") != 0) {
       _exit(1);
     }
-    git_watch_main(3, root);
+    git_watch_main(3, roots, nroots, root);
   }
-  close(sv[1]);
-  // The record must exist before anything in the project can run.
-  struct pollfd pfd = { .fd = sv[0], .events = POLLIN };
-  int32_t n = -1;
-  if (poll(&pfd, 1, 5000) != 1 || read(sv[0], &n, sizeof(n)) != (ssize_t)sizeof(n)) {
+  for (int i = 0; i < nroots; i++) {
+    xfree(roots[i]);
+  }
+  int32_t msg[3] = { -1, 0, 0 };
+  if (pid > 0) {
+    close(sv[1]);
+    if (!ll.scoped) {
+      waitpid(pid, NULL, 0);  // the process in between (helper_stays_child())
+    }
+    // The record must exist before anything in the project can run.
+    struct pollfd pfd = { .fd = sv[0], .events = POLLIN };
+    if (poll(&pfd, 1, GIT_SCAN_MS_START + 5000) == 1
+        && read(sv[0], msg, sizeof(msg)) == (ssize_t)sizeof(msg) && msg[2] > 1) {
+      pid = (pid_t)msg[2];
+    } else {
+      (void)send(sv[0], "q", 1, MSG_NOSIGNAL);
+      close(sv[0]);
+      if (ll.scoped) {
+        kill(pid, SIGKILL);
+        waitpid(pid, NULL, 0);
+      }
+      pid = -1;
+    }
+  }
+  if (pid < 0) {
     WLOG("sandbox: the .git watch did not start");
-    kill(pid, SIGKILL);
-    waitpid(pid, NULL, 0);
-    close(sv[0]);
+    add_note("the .git watch could not be started: changes to the files that git takes "
+             "commands from will not be reported%s", "");
+    git_watch_failed = true;
     xfree(root);
     return;
   }
   git_watch_pid = pid;
   git_watch_fd = sv[0];
   git_watch_root = root;
-  git_watch_nfiles = n;
-  ILOG("sandbox: watching %d git files in %s", n, root);
+  git_watch_nfiles = msg[0];
+  git_watch_tree = all && msg[1] != 0;
+  ILOG("sandbox: watching %d git files in %s", msg[0], root);
   // For :checkhealth in the editor process the TUI starts (it does not watch itself).
   char buf[MAXPATHL + 32];
-  snprintf(buf, sizeof(buf), "%d:%s", n, root);
+  snprintf(buf, sizeof(buf), "%d:%d:%s", (int)msg[0], git_watch_tree ? 1 : 0, root);
   os_setenv(GIT_WATCH_ENV, buf, 1);
 }
 
@@ -1448,11 +1828,234 @@ static void take_git_watch_info(void)
   }
   char *end;
   long n = strtol(v, &end, 10);
-  if (*end == ':' && end[1] == '/') {
+  if (*end == ':' && (end[1] == '0' || end[1] == '1') && end[2] == ':' && end[3] == '/') {
     git_watch_nfiles = (int)n;
-    git_watch_root = xstrdup(end + 1);
+    git_watch_tree = end[1] == '1';
+    git_watch_root = xstrdup(end + 3);
   }
   os_unsetenv(GIT_WATCH_ENV);
+}
+
+/// Reads the parent and the state ('R', 'S', 'T' stopped, 'Z' zombie, ...) of process `pid`.
+static bool proc_stat(int pid, int *ppid, char *state)
+{
+  char path[64];
+  char buf[512];
+  snprintf(path, sizeof(path), "/proc/%d/stat", (int)pid);
+  int fd = open(path, O_RDONLY | O_CLOEXEC);
+  if (fd < 0) {
+    return false;
+  }
+  ssize_t n = read(fd, buf, sizeof(buf) - 1);
+  close(fd);
+  if (n <= 0) {
+    return false;
+  }
+  buf[n] = NUL;
+  // "pid (name) state ppid ...": the name may hold spaces and ')'; the last ')' ends it.
+  char *p = strrchr(buf, ')');
+  int pp;
+  if (p == NULL || sscanf(p + 1, " %c %d", state, &pp) != 2) {
+    return false;
+  }
+  *ppid = pp;
+  return true;
+}
+
+static int proc_cmp(const void *a, const void *b)
+{
+  int x = ((const LLProc *)a)->pid;
+  int y = ((const LLProc *)b)->pid;
+  return x < y ? -1 : x > y;
+}
+
+/// Lists the processes that were started in this sandbox and are still there: those that descend
+/// from this process and, with `domain`, also the user's other processes that this process may
+/// look into. Landlock allows that for processes inside this sandbox only; the caller has
+/// checked that it does (see end_leftover()). The helpers outside the sandbox are not among
+/// them: the clipboard helper only as our child, which (with its own) is not started "in" it.
+///
+/// @return their number; `*out` [allocated] holds them.
+static int leftover_list(LLProc **out, bool domain)
+{
+  *out = NULL;
+  DIR *d = opendir("/proc");
+  if (d == NULL) {
+    return 0;
+  }
+  LLProc *p = NULL;
+  int n = 0;
+  int cap = 0;
+  pid_t self = getpid();
+  struct dirent *e;
+  while ((e = readdir(d)) != NULL) {
+    int pid = 0;
+    const char *c = e->d_name;
+    for (; ascii_isdigit(*c) && pid < 100000000; c++) {
+      pid = 10 * pid + (*c - '0');
+    }
+    LLProc x = { .pid = pid };
+    if (*c != NUL || pid <= 1 || pid == self || pid == git_watch_pid || pid == ll_clip_pid
+        || !proc_stat(x.pid, &x.ppid, &x.state)) {
+      continue;
+    }
+    if (n == cap) {
+      cap = cap > 0 ? 2 * cap : 256;
+      p = xrealloc(p, (size_t)cap * sizeof(LLProc));
+    }
+    p[n++] = x;
+  }
+  closedir(d);
+  if (n > 1) {
+    qsort(p, (size_t)n, sizeof(LLProc), proc_cmp);
+  }
+  for (bool more = n > 0; more;) {
+    more = false;
+    for (int i = 0; i < n; i++) {
+      if (p[i].mark) {
+        continue;
+      }
+      LLProc key = { .pid = p[i].ppid };
+      const LLProc *parent = p[i].ppid == self
+                             ? NULL : bsearch(&key, p, (size_t)n, sizeof(LLProc), proc_cmp);
+      if (p[i].ppid == self || (parent != NULL && parent->mark)) {
+        p[i].mark = more = true;
+      }
+    }
+  }
+  uid_t uid = getuid();
+  int k = 0;
+  for (int i = 0; i < n; i++) {
+    if (!p[i].mark && domain) {
+      char path[64];
+      char link[8];
+      struct stat st;
+      snprintf(path, sizeof(path), "/proc/%d", (int)p[i].pid);
+      bool mine = stat(path, &st) == 0 && st.st_uid == uid;
+      snprintf(path, sizeof(path), "/proc/%d/cwd", (int)p[i].pid);
+      p[i].mark = mine && readlink(path, link, sizeof(link)) > 0;
+    }
+    if (p[i].mark) {
+      p[k++] = p[i];
+    }
+  }
+  *out = p;
+  return k;
+}
+
+/// At exit, in the outermost wgvim process: ends every program that is still running in the
+/// sandbox, and waits until they are gone. What went on running after wgvim could change the
+/// files that git takes commands from after the watcher has compared them, and write to the
+/// terminal over its report.
+static void end_leftover(void)
+{
+  if (ll_server_pid > 0) {
+    // The editor process that this TUI process started has normally exited by now. If not (the
+    // TUI was told to stop, say), it sees that its UI is gone: give it time to keep its files.
+    for (int i = 0; i < 300 && waitpid(ll_server_pid, NULL, WNOHANG) == 0; i++) {
+      usleep(10000);
+    }
+  }
+  // The watcher is outside the sandbox, and with Landlock's signal scope it is our child (so its
+  // process ID is still its own). When Landlock refuses to let us signal it, signals from here
+  // reach nothing outside the sandbox; when Landlock refuses to let us look into it, what we
+  // can look into is inside the sandbox.
+  pid_t w = git_watch_pid;
+  char path[64];
+  char link[8];
+  snprintf(path, sizeof(path), "/proc/%d/cwd", (int)w);
+  bool fenced = ll.scoped && w > 0 && kill(w, 0) != 0 && errno == EPERM;
+  bool domain = w > 0 && readlink(path, link, sizeof(link)) < 0 && errno == EACCES;
+
+  LLProc *p = NULL;
+  int n = leftover_list(&p, domain);
+  int running = 0;
+  char names[80] = "";
+  for (int i = 0; i < n; i++) {
+    if (p[i].state == 'Z' || p[i].state == 'X') {
+      continue;
+    }
+    if (++running <= 3) {
+      char comm[32] = "?";
+      snprintf(path, sizeof(path), "/proc/%d/comm", (int)p[i].pid);
+      int fd = open(path, O_RDONLY | O_CLOEXEC);
+      ssize_t len = fd >= 0 ? read(fd, comm, sizeof(comm) - 1) : -1;
+      if (fd >= 0) {
+        close(fd);
+      }
+      if (len > 0) {
+        comm[len] = NUL;
+      }
+      for (char *c = comm; *c != NUL; c++) {
+        if (*c == '\n') {
+          *c = NUL;
+          break;
+        }
+        if ((unsigned char)(*c) <= 0x20 || (unsigned char)(*c) >= 0x7f) {
+          *c = '?';  // the name is the program's to choose
+        }
+      }
+      xstrlcat(names, names[0] != NUL ? ", " : "", sizeof(names));
+      xstrlcat(names, comm, sizeof(names));
+    }
+  }
+
+  bool gone = false;
+  if (fenced) {
+    // All of them at once, also those that were started while we looked: -1 means every process
+    // that we may signal, and with Landlock's scope those are the processes in this sandbox.
+    kill(-1, SIGKILL);
+    // Wait until they are gone: none may be in the middle of a write when the watcher compares.
+    for (int t = 0; t < 300 && !gone; t++) {
+      gone = true;
+      for (int i = 0; i < n; i++) {
+        int pp;
+        char state;
+        if (p[i].pid > 0 && waitpid(p[i].pid, NULL, WNOHANG) <= 0
+            && proc_stat(p[i].pid, &pp, &state) && state != 'Z' && state != 'X') {
+          gone = false;
+        } else {
+          p[i].pid = 0;
+        }
+      }
+      if (!gone) {
+        usleep(10000);
+      }
+    }
+    xfree(p);
+    usleep(10000);  // and for those that we could not see
+  } else {
+    // An older kernel: what descends from this process. It adopted the orphans (see
+    // landlock_init()), and the helpers are not its children, so the sandbox is empty exactly
+    // when it has no child left. That is not certain to happen: a program that keeps moving
+    // into a new process can stay ahead.
+    xfree(p);
+    for (int t = 0; t < 3000 && !gone; t++) {
+      n = leftover_list(&p, false);
+      for (int i = 0; i < n; i++) {
+        kill(p[i].pid, SIGKILL);
+      }
+      xfree(p);
+      pid_t r;
+      while ((r = waitpid(-1, NULL, WNOHANG)) > 0) {}
+      gone = ll.scoped ? n == 0 : (r < 0 && errno == ECHILD);
+      if (!gone) {
+        usleep(1000);
+      }
+    }
+  }
+  if (running > 0) {
+    fprintf(stderr, "\nwgvim: ended %d program%s that wgvim had started and that %s still running "
+            "(%s%s). Programs do not outlive a sandboxed wgvim (:help wgvim-sandbox-exit).\n",
+            running, running == 1 ? "" : "s", running == 1 ? "was" : "were", names,
+            running > 3 ? ", ..." : "");
+  }
+  if (!gone) {
+    fprintf(stderr, "\nwgvim: programs that wgvim had started are still running and could not be "
+            "ended. They can still change the files that git takes commands from: check "
+            ".git/config and the git hooks before you run git in a directory that wgvim could "
+            "write to (:help wgvim-sandbox-git).\n");
+  }
 }
 #endif
 
@@ -1728,6 +2331,12 @@ void landlock_init(const char *mode, char **allow_rw, int n_rw, char **allow_ro,
   // that UI would not show its report.
   if (tui || !embedded_mode) {
     git_watch_start();
+    ll_outermost = true;
+    if (!ll.scoped) {
+      // At exit this process ends the programs that are left in the sandbox. Without Landlock's
+      // signal scope (ABI 6) it has to find them by descent, so it adopts the orphans.
+      prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0);
+    }
   } else {
     take_git_watch_info();
   }
@@ -1766,30 +2375,60 @@ done:
   }
 }
 
-/// At exit, in the process that started the .git watch: lets the watcher compare and report, and
-/// waits briefly so that its report comes before the shell prompt. Call after the terminal is
-/// restored.
+/// In the TUI process: the editor process it started, which gets time to exit by itself before
+/// landlock_git_check() ends what is left in the sandbox.
+void landlock_server_started(int pid)
+{
+#ifdef __linux__
+  ll_server_pid = (pid_t)pid;
+#else
+  (void)pid;
+#endif
+}
+
+/// At exit, in the outermost wgvim process: ends the programs that are still running in the
+/// sandbox, then lets the watcher compare and report, and waits for it, so that its report comes
+/// before the shell prompt. Call after the terminal is restored.
 void landlock_git_check(void)
 {
 #ifdef __linux__
-  if (git_watch_pid <= 0) {
+  if (!ll_outermost) {
     return;
   }
+  ll_outermost = false;
+  end_leftover();
+  bool ok = false;
   pid_t pid = git_watch_pid;
   git_watch_pid = 0;
-  int st;
-  if (waitpid(pid, &st, WNOHANG) == pid) {
-    // Killed (on kernels without Landlock signal scoping, a sandboxed process could): nothing
-    // was compared, so say so rather than stay silent.
-    fprintf(stderr, "\nwgvim: the .git watch for %s stopped early, so changes to .git/config "
-            "and the git hooks were not checked: check them before you run git there "
-            "(:help wgvim-sandbox-git).\n", git_watch_root);
-    return;
+  if (pid > 0) {
+    // On a kernel without Landlock signal scoping a sandboxed process could stop the watcher,
+    // or kill it. (With scoping this signal is refused, and not needed.)
+    kill(pid, SIGCONT);
+    // 'x': we exit, and nothing that we started is left. Then the end of input: compare.
+    if (send(git_watch_fd, "x", 1, MSG_NOSIGNAL) == 1 && shutdown(git_watch_fd, SHUT_WR) == 0) {
+      struct pollfd pfd = { .fd = git_watch_fd, .events = POLLIN };
+      uint64_t end = now_ms() + GIT_SCAN_MS_EXIT + 3000;
+      char c = NUL;
+      int r;
+      do {
+        uint64_t now = now_ms();
+        r = poll(&pfd, 1, now < end ? (int)(end - now) : 0);
+      } while (r < 0 && errno == EINTR);
+      ok = r == 1 && read(git_watch_fd, &c, 1) == 1 && c == 'k';
+    }
+    close(git_watch_fd);
+    git_watch_fd = -1;
+    for (int i = 0; ok && i < 50 && waitpid(pid, NULL, WNOHANG) == 0; i++) {
+      usleep(2000);
+    }
   }
-  close(git_watch_fd);  // EOF: the watcher compares and reports
-  git_watch_fd = -1;
-  for (int i = 0; i < 150 && waitpid(pid, &st, WNOHANG) == 0; i++) {
-    usleep(20000);
+  if (!ok && (pid > 0 || git_watch_failed)) {
+    // Nothing was compared: say so rather than stay silent.
+    fprintf(stderr, "\nwgvim: the .git watch %s, so changes to the files that git takes commands "
+            "from were not checked: check .git/config and the git hooks before you run git in "
+            "%s (:help wgvim-sandbox-git).\n",
+            pid > 0 ? "was stopped or did not finish" : "could not be started",
+            git_watch_root != NULL ? git_watch_root : "a directory that wgvim could write to");
   }
 #endif
 }
@@ -1798,7 +2437,7 @@ void landlock_git_check(void)
 Dict landlock_info(Arena *arena)
 {
   static const char *const names[] = { "off", "active", "unavailable", "failed" };
-  Dict rv = arena_dict(arena, 14);
+  Dict rv = arena_dict(arena, 15);
   PUT_C(rv, "status", CSTR_AS_OBJ(names[ll.status]));
   PUT_C(rv, "abi", INTEGER_OBJ(ll.abi));
   PUT_C(rv, "reason", CSTR_AS_OBJ(ll.reason ? ll.reason : ""));
@@ -1811,6 +2450,7 @@ Dict landlock_info(Arena *arena)
 #ifdef __linux__
   PUT_C(rv, "git_watch", CSTR_AS_OBJ(git_watch_root ? git_watch_root : ""));
   PUT_C(rv, "git_watch_files", INTEGER_OBJ(git_watch_nfiles));
+  PUT_C(rv, "git_watch_tree", BOOLEAN_OBJ(git_watch_tree));
 #endif
   Array rules = arena_array(arena, (size_t)ll.nrules);
   for (int i = 0; i < ll.nrules; i++) {

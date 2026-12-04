@@ -609,12 +609,13 @@ attempt('socket-stream', lambda: socket.socket(socket.AF_UNIX, socket.SOCK_STREA
       local out, err = run([[
         vim.fn.writefile({ 'x' }, 'file.txt')
         local i = vim.api.nvim__sandbox_info()
-        io.stdout:write(vim.json.encode({ i.git_watch, i.git_watch_files }))
+        io.stdout:write(vim.json.encode({ i.git_watch, i.git_watch_files, i.git_watch_tree }))
       ]])
       eq(nil, err:find('git takes commands from', 1, true))
       local r = vim.json.decode(out)
       eq(vim.uv.fs_realpath(proj), r[1])
-      eq(2, r[2]) -- .git/config and the one hook
+      eq(3, r[2]) -- .git, .git/config and the one hook
+      eq(true, r[3]) -- every writable directory was read: new repositories are noticed
     end)
 
     it('watches a core.hooksPath directory in the project', function()
@@ -635,6 +636,141 @@ attempt('socket-stream', lambda: socket.socket(socket.AF_UNIX, socket.SOCK_STREA
       ]])
       matches('added +%.git/hooks/x%?%]0;title%?y\n', err)
       eq(nil, err:find('\27', 1, true))
+    end)
+
+    it('reports a "commondir" that takes the config and the hooks from elsewhere', function()
+      skip_unless_active()
+      local _, err = run([[
+        vim.fn.mkdir('other/hooks', 'p')
+        vim.fn.writefile({ '[core]', '\tfsmonitor = something' }, 'other/config')
+        vim.fn.writefile({ '#!/bin/sh' }, 'other/hooks/post-checkout')
+        vim.fn.writefile({ '../other' }, '.git/commondir')
+      ]])
+      matches('added +%.git/commondir\n +%+ %.%./other\n', err)
+      matches('added +other/config\n +%+ %[core%]\n +%+ \tfsmonitor = something\n', err)
+      matches('added +other/hooks/post%-checkout\n', err)
+      eq(nil, err:match('changed +%.git/config')) -- .git/config itself is as it was
+    end)
+
+    it('reports a repository made where there was none', function()
+      skip_unless_active()
+      vim.fn.delete(proj .. '/.git', 'rf')
+      vim.fn.mkdir(proj .. '/src/deep', 'p')
+      local _, err = run([[
+        -- in the project itself, in a subdirectory, and one without a work tree ("bare")
+        for _, dir in ipairs({ '.git', 'src/deep/.git' }) do
+          vim.fn.mkdir(dir .. '/hooks', 'p')
+          vim.fn.writefile({ '[core]', '\tfsmonitor = something' }, dir .. '/config')
+        end
+        vim.fn.mkdir('docs/objects', 'p')
+        vim.fn.writefile({ 'ref: refs/heads/main' }, 'docs/HEAD')
+        vim.fn.writefile({ '[core]', '\tworktree = ..', '\tpager = something' }, 'docs/config')
+      ]])
+      matches('added +%.git\n', err)
+      matches('added +%.git/config\n +%+ %[core%]\n +%+ \tfsmonitor = something\n', err)
+      matches('added +src/deep/%.git\n', err)
+      matches('added +src/deep/%.git/config\n', err)
+      matches('added +docs/HEAD\n', err)
+      matches('added +docs/config\n +%+ %[core%]\n +%+ \tworktree = %.%.\n', err)
+    end)
+
+    it('follows a ".git" file to the git directory that it names', function()
+      skip_unless_active()
+      vim.fn.delete(proj .. '/.git', 'rf')
+      write(proj .. '/.git', 'gitdir: elsewhere\n')
+      write(proj .. '/elsewhere/config', '[core]\n\tbare = false\n')
+      local out, err = run([[
+        io.stdout:write(vim.api.nvim__sandbox_info().git_watch_files)
+        vim.fn.writefile({ '[core]', '\tsshCommand = something' }, 'elsewhere/config')
+        vim.fn.writefile({ 'gitdir: other' }, 'sub.git')
+        vim.fn.mkdir('sub', 'p')
+        vim.fn.rename('sub.git', 'sub/.git')
+      ]])
+      eq('2', out) -- .git and elsewhere/config
+      matches('changed +elsewhere/config\n +%+ \tsshCommand = something\n', err)
+      matches('added +sub/%.git\n +%+ gitdir: other\n', err)
+    end)
+
+    it('reports a directory that was made unreadable, and what can be found in it', function()
+      skip_unless_active()
+      t.skip(vim.uv.getuid() == 0, 'root can read every directory')
+      vim.fn.mkdir(proj .. '/src', 'p')
+      local _, err = run([[
+        vim.fn.mkdir('src/.git', 'p')
+        vim.fn.writefile({ '[core]' }, 'src/.git/config')
+        vim.uv.fs_chmod('src', 73) -- 0111: can be entered, cannot be listed
+      ]])
+      vim.uv.fs_chmod(proj .. '/src', 493)
+      matches('unreadable +src\n', err)
+      matches('added +src/%.git/config\n', err)
+    end)
+
+    it('ends the programs that are still running when wgvim exits', function()
+      skip_unless_active()
+      local _, err = run([[
+        -- A program that puts itself out of wgvim's reach as well as it can, and later changes
+        -- a hook: after the report, if it were still running.
+        vim.fn.writefile({
+          '(setsid sh -c "sleep 2; echo late > .git/hooks/post-checkout" >/dev/null 2>&1 &)',
+          'sleep 0.2',
+        }, 'linger.sh')
+        vim.fn.system({ 'sh', 'linger.sh' })
+      ]])
+      matches('wgvim: ended %d+ programs? that wgvim had started and that w[a-z]+ still running', err)
+      matches('%(.*sleep.*%)', err)
+      eq(nil, err:find('git takes commands from, and', 1, true))
+      vim.uv.sleep(2500)
+      eq(nil, vim.uv.fs_stat(proj .. '/.git/hooks/post-checkout'))
+    end)
+
+    it('ends them with the terminal UI too, and the editor process has finished first', function()
+      local i = skip_unless_active()
+      t.skip(not i.seccomp, 'no system call filter on this platform')
+      t.skip(vim.fn.executable('script') == 0, 'needs script(1)')
+      local out = run([[
+        vim.fn.writefile({
+          '(setsid sh -c "sleep 2; echo late > .git/hooks/post-checkout" >/dev/null 2>&1 &)',
+          'sleep 0.2',
+        }, 'linger.sh')
+        vim.fn.system({ 'sh', 'linger.sh' })
+        vim.cmd('edit a.txt | call setline(1, "changed") | write')
+      ]], { tui = true })
+      matches('wgvim: ended %d+ programs? that wgvim had started', out)
+      eq('changed\n', t.read_file(proj .. '/a.txt'))
+      vim.uv.sleep(2500)
+      eq(nil, vim.uv.fs_stat(proj .. '/.git/hooks/post-checkout'))
+    end)
+
+    it('says so when the watcher did not finish', function()
+      skip_unless_active()
+      write(proj .. '/_test.lua', 'vim.uv.sleep(1500)')
+      local job = vim.system(
+        { n.nvim_prog, '--headless', '--clean', '-c', 'luafile _test.lua', '-c', 'qa!' },
+        {
+          cwd = proj,
+          text = true,
+          env = { WGVIM_SANDBOX = 'on', HOME = home, TMPDIR = root .. '/tmp' },
+        }
+      )
+      vim.uv.sleep(700)
+      -- The watcher: the other process of this program, the one that works in "/".
+      local exe = vim.uv.fs_realpath(n.nvim_prog)
+      local killed = 0
+      for name in vim.fs.dir('/proc') do
+        local pid = tonumber(name)
+        if
+          pid
+          and pid ~= job.pid
+          and vim.uv.fs_readlink('/proc/' .. pid .. '/exe') == exe
+          and vim.uv.fs_readlink('/proc/' .. pid .. '/cwd') == '/'
+        then
+          vim.uv.kill(pid, 'sigkill')
+          killed = killed + 1
+        end
+      end
+      local r = job:wait(30000)
+      eq(1, killed)
+      matches('the %.git watch was stopped or did not finish, so changes to the files', r.stderr)
     end)
 
     it('reports once with the terminal UI', function()

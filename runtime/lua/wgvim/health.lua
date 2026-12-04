@@ -109,11 +109,15 @@ local function check_sandbox()
   end
   if (i.git_watch or '') ~= '' then
     health.ok(
-      ('Watching %d git files in %s for changes (:help wgvim-sandbox-git)'):format(
-        i.git_watch_files,
-        i.git_watch
-      )
+      ('Watching %d git files in %s and the other writable directories for changes '
+        .. '(:help wgvim-sandbox-git)'):format(i.git_watch_files, i.git_watch)
     )
+    if not i.git_watch_tree then
+      health.warn('The writable directories could not all be read (too many, or too slow)', {
+        'A git repository that a program adds to one of them may not be reported',
+        'Start wgvim in the project directory rather than in one that holds many projects',
+      })
+    end
   end
   if i.scoped then
     health.ok('Signals and abstract Unix sockets outside the sandbox are blocked')
