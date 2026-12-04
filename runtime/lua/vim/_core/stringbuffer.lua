@@ -7,7 +7,10 @@ local M = {}
 
 local has_strbuffer, strbuffer = pcall(require, 'string.buffer')
 
-if has_strbuffer then
+-- wgvim: LuaJIT is built without its FFI library (SECURITY-AUDIT.md, R10). Its string.buffer is
+-- still there then, but without ref(), which hands out a C pointer: the LSP message parser
+-- reads the buffer through it (vim.lsp.rpc). The implementation in Lua below has ref().
+if has_strbuffer and strbuffer.new().ref then
   M.new = strbuffer.new
 
   -- Lua 5.1 does not have __len metamethod so we need to provide a len()
