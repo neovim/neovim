@@ -5,6 +5,7 @@
 # define EXTERN
 #endif
 #include <assert.h>
+#include <iconv.h>
 #include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -249,6 +250,22 @@ static void early_init(mparm_T *paramp)
   qf_init_stack();
 }
 
+/// wgvim: fixes where the C library looks for character set converters.
+///
+/// glibc's iconv loads converters as shared objects, from the directories in $GCONV_PATH when it
+/// is set. It reads that variable at the first conversion. Without this, a script could set
+/// $GCONV_PATH to a directory of its choice and call iconv(): native code of its choice would be
+/// loaded into the editor, which wgvim otherwise refuses (no "ffi", no native Lua modules, no
+/// parsers from the project). After the first use here, before any script runs, later changes
+/// to the variable have no effect.
+static void fix_iconv_path(void)
+{
+  iconv_t cd = iconv_open("UTF-8", "UTF-16LE");
+  if (cd != (iconv_t)-1) {
+    iconv_close(cd);
+  }
+}
+
 #ifdef MAKE_LIB
 int nvim_main(int argc, char **argv);  // silence -Wmissing-prototypes
 int nvim_main(int argc, char **argv)
@@ -258,6 +275,7 @@ int main(int argc, char **argv)
 {
   // wgvim: before the event loop exists (see landlock_early()).
   landlock_early(argc, argv);
+  fix_iconv_path();
 
   argv0 = argv[0];
   TO_SLASH(argv0);

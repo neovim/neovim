@@ -58,6 +58,10 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
   config and plugins. The loader still remembers where modules are; configs that call it keep
   working and start a little slower. `:help wgvim-sandbox-state` describes what else the
   projects share (ShaDa, swap, undo and view files) and how to give a project its own.
+- Native code could still be loaded into the editor from a script: with `$GCONV_PATH` set,
+  `iconv()` made the C library load a "converter" from a directory of the script's choice.
+  wgvim now fixes the converter path before any script runs. LuaJIT is built without its `ffi`
+  library (`-DLUAJIT_DISABLE_FFI`), which was only hidden before.
 - Ported from Neovim: Vim's security patches 9.2.1309 (spell file; reachable through a
   modeline), 9.2.1342 (CSS completion) and 9.2.1346 (PowerShell ftplugin), the memory-safety
   fixes 9.2.1266, 9.2.1306, 9.2.1391 and 9.2.1392, and Neovim's fixes for undo files and for
