@@ -762,6 +762,35 @@ describe('messages2', function()
     ]])
   end)
 
+  it('editing in the pager', function()
+    command('set report=0 cmdheight=0')
+    command('echom "one"')
+    command('echom "two"')
+    command('echom "three"')
+    command('messages')
+    screen:expect([[
+                                                           |
+      {1:~                                                    }|*9
+      {3:                                                     }|
+      ^one                                                  |
+      two                                                  |
+      three                                                |
+    ]])
+
+    -- editing works, and we trigger a "N fewer lines" report:
+    feed('2Gdd')
+
+    -- cursor hasn't moved:
+    screen:expect([[
+                                                           |
+      {1:~                                                    }|*9
+      {3:                                                     }|
+      one                                                  |
+      ^three                                                |
+      1 line less                                          |
+    ]])
+  end)
+
   it('pager key in Insert/Replace/Terminal mode', function()
     command('set messagesopt+=pager:<CR>')
     local function expand_feed(keys)
