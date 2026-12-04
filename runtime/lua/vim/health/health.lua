@@ -1,4 +1,3 @@
-local nvim_on = require('vim._core.util').nvim_on
 
 local M = {}
 local async = require('vim.async') --- @type vim.async._core
@@ -557,65 +556,6 @@ local function detect_terminal()
 end
 
 ---@async
----@param nvim_version string
-local function check_stable_version(nvim_version)
-  local ok, output =
-    system({ 'git', 'ls-remote', '--tags', 'https://github.com/neovim/neovim' }, 5000)
-  if not ok or output == '' then
-    return
-  end
-  local stable_sha = assert(
-    output:match('(%x+)%s+refs/tags/stable%^{}') or output:match('(%x+)%s+refs/tags/stable\n')
-  )
-  local latest_version = assert(output:match(stable_sha .. '%s+refs/tags/v?(%d+%.%d+%.%d+)%^{}'))
-  local current_version = assert(nvim_version:match('v?(%d+%.%d+%.%d+)'))
-  local current = vim.version.parse(current_version)
-  local latest = vim.version.parse(latest_version)
-  if current and latest and vim.version.lt(current, latest) then
-    vim.health.warn(('wgvim %s is available (current: %s)'):format(latest_version, current_version))
-  else
-    vim.health.ok(('Up to date (%s)'):format(current_version))
-  end
-end
-
----@async
----@param commit string
-local function check_head_hash(commit)
-  local ok, output = system(
-    { 'git', 'ls-remote', 'https://github.com/neovim/neovim', 'HEAD', 'refs/tags/nightly' },
-    5000
-  )
-  if not ok or output == '' then
-    return
-  end
-
-  local refs = {} ---@type table<string, string?>
-  for line in output:gmatch('[^\n]+') do
-    local sha, ref = line:match('^(%x+)%s+(%S+)$')
-    if sha and ref then
-      refs[ref] = sha
-    end
-  end
-
-  local head_sha = assert(refs['HEAD'])
-  local nightly_sha = refs['refs/tags/nightly']
-
-  if vim.startswith(head_sha, commit) then
-    vim.health.ok('Up to date (HEAD)')
-  elseif nightly_sha and vim.startswith(nightly_sha, commit) then
-    vim.health.ok('Up to date (nightly)')
-  else
-    vim.health.warn(
-      ('Build is outdated. Local: %s, HEAD: %s%s'):format(
-        commit,
-        head_sha:sub(1, 12),
-        nightly_sha and (', Nightly: ' .. nightly_sha:sub(1, 12)) or ''
-      )
-    )
-  end
-end
-
----@async
 local function check_sysinfo()
   vim.health.start('System Info')
 
@@ -623,14 +563,6 @@ local function check_sysinfo()
   local version_out = vim.api.nvim_exec2('version', { output = true }).output --[[@as string]]
   local nvim_version = version_out:match('WGVIM (v[^\n]+)') or 'unknown'
   local commit = (version_out:match('%+g(%x+)') or ''):sub(1, 12)
-
-  if vim.fn.executable('git') ~= 1 then
-    vim.health.warn('Cannot check for updates: git not found')
-  elseif vim.trim(commit) ~= '' then
-    check_head_hash(commit)
-  else
-    check_stable_version(nvim_version)
-  end
 
   local os_info = vim.uv.os_uname()
   local os_string = os_info.sysname .. ' ' .. os_info.release
@@ -641,64 +573,6 @@ local function check_sysinfo()
   vim.health.info('Operating system: ' .. os_string)
   vim.health.info('Terminal: ' .. terminal)
   vim.health.info('$TERM: ' .. term_env)
-
-  local body = vim.text.indent(
-    0,
-    string.format(
-      [[
-    ## Problem
-
-    Describe the problem (concisely).
-
-    ## Steps to reproduce
-
-    ```
-    nvim --clean
-    ```
-
-    ## Expected behavior
-
-    ## System info
-
-    - Nvim version (nvim -v): `%s` neovim/neovim@%s
-    - Vim (not wgvim) behaves the same?: ?
-    - Operating system/version: %s
-    - Terminal name/version: %s
-    - $TERM environment variable: `%s`
-    - Installation: ?
-
-]],
-      nvim_version,
-      commit,
-      os_string,
-      terminal,
-      term_env
-    )
-  )
-
-  nvim_on('FileType', nil, { pattern = 'checkhealth', once = true }, function(ev)
-    local buf = ev.buf
-    local win = vim.fn.bufwinid(buf)
-    if win == -1 then
-      return
-    end
-    local encoded_body = vim.uri_encode(body) --- @type string
-    local issue_url = 'https://github.com/neovim/neovim/issues/new?type=Bug&body=' .. encoded_body
-
-    --- Opens the prefilled issue from the checkhealth winbar.
-    ---@diagnostic disable-next-line: global-in-non-module
-    _G.nvim_health_bugreport_open = function()
-      vim.ui.open(issue_url)
-    end
-    vim.wo[win].winbar =
-      '%#WarningMsg#%@v:lua.nvim_health_bugreport_open@▶ Create Bug Report on GitHub%X%*'
-
-    vim.api.nvim_create_autocmd('BufDelete', {
-      buf = buf,
-      once = true,
-      command = 'lua _G.nvim_health_bugreport_open = nil',
-    })
-  end)
 end
 
 ---@async
