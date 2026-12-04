@@ -1,18 +1,12 @@
 local fs = vim.fs -- "vim.fs" is a dependency, so must be loaded early.
 local uv = vim.uv
-local uri_encode = vim.uri_encode --- @type function
 
 --- @type (fun(modename: string): fun()|string)[]
 local loaders = package.loaders
 local _loadfile = loadfile
 
-local VERSION = 4
-local is_appimage = (os.getenv('APPIMAGE') ~= nil)
 
 local M = {}
-
---- @alias vim.loader.CacheHash {mtime: {nsec: integer, sec: integer}, size: integer, type?: string}
---- @alias vim.loader.CacheEntry {hash:vim.loader.CacheHash, chunk:string}
 
 --- @class vim.loader.find.Opts
 --- @inlinedoc
@@ -49,9 +43,6 @@ local M = {}
 --- @class (private) vim.loader.Stats
 --- @field [string] {total:number, time:number, [string]:number?}?>
 --- @field find {total:number, time:number, not_found:number, stat?:number}
-
---- @private
-M.path = vim.fn.stdpath('cache') .. '/luac'
 
 --- @private
 M.enabled = false
@@ -116,88 +107,6 @@ local function get_rtp()
   return rtp_cached, updated
 end
 
---- Returns the cache file name
---- @param name string can be a module name, or a file name
---- @return string file_name
-local function cache_filename(name)
-  if is_appimage then
-    -- Avoid cache pollution caused by AppImage randomizing the program root. #31165
-    -- "/tmp/.mount_nvimAmpHPH/usr/share/wgvim/runtime" => "/usr/share/wgvim/runtime"
-    name = name:match('(/usr/.*)') or name
-  end
-
-  local ret = ('%s/%s'):format(M.path, uri_encode(name, 'rfc2396'))
-  return ret:sub(-4) == '.lua' and (ret .. 'c') or (ret .. '.luac')
-end
-
---- Saves the cache entry for a given module or file
---- @param cname string cache filename
---- @param hash vim.loader.CacheHash
---- @param chunk function
-local function write_cachefile(cname, hash, chunk)
-  local f = assert(uv.fs_open(cname, 'w', 438))
-  local header = {
-    VERSION,
-    hash.size,
-    hash.mtime.sec,
-    hash.mtime.nsec,
-  }
-  uv.fs_write(f, table.concat(header, ',') .. '\0')
-  uv.fs_write(f, string.dump(chunk))
-  uv.fs_close(f)
-end
-
---- @param path string
---- @param mode integer
---- @return string? data
-local function readfile(path, mode)
-  local f = uv.fs_open(path, 'r', mode)
-  if f then
-    local size = assert(uv.fs_fstat(f)).size
-    local data = uv.fs_read(f, size, 0)
-    uv.fs_close(f)
-    return data
-  end
-end
-
---- Loads the cache entry for a given module or file
---- @param cname string cache filename
---- @return vim.loader.CacheHash? hash
---- @return string? chunk
-local function read_cachefile(cname)
-  local data = readfile(cname, 438)
-  if not data then
-    return
-  end
-
-  local zero = data:find('\0', 1, true)
-  if not zero then
-    return
-  end
-
-  local header = vim.split(data:sub(1, zero - 1), ',')
-  local version = vim._tointeger(header[1])
-  if version ~= VERSION then
-    return
-  end
-
-  local size = vim._tointeger(header[2])
-  local sec = vim._tointeger(header[3])
-  local nsec = vim._tointeger(header[4])
-  if not (size and sec and nsec) then
-    return
-  end
-
-  local hash = {
-    size = size,
-    mtime = { sec = sec, nsec = nsec },
-  }
-
-  local chunk = data:sub(zero + 1)
-
-  return hash, chunk
-end
-
 --- The `package.loaders` loader for Lua files using the cache.
 --- @param modname string module name
 --- @return string|function
@@ -237,21 +146,14 @@ local function loader_lib_cached(modname)
   return chunk or error(err)
 end
 
---- Checks whether two cache hashes are the same based on:
---- * file size
---- * mtime in seconds
---- * mtime in nanoseconds
---- @param a? vim.loader.CacheHash
---- @param b? vim.loader.CacheHash
-local function hash_eq(a, b)
-  return a
-    and b
-    and a.size == b.size
-    and a.mtime.sec == b.mtime.sec
-    and a.mtime.nsec == b.mtime.nsec
-end
-
---- `loadfile` using the cache
+--- `loadfile` for the loader.
+---
+--- wgvim: Nvim keeps the compiled chunk of every file in stdpath('cache')/luac here, and loads
+--- that instead of the file while the file's size and time stamp are unchanged. The cache
+--- directory is writable in the sandbox and shared by all projects, so a program that ran in
+--- one project could put code there that the next session, in another project, would run in
+--- place of the user's config or a plugin (SECURITY-AUDIT.md, R7). wgvim reads the file
+--- itself, every time. What the loader still saves is the search for the file.
 --- Note this has the mode and env arguments which is supported by LuaJIT and is 5.1 compatible.
 --- @param filename? string
 --- @param mode? "b"|"t"|"bt"
@@ -260,24 +162,7 @@ end
 --- @return_overload nil, string error_message
 local function loadfile_cached(filename, mode, env)
   local modpath = normalize(assert(filename))
-  local stat = fs_stat_cached(modpath)
-  local cname = cache_filename(modpath)
-  if stat then
-    local e_hash, e_chunk = read_cachefile(cname)
-    if hash_eq(e_hash, stat) and e_chunk then
-      -- found in cache and up to date
-      local chunk, err = load(e_chunk, '@' .. modpath, mode, env)
-      if not (err and err:find('cannot load incompatible bytecode', 1, true)) then
-        return chunk, err
-      end
-    end
-  end
-
-  local chunk, err = _loadfile(modpath, mode, env)
-  if chunk and stat then
-    write_cachefile(cname, stat, chunk)
-  end
-  return chunk, err
+  return _loadfile(modpath, mode, env)
 end
 
 --- Return the top-level \`/lua/*` modules for this path
@@ -421,9 +306,13 @@ end
 ---
 --- Enable (`enable=true`):
 --- * overrides |loadfile()|
---- * adds the Lua loader using the byte-compilation cache
+--- * adds the Lua loader, which remembers where it found modules
 --- * adds the libs loader
 --- * removes the default wgvim loader
+---
+--- wgvim: there is no byte-compilation cache (stdpath("cache")/luac in Nvim): a cache that
+--- every project can write to and the next session runs is a way from one project into
+--- another (|wgvim-sandbox-state|).
 ---
 --- Disable (`enable=false`):
 --- * removes the loaders
@@ -440,7 +329,6 @@ function M.enable(enable)
   M.enabled = enable
 
   if enable then
-    vim.fn.mkdir(fs.abspath(M.path), 'p')
     ---@diagnostic disable-next-line: global-in-non-module
     _G.loadfile = loadfile_cached
     -- add Lua loader
@@ -492,7 +380,6 @@ end
 --- @param opts vim.loader._profile.Opts?
 function M._profile(opts)
   get_rtp = track('get_rtp', get_rtp)
-  read_cachefile = track('read', read_cachefile)
   loader_cached = track('loader', loader_cached)
   loader_lib_cached = track('loader_lib', loader_lib_cached)
   loadfile_cached = track('loadfile', loadfile_cached)

@@ -53,6 +53,11 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
   other terminal of the user (a password prompt), write to it, and set the system clipboard
   through the terminal that wgvim runs in. It now allows only terminals that wgvim made itself,
   and the terminal that wgvim runs in can be opened by name by the terminal UI process only.
+- `vim.loader.enable()` no longer keeps compiled Lua in `stdpath('cache')/luac`. Every project
+  could write there, and the next session, in any project, ran what it found in place of the
+  config and plugins. The loader still remembers where modules are; configs that call it keep
+  working and start a little slower. `:help wgvim-sandbox-state` describes what else the
+  projects share (ShaDa, swap, undo and view files) and how to give a project its own.
 - Ported from Neovim: Vim's security patches 9.2.1309 (spell file; reachable through a
   modeline), 9.2.1342 (CSS completion) and 9.2.1346 (PowerShell ftplugin), the memory-safety
   fixes 9.2.1266, 9.2.1306, 9.2.1391 and 9.2.1392, and Neovim's fixes for undo files and for

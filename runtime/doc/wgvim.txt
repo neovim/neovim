@@ -267,6 +267,33 @@ request rather than git's: build scripts, and hook frameworks (husky,
 pre-commit, lint-staged) that run project scripts from a hook. Review changes
 to those as you would any change to the code.
 
+                                                *wgvim-sandbox-state*
+The sandbox is drawn around a project, but some directories are writable in
+every session, whatever the project: |stdpath()| "state" (the ShaDa file,
+swap files, undo files, views, the log), |stdpath()| "cache" and wgvim's temp
+directory. A program that runs in one project can write there, and the next
+session, in another project, reads it. What that can and cannot do:
+
+- Nothing in these directories is run as a program, and wgvim keeps no
+  compiled Lua there: |vim.loader.enable()| does not use Nvim's cache of
+  compiled chunks, which the next session would run in place of your config.
+- Views are the exception. A view file is a script of Ex commands, and
+  |:loadview| runs it. If your config loads views automatically, a view
+  written in one project is run in the next session that opens a file with
+  the same path. Do not load views automatically, or keep them elsewhere
+  (see below).
+- ShaDa holds registers, macros and histories. They are data, but you run a
+  macro when you type "@q", and recall a command line with <Up>.
+- Swap and undo files are read for files with the same path. A changed undo
+  file fails its checksum of the buffer text or changes what undo brings
+  back; a changed swap file offers a recovery you did not expect.
+
+For a project that you trust less than the others, give it state and cache
+directories of its own; the sandbox follows them: >
+        XDG_STATE_HOME=~/.local/state/untrusted \
+        XDG_CACHE_HOME=~/.cache/untrusted wgvim
+Or start it without ShaDa and swap files ("-i NONE -n").
+
                                                 *wgvim-sandbox-terminals*
 On Linux every terminal window, SSH login and tmux pane of a user is a file
 in "/dev/pts", and whoever can open one can read what is typed into it and
