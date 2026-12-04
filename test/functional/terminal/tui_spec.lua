@@ -5281,6 +5281,7 @@ describe('TUI client', function()
   end)
 
   it('validates UI events from server', function()
+    t.skip(true, 'wgvim: sockconnect(), --remote and --server are not available')
     clear()
     local server_pipe = new_pipename()
     -- Fake server: sends invalid events after the client attaches.
