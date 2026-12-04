@@ -3994,6 +3994,131 @@ describe('extmark decorations', function()
     ]])
   end)
 
+  it('scrolling past conceal_lines above virt_lines_above leaves no stale rows', function()
+    api.nvim_buf_set_lines(0, 0, -1, true, fn.map(fn.range(1, 30), '"line " .. v:val'))
+    command('set conceallevel=2')
+    api.nvim_buf_set_extmark(0, ns, 2, 0, { conceal_lines = '' })
+    api.nvim_buf_set_extmark(0, ns, 3, 0, { conceal_lines = '' })
+    local virt_lines = { { { 'virt 1' } }, { { 'virt 2' } }, { { 'virt 3' } } }
+    api.nvim_buf_set_extmark(0, ns, 4, 0, { virt_lines = virt_lines, virt_lines_above = true })
+    fn.winrestview({ topline = 8, lnum = 10 })
+    for _ = 1, 5 do
+      feed('<C-Y>')
+      command('redraw')
+    end
+    eq({ 5, 2 }, { fn.line('w0'), fn.winsaveview().topfill })
+    -- Concealed topline: all virt_lines of the first drawn line are visible.
+    feed('<C-Y>')
+    local screen_topline3 = [[
+      virt 1                                            |
+      virt 2                                            |
+      virt 3                                            |
+      line 5                                            |
+      line 6                                            |
+      line 7                                            |
+      line 8                                            |
+      line 9                                            |
+      ^line 10                                           |
+      line 11                                           |
+      line 12                                           |
+      line 13                                           |
+      line 14                                           |
+      line 15                                           |
+                                                        |
+    ]]
+    screen:expect(screen_topline3)
+    feed('<C-Y>')
+    screen:expect([[
+      line 2                                            |
+      virt 1                                            |
+      virt 2                                            |
+      virt 3                                            |
+      line 5                                            |
+      line 6                                            |
+      line 7                                            |
+      line 8                                            |
+      line 9                                            |
+      ^line 10                                           |
+      line 11                                           |
+      line 12                                           |
+      line 13                                           |
+      line 14                                           |
+                                                        |
+    ]])
+    feed('<C-E>')
+    screen:expect(screen_topline3)
+    feed('<C-E>')
+    screen:expect([[
+      virt 2                                            |
+      virt 3                                            |
+      line 5                                            |
+      line 6                                            |
+      line 7                                            |
+      line 8                                            |
+      line 9                                            |
+      ^line 10                                           |
+      line 11                                           |
+      line 12                                           |
+      line 13                                           |
+      line 14                                           |
+      line 15                                           |
+      line 16                                           |
+                                                        |
+    ]])
+  end)
+
+  it('scrolling onto conceal_lines below virt_lines leaves no stale rows', function()
+    api.nvim_buf_set_lines(0, 0, -1, true, fn.map(fn.range(1, 30), '"line " .. v:val'))
+    command('set conceallevel=2')
+    api.nvim_buf_set_extmark(0, ns, 2, 0, { conceal_lines = '' })
+    api.nvim_buf_set_extmark(0, ns, 3, 0, { conceal_lines = '' })
+    local virt_lines = { { { 'virt 1' } }, { { 'virt 2' } }, { { 'virt 3' } } }
+    api.nvim_buf_set_extmark(0, ns, 1, 0, { virt_lines = virt_lines })
+    fn.winrestview({ topline = 8, lnum = 10 })
+    for _ = 1, 2 do
+      feed('<C-Y>')
+      command('redraw')
+    end
+    eq({ 6, 0 }, { fn.line('w0'), fn.winsaveview().topfill })
+    -- Concealed topline with its virt_lines scrolled out of view takes no rows.
+    feed('<C-Y>')
+    screen:expect([[
+      line 5                                            |
+      line 6                                            |
+      line 7                                            |
+      line 8                                            |
+      line 9                                            |
+      ^line 10                                           |
+      line 11                                           |
+      line 12                                           |
+      line 13                                           |
+      line 14                                           |
+      line 15                                           |
+      line 16                                           |
+      line 17                                           |
+      line 18                                           |
+                                                        |
+    ]])
+    feed('<C-Y>')
+    screen:expect([[
+      virt 3                                            |
+      line 5                                            |
+      line 6                                            |
+      line 7                                            |
+      line 8                                            |
+      line 9                                            |
+      ^line 10                                           |
+      line 11                                           |
+      line 12                                           |
+      line 13                                           |
+      line 14                                           |
+      line 15                                           |
+      line 16                                           |
+      line 17                                           |
+                                                        |
+    ]])
+  end)
+
   it('conceal_lines not checking on invalid row #36057', function()
     exec_lua(function()
       vim.fn.setline(1, { 'foo', 'bar', 'baz' })
