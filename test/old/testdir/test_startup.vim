@@ -1043,12 +1043,17 @@ func Test_EXINIT()
   call writefile(after, 'Xafter', 'D')
   " let cmd = GetVimProg() . ' --not-a-term -S Xafter --cmd "set enc=utf8"'
   let cmd = GetVimProg() . ' -S Xafter --cmd "set enc=utf8"'
+  let save_home = getenv('HOME')
+  let save_xdg = getenv('XDG_CONFIG_HOME')
   call setenv('HOME', '/non-existing')
   call setenv('XDG_CONFIG_HOME', '/non-existing')
   call setenv('EXINIT', 'let exinit_found="yes"')
   exe "silent !" . cmd
   call assert_equal([], readfile('Xtestout'))
 
+  call setenv('HOME', save_home)
+  call setenv('XDG_CONFIG_HOME', save_xdg)
+  call setenv('EXINIT', v:null)
   call delete('Xtestout')
 endfunc
 
