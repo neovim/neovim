@@ -40,13 +40,20 @@ Inside the editor, `:help wgvim` has the full list. In short:
   `:help wgvim-sandbox`; it needs Linux 5.13+ (RHEL 9.6+). On a kernel
   without Landlock wgvim refuses to start unless you pass `--sandbox off`,
   which turns off the sandbox but not the network filter.
+- In the sandbox, programs can open only terminals that wgvim made for
+  `:terminal` (16 of them), not your other terminal windows. So tmux, screen
+  and `script` do not work inside a `:terminal`.
+- When a sandboxed wgvim exits, it ends every program it started that is
+  still running, and then reports changes to the files that git takes commands
+  from (`.git/config`, hooks, a repository that was not there before): git
+  would run those outside the sandbox. See `:help wgvim-sandbox-git`.
 
 **Restricted features**
 - No RPC server is started at startup unless you pass `--listen` or call
   `serverstart()`.
 - `'exrc'` and `'modelineexpr'` are always off and cannot be turned on (E519).
-- LuaJIT's `ffi` library is disabled, and native Lua modules (`.so`) cannot be
-  loaded.
+- LuaJIT is built without its `ffi` library, and native Lua modules (`.so`)
+  cannot be loaded.
 - Tree-sitter parsers are loaded only from the install directory, and only the
   ones bundled at build time, after their SHA256 is checked.
 - `lsp/*.lua` configs are read only from your config directory and `$VIMRUNTIME`.
