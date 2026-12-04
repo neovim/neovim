@@ -1049,6 +1049,8 @@ is_na_patch() {
           '-Icrypt_get_method_nr\(.+\)' \
           '-Ie_failed_to_source_defaults' \
           '-Imsg(|_puts)\(.*".*GTK.*"\)' \
+          '-Iprops_bytes =' \
+          '-Itext_prop_[a-z]' \
           '-I\s"default link TabPanel.+",' \
           '-I\sif\s\((in|redraw)_tabpanel[[:space:])]' \
           '-I\s(in|redraw)_tabpanel =' \
