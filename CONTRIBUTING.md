@@ -317,8 +317,8 @@ replace the value in `LUAJIT_URL` with the wanted commit hash:
 LUAJIT_URL https://github.com/LuaJIT/LuaJIT/archive/<sha>.tar.gz
 ```
 
-Set `DEPS_IGNORE_SHA` to `TRUE` in `cmake.deps/CMakeLists.txt` to skip hash
-check from cmake.
+In wgvim the hash check cannot be skipped (`DEPS_IGNORE_SHA` is refused): put the archive in
+`deps/` and its SHA256 in `cmake.deps/deps.txt`.
 
 Alternatively, you may point the URL as a local path where the repository is.
 This is convenient when bisecting a problem in a dependency with `git bisect`.

@@ -223,7 +223,8 @@ jobs:
 
       - name: Install cargo-audit
         run: |
-          cargo install cargo-audit --locked
+          # A fixed version, built with the dependency versions in its own lock file.
+          cargo install cargo-audit --version 0.23.0 --locked
           cargo audit --version
 
       - name: Audit contrib/harper/Cargo.lock (RustSec)

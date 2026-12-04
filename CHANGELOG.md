@@ -71,6 +71,12 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
   a program in one session could replace another session's temp files and socket. The terminal
   UI now connects through a descriptor of the socket that it has checked, not through a path
   that could lead elsewhere the second time it is looked up.
+- Releases: a tag is released only if it is signed with one of the keys in
+  `scripts/release-keys/`; "verified" on GitHub, which any key on the account gets, is no
+  longer enough. The hash check of the bundled dependencies can no longer be turned off
+  (`DEPS_IGNORE_SHA`), the unused prebuilt `tree-sitter-lua.wasm` is gone from `deps/`,
+  `cargo-audit` is installed at a fixed version, and the RHEL 9 build records the digest of the
+  base image that it used.
 - Ported from Neovim: Vim's security patches 9.2.1309 (spell file; reachable through a
   modeline), 9.2.1342 (CSS completion) and 9.2.1346 (PowerShell ftplugin), the memory-safety
   fixes 9.2.1266, 9.2.1306, 9.2.1391 and 9.2.1392, and Neovim's fixes for undo files and for

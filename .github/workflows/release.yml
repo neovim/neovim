@@ -34,7 +34,7 @@ jobs:
         with:
           fetch-depth: 0   # check-release-tag.sh needs master's history
 
-      - name: Check the tag (version, on master, release notes, verified signature)
+      - name: Check the tag (version, on master, release notes, signed with a release key)
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}

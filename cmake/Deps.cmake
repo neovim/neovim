@@ -110,9 +110,12 @@ function(get_externalproject_options name DEPS_IGNORE_SHA)
     URL ${${name_allcaps}_URL}
     CMAKE_CACHE_ARGS ${DEPS_CMAKE_CACHE_ARGS})
 
-  if(NOT ${DEPS_IGNORE_SHA})
-    list(APPEND EXTERNALPROJECT_OPTIONS URL_HASH SHA256=${${name_allcaps}_SHA256})
+  # wgvim: always. The second argument is kept for the callers; see DEPS_IGNORE_SHA in
+  # CMakeLists.txt.
+  if(NOT ${name_allcaps}_SHA256)
+    message(FATAL_ERROR "${name_allcaps}_SHA256 is not set in cmake.deps/deps.txt")
   endif()
+  list(APPEND EXTERNALPROJECT_OPTIONS URL_HASH SHA256=${${name_allcaps}_SHA256})
 
   set(EXTERNALPROJECT_OPTIONS ${EXTERNALPROJECT_OPTIONS} PARENT_SCOPE)
 endfunction()
