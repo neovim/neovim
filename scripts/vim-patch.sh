@@ -871,7 +871,7 @@ is_na_patch() {
           diff-tree --no-commit-id -r -b -U0 \
           '-I^\s+$' \
           '-I^[-=]+$' \
-          '-I^(Functions:|GUI|Other)\s~$' \
+          '-I^(Configure Switches:|Functions:|GUI|Other)\s~$' \
           '-I^[A-Z]\s+\*\+sodium\*\s+compiled with ' \
           '-I^\|(ch|popup)_[_a-z]+\(\)\|' \
           '-I^'\''tabpanel[a-z]*'\' \
@@ -1049,6 +1049,8 @@ is_na_patch() {
           '-Icrypt_get_method_nr\(.+\)' \
           '-Ie_failed_to_source_defaults' \
           '-Imsg(|_puts)\(.*".*GTK.*"\)' \
+          '-Iprops_bytes =' \
+          '-Itext_prop_[a-z]' \
           '-I\s"default link TabPanel.+",' \
           '-I\sif\s\((in|redraw)_tabpanel[[:space:])]' \
           '-I\s(in|redraw)_tabpanel =' \
