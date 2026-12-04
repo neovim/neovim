@@ -43,6 +43,7 @@ int forkpty(int *, char *, const struct termios *, const struct winsize *);
 #include "nvim/event/proc.h"
 #include "nvim/log.h"
 #include "nvim/os/fs.h"
+#include "nvim/os/landlock.h"
 #include "nvim/os/os_defs.h"
 #include "nvim/os/pty_proc.h"
 #include "nvim/os/pty_proc_unix.h"
@@ -166,6 +167,46 @@ pid_t vim_forkpty(int *amaster, char *name, struct termios *termp, struct winsiz
 # define forkpty vim_forkpty
 #endif
 
+/// wgvim: forkpty() with a terminal from the sandbox's pool (|wgvim-sandbox-terminals|), where
+/// "/dev/ptmx" cannot be opened. Without the sandbox, or when the pool has none free, the usual
+/// forkpty().
+static pid_t sandbox_forkpty(int *amaster, int *slot, struct termios *termp, struct winsize *winp)
+{
+  *slot = -1;
+#ifdef __linux__
+  int master;
+  int slave;
+  int taken = landlock_openpty(&master, &slave, termp, winp);
+  if (taken >= 0) {
+    pid_t pid = fork();
+    if (pid == 0) {
+      close(master);
+      // What login_tty() does: a new session, with the terminal as its own and as stdio.
+      if (setsid() == -1 || ioctl(slave, TIOCSCTTY, NULL) == -1 || dup2(slave, 0) == -1
+          || dup2(slave, 1) == -1 || dup2(slave, 2) == -1) {
+        _exit(122);
+      }
+      if (slave > 2) {
+        close(slave);
+      }
+      return 0;
+    }
+    int err = errno;
+    close(slave);
+    if (pid < 0) {
+      close(master);
+      landlock_pty_release(taken);
+      errno = err;
+      return -1;
+    }
+    *amaster = master;
+    *slot = taken;
+    return pid;
+  }
+#endif
+  return forkpty(amaster, NULL, termp, winp);
+}
+
 /// @returns zero on success, or negative error code
 int pty_proc_spawn(PtyProc *ptyproc)
   FUNC_ATTR_NONNULL_ALL
@@ -183,7 +224,8 @@ int pty_proc_spawn(PtyProc *ptyproc)
   ptyproc->winsize = (struct winsize){ ptyproc->height, ptyproc->width, 0, 0 };
   uv_disable_stdio_inheritance();
   int master;
-  int pid = forkpty(&master, NULL, &termios_default, &ptyproc->winsize);
+  int slot;
+  int pid = sandbox_forkpty(&master, &slot, &termios_default, &ptyproc->winsize);
 
   if (pid < 0) {
     status = -errno;
@@ -223,11 +265,13 @@ int pty_proc_spawn(PtyProc *ptyproc)
   }
 
   ptyproc->tty_fd = master;
+  ptyproc->pool_slot = slot;
   proc->pid = pid;
   return 0;
 
 error:
   close(master);
+  landlock_pty_release(slot);
   kill(pid, SIGKILL);
   waitpid(pid, NULL, 0);
   return status;
@@ -285,6 +329,8 @@ void pty_proc_close_master(PtyProc *ptyproc)
   if (ptyproc->tty_fd >= 0) {
     close(ptyproc->tty_fd);
     ptyproc->tty_fd = -1;
+    landlock_pty_release(ptyproc->pool_slot);
+    ptyproc->pool_slot = -1;
   }
 }
 
@@ -460,5 +506,6 @@ PtyProc pty_proc_init(Loop *loop, void *data)
   rv.width = 80;
   rv.height = 24;
   rv.tty_fd = -1;
+  rv.pool_slot = -1;
   return rv;
 }

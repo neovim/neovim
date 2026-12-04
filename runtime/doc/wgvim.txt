@@ -106,8 +106,9 @@ What it allows:
     "~/.config/git", "~/.config/clangd", "~/.clang-format", "~/.clang-tidy",
     "~/.editorconfig".
   Devices ~
-  - "/dev/null", "/dev/tty", your terminal, and "/dev/ptmx" and "/dev/pts"
-    for |:terminal|.
+  - "/dev/null", "/dev/zero", "/dev/full", "/dev/tty", and 16 terminals of
+    wgvim's own for |:terminal| (|wgvim-sandbox-terminals|). Not "/dev/pts":
+    the other terminals you have open cannot be opened.
 
 Everything else is refused: other people's projects, "~/.ssh", "~/.gnupg",
 browser profiles, and so on. When the sandbox refuses a file, the error says
@@ -142,6 +143,8 @@ Everything the editor runs (|:!|, |:terminal|, LSP servers) is inside both
 layers. The TUI is inside the first only, and it is the more privileged of
 the two: it may connect() to sockets (the filter cannot tell which), and
 wgvim's own code then allows only its sockets, for |:restart| and |:connect|.
+It is also the only one that can open the terminal that wgvim runs in by name
+(|wgvim-sandbox-terminals|).
 Programs inside the editor's layer cannot trace the TUI, nor (from Linux
 6.12) signal it.
 The TUI reads everything the editor sends it to draw the screen. So a
@@ -264,6 +267,36 @@ request rather than git's: build scripts, and hook frameworks (husky,
 pre-commit, lint-staged) that run project scripts from a hook. Review changes
 to those as you would any change to the code.
 
+                                                *wgvim-sandbox-terminals*
+On Linux every terminal window, SSH login and tmux pane of a user is a file
+in "/dev/pts", and whoever can open one can read what is typed into it and
+write to it (text, or control sequences that set the clipboard). The sandbox
+therefore allows neither "/dev/pts" nor "/dev/ptmx", where new terminals are
+made. Instead wgvim opens 16 terminals of its own when it starts, before the
+sandbox is applied, and allows exactly those:
+
+- |:terminal| and jobs started with "pty" take one of them. When the job
+  has ended and no program has the terminal open any more, it can be taken
+  again. With all 16 in use, starting another fails with "all terminals of
+  the sandbox are in use".
+- A program in a |:terminal| can open its own terminal by name ("tty",
+  "/dev/tty"), and so can any other sandboxed program: the 16 are shared by
+  everything in the sandbox, like the project.
+- Programs cannot make terminals of their own, so tmux, screen, script(1)
+  and "expect" do not work inside a |:terminal|, and a wgvim started inside a
+  |:terminal| has no |:terminal| itself. Run those outside wgvim, or allow the
+  system's terminals again, with the exposure described above: >
+        wgvim --sandbox-allow /dev/ptmx --sandbox-allow /dev/pts
+- The terminal that wgvim itself runs in can be opened by name by the terminal
+  UI process only (|wgvim-sandbox-tui|), not by the editor process or the
+  programs it starts.
+- When a |:terminal| is closed, wgvim sends the hang-up signals (SIGHUP, to
+  the shell and to the job in the foreground) itself; the kernel does not,
+  because wgvim keeps the terminal for the next use. A background program
+  that ignores SIGHUP keeps the terminal busy until it exits.
+
+|:checkhealth| wgvim shows how many terminals were reserved.
+
                                                 *wgvim-sandbox-exit*
 Programs do not outlive a sandboxed wgvim. When wgvim exits, it ends every
 program that it started and that is still running, also one that was put in
@@ -289,7 +322,8 @@ Limits ~
   given (the network filter stays, see |wgvim-network-filter|). Older Landlock
   versions do not control truncating files (ABI 3), and with ABI 1 renaming
   files across directories is refused outright.
-- Other terminals of the same user under "/dev/pts" can be written to.
+- Programs cannot create terminals: no tmux, screen or script(1) inside a
+  |:terminal|, and at most 16 terminals at a time (|wgvim-sandbox-terminals|).
 - On kernels before Linux 6.12 (Landlock ABI 6), processes outside the sandbox
   can be signalled.
 - Programs that need to reach a Unix socket outside the sandbox fail: for

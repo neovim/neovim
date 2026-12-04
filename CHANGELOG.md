@@ -30,6 +30,11 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
   there, and that 32-bit programs do not run.
 - In the sandbox, Unix datagram sockets cannot be created, and files and sockets that wgvim
   inherited from the program that started it are not passed on to the programs it starts.
+- In the sandbox, programs can no longer open the user's other terminals or make new ones:
+  wgvim reserves 16 terminals of its own for `:terminal` and jobs with a pty, and allows only
+  those. tmux, screen and `script` therefore do not work inside a `:terminal`, and at most 16
+  terminals can be in use at a time. `--sandbox-allow /dev/ptmx --sandbox-allow /dev/pts`
+  brings the old behaviour back (`:help wgvim-sandbox-terminals`).
 - Programs do not outlive a sandboxed wgvim: when it exits, it ends every program that it
   started and that is still running, including ones started in the background, with `nohup` or
   `setsid`, or as a detached job, and says how many (`:help wgvim-sandbox-exit`). A program left
@@ -44,6 +49,10 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
   (in a project that had none, in a subdirectory, or without a work tree); and wgvim says so
   when the watcher was stopped or killed instead of exiting silently
   (`:help wgvim-sandbox-git`).
+- The sandbox allowed all of `/dev/pts`: a sandboxed program could read what was typed into any
+  other terminal of the user (a password prompt), write to it, and set the system clipboard
+  through the terminal that wgvim runs in. It now allows only terminals that wgvim made itself,
+  and the terminal that wgvim runs in can be opened by name by the terminal UI process only.
 - Ported from Neovim: Vim's security patches 9.2.1309 (spell file; reachable through a
   modeline), 9.2.1342 (CSS completion) and 9.2.1346 (PowerShell ftplugin), the memory-safety
   fixes 9.2.1266, 9.2.1306, 9.2.1391 and 9.2.1392, and Neovim's fixes for undo files and for

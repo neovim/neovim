@@ -107,6 +107,17 @@ local function check_sandbox()
   elseif i.seccomp and not i.connect then
     health.info('No clipboard helper: copying uses OSC 52 when available (see :help wgvim-sandbox)')
   end
+  if (i.terminals or 0) > 0 then
+    health.ok(
+      ('%d terminals reserved for :terminal; no other terminal can be opened '
+        .. '(:help wgvim-sandbox-terminals)'):format(i.terminals)
+    )
+  else
+    health.warn('No terminals for :terminal', {
+      'wgvim could not reserve any when it started (a wgvim inside a wgvim terminal cannot)',
+      ':help wgvim-sandbox-terminals',
+    })
+  end
   if (i.git_watch or '') ~= '' then
     health.ok(
       ('Watching %d git files in %s and the other writable directories for changes '

@@ -583,6 +583,128 @@ attempt('socket-stream', lambda: socket.socket(socket.AF_UNIX, socket.SOCK_STREA
     end)
   end)
 
+  describe('terminals', function()
+    it('a job with a terminal gets one of wgvim\'s own, and can open it by name', function()
+      skip_unless_active()
+      local out = run([[
+        local lines = {}
+        local id = vim.fn.jobstart(
+          { 'sh', '-c', 'tty; stty size; echo by-name > "$(tty)"; echo by-tty > /dev/tty' },
+          { pty = true, width = 70, height = 20, on_stdout = function(_, d) vim.list_extend(lines, d) end }
+        )
+        vim.fn.jobwait({ id }, 10000)
+        local own = {}
+        for _, r in ipairs(vim.api.nvim__sandbox_info().rules) do
+          if r.path:match('^/dev/pts/%d+$') and r.ok then
+            own[#own + 1] = r.path
+          end
+        end
+        io.stdout:write(vim.json.encode({ out = table.concat(lines, ''), own = own }))
+      ]])
+      local r = vim.json.decode(out)
+      eq(16, #r.own)
+      local tty = r.out:match('^(/dev/pts/%d+)\r')
+      eq(true, vim.tbl_contains(r.own, tty))
+      matches('\r20 70\rby%-name\rby%-tty\r', r.out)
+    end)
+
+    it('other terminals cannot be opened, and none can be made', function()
+      skip_unless_active()
+      -- A terminal outside the sandbox: of a job in the test's own editor.
+      n.clear()
+      local id = n.fn.jobstart({ 'sleep', '60' }, { pty = true })
+      local other = n.api.nvim_get_chan_info(id).pty
+      matches('^/dev/pts/%d+$', other)
+      local script = ([[
+        local r = {}
+        for _, path in ipairs({ %q, '/dev/ptmx' }) do
+          local f, err = io.open(path, 'r+')
+          r[#r + 1] = f and 'opened' or err
+        end
+        r[#r + 1] = select(2, vim.uv.fs_scandir('/dev/pts')) or 'listed'
+        io.stdout:write(vim.json.encode(r))
+      ]]):format(other)
+      local r = vim.json.decode((run(script)))
+      matches(vim.pesc(other) .. ': Permission denied', r[1])
+      matches('/dev/ptmx: Permission denied', r[2])
+      matches('EACCES', r[3])
+      -- The way back, for those who want tmux in a :terminal more than this.
+      r = vim.json.decode((run(script, {
+        args = { '--sandbox-allow', '/dev/ptmx', '--sandbox-allow', '/dev/pts' },
+      })))
+      eq({ 'opened', 'opened', 'listed' }, r)
+    end)
+
+    it('are used again, are hung up when closed, and can run out', function()
+      skip_unless_active()
+      local out, err = run([[
+        local r = { errors = {} }
+        local ids = {}
+        for _ = 1, 17 do
+          local ok, id = pcall(vim.fn.jobstart, { 'sleep', '60' }, { pty = true })
+          if ok then
+            ids[#ids + 1] = id
+          else
+            r.errors[#r.errors + 1] = id
+          end
+        end
+        r.started = #ids
+        -- One ends: its terminal is free again.
+        local was = vim.api.nvim_get_chan_info(ids[5]).pty
+        vim.fn.jobstop(ids[5])
+        vim.fn.jobwait({ ids[5] }, 10000)
+        local id = vim.fn.jobstart({ 'sh', '-c', 'tty > again.txt' }, { pty = true })
+        vim.fn.jobwait({ id }, 10000)
+        r.again = vim.fn.readfile('again.txt')[1] == was
+        io.stdout:write(vim.json.encode(r))
+      ]])
+      local r = vim.json.decode(out)
+      eq(16, r.started)
+      eq(1, #r.errors)
+      matches('E903: .*all terminals of the sandbox are in use %(:help wgvim%-sandbox%-terminals%)', r.errors[1])
+      eq(true, r.again)
+      -- wgvim exits with 15 of them running: closing their terminals hangs them up, as the
+      -- kernel would, so there is nothing left for wgvim to end.
+      eq(nil, err:find('ended', 1, true))
+    end)
+
+    it('work in the terminal UI, where the editor cannot open the terminal wgvim runs in', function()
+      local i = skip_unless_active()
+      t.skip(not i.seccomp, 'no system call filter on this platform')
+      t.skip(vim.fn.executable('script') == 0, 'needs script(1)')
+      run([[
+        vim.cmd('terminal tty > term.txt; echo done >> term.txt')
+        vim.wait(10000, function()
+          return (vim.uv.fs_stat('term.txt') or {}).size and #vim.fn.readfile('term.txt') == 2
+        end)
+        local own, openable, there = {}, {}, 0
+        for _, r in ipairs(vim.api.nvim__sandbox_info().rules) do
+          own[r.path] = r.path:match('^/dev/pts/%d+$') and true or nil
+        end
+        for k = 0, 255 do
+          local path = '/dev/pts/' .. k
+          if vim.uv.fs_stat(path) then
+            there = there + 1
+            local f = io.open(path, 'r+')
+            if f then
+              f:close()
+              openable[#openable + 1] = own[path] and 'own' or path
+            end
+          end
+        end
+        vim.fn.writefile({ vim.json.encode({ there = there, openable = openable }) }, 'pts.json')
+      ]], { tui = true })
+      local term = vim.fn.readfile(proj .. '/term.txt')
+      matches('^/dev/pts/%d+$', term[1])
+      eq('done', term[2])
+      local r = vim.json.decode(t.read_file(proj .. '/pts.json'))
+      -- script(1) made one more terminal, for wgvim to run in: it is there, and not openable.
+      eq(true, r.there >= 17)
+      eq(16, #r.openable)
+      eq({ 'own' }, vim.fn.uniq(r.openable))
+    end)
+  end)
+
   describe('.git watch', function()
     before_each(function()
       vim.fn.mkdir(proj .. '/.git/hooks', 'p')

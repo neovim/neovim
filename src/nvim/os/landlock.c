@@ -51,6 +51,7 @@
 # include <signal.h>
 # include <sys/socket.h>
 # include <sys/wait.h>
+# include <termios.h>
 # include <time.h>
 # include <sys/stat.h>
 # include <sys/syscall.h>
@@ -242,6 +243,23 @@ bool landlock_blocked(const char *path, int err, bool write)
 
 static pid_t ll_clip_pid = 0;  // the clipboard helper, when it is our child
 
+// The terminals for :terminal and pty jobs (|wgvim-sandbox-terminals|).
+//
+// The sandbox has no rule for "/dev/pts" or "/dev/ptmx": with one, a sandboxed program could
+// open every terminal of the user, read what is typed there, and write to it. Landlock rules
+// name files that exist, so the outermost wgvim process opens PTY_POOL pseudo-terminals before
+// the restrictions and each wgvim process allows their slave sides by name. :terminal takes
+// one, and it is used again when nothing has it open any more.
+# define PTY_POOL 16
+# define PTY_ENV "WGVIM_PTY_POOL"
+static struct {
+  int master;   // kept open for the lifetime of the process
+  char *slave;  // "/dev/pts/N"
+  bool lent;    // a job of this process has it
+  bool used;    // it was lent before
+} ll_pty[PTY_POOL];
+static int ll_npty = 0;
+
 static char *real_path(const char *p)
 {
   if (p == NULL || *p == NUL) {
@@ -430,6 +448,86 @@ static bool install_filter(struct sock_filter *f, size_t n)
 }
 
 /// Mode from "--sandbox {mode}" in argv, else $WGVIM_SANDBOX, else "on".
+/// Opens the terminals of the pool. Before the restrictions, in the outermost wgvim process.
+static void pty_pool_start(void)
+{
+  while (ll_npty < PTY_POOL) {
+    int m = open("/dev/ptmx", O_RDWR | O_NOCTTY | O_CLOEXEC);
+    char name[64];
+    int unlock = 0;
+    if (m < 0) {
+      break;
+    }
+    if (ioctl(m, TIOCSPTLCK, &unlock) != 0 || ptsname_r(m, name, sizeof(name)) != 0) {
+      close(m);
+      break;
+    }
+    ll_pty[ll_npty].master = m;
+    ll_pty[ll_npty].slave = xstrdup(name);
+    ll_npty++;
+  }
+}
+
+/// In the TUI process: lets the editor process that it starts inherit the pool, named in
+/// $WGVIM_PTY_POOL.
+static void pty_pool_pass(void)
+{
+  char buf[PTY_POOL * 12 + 1] = "";
+  for (int i = 0; i < ll_npty; i++) {
+    int flags = fcntl(ll_pty[i].master, F_GETFD);
+    if (flags < 0 || fcntl(ll_pty[i].master, F_SETFD, flags & ~FD_CLOEXEC) != 0) {
+      continue;
+    }
+    size_t len = strlen(buf);
+    snprintf(buf + len, sizeof(buf) - len, "%s%d", len > 0 ? "," : "", ll_pty[i].master);
+  }
+  os_setenv(PTY_ENV, buf, 1);
+}
+
+/// Calls `fn` for each descriptor number in `v`, the value of $WGVIM_PTY_POOL.
+static void pty_pool_env(const char *v, void (*fn)(int fd))
+{
+  for (int n = 0; v != NULL && *v != NUL && n < PTY_POOL; n++) {
+    int fd = 0;
+    const char *start = v;
+    for (; ascii_isdigit(*v) && fd < 100000000; v++) {
+      fd = 10 * fd + (*v - '0');
+    }
+    if (v == start || (*v != ',' && *v != NUL)) {
+      break;
+    }
+    fn(fd);
+    v += *v == ',';
+  }
+}
+
+static void pty_pool_take_one(int fd)
+{
+  struct stat st;
+  char name[64];
+  // Only an inherited pseudo-terminal master: not some other file that has that number.
+  if (fd > 2 && ll_npty < PTY_POOL && fstat(fd, &st) == 0 && S_ISCHR(st.st_mode)
+      && ptsname_r(fd, name, sizeof(name)) == 0 && fcntl(fd, F_SETFD, FD_CLOEXEC) == 0) {
+    ll_pty[ll_npty].master = fd;
+    ll_pty[ll_npty].slave = xstrdup(name);
+    ll_npty++;
+  }
+}
+
+/// In the editor process started by the TUI: takes the pool that the TUI process opened.
+///
+/// @return false if there is none (this is the outermost wgvim process).
+static bool pty_pool_take(void)
+{
+  const char *v = os_getenv_noalloc(PTY_ENV);
+  if (v == NULL) {
+    return false;
+  }
+  pty_pool_env(v, pty_pool_take_one);
+  os_unsetenv(PTY_ENV);
+  return true;
+}
+
 static const char *early_mode(int argc, char **argv)
 {
   for (int i = 1; i + 1 < argc; i++) {
@@ -483,23 +581,49 @@ static void cloexec_range(unsigned first, unsigned last)
 /// starts: a file that is already open, or a socket that is already connected, would get past
 /// Landlock and the connect() rule. Spared: the clipboard helper's socket, which the TUI process
 /// hands to the editor process it starts (take_clipboard_helper() marks it afterwards).
+static unsigned ll_keep[PTY_POOL + 1];  // descriptors that the TUI process passes on purpose
+static int ll_nkeep = 0;
+
+static void keep_fd(int fd)
+{
+  if (fd > 2 && ll_nkeep < (int)ARRAY_SIZE(ll_keep)) {
+    ll_keep[ll_nkeep++] = (unsigned)fd;
+  }
+}
+
+static int keep_cmp(const void *a, const void *b)
+{
+  unsigned x = *(const unsigned *)a;
+  unsigned y = *(const unsigned *)b;
+  return x < y ? -1 : x > y;
+}
+
 static void cloexec_inherited(void)
 {
-  unsigned keep = 0;
-  const char *v = getenv("WGVIM_CLIPBOARD_FD");
+  ll_nkeep = 0;
+  const char *names[] = { "WGVIM_CLIPBOARD_FD", PTY_ENV };
+  const char *vals[2];
+  for (size_t i = 0; i < ARRAY_SIZE(names); i++) {
+    vals[i] = getenv(names[i]);  // os_getenv() is not ready this early (landlock_early())
+  }
+  const char *v = vals[0];
   if (v != NULL && *v != NUL) {
     char *end;
     unsigned long fd = strtoul(v, &end, 10);
     if (*end == NUL && fd > 2 && fd < INT_MAX) {
-      keep = (unsigned)fd;
+      keep_fd((int)fd);
     }
   }
-  if (keep == 0) {
-    cloexec_range(3, ~0U);
-  } else {
-    cloexec_range(3, keep - 1);
-    cloexec_range(keep + 1, ~0U);
+  pty_pool_env(vals[1], keep_fd);
+  qsort(ll_keep, (size_t)ll_nkeep, sizeof(ll_keep[0]), keep_cmp);
+  unsigned first = 3;
+  for (int i = 0; i < ll_nkeep; i++) {
+    if (ll_keep[i] > first) {
+      cloexec_range(first, ll_keep[i] - 1);
+    }
+    first = MAX(first, ll_keep[i] + 1);
   }
+  cloexec_range(first, ~0U);
 }
 #endif  // __linux__
 
@@ -1967,8 +2091,22 @@ static void end_leftover(void)
   bool fenced = ll.scoped && w > 0 && kill(w, 0) != 0 && errno == EPERM;
   bool domain = w > 0 && readlink(path, link, sizeof(link)) < 0 && errno == EACCES;
 
+  // What was told to stop a moment ago (a shell whose terminal was closed, a job that got
+  // SIGTERM) is given a little time to do so by itself.
   LLProc *p = NULL;
   int n = leftover_list(&p, domain);
+  for (int t = 0; t < 25 && n > 0; t++) {
+    int alive = 0;
+    for (int i = 0; i < n; i++) {
+      alive += p[i].state != 'Z' && p[i].state != 'X';
+    }
+    if (alive == 0) {
+      break;
+    }
+    xfree(p);
+    usleep(10000);
+    n = leftover_list(&p, domain);
+  }
   int running = 0;
   char names[80] = "";
   for (int i = 0; i < n; i++) {
@@ -2198,13 +2336,26 @@ void landlock_init(const char *mode, char **allow_rw, int n_rw, char **allow_ro,
   for (size_t i = 0; i < ARRAY_SIZE(sys_ro); i++) {
     add_rule(rfd, handled, sys_ro[i], "ro", false);
   }
-  // Terminals: our own, and new ones for :terminal (/dev/ptmx, /dev/pts/N).
-  static const char *const devs[] = { "/dev/null", "/dev/zero", "/dev/full", "/dev/tty",
-                                      "/dev/ptmx", "/dev/pts" };
+  // Terminals. Not "/dev/pts" and "/dev/ptmx": those would be every terminal of the user. The
+  // terminals for :terminal come from a pool that the outermost process opens here, before the
+  // restrictions; the TUI process passes it to the editor process that it starts.
+  static const char *const devs[] = { "/dev/null", "/dev/zero", "/dev/full", "/dev/tty" };
   for (size_t i = 0; i < ARRAY_SIZE(devs); i++) {
     add_rule(rfd, handled, devs[i], "dev", false);
   }
-  for (int fd = 0; fd <= 2; fd++) {
+  if (tui) {
+    pty_pool_start();
+    pty_pool_pass();
+  } else if (!pty_pool_take()) {
+    pty_pool_start();
+  }
+  for (int i = 0; i < ll_npty; i++) {
+    add_rule(rfd, handled, ll_pty[i].slave, "dev", false);
+  }
+  // The terminal that wgvim runs in, by name: for the TUI process only, which draws on it. The
+  // editor process and the programs it starts have no use for it, and could read what is typed
+  // into wgvim from it, or write to the terminal behind wgvim's back.
+  for (int fd = 0; tui && fd <= 2; fd++) {
     char *tty = isatty(fd) ? ttyname(fd) : NULL;
     if (tty != NULL) {
       add_rule(rfd, handled, tty, "dev", false);
@@ -2375,6 +2526,107 @@ done:
   }
 }
 
+/// Takes a terminal from the pool for a job (|wgvim-sandbox-terminals|): opens its two sides
+/// like openpty(), with `termp` and `winp` applied.
+///
+/// @return its number, for landlock_pty_release(); or -1 when the sandbox is not active or no
+///         terminal is free (the caller then tries the usual way).
+int landlock_openpty(int *master, int *slave, const struct termios *termp,
+                     const struct winsize *winp)
+{
+#ifdef __linux__
+  for (int i = 0; ll.status == kLandlockActive && i < ll_npty; i++) {
+    if (ll_pty[i].lent) {
+      continue;
+    }
+    if (ll_pty[i].used) {
+      // Free again only when nothing has its slave side open: a program of the job before
+      // could still be running in the background.
+      struct pollfd pfd = { .fd = ll_pty[i].master, .events = 0 };
+      if (poll(&pfd, 1, 0) != 1 || !(pfd.revents & POLLHUP)) {
+        continue;
+      }
+    }
+    int s = open(ll_pty[i].slave, O_RDWR | O_NOCTTY | O_CLOEXEC);
+    int m = s >= 0 ? fcntl(ll_pty[i].master, F_DUPFD_CLOEXEC, 3) : -1;
+    if (m < 0) {
+      if (s >= 0) {
+        close(s);
+      }
+      continue;
+    }
+    // As new: nothing left of what the job before wrote, typed or set.
+    tcflush(s, TCIOFLUSH);
+    if (termp != NULL) {
+      tcsetattr(s, TCSANOW, termp);
+    }
+    if (winp != NULL) {
+      ioctl(s, TIOCSWINSZ, winp);
+    }
+    ll_pty[i].lent = ll_pty[i].used = true;
+    *master = m;
+    *slave = s;
+    return i;
+  }
+#else
+  (void)master;
+  (void)slave;
+  (void)termp;
+  (void)winp;
+#endif
+  return -1;
+}
+
+/// Gives terminal `slot` of landlock_openpty() back, when the job has closed its master side.
+///
+/// Closing the only master side of a terminal makes the kernel hang it up: SIGHUP for the
+/// shell in it, which passes it on to its jobs. The pool keeps a master side open, so that the
+/// terminal can be used again; the signals are sent from here instead, as the kernel sends them
+/// (to the session's leader and to the group in the foreground, each with SIGCONT).
+void landlock_pty_release(int slot)
+{
+#ifdef __linux__
+  if (slot < 0 || slot >= ll_npty || !ll_pty[slot].lent) {
+    return;
+  }
+  ll_pty[slot].lent = false;
+  int m = ll_pty[slot].master;
+  pid_t sid = 0;
+  if (ioctl(m, TIOCGSID, &sid) != 0 || sid <= 1 || sid == getsid(0)) {
+    return;  // no session has it as its terminal: the job's shell is gone, as the kernel sees it
+  }
+  // Our own group is never what the terminal reports (no job shares our session), but a signal
+  // must not go to it, or to "every process", under any circumstances.
+  pid_t pgrp = tcgetpgrp(m);
+  if (pgrp > 1 && pgrp != getpgrp()) {
+    kill(-pgrp, SIGHUP);
+    kill(-pgrp, SIGCONT);
+  }
+  if (sid != pgrp) {
+    kill(sid, SIGHUP);
+    kill(sid, SIGCONT);
+  }
+#else
+  (void)slot;
+#endif
+}
+
+/// @return what to tell the user when a job that needs a terminal could not be started with
+///         error `status` because of the sandbox, or NULL.
+const char *landlock_pty_error(int status)
+{
+#ifdef __linux__
+  if (ll.status == kLandlockActive && (status == -EACCES || status == -ENOENT)) {
+    return ll_npty == 0
+           ? "the sandbox has no terminals (:help wgvim-sandbox-terminals)"
+           : "all terminals of the sandbox are in use (:help wgvim-sandbox-terminals)";
+  }
+#else
+  (void)status;
+#endif
+  return NULL;
+}
+
 /// In the TUI process: the editor process it started, which gets time to exit by itself before
 /// landlock_git_check() ends what is left in the sandbox.
 void landlock_server_started(int pid)
@@ -2437,7 +2689,7 @@ void landlock_git_check(void)
 Dict landlock_info(Arena *arena)
 {
   static const char *const names[] = { "off", "active", "unavailable", "failed" };
-  Dict rv = arena_dict(arena, 15);
+  Dict rv = arena_dict(arena, 16);
   PUT_C(rv, "status", CSTR_AS_OBJ(names[ll.status]));
   PUT_C(rv, "abi", INTEGER_OBJ(ll.abi));
   PUT_C(rv, "reason", CSTR_AS_OBJ(ll.reason ? ll.reason : ""));
@@ -2451,6 +2703,7 @@ Dict landlock_info(Arena *arena)
   PUT_C(rv, "git_watch", CSTR_AS_OBJ(git_watch_root ? git_watch_root : ""));
   PUT_C(rv, "git_watch_files", INTEGER_OBJ(git_watch_nfiles));
   PUT_C(rv, "git_watch_tree", BOOLEAN_OBJ(git_watch_tree));
+  PUT_C(rv, "terminals", INTEGER_OBJ(ll_npty));
 #endif
   Array rules = arena_array(arena, (size_t)ll.nrules);
   for (int i = 0; i < ll.nrules; i++) {

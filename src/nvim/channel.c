@@ -38,6 +38,7 @@
 #include "nvim/msgpack_rpc/channel.h"
 #include "nvim/msgpack_rpc/server.h"
 #include "nvim/os/fs.h"
+#include "nvim/os/landlock.h"
 #include "nvim/os/os.h"
 #include "nvim/os/os_defs.h"
 #include "nvim/os/shell.h"
@@ -439,7 +440,9 @@ Channel *channel_job_start(char **argv, const char *exepath, CallbackReader on_s
 
   int status = proc_spawn(proc, has_in, has_out, has_err);
   if (status) {
-    semsg(_(e_jobspawn), os_strerror(status), cmd);
+    // wgvim: say why a terminal could not be had in the sandbox
+    const char *why = pty ? landlock_pty_error(status) : NULL;
+    semsg(_(e_jobspawn), why != NULL ? why : os_strerror(status), cmd);
     xfree(cmd);
     if (proc->env) {
       tv_dict_free(proc->env);
