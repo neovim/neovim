@@ -27,6 +27,10 @@ The editor itself makes no network connections:
 - Spell files are not downloaded (|spell-SpellFileMissing|). English is
   bundled.
 - |netrw| works only on local files and "file://" URLs.
+- Looking up a user name ("~user" in a file name) goes through the system's
+  name service. Where that is LDAP or NIS without a local cache, the lookup
+  would be a network connection made by wgvim itself; the filter below
+  refuses it, and the name is not found.
 - RPC servers (|--listen|, |serverstart()|) and |sockconnect()| accept only
   pipes and Unix-domain sockets, not TCP. LSP servers are started over stdio
   or a pipe (|vim.lsp.rpc.connect()| refuses a port).
@@ -350,6 +354,23 @@ process is replaced. Without it (|--headless|) the editor process that
 :restart starts is ended with the one that started it.
 
 Limits ~
+- The sandbox controls which files can be opened, created, renamed and
+  removed. Linux does not let it control the rest: a sandboxed program can
+  still change the permissions, time stamps and extended attributes of any
+  file that you own, anywhere, and can see that a file exists, its size and
+  its times (not its contents), also in directories that it cannot list. So
+  it can make "~/.ssh" unusable by changing its mode, or make a private file
+  readable for the other users of the machine (not for itself). On a machine
+  that you share with users you do not trust, add the SELinux policy
+  (|wgvim-selinux|).
+- What a sandboxed program is given, it has: the environment (also a token or
+  password in a variable), the dotfiles listed above ("~/.gitconfig" and
+  "~/.config/git" can hold stored credentials), and the command lines of all
+  processes ("/proc"). None of it can be sent over the network from inside,
+  but it can be written into the project.
+- With a clipboard helper running, a compromised editor could read and set the
+  system clipboard for as long as wgvim runs (a password copied from a
+  password manager, say). Programs started from the editor cannot.
 - Landlock needs Linux 5.13 or later; on RHEL 9 it is available from 9.6.
   On a kernel without it, wgvim does not start unless "--sandbox off" is
   given (the network filter stays, see |wgvim-network-filter|). Older Landlock
@@ -416,6 +437,23 @@ read "~/.ssh" or "~/.gnupg", and cannot signal other domains or use
 capabilities. It confines the installed binaries ("/usr/bin/wgvim",
 "/usr/local/bin/wgvim", "/opt/wgvim/bin/wgvim"); a binary in a source tree
 only with "--binary".
+
+What it adds is a rule against network sockets that does not depend on
+wgvim's own code, and it also applies when wgvim is started with
+"--sandbox off". It is not a second copy of the sandbox:
+
+- "wgvim_t" may write your ordinary files everywhere in $HOME, "~/.bashrc"
+  included. Only the sandbox keeps a program out of other projects and out of
+  your shell's start-up files.
+- It allows all of your terminals. Only the sandbox limits them to wgvim's own
+  (|wgvim-sandbox-terminals|).
+- It has no rule that lets the clipboard helper connect to the display server,
+  so copying to the system clipboard is expected to fail once the module is
+  enforcing (the OSC 52 fallback still works where the terminal supports it).
+
+The module has been compiled, not yet run on a machine in enforcing mode:
+start in permissive mode, as below, and read the denials before you rely on
+it.
 
 Install it as root with "scripts/wgvim-selinux.sh install". It starts in
 permissive mode: denials are logged, nothing is blocked. After using wgvim

@@ -77,6 +77,11 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
   (`DEPS_IGNORE_SHA`), the unused prebuilt `tree-sitter-lua.wasm` is gone from `deps/`,
   `cargo-audit` is installed at a fixed version, and the RHEL 9 build records the digest of the
   base image that it used.
+- netrw: the last five helpers that could build an `ssh`, `scp` or `ftp` command line now
+  refuse, like the rest. They were reachable only by calling netrw's functions by name.
+- `:help wgvim-sandbox` lists what the sandbox cannot control (file permissions and time stamps
+  everywhere, what programs are given in the environment and in readable dotfiles, the
+  clipboard), and `:help wgvim-selinux` says what the SELinux module adds and what it does not.
 - Ported from Neovim: Vim's security patches 9.2.1309 (spell file; reachable through a
   modeline), 9.2.1342 (CSS completion) and 9.2.1346 (PowerShell ftplugin), the memory-safety
   fixes 9.2.1266, 9.2.1306, 9.2.1391 and 9.2.1392, and Neovim's fixes for undo files and for
