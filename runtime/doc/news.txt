@@ -699,6 +699,8 @@ These existing features changed their behavior.
   autocommand.
 • |sockconnect()| channels are closed when the peer closes the connection
   (EOF), like RPC channels.
+• A |terminal| window that leaves |Terminal-mode| follows output until its
+  cursor is moved or it's scrolled, even if its cursor isn't on the last line.
 
 ==============================================================================
 REMOVED FEATURES                                                 *news-removed*
