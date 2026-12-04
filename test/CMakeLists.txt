@@ -48,7 +48,7 @@ add_dependencies(functionaltest nvim)
 # Create multiple targets for groups of functional tests to enable parallel testing.
 set(group_targets "")
 set(summary_files "")
-file(GLOB_RECURSE test_files RELATIVE "${TEST_DIR}/functional" "${TEST_DIR}/functional/*_spec*")
+file(GLOB_RECURSE test_files RELATIVE "${TEST_DIR}/functional" CONFIGURE_DEPENDS "${TEST_DIR}/functional/[!.]*_spec.lua")
 foreach(test_file ${test_files})
   # Get test group: "test/functional/foo/bar_spec.lua" => "foo".
   string(REGEX REPLACE "/.*" "" test_group ${test_file})
