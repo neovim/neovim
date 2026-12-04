@@ -2370,7 +2370,7 @@ static void usage(void)
   printf(_("  --headless            Don't start a user interface\n"));
   printf(_("  --listen <address>    Serve RPC API from this address\n"));
   printf(_("  --remote[-subcommand] Execute commands remotely on a server\n"));
-  printf(_("  --sandbox <mode>      Sandbox: on (default), off, or require\n"));
+  printf(_("  --sandbox <mode>      Sandbox: on (default) or off\n"));
   printf(_("  --sandbox-allow <path>     Also allow reading and writing <path>\n"));
   printf(_("  --sandbox-allow-ro <path>  Also allow reading <path>\n"));
   printf(_("  --server <address>    Connect to this wgvim server\n"));

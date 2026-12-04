@@ -26,9 +26,10 @@ Inside the editor, `:help wgvim` has the full list. In short:
 - netrw works only on local files.
 - RPC servers, `sockconnect()` and LSP clients use only pipes, Unix-domain
   sockets and stdio, never TCP. `vim.uv` has no TCP, UDP or DNS functions.
-- Programs you start yourself (`:!`, `:terminal`, jobs, LSP servers) are not
-  restricted. For a hard guarantee, run wgvim without network access at the
-  operating-system level.
+- Programs you start yourself (`:!`, `:terminal`, jobs, LSP servers) cannot
+  create network sockets either: a system call filter (seccomp), installed
+  first thing at startup in every mode, allows Unix sockets only. wgvim does
+  not start without it. A side effect: `sudo` and `su` do not work in wgvim.
 
 **Sandbox**
 - At startup, before any config or plugin runs, wgvim confines itself and
@@ -36,7 +37,9 @@ Inside the editor, `:help wgvim` has the full list. In short:
   Landlock: read-write in the current directory and in files named on the
   command line, read-only for system paths and your config, and no TCP.
   Nothing else, `~/.ssh` included, can be read or written. See
-  `:help wgvim-sandbox`; it needs Linux 5.13+ (RHEL 9.6+).
+  `:help wgvim-sandbox`; it needs Linux 5.13+ (RHEL 9.6+). On a kernel
+  without Landlock wgvim refuses to start unless you pass `--sandbox off`,
+  which turns off the sandbox but not the network filter.
 
 **Restricted features**
 - No RPC server is started at startup unless you pass `--listen` or call

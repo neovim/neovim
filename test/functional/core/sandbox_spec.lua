@@ -47,6 +47,10 @@ local function run(script, opts)
     local quoted = vim.tbl_map(vim.fn.shellescape, cmd)
     cmd = { 'script', '-qec', table.concat(quoted, ' '), '/dev/null' }
   end
+  if opts.fd9 then
+    -- Start wgvim with descriptor 9 open on this file, as a careless parent process might.
+    cmd = { 'sh', '-c', 'exec 9<"$0"; exec "$@"', opts.fd9, unpack(cmd) }
+  end
   local job = vim.system(cmd, {
     cwd = cwd,
     -- Kept open for script(1): some versions stop the session when their input ends.
@@ -73,7 +77,11 @@ local function run(script, opts)
 end
 
 local function info()
-  local out = run([[io.stdout:write(vim.json.encode(vim.api.nvim__sandbox_info()))]])
+  local out, err = run([[io.stdout:write(vim.json.encode(vim.api.nvim__sandbox_info()))]])
+  if out == '' then
+    -- wgvim does not start when the sandbox cannot be applied (no Landlock in this kernel).
+    return { status = 'unavailable', reason = vim.trim(err or '') }
+  end
   return vim.json.decode(out)
 end
 
@@ -236,6 +244,63 @@ describe('sandbox', function()
       io.stdout:write(r.stderr)
     ]])
     matches('Address family not supported', out)
+  end)
+
+  it('refuses Unix datagram sockets, which could send without connecting', function()
+    local i = skip_unless_active()
+    t.skip(not i.seccomp, 'no system call filter on this platform')
+    t.skip(vim.fn.executable('python3') == 0, 'needs python3')
+    -- A datagram socket outside the sandbox, like the journal's or syslog's.
+    local sock = root .. '/dgram.sock'
+    write(proj .. '/probe.py', [[
+import socket, sys
+def attempt(name, fn):
+    try:
+        fn()
+        print(name, 'ok')
+    except OSError as e:
+        print(name, type(e).__name__)
+def send():
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    s.sendmsg([b'x'], [], 0, sys.argv[1])
+attempt('sendmsg', send)
+attempt('socketpair-dgram', lambda: socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM))
+attempt('socketpair-stream', lambda: socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM))
+attempt('socket-stream', lambda: socket.socket(socket.AF_UNIX, socket.SOCK_STREAM | socket.SOCK_CLOEXEC))
+]])
+    local recv = vim.system({
+      'python3',
+      '-c',
+      'import socket,sys\n'
+        .. 's=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM); s.bind(sys.argv[1]); s.settimeout(4)\n'
+        .. 'print("ready",flush=True)\n'
+        .. 'try:\n  s.recv(16); print("received")\nexcept OSError:\n  print("nothing")\n',
+      sock,
+    }, { text = true })
+    vim.wait(5000, function()
+      return vim.uv.fs_stat(sock) ~= nil
+    end)
+    local out = run([[
+      local r = vim.system({ 'python3', 'probe.py', ']] .. sock .. [[' }):wait()
+      io.stdout:write(r.stdout)
+    ]])
+    eq(
+      'sendmsg PermissionError\nsocketpair-dgram PermissionError\nsocketpair-stream ok\nsocket-stream ok\n',
+      out
+    )
+    matches('nothing', recv:wait(10000).stdout)
+  end)
+
+  it('does not pass inherited descriptors on to programs', function()
+    skip_unless_active()
+    -- An open file outside the sandbox would get past Landlock, which checks at open().
+    local script = [[
+      local r = vim.system({ 'sh', '-c', 'cat <&9' }):wait()
+      io.stdout:write(r.stdout .. '|' .. (r.stderr:find('Bad file descriptor', 1, true) and 'closed' or r.stderr))
+    ]]
+    eq('|closed', (run(script, { fd9 = home .. '/.ssh/id_ed25519' })))
+    -- With the sandbox off there is nothing to get past, and they are passed on as usual.
+    eq('secret key\n|', (run(script, { fd9 = home .. '/.ssh/id_ed25519', sandbox = 'off' })))
   end)
 
   it('refuses to connect to Unix sockets (D-Bus, ssh-agent, ...)', function()
@@ -654,6 +719,25 @@ describe('sandbox', function()
       { args = { '--sandbox', 'off' } }
     )
     eq('off secret key', out)
+  end)
+
+  it('keeps the network filter when turned off', function()
+    t.skip(vim.fn.executable('bash') == 0, 'needs bash')
+    local out = run(
+      [[
+      local i = vim.api.nvim__sandbox_info()
+      local r = vim.system({ 'bash', '-c', 'echo > /dev/tcp/127.0.0.1/9; echo x > /dev/udp/127.0.0.1/9' }):wait()
+      io.stdout:write(vim.json.encode({ i.status, i.net_filter, r.stderr }))
+    ]],
+      { args = { '--sandbox', 'off' } }
+    )
+    local r = vim.json.decode(out)
+    eq('off', r[1])
+    t.skip(not r[2], 'no network filter on this platform')
+    -- No server listens on port 9: without the filter the first one is "Connection refused".
+    eq(nil, r[3]:find('Connection refused', 1, true))
+    matches('/dev/tcp/127%.0%.0%.1/9: Address family not supported', r[3])
+    matches('/dev/udp/127%.0%.0%.1/9: Address family not supported', r[3])
   end)
 
   it('rejects an unknown mode', function()

@@ -145,6 +145,7 @@ static struct {
   bool network;        // TCP bind/connect blocked
   bool scoped;         // abstract Unix sockets and signals outside the sandbox blocked
   bool seccomp;        // the system call filter is installed
+  bool net_filter;     // the network filter is installed (every mode, see landlock_early())
   bool connect;        // connect() is allowed (the TUI process, to wgvim's own sockets only)
   char *temp_root;     // wgvim's temp root, where its own sockets live
   int clip_fd;         // socket to the clipboard helper, or -1
@@ -425,24 +426,115 @@ static const char *early_mode(int argc, char **argv)
 
 #endif  // __linux__
 
-/// Called first thing in main(), before the event loop exists: when the sandbox will be on,
-/// refuses io_uring from here on, so that libuv uses epoll and no io_uring ring exists that
-/// could be used to open sockets without going through the system call filter.
-void landlock_early(int argc, char **argv)
+#ifdef __linux__
+# ifndef CLOSE_RANGE_CLOEXEC
+#  define CLOSE_RANGE_CLOEXEC (1U << 2)
+# endif
+
+/// Marks the descriptors in [first, last] close-on-exec.
+static void cloexec_range(unsigned first, unsigned last)
 {
-#if defined(__linux__) && defined(SC_ARCH) && defined(__NR_io_uring_setup)
-  if (strcmp(early_mode(argc, argv), "off") == 0) {
+  if (first > last) {
     return;
   }
+# ifdef SYS_close_range
+  if (syscall(SYS_close_range, first, last, CLOSE_RANGE_CLOEXEC) == 0) {
+    return;
+  }
+# endif
+  // Linux before 5.11: one by one.
+  DIR *d = opendir("/proc/self/fd");
+  struct dirent *e;
+  while (d != NULL && (e = readdir(d)) != NULL) {
+    char *end;
+    unsigned long fd = strtoul(e->d_name, &end, 10);
+    if (end != e->d_name && *end == NUL && fd >= first && fd <= last && (int)fd != dirfd(d)) {
+      int flags = fcntl((int)fd, F_GETFD);
+      if (flags >= 0) {
+        (void)fcntl((int)fd, F_SETFD, flags | FD_CLOEXEC);
+      }
+    }
+  }
+  if (d != NULL) {
+    closedir(d);
+  }
+}
+
+/// Descriptors above stderr that this process inherited are not passed on to the programs it
+/// starts: a file that is already open, or a socket that is already connected, would get past
+/// Landlock and the connect() rule. Spared: the clipboard helper's socket, which the TUI process
+/// hands to the editor process it starts (take_clipboard_helper() marks it afterwards).
+static void cloexec_inherited(void)
+{
+  unsigned keep = 0;
+  const char *v = getenv("WGVIM_CLIPBOARD_FD");
+  if (v != NULL && *v != NUL) {
+    char *end;
+    unsigned long fd = strtoul(v, &end, 10);
+    if (*end == NUL && fd > 2 && fd < INT_MAX) {
+      keep = (unsigned)fd;
+    }
+  }
+  if (keep == 0) {
+    cloexec_range(3, ~0U);
+  } else {
+    cloexec_range(3, keep - 1);
+    cloexec_range(keep + 1, ~0U);
+  }
+}
+#endif  // __linux__
+
+/// Called first thing in main(), before the event loop exists and before anything else can
+/// start a thread or a program.
+///
+/// Installs the network filter, in every mode, "--sandbox off" included: socket() makes Unix
+/// sockets only (no TCP, UDP, ICMP, raw, packet, netlink, ...). So that the rule cannot be
+/// walked around, io_uring is refused (it can open sockets without the socket() system call,
+/// and libuv then uses epoll), and so are the other system call ABIs (x32, i386), which have
+/// their own socket calls. This is the kernel's guarantee behind "wgvim and the programs it
+/// starts make no network connections"; it does not depend on Landlock, and wgvim does not
+/// start without it where it can be built (Linux on x86-64 and AArch64).
+///
+/// It does not restrict Unix sockets: with "--sandbox off" a program can still talk to a local
+/// service that has network access itself. connect() is refused by the sandbox's own filter
+/// (install_seccomp()).
+///
+/// Unless the sandbox is turned off, it also keeps inherited descriptors from the programs
+/// wgvim starts (cloexec_inherited()).
+void landlock_early(int argc, char **argv)
+{
+#if defined(__linux__) && defined(SC_ARCH)
   struct sock_filter f[] = {
     SC_LOAD(arch),
     BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SC_ARCH, 1, 0),
-    SC_ALLOW,  // a foreign ABI is handled by the full filter later
+    SC_ERRNO(ENOSYS),
     SC_LOAD(nr),
+# ifdef __x86_64__
+    BPF_JUMP(BPF_JMP | BPF_JGE | BPF_K, 0x40000000, 0, 1),  // x32 ABI
+    SC_ERRNO(ENOSYS),
+# endif
+    // socket(domain, ...): only AF_UNIX.
+    BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_socket, 0, 4),
+    SC_LOAD(args[0]),
+    BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, AF_UNIX, 0, 1),
+    SC_ALLOW,
+    SC_ERRNO(EAFNOSUPPORT),
     SC_DENY(__NR_io_uring_setup, ENOSYS),
+    SC_DENY(__NR_io_uring_enter, ENOSYS),
+    SC_DENY(__NR_io_uring_register, ENOSYS),
     SC_ALLOW,
   };
-  (void)install_filter(f, ARRAY_SIZE(f));
+  if (!install_filter(f, ARRAY_SIZE(f))) {
+    fprintf(stderr, "wgvim: the network filter (seccomp) could not be installed: %s\n"
+            "wgvim does not start without it.\n", strerror(errno));
+    exit(1);
+  }
+  ll.net_filter = true;
+#endif
+#ifdef __linux__
+  if (strcmp(early_mode(argc, argv), "off") != 0) {
+    cloexec_inherited();
+  }
 #else
   (void)argc; (void)argv;
 #endif
@@ -450,7 +542,10 @@ void landlock_early(int argc, char **argv)
 
 #ifdef __linux__
 /// The system call filter (seccomp), inherited like the Landlock rules:
-/// - sockets: only Unix (no UDP, ICMP, raw, packet, netlink, ...);
+/// - sockets: only Unix (no UDP, ICMP, raw, packet, netlink, ...), and no datagram sockets:
+///   sendmsg() and sendmmsg() carry a destination address in memory, which a filter cannot read,
+///   so an unconnected datagram socket could write to any Unix datagram socket outside the
+///   sandbox (the journal, syslog) although connect() and sendto() with an address are refused;
 /// - connect() refused unless `allow_connect` (Landlock does not control connecting to existing
 ///   Unix sockets such as the D-Bus bus, ssh-agent or gpg-agent); sendto() with an address too;
 /// - System V IPC refused; io_uring refused (it can open sockets past this filter);
@@ -470,12 +565,24 @@ static bool install_seccomp(bool allow_connect)
     BPF_JUMP(BPF_JMP | BPF_JGE | BPF_K, 0x40000000, 0, 1),  // x32 ABI
     SC_ERRNO(ENOSYS),
 #  endif
-    // socket(domain, ...): only AF_UNIX.
-    BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_socket, 0, 4),
+    // socket(domain, type, ...): only AF_UNIX, and not SOCK_DGRAM (the low bits of `type`; the
+    // rest are SOCK_CLOEXEC and SOCK_NONBLOCK).
+    BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_socket, 0, 8),
     SC_LOAD(args[0]),
-    BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, AF_UNIX, 0, 1),
-    SC_ALLOW,
+    BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, AF_UNIX, 1, 0),
     SC_ERRNO(EAFNOSUPPORT),
+    SC_LOAD(args[1]),
+    BPF_STMT(BPF_ALU | BPF_AND | BPF_K, 0xf),
+    BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SOCK_DGRAM, 0, 1),
+    SC_ERRNO(EACCES),
+    SC_ALLOW,
+    // socketpair(domain, type, ...): not SOCK_DGRAM either; either end could send to an address.
+    BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_socketpair, 0, 5),
+    SC_LOAD(args[1]),
+    BPF_STMT(BPF_ALU | BPF_AND | BPF_K, 0xf),
+    BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SOCK_DGRAM, 0, 1),
+    SC_ERRNO(EACCES),
+    SC_ALLOW,
     // connect(): refused, or allowed for the TUI process (checked against the temp root in C).
     BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, __NR_connect, 0, 1),
     BPF_STMT(BPF_RET | BPF_K,
@@ -1404,9 +1511,12 @@ bool landlock_connect_ok(const char *addr)
 #endif
 }
 
-/// Applies the sandbox. Exits with an error if `mode` is "require" and it cannot be applied.
+/// Applies the sandbox. Exits with an error if it cannot be applied in full (Landlock and the
+/// system call filter), unless `mode` is "off": wgvim does not run unconfined without being
+/// told to.
 ///
-/// @param mode      "on", "off", "require", or NULL for $WGVIM_SANDBOX (default "on")
+/// @param mode      "on", "off", "require" (the same as "on", kept for existing scripts), or
+///                  NULL for $WGVIM_SANDBOX (default "on")
 /// @param allow_rw  extra read-write paths (--sandbox-allow)
 /// @param allow_ro  extra read-only paths (--sandbox-allow-ro)
 /// @param tui       this process will be the TUI client, which connects to its server
@@ -1419,12 +1529,11 @@ void landlock_init(const char *mode, char **allow_rw, int n_rw, char **allow_ro,
   if (mode == NULL || *mode == NUL) {
     mode = "on";
   }
-  bool require = strequal(mode, "require");
   if (strequal(mode, "off")) {
     ll.status = kLandlockOff;
     ll.reason = "turned off (--sandbox off or $WGVIM_SANDBOX=off)";
     return;
-  } else if (!require && !strequal(mode, "on")) {
+  } else if (!strequal(mode, "require") && !strequal(mode, "on")) {
     fprintf(stderr, "wgvim: --sandbox must be on, off or require (got \"%s\")\n", mode);
     os_exit(2);
   }
@@ -1637,7 +1746,10 @@ void landlock_init(const char *mode, char **allow_rw, int n_rw, char **allow_ro,
   ll.connect = tui;
   ll.seccomp = install_seccomp(tui);
   if (!ll.seccomp) {
-    WLOG("sandbox: the system call filter could not be installed: %s", strerror(errno));
+    fprintf(stderr, "wgvim: the sandbox could not be applied: its system call filter (seccomp) "
+            "could not be installed.\nTo run without the sandbox, start wgvim with "
+            "\"--sandbox off\".\n");
+    os_exit(1);
   }
   if (temp_root != NULL) {
     os_setenv("TMPDIR", temp_root, 1);  // child programs: compilers, clangd preambles, ...
@@ -1648,12 +1760,9 @@ void landlock_init(const char *mode, char **allow_rw, int n_rw, char **allow_ro,
 
 done:
   if (ll.status != kLandlockActive) {
-    if (require) {
-      fprintf(stderr, "wgvim: --sandbox require: the sandbox could not be applied: %s\n",
-              ll.reason);
-      os_exit(1);
-    }
-    WLOG("sandbox not active: %s", ll.reason);
+    fprintf(stderr, "wgvim: the sandbox could not be applied: %s.\nTo run without the sandbox, "
+            "start wgvim with \"--sandbox off\" (:help wgvim-sandbox).\n", ll.reason);
+    os_exit(1);
   }
 }
 
@@ -1689,13 +1798,14 @@ void landlock_git_check(void)
 Dict landlock_info(Arena *arena)
 {
   static const char *const names[] = { "off", "active", "unavailable", "failed" };
-  Dict rv = arena_dict(arena, 13);
+  Dict rv = arena_dict(arena, 14);
   PUT_C(rv, "status", CSTR_AS_OBJ(names[ll.status]));
   PUT_C(rv, "abi", INTEGER_OBJ(ll.abi));
   PUT_C(rv, "reason", CSTR_AS_OBJ(ll.reason ? ll.reason : ""));
   PUT_C(rv, "network", BOOLEAN_OBJ(ll.network));
   PUT_C(rv, "scoped", BOOLEAN_OBJ(ll.scoped));
   PUT_C(rv, "seccomp", BOOLEAN_OBJ(ll.seccomp));
+  PUT_C(rv, "net_filter", BOOLEAN_OBJ(ll.net_filter));
   PUT_C(rv, "connect", BOOLEAN_OBJ(ll.connect));
   PUT_C(rv, "clipboard", CSTR_AS_OBJ(ll.clip_tool ? ll.clip_tool : ""));
 #ifdef __linux__

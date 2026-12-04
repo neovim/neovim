@@ -61,6 +61,13 @@ local function check_sandbox()
   local i = vim.api.nvim__sandbox_info()
 
   health.start('Sandbox (:help wgvim-sandbox)')
+  if i.net_filter then
+    health.ok('Network filter: only Unix sockets can be created (in every mode)')
+  else
+    health.warn('No network filter (only built for Linux on x86-64 and AArch64)', {
+      'Programs started from wgvim can use the network',
+    })
+  end
   if i.status == 'active' then
     health.ok(('Active (Landlock ABI %d, %d rules)'):format(i.abi, #i.rules))
   elseif i.status == 'off' then
@@ -72,7 +79,6 @@ local function check_sandbox()
   else
     health.warn(('Not active (%s): %s'):format(i.status, i.reason), {
       'Landlock needs Linux 5.13 or later (RHEL 9.6 or later)',
-      'Use "--sandbox require" to refuse to start without it',
     })
     return
   end

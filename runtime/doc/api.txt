@@ -1920,7 +1920,7 @@ nvim__sandbox_info()                                    *nvim__sandbox_info()*
 
     Gets the state of the wgvim sandbox (|wgvim-sandbox|): "status" ("off",
     "active", "unavailable", "failed"), "abi", "reason", "network", "scoped",
-    "seccomp", "connect", "rules" and "notes".
+    "seccomp", "net_filter", "connect", "rules" and "notes".
 
     Return: ~
         (`table<string,any>`) Map describing the sandbox.

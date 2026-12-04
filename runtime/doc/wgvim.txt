@@ -32,11 +32,26 @@ The editor itself makes no network connections:
   or a pipe (|vim.lsp.rpc.connect()| refuses a port).
 - `vim.uv` has no TCP, UDP or DNS functions.
 
+                                                *wgvim-network-filter*
 Programs you start (|:!|, |jobstart()|, |vim.system()|, |:terminal|, LSP
-servers) cannot make or accept TCP connections either when the |wgvim-sandbox|
-is active and the kernel supports it (Landlock ABI 4, Linux 6.7). UDP is not
-covered. For a hard guarantee, run wgvim without network access at the
-operating-system level.
+servers) cannot use the network either. First thing at startup, wgvim installs
+a system call filter (seccomp) on itself and everything it starts: only Unix
+sockets can be created, so there is no TCP, UDP, ICMP, raw or netlink socket
+to connect with. The filter is installed in every mode, "--sandbox off"
+included, and wgvim does not start if it cannot be installed. It is built for
+Linux on x86-64 and AArch64; elsewhere there is no such filter.
+
+What follows from it, also with "--sandbox off":
+- Setuid programs cannot gain privileges ("no new privileges", which an
+  unprivileged filter requires), so "sudo" and "su" do not work in wgvim.
+- 32-bit and x32 programs cannot be run, and io_uring is not available (both
+  have their own ways to open a socket).
+- "curl", "git fetch", "ssh" and the like fail in |:!| and |:terminal|.
+
+The filter does not restrict Unix sockets. With "--sandbox off" a program can
+still talk to a local service that has network access of its own (an ssh
+connection-sharing socket, a container daemon, D-Bus). The |wgvim-sandbox|
+refuses those connections too.
 
 ==============================================================================
 Restricted features                                     *wgvim-restricted*
@@ -229,9 +244,10 @@ to those as you would any change to the code.
 
 Limits ~
 - Landlock needs Linux 5.13 or later; on RHEL 9 it is available from 9.6.
-  On a kernel without it, wgvim starts unconfined unless "--sandbox require"
-  is given. Older Landlock versions do not control truncating files (ABI 3),
-  and with ABI 1 renaming files across directories is refused outright.
+  On a kernel without it, wgvim does not start unless "--sandbox off" is
+  given (the network filter stays, see |wgvim-network-filter|). Older Landlock
+  versions do not control truncating files (ABI 3), and with ABI 1 renaming
+  files across directories is refused outright.
 - Other terminals of the same user under "/dev/pts" can be written to.
 - On kernels before Linux 6.12 (Landlock ABI 6), processes outside the sandbox
   can be signalled.
@@ -239,7 +255,12 @@ Limits ~
   example a name lookup that misses SSSD's cache (an LDAP user's name may
   show as a number in "ls -l"), or logging to syslog. Python's
   multiprocessing needs "/dev/shm", which is not allowed.
-- The system call filter is built for x86-64 and AArch64 only.
+- Unix datagram sockets cannot be created (they could send to a socket
+  outside the sandbox without connecting to it).
+- Open files and sockets that wgvim inherited from the program that started
+  it are not passed on to the programs wgvim starts.
+- The system call filter is built for x86-64 and AArch64 only; on another
+  architecture wgvim starts only with "--sandbox off".
 - Programs cannot be run from the temp directory ($TMPDIR), only written
   there. "go run" builds its program there: set $GOTMPDIR to a directory in
   the project, or use "go build".
@@ -254,10 +275,14 @@ The test suite and the build turn it off ($WGVIM_SANDBOX=off).
 
                                                 *--sandbox*
 --sandbox {mode}
-		"on" (the default), "off", or "require": like "on", but exit if
-		the kernel cannot apply the sandbox. Without this argument the
-		mode is taken from $WGVIM_SANDBOX. A sandbox that is already
-		active (wgvim started from a confined wgvim) cannot be turned off.
+		"on" (the default) or "off". With "on", wgvim exits with an
+		error if the sandbox cannot be applied in full (no Landlock in
+		the kernel, or no system call filter): it does not run
+		unconfined unless told to. "require" is accepted and means the
+		same as "on". Without this argument the mode is taken from
+		$WGVIM_SANDBOX. A sandbox that is already active (wgvim started
+		from a confined wgvim) cannot be turned off. "off" does not
+		turn off the network filter (|wgvim-network-filter|).
 
                                                 *--sandbox-allow*
 --sandbox-allow {path}

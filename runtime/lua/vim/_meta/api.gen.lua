@@ -197,8 +197,8 @@ function vim.api.nvim__sandbox_clipboard(op, reg, data) end
 --- WARNING: This feature is experimental/unstable.
 ---
 --- Gets the state of the wgvim sandbox (`wgvim-sandbox`): "status" ("off", "active",
---- "unavailable", "failed"), "abi", "reason", "network", "scoped", "seccomp", "connect",
---- "rules" and "notes".
+--- "unavailable", "failed"), "abi", "reason", "network", "scoped", "seccomp", "net_filter",
+--- "connect", "rules" and "notes".
 ---
 --- @return table<string,any> # Map describing the sandbox.
 function vim.api.nvim__sandbox_info() end
