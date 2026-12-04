@@ -679,6 +679,9 @@ void ex_breakdel(exarg_T *eap)
       }
     }
     xfree(bp->dbg_name);
+    if (bp->dbg_type == DBG_EXPR) {
+      tv_free(bp->dbg_val);
+    }
   }
 
   if (todel < 0) {
@@ -688,8 +691,7 @@ void ex_breakdel(exarg_T *eap)
 
   while (!GA_EMPTY(gap)) {
     xfree(DEBUGGY(gap, todel).dbg_name);
-    if (DEBUGGY(gap, todel).dbg_type == DBG_EXPR
-        && DEBUGGY(gap, todel).dbg_val != NULL) {
+    if (DEBUGGY(gap, todel).dbg_type == DBG_EXPR) {
       tv_free(DEBUGGY(gap, todel).dbg_val);
     }
     vim_regfree(DEBUGGY(gap, todel).dbg_prog);
