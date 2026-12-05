@@ -27,16 +27,35 @@ The editor itself makes no network connections:
 - Spell files are not downloaded (|spell-SpellFileMissing|). English is
   bundled.
 - |netrw| works only on local files and "file://" URLs.
+- Looking up a user name ("~user" in a file name) goes through the system's
+  name service. Where that is LDAP or NIS without a local cache, the lookup
+  would be a network connection made by wgvim itself; the filter below
+  refuses it, and the name is not found.
 - RPC servers (|--listen|, |serverstart()|) and |sockconnect()| accept only
   pipes and Unix-domain sockets, not TCP. LSP servers are started over stdio
   or a pipe (|vim.lsp.rpc.connect()| refuses a port).
 - `vim.uv` has no TCP, UDP or DNS functions.
 
+                                                *wgvim-network-filter*
 Programs you start (|:!|, |jobstart()|, |vim.system()|, |:terminal|, LSP
-servers) cannot make or accept TCP connections either when the |wgvim-sandbox|
-is active and the kernel supports it (Landlock ABI 4, Linux 6.7). UDP is not
-covered. For a hard guarantee, run wgvim without network access at the
-operating-system level.
+servers) cannot use the network either. First thing at startup, wgvim installs
+a system call filter (seccomp) on itself and everything it starts: only Unix
+sockets can be created, so there is no TCP, UDP, ICMP, raw or netlink socket
+to connect with. The filter is installed in every mode, "--sandbox off"
+included, and wgvim does not start if it cannot be installed. It is built for
+Linux on x86-64 and AArch64; elsewhere there is no such filter.
+
+What follows from it, also with "--sandbox off":
+- Setuid programs cannot gain privileges ("no new privileges", which an
+  unprivileged filter requires), so "sudo" and "su" do not work in wgvim.
+- 32-bit and x32 programs cannot be run, and io_uring is not available (both
+  have their own ways to open a socket).
+- "curl", "git fetch", "ssh" and the like fail in |:!| and |:terminal|.
+
+The filter does not restrict Unix sockets. With "--sandbox off" a program can
+still talk to a local service that has network access of its own (an ssh
+connection-sharing socket, a container daemon, D-Bus). The |wgvim-sandbox|
+refuses those connections too.
 
 ==============================================================================
 Restricted features                                     *wgvim-restricted*
@@ -76,7 +95,9 @@ What it allows:
   - Paths given with |--sandbox-allow|.
   Read-write ~
   - |stdpath()| "state" and "cache" (ShaDa, swap, undo and backup files, logs)
-    and the temp directory ("/tmp/wgvim.<user>/").
+    and this session's own temp directory ("/tmp/wgvim.<user>/XXXXXX", which
+    programs get as $TMPDIR). The temp directories of your other wgvim
+    sessions, next to it, are out of reach.
   - "~/.cache/clangd", when clangd is installed (its index for files outside
     a project; the index of a project goes to ".cache/clangd" in the project).
   Read and execute ~
@@ -91,8 +112,9 @@ What it allows:
     "~/.config/git", "~/.config/clangd", "~/.clang-format", "~/.clang-tidy",
     "~/.editorconfig".
   Devices ~
-  - "/dev/null", "/dev/tty", your terminal, and "/dev/ptmx" and "/dev/pts"
-    for |:terminal|.
+  - "/dev/null", "/dev/zero", "/dev/full", "/dev/tty", and 16 terminals of
+    wgvim's own for |:terminal| (|wgvim-sandbox-terminals|). Not "/dev/pts":
+    the other terminals you have open cannot be opened.
 
 Everything else is refused: other people's projects, "~/.ssh", "~/.gnupg",
 browser profiles, and so on. When the sandbox refuses a file, the error says
@@ -127,6 +149,8 @@ Everything the editor runs (|:!|, |:terminal|, LSP servers) is inside both
 layers. The TUI is inside the first only, and it is the more privileged of
 the two: it may connect() to sockets (the filter cannot tell which), and
 wgvim's own code then allows only its sockets, for |:restart| and |:connect|.
+It is also the only one that can open the terminal that wgvim runs in by name
+(|wgvim-sandbox-terminals|).
 Programs inside the editor's layer cannot trace the TUI, nor (from Linux
 6.12) signal it.
 The TUI reads everything the editor sends it to draw the screen. So a
@@ -197,54 +221,181 @@ aliases, filters, credential helpers) and the scripts in the hooks directory,
 and it runs them outside the sandbox, the next time you use git there: a
 plain "git status", which many shell prompts run on their own, is enough. So
 a sandboxed program that wrote there would get out of the sandbox later.
+Git also looks for a repository in each directory above the one it is run in,
+so a new ".git" in any directory that you later work in does the same.
 Landlock cannot make one subdirectory read-only inside a writable tree, so
 wgvim cannot prevent the write. It detects it instead:
 
 - At startup, before the sandbox is applied, wgvim starts a small watcher
-  process outside it. It records ".git/config", ".git/config.worktree", the
-  hooks, a "core.hooksPath" directory (such as ".husky" or ".githooks"),
-  files named by "include.path", and the same for submodules and linked
-  worktrees. It only reads them (never following symlinks); it runs nothing.
-- When wgvim exits, the watcher compares, and prints to the terminal each
-  file that was added, removed or changed, with the lines added to a config
-  file. Names and lines are printed with control characters replaced.
-- Sandboxed programs cannot trace or (from Linux 6.12) signal the watcher.
-  On older kernels they could kill it; wgvim then says at exit that the
-  check did not run.
+  process outside it. It reads every directory that the sandbox can write to
+  (the project, directories given with |--sandbox-allow|, and wgvim's own
+  state, cache and temp directories) and records what git would use in each:
+  ".git" itself (a directory, or a file or symbolic link that names a git
+  directory somewhere else), "config", "config.worktree", the hooks, a
+  "core.hooksPath" directory (such as ".husky" or ".githooks"), files named by
+  "include.path", "commondir" and the git directory it names, and the same
+  for submodules and linked worktrees. A directory with a "HEAD" file and
+  "objects" is recorded as a repository too (git accepts one without a work
+  tree wherever it is). The watcher only reads (never following symlinks into
+  other directories); it runs nothing.
+- When wgvim exits, the watcher reads again, compares, and prints to the
+  terminal each file that was added, removed or changed, with the lines added
+  to a config file. A repository that was not there before shows as added
+  files. "unreadable" marks a directory that can no longer be listed (git
+  still works in one that can be entered). Names and lines are printed with
+  control characters replaced.
+- The watcher tells wgvim when it has compared. If it does not (it was
+  stopped or killed), wgvim says at exit that nothing was checked. Sandboxed
+  programs cannot trace the watcher, nor (from Linux 6.12) signal it.
+- Before the watcher compares, wgvim ends every program that is still running
+  in the sandbox (|wgvim-sandbox-exit|), so nothing can change the files after
+  the report or write over it.
 
-If you see the warning and did not make the change yourself (git remote add,
-git branch -u and installing hooks all change these files), check the listed
-files before you run git in that project again, e.g. with
+If you see the warning and did not make the change yourself (git init, git
+remote add, git branch -u and installing hooks all change these files), check
+the listed files before you run git in that directory again, e.g. with
 "git config --list --show-origin" and "ls -la .git/hooks". The warning does
 not stop the change, and it only comes at exit: git run in another terminal
 while wgvim is open is not protected. |:checkhealth| wgvim shows what is
-watched. Only the repository in the working directory is watched (not other
-repositories below it), and only when wgvim is not running with |--embed|
-behind another UI.
+watched. There is no watch when wgvim runs with |--embed| behind another UI.
+
+The watcher reads at most 50000 directories, and for at most 1.5 seconds at
+startup (wgvim waits for it). The repository of the project itself is always
+recorded. When the rest could not be read in full, wgvim says at exit that a
+new repository may have gone unnoticed, and |:checkhealth| wgvim says so
+before: start wgvim in the project rather than in a directory that holds many
+projects. Setting "safe.bareRepository" to "explicit" in your git config
+(git 2.38) makes git ignore repositories without a work tree that it comes
+across, which is one kind fewer to watch for.
 
 Some files in the project itself also run outside the sandbox, at your
 request rather than git's: build scripts, and hook frameworks (husky,
 pre-commit, lint-staged) that run project scripts from a hook. Review changes
 to those as you would any change to the code.
 
+                                                *wgvim-sandbox-state*
+The sandbox is drawn around a project, but some directories are writable in
+every session, whatever the project: |stdpath()| "state" (the ShaDa file,
+swap files, undo files, views, the log), |stdpath()| "cache" and wgvim's temp
+directory. A program that runs in one project can write there, and the next
+session, in another project, reads it. What that can and cannot do:
+
+- Nothing in these directories is run as a program, and wgvim keeps no
+  compiled Lua there: |vim.loader.enable()| does not use Nvim's cache of
+  compiled chunks, which the next session would run in place of your config.
+- Views are the exception. A view file is a script of Ex commands, and
+  |:loadview| runs it. If your config loads views automatically, a view
+  written in one project is run in the next session that opens a file with
+  the same path. Do not load views automatically, or keep them elsewhere
+  (see below).
+- ShaDa holds registers, macros and histories. They are data, but you run a
+  macro when you type "@q", and recall a command line with <Up>.
+- Swap and undo files are read for files with the same path. A changed undo
+  file fails its checksum of the buffer text or changes what undo brings
+  back; a changed swap file offers a recovery you did not expect.
+
+For a project that you trust less than the others, give it state and cache
+directories of its own; the sandbox follows them: >
+        XDG_STATE_HOME=~/.local/state/untrusted \
+        XDG_CACHE_HOME=~/.cache/untrusted wgvim
+Or start it without ShaDa and swap files ("-i NONE -n").
+
+                                                *wgvim-sandbox-terminals*
+On Linux every terminal window, SSH login and tmux pane of a user is a file
+in "/dev/pts", and whoever can open one can read what is typed into it and
+write to it (text, or control sequences that set the clipboard). The sandbox
+therefore allows neither "/dev/pts" nor "/dev/ptmx", where new terminals are
+made. Instead wgvim opens 16 terminals of its own when it starts, before the
+sandbox is applied, and allows exactly those:
+
+- |:terminal| and jobs started with "pty" take one of them. When the job
+  has ended and no program has the terminal open any more, it can be taken
+  again. With all 16 in use, starting another fails with "all terminals of
+  the sandbox are in use".
+- A program in a |:terminal| can open its own terminal by name ("tty",
+  "/dev/tty"), and so can any other sandboxed program: the 16 are shared by
+  everything in the sandbox, like the project.
+- Programs cannot make terminals of their own, so tmux, screen, script(1)
+  and "expect" do not work inside a |:terminal|, and a wgvim started inside a
+  |:terminal| has no |:terminal| itself. Run those outside wgvim, or allow the
+  system's terminals again, with the exposure described above: >
+        wgvim --sandbox-allow /dev/ptmx --sandbox-allow /dev/pts
+- The terminal that wgvim itself runs in can be opened by name by the terminal
+  UI process only (|wgvim-sandbox-tui|), not by the editor process or the
+  programs it starts.
+- When a |:terminal| is closed, wgvim sends the hang-up signals (SIGHUP, to
+  the shell and to the job in the foreground) itself; the kernel does not,
+  because wgvim keeps the terminal for the next use. A background program
+  that ignores SIGHUP keeps the terminal busy until it exits.
+
+|:checkhealth| wgvim shows how many terminals were reserved.
+
+                                                *wgvim-sandbox-exit*
+Programs do not outlive a sandboxed wgvim. When wgvim exits, it ends every
+program that it started and that is still running, also one that was put in
+the background, started with "nohup" or "setsid", or started as a detached
+job (|jobstart()| with "detach"): for example a build left running with
+":!make &", or a terminal multiplexer started in a |:terminal|. wgvim prints
+how many it ended and the names of the first few. This is on purpose: a
+program left behind in the sandbox could wait until wgvim's report on ".git"
+is printed and change the files afterwards. Start long-running programs from
+a shell outside wgvim.
+
+From Linux 6.12 (Landlock ABI 6) this is certain: the kernel lets wgvim signal
+the processes in its sandbox, all at once, and no others. On older kernels
+wgvim ends the processes that descend from it, one by one; a program that
+keeps moving into a new process may stay ahead of that, and wgvim then says
+that programs are still running. If wgvim itself is killed or crashes, it
+ends nothing; the watcher then says in its report that wgvim did not exit in
+the usual way.
+
+|:restart| is not affected with the terminal UI, which stays while the editor
+process is replaced. Without it (|--headless|) the editor process that
+:restart starts is ended with the one that started it.
+
 Limits ~
+- The sandbox controls which files can be opened, created, renamed and
+  removed. Linux does not let it control the rest: a sandboxed program can
+  still change the permissions, time stamps and extended attributes of any
+  file that you own, anywhere, and can see that a file exists, its size and
+  its times (not its contents), also in directories that it cannot list. So
+  it can make "~/.ssh" unusable by changing its mode, or make a private file
+  readable for the other users of the machine (not for itself). On a machine
+  that you share with users you do not trust, add the SELinux policy
+  (|wgvim-selinux|).
+- What a sandboxed program is given, it has: the environment (also a token or
+  password in a variable), the dotfiles listed above ("~/.gitconfig" and
+  "~/.config/git" can hold stored credentials), and the command lines of all
+  processes ("/proc"). None of it can be sent over the network from inside,
+  but it can be written into the project.
+- With a clipboard helper running, a compromised editor could read and set the
+  system clipboard for as long as wgvim runs (a password copied from a
+  password manager, say). Programs started from the editor cannot.
 - Landlock needs Linux 5.13 or later; on RHEL 9 it is available from 9.6.
-  On a kernel without it, wgvim starts unconfined unless "--sandbox require"
-  is given. Older Landlock versions do not control truncating files (ABI 3),
-  and with ABI 1 renaming files across directories is refused outright.
-- Other terminals of the same user under "/dev/pts" can be written to.
+  On a kernel without it, wgvim does not start unless "--sandbox off" is
+  given (the network filter stays, see |wgvim-network-filter|). Older Landlock
+  versions do not control truncating files (ABI 3), and with ABI 1 renaming
+  files across directories is refused outright.
+- Programs cannot create terminals: no tmux, screen or script(1) inside a
+  |:terminal|, and at most 16 terminals at a time (|wgvim-sandbox-terminals|).
 - On kernels before Linux 6.12 (Landlock ABI 6), processes outside the sandbox
   can be signalled.
 - Programs that need to reach a Unix socket outside the sandbox fail: for
   example a name lookup that misses SSSD's cache (an LDAP user's name may
   show as a number in "ls -l"), or logging to syslog. Python's
   multiprocessing needs "/dev/shm", which is not allowed.
-- The system call filter is built for x86-64 and AArch64 only.
+- Unix datagram sockets cannot be created (they could send to a socket
+  outside the sandbox without connecting to it).
+- Open files and sockets that wgvim inherited from the program that started
+  it are not passed on to the programs wgvim starts.
+- The system call filter is built for x86-64 and AArch64 only; on another
+  architecture wgvim starts only with "--sandbox off".
 - Programs cannot be run from the temp directory ($TMPDIR), only written
   there. "go run" builds its program there: set $GOTMPDIR to a directory in
   the project, or use "go build".
-- ".git" is writable; changes to it are reported at exit, not prevented
-  (|wgvim-sandbox-git|).
+- ".git" is writable, and a new repository can be made anywhere in the
+  project; both are reported at exit, not prevented (|wgvim-sandbox-git|).
+- Programs started from wgvim are ended when it exits (|wgvim-sandbox-exit|).
 - The terminal UI process may connect() to sockets (|wgvim-sandbox-tui|).
 - The policy is fixed at startup. A directory created later, or a file named
   in |:cd|, |:e| or a plugin, gets no extra access.
@@ -254,10 +405,14 @@ The test suite and the build turn it off ($WGVIM_SANDBOX=off).
 
                                                 *--sandbox*
 --sandbox {mode}
-		"on" (the default), "off", or "require": like "on", but exit if
-		the kernel cannot apply the sandbox. Without this argument the
-		mode is taken from $WGVIM_SANDBOX. A sandbox that is already
-		active (wgvim started from a confined wgvim) cannot be turned off.
+		"on" (the default) or "off". With "on", wgvim exits with an
+		error if the sandbox cannot be applied in full (no Landlock in
+		the kernel, or no system call filter): it does not run
+		unconfined unless told to. "require" is accepted and means the
+		same as "on". Without this argument the mode is taken from
+		$WGVIM_SANDBOX. A sandbox that is already active (wgvim started
+		from a confined wgvim) cannot be turned off. "off" does not
+		turn off the network filter (|wgvim-network-filter|).
 
                                                 *--sandbox-allow*
 --sandbox-allow {path}
@@ -282,6 +437,23 @@ read "~/.ssh" or "~/.gnupg", and cannot signal other domains or use
 capabilities. It confines the installed binaries ("/usr/bin/wgvim",
 "/usr/local/bin/wgvim", "/opt/wgvim/bin/wgvim"); a binary in a source tree
 only with "--binary".
+
+What it adds is a rule against network sockets that does not depend on
+wgvim's own code, and it also applies when wgvim is started with
+"--sandbox off". It is not a second copy of the sandbox:
+
+- "wgvim_t" may write your ordinary files everywhere in $HOME, "~/.bashrc"
+  included. Only the sandbox keeps a program out of other projects and out of
+  your shell's start-up files.
+- It allows all of your terminals. Only the sandbox limits them to wgvim's own
+  (|wgvim-sandbox-terminals|).
+- It has no rule that lets the clipboard helper connect to the display server,
+  so copying to the system clipboard is expected to fail once the module is
+  enforcing (the OSC 52 fallback still works where the terminal supports it).
+
+The module has been compiled, not yet run on a machine in enforcing mode:
+start in permissive mode, as below, and read the denials before you rely on
+it.
 
 Install it as root with "scripts/wgvim-selinux.sh install". It starts in
 permissive mode: denials are logged, nothing is blocked. After using wgvim

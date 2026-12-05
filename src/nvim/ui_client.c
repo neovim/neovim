@@ -1,6 +1,7 @@
 /// wgvim's own UI client, which attaches to a child or remote wgvim server.
 
 #include <assert.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -69,6 +70,7 @@ uint64_t ui_client_start_server(const char *exepath, size_t argc, char **argv)
   if (!channel) {
     return 0;
   }
+  landlock_server_started(channel->stream.proc.pid);
 
   // If stdin is not a pty, it is forwarded to the client.
   // Replace stdin in the TUI process with the tty fd.
@@ -239,13 +241,17 @@ void ui_client_event_grid_resize(Array args)
       || args.items[0].type != kObjectTypeInteger
       || args.items[1].type != kObjectTypeInteger
       || args.items[2].type != kObjectTypeInteger) {
-    ELOG("Error handling ui event 'grid_resize'");
+    ELOG("Invalid UI event: 'grid_resize' wrong type");
     return;
   }
 
   Integer grid = args.items[0].data.integer;
   Integer width = args.items[1].data.integer;
   Integer height = args.items[2].data.integer;
+  if (width < 0 || width > INT_MAX || height < 0 || height > INT_MAX) {
+    ELOG("Invalid UI event: 'grid_resize' out of range");
+    return;
+  }
   tui_grid_resize(tui, grid, width, height);
 
   if (grid_line_buf_size < (size_t)width) {
@@ -299,10 +305,12 @@ static void channel_connect_event(void **argv)
   bool is_tcp = socket_address_tcp_host_end(server_addr) != NULL;
   CallbackReader on_data = CALLBACK_READER_INIT;
   uint64_t chan = 0;
-  if (!landlock_connect_ok(server_addr)) {
+  char *to = landlock_connect_path(server_addr);
+  if (to == NULL) {
     err = "outside the wgvim sandbox (only wgvim's own sockets can be reached)";
   } else {
-    chan = channel_connect(is_tcp, server_addr, true, on_data, 50, &err);
+    chan = channel_connect(is_tcp, to, true, on_data, 50, &err);
+    xfree(to);
   }
 
   if (!strequal(err, "")) {
@@ -391,10 +399,12 @@ void ui_client_attach_to_restarted_server(bool error_restart)
   } else {  // "restart" UI event: connect to the new server.
     bool is_tcp = socket_address_tcp_host_end(first_arg) != NULL;
     const char *err = NULL;
-    if (!landlock_connect_ok(first_arg)) {
+    char *to = landlock_connect_path(first_arg);
+    if (to == NULL) {
       err = "outside the wgvim sandbox";
     } else {
-      chan_id = channel_connect(is_tcp, first_arg, true, CALLBACK_READER_INIT, 50, &err);
+      chan_id = channel_connect(is_tcp, to, true, CALLBACK_READER_INIT, 50, &err);
+      xfree(to);
     }
     if (err != NULL) {
       ELOG("cannot connect to server %s: %s", first_arg, err);

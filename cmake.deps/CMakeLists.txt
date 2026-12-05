@@ -21,9 +21,14 @@ include(Util)
 # User settings
 #-------------------------------------------------------------------------------
 
-if(NOT DEPS_IGNORE_SHA)
-  set(DEPS_IGNORE_SHA FALSE)
+# wgvim: there is no way to turn the hash check of the dependencies off. Nvim's
+# -D DEPS_IGNORE_SHA=TRUE did that for all of them at once.
+if(DEPS_IGNORE_SHA)
+  message(FATAL_ERROR "DEPS_IGNORE_SHA is not supported in wgvim: every dependency is "
+    "checked against its SHA256 in cmake.deps/deps.txt. To try another version of one, "
+    "put its archive in deps/ and its hash in deps.txt.")
 endif()
+set(DEPS_IGNORE_SHA FALSE)
 
 # Options
 option(USE_BUNDLED "Use bundled dependencies." ON)

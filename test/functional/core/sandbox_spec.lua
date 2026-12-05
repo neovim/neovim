@@ -41,11 +41,17 @@ local function run(script, opts)
     write(cwd .. '/_test2.lua', opts.then_script)
     vim.list_extend(cmd, { '-c', 'luafile _test2.lua' })
   end
-  vim.list_extend(cmd, { '-c', 'qa!' })
+  if not opts.no_quit then
+    vim.list_extend(cmd, { '-c', 'qa!' })
+  end
   if opts.tui then
     -- The terminal UI, in a pseudo-terminal: a TUI process that starts the editor process.
     local quoted = vim.tbl_map(vim.fn.shellescape, cmd)
     cmd = { 'script', '-qec', table.concat(quoted, ' '), '/dev/null' }
+  end
+  if opts.fd9 then
+    -- Start wgvim with descriptor 9 open on this file, as a careless parent process might.
+    cmd = { 'sh', '-c', 'exec 9<"$0"; exec "$@"', opts.fd9, unpack(cmd) }
   end
   local job = vim.system(cmd, {
     cwd = cwd,
@@ -73,7 +79,11 @@ local function run(script, opts)
 end
 
 local function info()
-  local out = run([[io.stdout:write(vim.json.encode(vim.api.nvim__sandbox_info()))]])
+  local out, err = run([[io.stdout:write(vim.json.encode(vim.api.nvim__sandbox_info()))]])
+  if out == '' then
+    -- wgvim does not start when the sandbox cannot be applied (no Landlock in this kernel).
+    return { status = 'unavailable', reason = vim.trim(err or '') }
+  end
   return vim.json.decode(out)
 end
 
@@ -213,6 +223,64 @@ describe('sandbox', function()
     eq('ok\n', out)
   end)
 
+  it('the temp directory is this session\'s own: another session\'s is out of reach', function()
+    skip_unless_active()
+    -- As another wgvim session of the same user would have it, next to ours.
+    local user = vim.uv.os_get_passwd().username
+    local other = ('%s/tmp/wgvim.%s/other'):format(root, user)
+    write(other .. '/file', 'theirs\n')
+    vim.uv.fs_chmod(vim.fs.dirname(other), 448) -- 0700, as wgvim makes it
+    local r = vim.json.decode((run(([[
+      local other = %q
+      local r = { tmpdir = vim.env.TMPDIR, tempname = vim.fn.tempname() }
+      r.read = select(2, io.open(other .. '/file')) or 'read'
+      r.write = select(2, io.open(other .. '/file', 'w')) or 'written'
+      r.create = select(2, io.open(vim.fs.dirname(other) .. '/new', 'w')) or 'created'
+      r.own = vim.fn.writefile({ 'x' }, r.tempname) == 0
+      io.stdout:write(vim.json.encode(r))
+    ]]):format(other))))
+    matches('/tmp/wgvim%.' .. vim.pesc(user) .. '/[^/]+$', r.tmpdir)
+    eq(r.tmpdir, vim.fs.dirname(r.tempname))
+    eq(true, r.own)
+    matches('Permission denied', r.read)
+    matches('Permission denied', r.write)
+    matches('Permission denied', r.create)
+    eq('theirs\n', t.read_file(other .. '/file'))
+  end)
+
+  it(':restart keeps the session: its directory, the terminals, and the connection', function()
+    local i = skip_unless_active()
+    t.skip(not i.seccomp, 'no system call filter on this platform')
+    t.skip(vim.fn.executable('script') == 0, 'needs script(1)')
+    -- The script runs in the first editor process and again in the one that replaces it.
+    run([[
+      local stage = vim.uv.fs_stat('stage1') and 'stage2' or 'stage1'
+      local out = {}
+      local id = vim.fn.jobstart({ 'tty' }, {
+        pty = true,
+        on_stdout = function(_, d) vim.list_extend(out, d) end,
+      })
+      vim.fn.jobwait({ id }, 10000)
+      vim.fn.writefile({ vim.json.encode({
+        pid = vim.fn.getpid(),
+        terminals = vim.api.nvim__sandbox_info().terminals,
+        tty = table.concat(out, ''):match('/dev/pts/%d+') or '',
+        tmpdir = vim.env.TMPDIR,
+        uis = #vim.api.nvim_list_uis(),
+      }) }, stage)
+      vim.defer_fn(function()
+        vim.cmd(stage == 'stage1' and 'restart' or 'qa!')
+      end, 300)
+    ]], { tui = true, no_quit = true })
+    local a = vim.json.decode(t.read_file(proj .. '/stage1'))
+    local b = vim.json.decode(t.read_file(proj .. '/stage2'))
+    neq(a.pid, b.pid)
+    eq({ 16, 16 }, { a.terminals, b.terminals })
+    matches('^/dev/pts/%d+$', b.tty)
+    eq(a.tmpdir, b.tmpdir)
+    eq(1, b.uis) -- the terminal UI connected to the new editor process
+  end)
+
   it('blocks TCP connections', function()
     local i = skip_unless_active()
     t.skip(not i.network and not i.seccomp, 'neither Landlock ABI 4 nor a system call filter')
@@ -236,6 +304,63 @@ describe('sandbox', function()
       io.stdout:write(r.stderr)
     ]])
     matches('Address family not supported', out)
+  end)
+
+  it('refuses Unix datagram sockets, which could send without connecting', function()
+    local i = skip_unless_active()
+    t.skip(not i.seccomp, 'no system call filter on this platform')
+    t.skip(vim.fn.executable('python3') == 0, 'needs python3')
+    -- A datagram socket outside the sandbox, like the journal's or syslog's.
+    local sock = root .. '/dgram.sock'
+    write(proj .. '/probe.py', [[
+import socket, sys
+def attempt(name, fn):
+    try:
+        fn()
+        print(name, 'ok')
+    except OSError as e:
+        print(name, type(e).__name__)
+def send():
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    s.sendmsg([b'x'], [], 0, sys.argv[1])
+attempt('sendmsg', send)
+attempt('socketpair-dgram', lambda: socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM))
+attempt('socketpair-stream', lambda: socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM))
+attempt('socket-stream', lambda: socket.socket(socket.AF_UNIX, socket.SOCK_STREAM | socket.SOCK_CLOEXEC))
+]])
+    local recv = vim.system({
+      'python3',
+      '-c',
+      'import socket,sys\n'
+        .. 's=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM); s.bind(sys.argv[1]); s.settimeout(4)\n'
+        .. 'print("ready",flush=True)\n'
+        .. 'try:\n  s.recv(16); print("received")\nexcept OSError:\n  print("nothing")\n',
+      sock,
+    }, { text = true })
+    vim.wait(5000, function()
+      return vim.uv.fs_stat(sock) ~= nil
+    end)
+    local out = run([[
+      local r = vim.system({ 'python3', 'probe.py', ']] .. sock .. [[' }):wait()
+      io.stdout:write(r.stdout)
+    ]])
+    eq(
+      'sendmsg PermissionError\nsocketpair-dgram PermissionError\nsocketpair-stream ok\nsocket-stream ok\n',
+      out
+    )
+    matches('nothing', recv:wait(10000).stdout)
+  end)
+
+  it('does not pass inherited descriptors on to programs', function()
+    skip_unless_active()
+    -- An open file outside the sandbox would get past Landlock, which checks at open().
+    local script = [[
+      local r = vim.system({ 'sh', '-c', 'cat <&9' }):wait()
+      io.stdout:write(r.stdout .. '|' .. (r.stderr:find('Bad file descriptor', 1, true) and 'closed' or r.stderr))
+    ]]
+    eq('|closed', (run(script, { fd9 = home .. '/.ssh/id_ed25519' })))
+    -- With the sandbox off there is nothing to get past, and they are passed on as usual.
+    eq('secret key\n|', (run(script, { fd9 = home .. '/.ssh/id_ed25519', sandbox = 'off' })))
   end)
 
   it('refuses to connect to Unix sockets (D-Bus, ssh-agent, ...)', function()
@@ -518,6 +643,128 @@ describe('sandbox', function()
     end)
   end)
 
+  describe('terminals', function()
+    it('a job with a terminal gets one of wgvim\'s own, and can open it by name', function()
+      skip_unless_active()
+      local out = run([[
+        local lines = {}
+        local id = vim.fn.jobstart(
+          { 'sh', '-c', 'tty; stty size; echo by-name > "$(tty)"; echo by-tty > /dev/tty' },
+          { pty = true, width = 70, height = 20, on_stdout = function(_, d) vim.list_extend(lines, d) end }
+        )
+        vim.fn.jobwait({ id }, 10000)
+        local own = {}
+        for _, r in ipairs(vim.api.nvim__sandbox_info().rules) do
+          if r.path:match('^/dev/pts/%d+$') and r.ok then
+            own[#own + 1] = r.path
+          end
+        end
+        io.stdout:write(vim.json.encode({ out = table.concat(lines, ''), own = own }))
+      ]])
+      local r = vim.json.decode(out)
+      eq(16, #r.own)
+      local tty = r.out:match('^(/dev/pts/%d+)\r')
+      eq(true, vim.tbl_contains(r.own, tty))
+      matches('\r20 70\rby%-name\rby%-tty\r', r.out)
+    end)
+
+    it('other terminals cannot be opened, and none can be made', function()
+      skip_unless_active()
+      -- A terminal outside the sandbox: of a job in the test's own editor.
+      n.clear()
+      local id = n.fn.jobstart({ 'sleep', '60' }, { pty = true })
+      local other = n.api.nvim_get_chan_info(id).pty
+      matches('^/dev/pts/%d+$', other)
+      local script = ([[
+        local r = {}
+        for _, path in ipairs({ %q, '/dev/ptmx' }) do
+          local f, err = io.open(path, 'r+')
+          r[#r + 1] = f and 'opened' or err
+        end
+        r[#r + 1] = select(2, vim.uv.fs_scandir('/dev/pts')) or 'listed'
+        io.stdout:write(vim.json.encode(r))
+      ]]):format(other)
+      local r = vim.json.decode((run(script)))
+      matches(vim.pesc(other) .. ': Permission denied', r[1])
+      matches('/dev/ptmx: Permission denied', r[2])
+      matches('EACCES', r[3])
+      -- The way back, for those who want tmux in a :terminal more than this.
+      r = vim.json.decode((run(script, {
+        args = { '--sandbox-allow', '/dev/ptmx', '--sandbox-allow', '/dev/pts' },
+      })))
+      eq({ 'opened', 'opened', 'listed' }, r)
+    end)
+
+    it('are used again, are hung up when closed, and can run out', function()
+      skip_unless_active()
+      local out, err = run([[
+        local r = { errors = {} }
+        local ids = {}
+        for _ = 1, 17 do
+          local ok, id = pcall(vim.fn.jobstart, { 'sleep', '60' }, { pty = true })
+          if ok then
+            ids[#ids + 1] = id
+          else
+            r.errors[#r.errors + 1] = id
+          end
+        end
+        r.started = #ids
+        -- One ends: its terminal is free again.
+        local was = vim.api.nvim_get_chan_info(ids[5]).pty
+        vim.fn.jobstop(ids[5])
+        vim.fn.jobwait({ ids[5] }, 10000)
+        local id = vim.fn.jobstart({ 'sh', '-c', 'tty > again.txt' }, { pty = true })
+        vim.fn.jobwait({ id }, 10000)
+        r.again = vim.fn.readfile('again.txt')[1] == was
+        io.stdout:write(vim.json.encode(r))
+      ]])
+      local r = vim.json.decode(out)
+      eq(16, r.started)
+      eq(1, #r.errors)
+      matches('E903: .*all terminals of the sandbox are in use %(:help wgvim%-sandbox%-terminals%)', r.errors[1])
+      eq(true, r.again)
+      -- wgvim exits with 15 of them running: closing their terminals hangs them up, as the
+      -- kernel would, so there is nothing left for wgvim to end.
+      eq(nil, err:find('ended', 1, true))
+    end)
+
+    it('work in the terminal UI, where the editor cannot open the terminal wgvim runs in', function()
+      local i = skip_unless_active()
+      t.skip(not i.seccomp, 'no system call filter on this platform')
+      t.skip(vim.fn.executable('script') == 0, 'needs script(1)')
+      run([[
+        vim.cmd('terminal tty > term.txt; echo done >> term.txt')
+        vim.wait(10000, function()
+          return (vim.uv.fs_stat('term.txt') or {}).size and #vim.fn.readfile('term.txt') == 2
+        end)
+        local own, openable, there = {}, {}, 0
+        for _, r in ipairs(vim.api.nvim__sandbox_info().rules) do
+          own[r.path] = r.path:match('^/dev/pts/%d+$') and true or nil
+        end
+        for k = 0, 255 do
+          local path = '/dev/pts/' .. k
+          if vim.uv.fs_stat(path) then
+            there = there + 1
+            local f = io.open(path, 'r+')
+            if f then
+              f:close()
+              openable[#openable + 1] = own[path] and 'own' or path
+            end
+          end
+        end
+        vim.fn.writefile({ vim.json.encode({ there = there, openable = openable }) }, 'pts.json')
+      ]], { tui = true })
+      local term = vim.fn.readfile(proj .. '/term.txt')
+      matches('^/dev/pts/%d+$', term[1])
+      eq('done', term[2])
+      local r = vim.json.decode(t.read_file(proj .. '/pts.json'))
+      -- script(1) made one more terminal, for wgvim to run in: it is there, and not openable.
+      eq(true, r.there >= 17)
+      eq(16, #r.openable)
+      eq({ 'own' }, vim.fn.uniq(r.openable))
+    end)
+  end)
+
   describe('.git watch', function()
     before_each(function()
       vim.fn.mkdir(proj .. '/.git/hooks', 'p')
@@ -544,12 +791,13 @@ describe('sandbox', function()
       local out, err = run([[
         vim.fn.writefile({ 'x' }, 'file.txt')
         local i = vim.api.nvim__sandbox_info()
-        io.stdout:write(vim.json.encode({ i.git_watch, i.git_watch_files }))
+        io.stdout:write(vim.json.encode({ i.git_watch, i.git_watch_files, i.git_watch_tree }))
       ]])
       eq(nil, err:find('git takes commands from', 1, true))
       local r = vim.json.decode(out)
       eq(vim.uv.fs_realpath(proj), r[1])
-      eq(2, r[2]) -- .git/config and the one hook
+      eq(3, r[2]) -- .git, .git/config and the one hook
+      eq(true, r[3]) -- every writable directory was read: new repositories are noticed
     end)
 
     it('watches a core.hooksPath directory in the project', function()
@@ -570,6 +818,141 @@ describe('sandbox', function()
       ]])
       matches('added +%.git/hooks/x%?%]0;title%?y\n', err)
       eq(nil, err:find('\27', 1, true))
+    end)
+
+    it('reports a "commondir" that takes the config and the hooks from elsewhere', function()
+      skip_unless_active()
+      local _, err = run([[
+        vim.fn.mkdir('other/hooks', 'p')
+        vim.fn.writefile({ '[core]', '\tfsmonitor = something' }, 'other/config')
+        vim.fn.writefile({ '#!/bin/sh' }, 'other/hooks/post-checkout')
+        vim.fn.writefile({ '../other' }, '.git/commondir')
+      ]])
+      matches('added +%.git/commondir\n +%+ %.%./other\n', err)
+      matches('added +other/config\n +%+ %[core%]\n +%+ \tfsmonitor = something\n', err)
+      matches('added +other/hooks/post%-checkout\n', err)
+      eq(nil, err:match('changed +%.git/config')) -- .git/config itself is as it was
+    end)
+
+    it('reports a repository made where there was none', function()
+      skip_unless_active()
+      vim.fn.delete(proj .. '/.git', 'rf')
+      vim.fn.mkdir(proj .. '/src/deep', 'p')
+      local _, err = run([[
+        -- in the project itself, in a subdirectory, and one without a work tree ("bare")
+        for _, dir in ipairs({ '.git', 'src/deep/.git' }) do
+          vim.fn.mkdir(dir .. '/hooks', 'p')
+          vim.fn.writefile({ '[core]', '\tfsmonitor = something' }, dir .. '/config')
+        end
+        vim.fn.mkdir('docs/objects', 'p')
+        vim.fn.writefile({ 'ref: refs/heads/main' }, 'docs/HEAD')
+        vim.fn.writefile({ '[core]', '\tworktree = ..', '\tpager = something' }, 'docs/config')
+      ]])
+      matches('added +%.git\n', err)
+      matches('added +%.git/config\n +%+ %[core%]\n +%+ \tfsmonitor = something\n', err)
+      matches('added +src/deep/%.git\n', err)
+      matches('added +src/deep/%.git/config\n', err)
+      matches('added +docs/HEAD\n', err)
+      matches('added +docs/config\n +%+ %[core%]\n +%+ \tworktree = %.%.\n', err)
+    end)
+
+    it('follows a ".git" file to the git directory that it names', function()
+      skip_unless_active()
+      vim.fn.delete(proj .. '/.git', 'rf')
+      write(proj .. '/.git', 'gitdir: elsewhere\n')
+      write(proj .. '/elsewhere/config', '[core]\n\tbare = false\n')
+      local out, err = run([[
+        io.stdout:write(vim.api.nvim__sandbox_info().git_watch_files)
+        vim.fn.writefile({ '[core]', '\tsshCommand = something' }, 'elsewhere/config')
+        vim.fn.writefile({ 'gitdir: other' }, 'sub.git')
+        vim.fn.mkdir('sub', 'p')
+        vim.fn.rename('sub.git', 'sub/.git')
+      ]])
+      eq('2', out) -- .git and elsewhere/config
+      matches('changed +elsewhere/config\n +%+ \tsshCommand = something\n', err)
+      matches('added +sub/%.git\n +%+ gitdir: other\n', err)
+    end)
+
+    it('reports a directory that was made unreadable, and what can be found in it', function()
+      skip_unless_active()
+      t.skip(vim.uv.getuid() == 0, 'root can read every directory')
+      vim.fn.mkdir(proj .. '/src', 'p')
+      local _, err = run([[
+        vim.fn.mkdir('src/.git', 'p')
+        vim.fn.writefile({ '[core]' }, 'src/.git/config')
+        vim.uv.fs_chmod('src', 73) -- 0111: can be entered, cannot be listed
+      ]])
+      vim.uv.fs_chmod(proj .. '/src', 493)
+      matches('unreadable +src\n', err)
+      matches('added +src/%.git/config\n', err)
+    end)
+
+    it('ends the programs that are still running when wgvim exits', function()
+      skip_unless_active()
+      local _, err = run([[
+        -- A program that puts itself out of wgvim's reach as well as it can, and later changes
+        -- a hook: after the report, if it were still running.
+        vim.fn.writefile({
+          '(setsid sh -c "sleep 2; echo late > .git/hooks/post-checkout" >/dev/null 2>&1 &)',
+          'sleep 0.2',
+        }, 'linger.sh')
+        vim.fn.system({ 'sh', 'linger.sh' })
+      ]])
+      matches('wgvim: ended %d+ programs? that wgvim had started and that w[a-z]+ still running', err)
+      matches('%(.*sleep.*%)', err)
+      eq(nil, err:find('git takes commands from, and', 1, true))
+      vim.uv.sleep(2500)
+      eq(nil, vim.uv.fs_stat(proj .. '/.git/hooks/post-checkout'))
+    end)
+
+    it('ends them with the terminal UI too, and the editor process has finished first', function()
+      local i = skip_unless_active()
+      t.skip(not i.seccomp, 'no system call filter on this platform')
+      t.skip(vim.fn.executable('script') == 0, 'needs script(1)')
+      local out = run([[
+        vim.fn.writefile({
+          '(setsid sh -c "sleep 2; echo late > .git/hooks/post-checkout" >/dev/null 2>&1 &)',
+          'sleep 0.2',
+        }, 'linger.sh')
+        vim.fn.system({ 'sh', 'linger.sh' })
+        vim.cmd('edit a.txt | call setline(1, "changed") | write')
+      ]], { tui = true })
+      matches('wgvim: ended %d+ programs? that wgvim had started', out)
+      eq('changed\n', t.read_file(proj .. '/a.txt'))
+      vim.uv.sleep(2500)
+      eq(nil, vim.uv.fs_stat(proj .. '/.git/hooks/post-checkout'))
+    end)
+
+    it('says so when the watcher did not finish', function()
+      skip_unless_active()
+      write(proj .. '/_test.lua', 'vim.uv.sleep(1500)')
+      local job = vim.system(
+        { n.nvim_prog, '--headless', '--clean', '-c', 'luafile _test.lua', '-c', 'qa!' },
+        {
+          cwd = proj,
+          text = true,
+          env = { WGVIM_SANDBOX = 'on', HOME = home, TMPDIR = root .. '/tmp' },
+        }
+      )
+      vim.uv.sleep(700)
+      -- The watcher: the other process of this program, the one that works in "/".
+      local exe = vim.uv.fs_realpath(n.nvim_prog)
+      local killed = 0
+      for name in vim.fs.dir('/proc') do
+        local pid = tonumber(name)
+        if
+          pid
+          and pid ~= job.pid
+          and vim.uv.fs_readlink('/proc/' .. pid .. '/exe') == exe
+          and vim.uv.fs_readlink('/proc/' .. pid .. '/cwd') == '/'
+        then
+          vim.uv.kill(pid, 'sigkill')
+          killed = killed + 1
+        end
+      end
+      local r = job:wait(30000)
+      eq(1, killed)
+      matches('the %.git watch was stopped or did not finish, so changes to the files', r.stderr)
     end)
 
     it('reports once with the terminal UI', function()
@@ -654,6 +1037,25 @@ describe('sandbox', function()
       { args = { '--sandbox', 'off' } }
     )
     eq('off secret key', out)
+  end)
+
+  it('keeps the network filter when turned off', function()
+    t.skip(vim.fn.executable('bash') == 0, 'needs bash')
+    local out = run(
+      [[
+      local i = vim.api.nvim__sandbox_info()
+      local r = vim.system({ 'bash', '-c', 'echo > /dev/tcp/127.0.0.1/9; echo x > /dev/udp/127.0.0.1/9' }):wait()
+      io.stdout:write(vim.json.encode({ i.status, i.net_filter, r.stderr }))
+    ]],
+      { args = { '--sandbox', 'off' } }
+    )
+    local r = vim.json.decode(out)
+    eq('off', r[1])
+    t.skip(not r[2], 'no network filter on this platform')
+    -- No server listens on port 9: without the filter the first one is "Connection refused".
+    eq(nil, r[3]:find('Connection refused', 1, true))
+    matches('/dev/tcp/127%.0%.0%.1/9: Address family not supported', r[3])
+    matches('/dev/udp/127%.0%.0%.1/9: Address family not supported', r[3])
   end)
 
   it('rejects an unknown mode', function()

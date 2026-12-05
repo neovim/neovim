@@ -27,8 +27,12 @@ if(CMAKE_SYSTEM_NAME MATCHES "OpenBSD")
 else()
   set(AMD64_ABI "")
 endif()
+# wgvim: -DLUAJIT_DISABLE_FFI leaves the "ffi" library and the C data types out of the build.
+# require("ffi") was already refused (nlua_disable_ffi() in src/nvim/lua/executor.c), but the
+# code was still in the binary, one step away for anything that got hold of it.
 set(BUILDCMD_UNIX ${MAKE_PRG} -j CFLAGS=-fPIC
                               CFLAGS+=-DLUA_USE_APICHECK
+                              XCFLAGS+=-DLUAJIT_DISABLE_FFI
                               CFLAGS+=-funwind-tables
                               ${WGVIM_LUAJIT_HARDENING_CFLAGS}
                               ${NO_STACK_CHECK}

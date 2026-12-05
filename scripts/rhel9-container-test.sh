@@ -18,7 +18,9 @@
 #
 # Options:
 #   --engine podman|docker   container engine (default: podman if installed, else docker)
-#   --image IMAGE            base image (default: registry.access.redhat.com/ubi9/ubi:latest)
+#   --image IMAGE            base image (default: registry.access.redhat.com/ubi9/ubi:latest).
+#                            To use the same image again, name it by the digest that an earlier
+#                            run wrote to base-image.txt: <repository>@sha256:...
 #   --out DIR                results directory (default: ./rhel9-results)
 #   --jobs N                 parallel build/test jobs (default: number of CPUs)
 #   --build-type TYPE        CMake build type (default: Release)
@@ -303,6 +305,13 @@ set +e
   2>&1 | tee "$OUT_DIR/container.log"
 RC=${PIPESTATUS[0]}
 set -e
+
+# Which base image this was: the tag ("ubi9/ubi:latest") names a different image every few
+# weeks. With the digest, the same one can be used again: --image <repository>@sha256:...
+BASE_DIGEST="$("$ENGINE" image inspect --format '{{if .RepoDigests}}{{index .RepoDigests 0}}{{end}}' "$BASE_IMAGE" 2>/dev/null || true)"
+echo "${BASE_DIGEST:-unknown (the base image is not in local storage; the toolchain image was reused)}" \
+  > "$OUT_DIR/base-image.txt"
+printf '%-28s %s\n' "base image:" "$(cat "$OUT_DIR/base-image.txt")" >> "$OUT_DIR/summary.txt"
 
 # ---------------------------------------------------------------------------------------------
 # Stage 3: the release tarball in a fresh container of the plain base image (no network)

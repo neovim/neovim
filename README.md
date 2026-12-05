@@ -26,9 +26,10 @@ Inside the editor, `:help wgvim` has the full list. In short:
 - netrw works only on local files.
 - RPC servers, `sockconnect()` and LSP clients use only pipes, Unix-domain
   sockets and stdio, never TCP. `vim.uv` has no TCP, UDP or DNS functions.
-- Programs you start yourself (`:!`, `:terminal`, jobs, LSP servers) are not
-  restricted. For a hard guarantee, run wgvim without network access at the
-  operating-system level.
+- Programs you start yourself (`:!`, `:terminal`, jobs, LSP servers) cannot
+  create network sockets either: a system call filter (seccomp), installed
+  first thing at startup in every mode, allows Unix sockets only. wgvim does
+  not start without it. A side effect: `sudo` and `su` do not work in wgvim.
 
 **Sandbox**
 - At startup, before any config or plugin runs, wgvim confines itself and
@@ -36,14 +37,23 @@ Inside the editor, `:help wgvim` has the full list. In short:
   Landlock: read-write in the current directory and in files named on the
   command line, read-only for system paths and your config, and no TCP.
   Nothing else, `~/.ssh` included, can be read or written. See
-  `:help wgvim-sandbox`; it needs Linux 5.13+ (RHEL 9.6+).
+  `:help wgvim-sandbox`; it needs Linux 5.13+ (RHEL 9.6+). On a kernel
+  without Landlock wgvim refuses to start unless you pass `--sandbox off`,
+  which turns off the sandbox but not the network filter.
+- In the sandbox, programs can open only terminals that wgvim made for
+  `:terminal` (16 of them), not your other terminal windows. So tmux, screen
+  and `script` do not work inside a `:terminal`.
+- When a sandboxed wgvim exits, it ends every program it started that is
+  still running, and then reports changes to the files that git takes commands
+  from (`.git/config`, hooks, a repository that was not there before): git
+  would run those outside the sandbox. See `:help wgvim-sandbox-git`.
 
 **Restricted features**
 - No RPC server is started at startup unless you pass `--listen` or call
   `serverstart()`.
 - `'exrc'` and `'modelineexpr'` are always off and cannot be turned on (E519).
-- LuaJIT's `ffi` library is disabled, and native Lua modules (`.so`) cannot be
-  loaded.
+- LuaJIT is built without its `ffi` library, and native Lua modules (`.so`)
+  cannot be loaded.
 - Tree-sitter parsers are loaded only from the install directory, and only the
   ones bundled at build time, after their SHA256 is checked.
 - `lsp/*.lua` configs are read only from your config directory and `$VIMRUNTIME`.

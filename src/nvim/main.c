@@ -5,6 +5,7 @@
 # define EXTERN
 #endif
 #include <assert.h>
+#include <iconv.h>
 #include <limits.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -249,6 +250,22 @@ static void early_init(mparm_T *paramp)
   qf_init_stack();
 }
 
+/// wgvim: fixes where the C library looks for character set converters.
+///
+/// glibc's iconv loads converters as shared objects, from the directories in $GCONV_PATH when it
+/// is set. It reads that variable at the first conversion. Without this, a script could set
+/// $GCONV_PATH to a directory of its choice and call iconv(): native code of its choice would be
+/// loaded into the editor, which wgvim otherwise refuses (no "ffi", no native Lua modules, no
+/// parsers from the project). After the first use here, before any script runs, later changes
+/// to the variable have no effect.
+static void fix_iconv_path(void)
+{
+  iconv_t cd = iconv_open("UTF-8", "UTF-16LE");
+  if (cd != (iconv_t)-1) {
+    iconv_close(cd);
+  }
+}
+
 #ifdef MAKE_LIB
 int nvim_main(int argc, char **argv);  // silence -Wmissing-prototypes
 int nvim_main(int argc, char **argv)
@@ -258,6 +275,7 @@ int main(int argc, char **argv)
 {
   // wgvim: before the event loop exists (see landlock_early()).
   landlock_early(argc, argv);
+  fix_iconv_path();
 
   argv0 = argv[0];
   TO_SLASH(argv0);
@@ -2370,7 +2388,7 @@ static void usage(void)
   printf(_("  --headless            Don't start a user interface\n"));
   printf(_("  --listen <address>    Serve RPC API from this address\n"));
   printf(_("  --remote[-subcommand] Execute commands remotely on a server\n"));
-  printf(_("  --sandbox <mode>      Sandbox: on (default), off, or require\n"));
+  printf(_("  --sandbox <mode>      Sandbox: on (default) or off\n"));
   printf(_("  --sandbox-allow <path>     Also allow reading and writing <path>\n"));
   printf(_("  --sandbox-allow-ro <path>  Also allow reading <path>\n"));
   printf(_("  --server <address>    Connect to this wgvim server\n"));

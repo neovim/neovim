@@ -191,13 +191,13 @@ static void u_check_tree(u_header_T *uhp, u_header_T *exp_uh_next, u_header_T *e
     // Check pointers back are correct.
     if (uhp->uh_next.ptr != exp_uh_next) {
       emsg("uh_next wrong");
-      smsg(0, "expected: 0x%x, actual: 0x%x",
-           exp_uh_next, uhp->uh_next.ptr);
+      smsg(0, "expected: %p, actual: %p",
+           (void *)exp_uh_next, (void *)uhp->uh_next.ptr);
     }
     if (uhp->uh_alt_prev.ptr != exp_uh_alt_prev) {
       emsg("uh_alt_prev wrong");
-      smsg(0, "expected: 0x%x, actual: 0x%x",
-           exp_uh_alt_prev, uhp->uh_alt_prev.ptr);
+      smsg(0, "expected: %p, actual: %p",
+           (void *)exp_uh_alt_prev, (void *)uhp->uh_alt_prev.ptr);
     }
 
     // Check the undo tree at this header.
@@ -226,10 +226,10 @@ static void u_check(int newhead_may_be_NULL)
 
   if (seen_b_u_newhead == 0 && curbuf->b_u_oldhead != NULL
       && !(newhead_may_be_NULL && curbuf->b_u_newhead == NULL)) {
-    semsg("b_u_newhead invalid: 0x%x", curbuf->b_u_newhead);
+    semsg("b_u_newhead invalid: %p", (void *)curbuf->b_u_newhead);
   }
   if (curbuf->b_u_curhead != NULL && seen_b_u_curhead == 0) {
-    semsg("b_u_curhead invalid: 0x%x", curbuf->b_u_curhead);
+    semsg("b_u_curhead invalid: %p", (void *)curbuf->b_u_curhead);
   }
   if (header_count != curbuf->b_u_numhead) {
     emsg("b_u_numhead invalid");
@@ -1413,6 +1413,52 @@ static int uhp_table_find(u_header_T **uhp_table, int num_head, int seq)
   return -1;
 }
 
+/// Checks that `num_head` headers form the tree that u_blockfree() frees and undo/redo relinks
+/// (see u_check_tree()): from `oldhead` every header is reached exactly once through uh_prev or
+/// uh_alt_next, and its uh_next and uh_alt_prev link back.
+static bool undo_tree_valid(int num_head, u_header_T *oldhead, u_header_T *newhead)
+{
+  if (oldhead == NULL || newhead == NULL
+      || oldhead->uh_next.ptr != NULL
+      || oldhead->uh_alt_prev.ptr != NULL
+      || newhead->uh_prev.ptr != NULL) {
+    return false;
+  }
+
+  u_header_T **stack = xmalloc(sizeof(u_header_T *) * (size_t)num_head);
+  int mark = ++lastmark;
+  int sp = 0;
+  int count = 0;
+  bool ok = true;
+
+  oldhead->uh_walk = mark;
+  stack[sp++] = oldhead;
+  while (ok && sp > 0) {
+    u_header_T *uhp = stack[--sp];
+    count++;
+    // Child and alternate, with their expected back-links.
+    u_header_T *next[2] = { uhp->uh_prev.ptr, uhp->uh_alt_next.ptr };
+    u_header_T *exp_uh_next[2] = { uhp, uhp->uh_next.ptr };
+    u_header_T *exp_uh_alt_prev[2] = { NULL, uhp };
+    for (int i = 0; ok && i < 2; i++) {
+      if (next[i] == NULL) {
+        continue;
+      }
+      if (next[i]->uh_walk == mark  // Reached twice.
+          || next[i]->uh_next.ptr != exp_uh_next[i]
+          || next[i]->uh_alt_prev.ptr != exp_uh_alt_prev[i]) {
+        ok = false;
+      } else {
+        next[i]->uh_walk = mark;
+        stack[sp++] = next[i];
+      }
+    }
+  }
+  xfree(stack);
+
+  return ok && count == num_head;
+}
+
 /// Loads the undo tree from an undo file.
 /// If "name" is not NULL use it as the undo file name. This also means being
 /// a bit more verbose.
@@ -1595,15 +1641,6 @@ void u_read_undo(char *name, const uint8_t *hash, const char *orig_name FUNC_ATT
     goto error;
   }
 
-#ifdef U_DEBUG
-  size_t amount = num_head * sizeof(int) + 1;
-  int *uhp_table_used = xmalloc(amount);
-  memset(uhp_table_used, 0, amount);
-# define SET_FLAG(j) ++uhp_table_used[j]
-#else
-# define SET_FLAG(j)
-#endif
-
   // We have put all of the headers into a table.  Each header stores the
   // sequence numbers of the headers it links to; resolve those into
   // pointers.  Every entry is non-NULL: a header that failed to
@@ -1629,42 +1666,43 @@ void u_read_undo(char *name, const uint8_t *hash, const char *orig_name FUNC_ATT
     int fidx = uhp_table_find(uhp_table, num_head, (link).seq); \
     if (fidx >= 0 && fidx != (hidx)) { \
       (link).ptr = uhp_table[fidx]; \
-      SET_FLAG(fidx); \
     } else { \
       (link).ptr = NULL; \
     } \
   } while (0)
 
-  int old_idx = -1;
-  int new_idx = -1;
-  int cur_idx = -1;
+  u_header_T *oldhead = NULL;
+  u_header_T *newhead = NULL;
+  u_header_T *curhead = NULL;
   for (int i = 0; i < num_head; i++) {
     u_header_T *uhp = uhp_table[i];
     SWIZZLE_SEQ(uhp->uh_next, i);
     SWIZZLE_SEQ(uhp->uh_prev, i);
     SWIZZLE_SEQ(uhp->uh_alt_next, i);
     SWIZZLE_SEQ(uhp->uh_alt_prev, i);
-    if (old_header_seq > 0 && old_idx < 0 && uhp->uh_seq == old_header_seq) {
-      old_idx = i;
-      SET_FLAG(i);
+    if (old_header_seq > 0 && oldhead == NULL && uhp->uh_seq == old_header_seq) {
+      oldhead = uhp;
     }
-    if (new_header_seq > 0 && new_idx < 0 && uhp->uh_seq == new_header_seq) {
-      new_idx = i;
-      SET_FLAG(i);
+    if (new_header_seq > 0 && newhead == NULL && uhp->uh_seq == new_header_seq) {
+      newhead = uhp;
     }
-    if (cur_header_seq > 0 && cur_idx < 0 && uhp->uh_seq == cur_header_seq) {
-      cur_idx = i;
-      SET_FLAG(i);
+    if (cur_header_seq > 0 && curhead == NULL && uhp->uh_seq == cur_header_seq) {
+      curhead = uhp;
     }
   }
 #undef SWIZZLE_SEQ
 
+  if (num_head > 0 && !undo_tree_valid(num_head, oldhead, newhead)) {
+    corruption_error("header links", file_name);
+    goto error;
+  }
+
   // Now that we have read the undo info successfully, free the current undo
   // info and use the info from the file.
   u_blockfree(curbuf);
-  curbuf->b_u_oldhead = old_idx < 0 ? NULL : uhp_table[old_idx];
-  curbuf->b_u_newhead = new_idx < 0 ? NULL : uhp_table[new_idx];
-  curbuf->b_u_curhead = cur_idx < 0 ? NULL : uhp_table[cur_idx];
+  curbuf->b_u_oldhead = oldhead;
+  curbuf->b_u_newhead = newhead;
+  curbuf->b_u_curhead = curhead;
   curbuf->b_u_line_ptr = line_ptr;
   curbuf->b_u_line_lnum = line_lnum;
   curbuf->b_u_line_colnr = line_colnr;
@@ -1679,12 +1717,6 @@ void u_read_undo(char *name, const uint8_t *hash, const char *orig_name FUNC_ATT
   xfree(uhp_table);
 
 #ifdef U_DEBUG
-  for (int i = 0; i < num_head; i++) {
-    if (uhp_table_used[i] == 0) {
-      semsg("uhp_table entry %" PRId64 " not used, leaking memory", (int64_t)i);
-    }
-  }
-  xfree(uhp_table_used);
   u_check(true);
 #endif
 

@@ -61,6 +61,13 @@ local function check_sandbox()
   local i = vim.api.nvim__sandbox_info()
 
   health.start('Sandbox (:help wgvim-sandbox)')
+  if i.net_filter then
+    health.ok('Network filter: only Unix sockets can be created (in every mode)')
+  else
+    health.warn('No network filter (only built for Linux on x86-64 and AArch64)', {
+      'Programs started from wgvim can use the network',
+    })
+  end
   if i.status == 'active' then
     health.ok(('Active (Landlock ABI %d, %d rules)'):format(i.abi, #i.rules))
   elseif i.status == 'off' then
@@ -72,7 +79,6 @@ local function check_sandbox()
   else
     health.warn(('Not active (%s): %s'):format(i.status, i.reason), {
       'Landlock needs Linux 5.13 or later (RHEL 9.6 or later)',
-      'Use "--sandbox require" to refuse to start without it',
     })
     return
   end
@@ -101,13 +107,28 @@ local function check_sandbox()
   elseif i.seccomp and not i.connect then
     health.info('No clipboard helper: copying uses OSC 52 when available (see :help wgvim-sandbox)')
   end
+  if (i.terminals or 0) > 0 then
+    health.ok(
+      ('%d terminals reserved for :terminal; no other terminal can be opened '
+        .. '(:help wgvim-sandbox-terminals)'):format(i.terminals)
+    )
+  else
+    health.warn('No terminals for :terminal', {
+      'wgvim could not reserve any when it started (a wgvim inside a wgvim terminal cannot)',
+      ':help wgvim-sandbox-terminals',
+    })
+  end
   if (i.git_watch or '') ~= '' then
     health.ok(
-      ('Watching %d git files in %s for changes (:help wgvim-sandbox-git)'):format(
-        i.git_watch_files,
-        i.git_watch
-      )
+      ('Watching %d git files in %s and the other writable directories for changes '
+        .. '(:help wgvim-sandbox-git)'):format(i.git_watch_files, i.git_watch)
     )
+    if not i.git_watch_tree then
+      health.warn('The writable directories could not all be read (too many, or too slow)', {
+        'A git repository that a program adds to one of them may not be reported',
+        'Start wgvim in the project directory rather than in one that holds many projects',
+      })
+    end
   end
   if i.scoped then
     health.ok('Signals and abstract Unix sockets outside the sandbox are blocked')

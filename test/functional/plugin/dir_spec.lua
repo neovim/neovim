@@ -925,3 +925,42 @@ describe('nvim.dir', function()
     end)
   end
 end)
+
+describe('wgvim: netrw', function()
+  it('the helpers that build ssh, scp and ftp commands refuse to', function()
+    n.clear()
+    -- If one of them ran a command, it would be this one.
+    local dir = t.tmpname(false)
+    t.mkdir(dir)
+    local marker = dir .. '/ran'
+    t.write_file(dir .. '/tool', ('#!/bin/sh\necho "$@" >> %s\n'):format(marker))
+    fn.setfperm(dir .. '/tool', 'rwx------')
+    command('packadd netrw')
+    command('runtime! plugin/netrwPlugin.vim')
+    command('runtime autoload/netrw.vim')
+    for _, name in ipairs({ 'ssh_cmd', 'scp_cmd', 'ftp_cmd', 'mkdir_cmd', 'rm_cmd', 'rename_cmd' }) do
+      api.nvim_set_var('netrw_' .. name, dir .. '/tool')
+    end
+    api.nvim_set_var('netrw_machine', 'host.example.invalid')
+    api.nvim_buf_set_var(0, 'netrw_curdir', 'scp://host.example.invalid/dir/')
+    local calls = {
+      [[call netrw#Call('RemoteSystem', 'ls')]],
+      [[call netrw#Call('NetrwUpload', ['a.txt'], 'scp://host.example.invalid/dir/')]],
+      [[call netrw#Call('NetrwRemoteRmFile', 'dir/', 'a.txt', 1)]],
+      [[call netrw#Call('NetrwRemoteRename', 'host.example.invalid', 'dir/')]],
+      [[call netrw#Call('NetrwMakeDir', 'user@host.example.invalid')]],
+    }
+    exec_lua(function()
+      _G.notes = {}
+      vim.notify = function(msg)
+        table.insert(_G.notes, msg)
+      end
+    end)
+    for i, call in ipairs(calls) do
+      command(call)
+      eq({ i, 'wgvim: remote file access (netrw) is disabled' }, exec_lua('return { #notes, notes[#notes] }'))
+    end
+    eq(nil, vim.uv.fs_stat(marker))
+    n.rmdir(dir)
+  end)
+end)

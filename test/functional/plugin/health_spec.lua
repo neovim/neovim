@@ -150,6 +150,30 @@ describe(':checkhealth', function()
     command('checkhealth lsp')
     eq(true, curbuf_contents() ~= '')
   end)
+
+  it('does not ask the network for updates (wgvim)', function()
+    t.skip(t.is_os('win'), 'N/A: the stand-in program is a shell script')
+    -- A stand-in "git", first in $PATH, that records each call. Upstream's update check ran
+    -- "git ls-remote https://github.com/neovim/neovim"; wgvim has no update check.
+    local dir = t.tmpname(false)
+    t.mkdir(dir)
+    local mark = dir .. '/git-was-called'
+    t.write_file(dir .. '/git', ('#!/bin/sh\necho "$@" >> "%s"\nexit 1\n'):format(mark), true)
+    vim.uv.fs_chmod(dir .. '/git', 493)
+    clear({ env = { PATH = dir .. ':' .. os.getenv('PATH') } })
+    eq(dir .. '/git', fn.exepath('git'))
+    command('checkhealth vim.health')
+    retry(nil, 30000, function()
+      eq(false, api.nvim_get_option_value('modifiable', { buf = 0 }))
+    end)
+    local report = curbuf_contents()
+    eq(true, report:find('wgvim version:', 1, true) ~= nil)
+    eq(nil, report:find('Up to date', 1, true))
+    eq(nil, vim.uv.fs_stat(mark))
+    eq('', api.nvim_get_option_value('winbar', { win = 0 }))
+    os.remove(dir .. '/git')
+    n.rmdir(dir)
+  end)
 end)
 
 describe('vim.health', function()
@@ -159,10 +183,13 @@ describe('vim.health', function()
 
   describe(':checkhealth', function()
     it('does not block on vim.health subprocesses', function()
+      t.skip(t.is_os('win'), 'N/A: no "ulimit" check on Windows')
       exec_lua(function()
         local system = vim.system
         vim.system = function(cmd, opts, on_exit)
-          if cmd[1] == 'git' and cmd[2] == 'ls-remote' then
+          -- wgvim: upstream held back the update check ("git ls-remote"), which wgvim does not
+          -- have; hold back the open-file-limit check instead.
+          if cmd[1] == 'sh' and cmd[3] == 'ulimit -Sn' then
             _G.resolve_health_system = function()
               vim.system = system
               on_exit({ code = 1, signal = 0, stdout = '', stderr = 'failed' })

@@ -3423,13 +3423,13 @@ static void vim_mktempdir(void)
       tmplen += (size_t)vim_snprintf(tmp + tmplen, sizeof(tmp) - tmplen, PATHSEPSTR);
       assert(tmplen < sizeof(tmp));
     }
-    // wgvim: under the sandbox, child processes get $TMPDIR="/tmp/wgvim.<user>/"; a wgvim
-    // started from one uses that directory as its root instead of nesting another in it.
+    // wgvim: under the sandbox, child processes get the temp directory of the wgvim that
+    // started them as $TMPDIR ("/tmp/wgvim.<user>/XXXXXX"), the only one they can write to. A
+    // wgvim started from one (the editor process of a TUI, or a wgvim in a :terminal) makes
+    // its own directly in it, instead of another "wgvim.<user>" in between.
     char root_name[64];
-    snprintf(root_name, sizeof(root_name), "wgvim.%s" PATHSEPSTR, user);
-    size_t rnlen = strlen(root_name);
-    bool is_root = tmplen > rnlen && strcmp(tmp + tmplen - rnlen, root_name) == 0
-                   && vim_ispathsep(tmp[tmplen - rnlen - 1]);
+    snprintf(root_name, sizeof(root_name), PATHSEPSTR "wgvim.%s" PATHSEPSTR, user);
+    bool is_root = strstr(tmp, root_name) != NULL;
     if (is_root) {
       tmp[--tmplen] = NUL;  // drop the trailing separator, as if just appended below
     } else {

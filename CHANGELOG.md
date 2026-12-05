@@ -19,6 +19,76 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
 - Rainbow colouring of Mermaid node shapes (`A[...]`, `B{...}`, `E((...))`), through a
   `brackets` query that any language can provide (`:help wgvim-rainbow`).
 
+**Changed (can break a working setup: by the rule above, the next release is a major version)**
+- wgvim no longer starts when the sandbox cannot be applied (a kernel without Landlock, such as
+  RHEL 9.0 to 9.5). Before, it started unconfined and said so only in the log. Start it with
+  `--sandbox off` to run without the sandbox. `--sandbox require` now means the same as the
+  default.
+- A network filter is installed in every mode, `--sandbox off` included: programs started from
+  wgvim can create Unix sockets only (`:help wgvim-network-filter`). With `--sandbox off` this
+  means that `sudo` and `su` no longer work in `:!` and `:terminal`, that network tools fail
+  there, and that 32-bit programs do not run.
+- In the sandbox, Unix datagram sockets cannot be created, and files and sockets that wgvim
+  inherited from the program that started it are not passed on to the programs it starts.
+- In the sandbox, programs can no longer open the user's other terminals or make new ones:
+  wgvim reserves 16 terminals of its own for `:terminal` and jobs with a pty, and allows only
+  those. tmux, screen and `script` therefore do not work inside a `:terminal`, and at most 16
+  terminals can be in use at a time. `--sandbox-allow /dev/ptmx --sandbox-allow /dev/pts`
+  brings the old behaviour back (`:help wgvim-sandbox-terminals`).
+- In the sandbox, `$TMPDIR` and `$XDG_RUNTIME_DIR` of the programs that wgvim starts are the
+  session's own temp directory. `:restart` now works in the sandbox with a runtime directory
+  set, as it is in every normal login; before, the new editor process could not make its
+  socket there.
+- Programs do not outlive a sandboxed wgvim: when it exits, it ends every program that it
+  started and that is still running, including ones started in the background, with `nohup` or
+  `setsid`, or as a detached job, and says how many (`:help wgvim-sandbox-exit`). A program left
+  in the sandbox could otherwise change `.git` after wgvim's report on it.
+
+**Security** (the independent review of 2026-12-03, `SECURITY-AUDIT.md`)
+- `:checkhealth` no longer runs `git ls-remote https://github.com/neovim/neovim`: an update
+  check inherited from Neovim, which contacted github.com wherever the sandbox was not active.
+- The `.git` watch could be bypassed, so that a change that makes git run a command outside the
+  sandbox went unreported. It now also records `.git/commondir` and the git directory it names,
+  `.git` files, and repositories that appear during the session anywhere the sandbox can write
+  (in a project that had none, in a subdirectory, or without a work tree); and wgvim says so
+  when the watcher was stopped or killed instead of exiting silently
+  (`:help wgvim-sandbox-git`).
+- The sandbox allowed all of `/dev/pts`: a sandboxed program could read what was typed into any
+  other terminal of the user (a password prompt), write to it, and set the system clipboard
+  through the terminal that wgvim runs in. It now allows only terminals that wgvim made itself,
+  and the terminal that wgvim runs in can be opened by name by the terminal UI process only.
+- `vim.loader.enable()` no longer keeps compiled Lua in `stdpath('cache')/luac`. Every project
+  could write there, and the next session, in any project, ran what it found in place of the
+  config and plugins. The loader still remembers where modules are; configs that call it keep
+  working and start a little slower. `:help wgvim-sandbox-state` describes what else the
+  projects share (ShaDa, swap, undo and view files) and how to give a project its own.
+- Native code could still be loaded into the editor from a script: with `$GCONV_PATH` set,
+  `iconv()` made the C library load a "converter" from a directory of the script's choice.
+  wgvim now fixes the converter path before any script runs. LuaJIT is built without its `ffi`
+  library (`-DLUAJIT_DISABLE_FFI`), which was only hidden before.
+- The temp directory that the sandbox can write to is now the session's own
+  (`/tmp/wgvim.<user>/XXXXXX`), not the directory above it that all of a user's sessions share:
+  a program in one session could replace another session's temp files and socket. The terminal
+  UI now connects through a descriptor of the socket that it has checked, not through a path
+  that could lead elsewhere the second time it is looked up.
+- Releases: a tag is released only if it is signed with one of the keys in
+  `scripts/release-keys/`; "verified" on GitHub, which any key on the account gets, is no
+  longer enough. The hash check of the bundled dependencies can no longer be turned off
+  (`DEPS_IGNORE_SHA`), the unused prebuilt `tree-sitter-lua.wasm` is gone from `deps/`,
+  `cargo-audit` is installed at a fixed version, and the RHEL 9 build records the digest of the
+  base image that it used.
+- netrw: the last five helpers that could build an `ssh`, `scp` or `ftp` command line now
+  refuse, like the rest. They were reachable only by calling netrw's functions by name.
+- `:help wgvim-sandbox` lists what the sandbox cannot control (file permissions and time stamps
+  everywhere, what programs are given in the environment and in readable dotfiles, the
+  clipboard), and `:help wgvim-selinux` says what the SELinux module adds and what it does not.
+- Ported from Neovim: Vim's security patches 9.2.1309 (spell file; reachable through a
+  modeline), 9.2.1342 (CSS completion) and 9.2.1346 (PowerShell ftplugin), the memory-safety
+  fixes 9.2.1266, 9.2.1306, 9.2.1391 and 9.2.1392, and Neovim's fixes for undo files and for
+  what the terminal UI accepts from the editor process. 1.0.0 is affected by all of them.
+- Closed two gaps in the sandbox: `sendmsg()` to a Unix datagram socket outside it, and
+  descriptors inherited at startup.
+
 ## 1.0.0
 
 The first release with its own version number. Based on Neovim v0.13.0-dev, snapshot

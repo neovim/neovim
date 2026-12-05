@@ -35,7 +35,7 @@ describe('treesitter WASM parser', function()
     end)
     assert(
       #wasm_files > 0,
-      'lua.wasm not found in runtimepath (rebuild with ENABLE_WASMTIME=ON USE_BUNDLED_TS_PARSERS=ON)'
+      'lua.wasm not found in runtimepath (wgvim does not ship a WebAssembly parser)'
     )
 
     local wasm_path = wasm_files[1]

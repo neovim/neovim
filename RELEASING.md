@@ -19,7 +19,7 @@ this tag. The release stays a draft until you have checked it and signed it.
 Three signatures, each answering a different question:
 
 - **The tag** (your key): you approved this commit as release X.Y.Z. The workflow refuses
-  tags that GitHub can't verify.
+  tags that are not signed with one of the keys in `scripts/release-keys/`.
 - **The attestation** (GitHub, automatic): these files came out of this repository's
   workflow, from this tag.
 - **`SHA256SUMS.asc`** (your key): you checked these files and stand behind them. It can be
@@ -58,14 +58,22 @@ GPG is the usual choice for signing release files, and git can sign tags with it
    at GitHub → Settings → SSH and GPG keys → New GPG key. Anyone can then fetch it from
    `https://github.com/<your-username>.gpg`.
 
-5. **Tell git to sign with it:**
+5. **Put the public key in the repository,** through a pull request:
+   ```bash
+   gpg --armor --export KEYID > scripts/release-keys/yourname.asc
+   ```
+   `scripts/check-release-tag.sh` accepts a tag only if it is signed with a key in that
+   directory. "Verified" on GitHub is not enough for a release: GitHub shows it for any key
+   that is registered to your account, including one you added for some other purpose.
+
+6. **Tell git to sign with it:**
    ```bash
    git config --global user.signingkey KEYID
    ```
-   If your git is set up to sign with SSH (`gpg.format ssh`), that works for the tag too:
-   GitHub verifies SSH-signed tags. Use GPG for `SHA256SUMS.asc` either way.
+   Sign release tags with this GPG key, not with an SSH key: the check reads OpenPGP
+   signatures only.
 
-6. **Keep a backup and a revocation certificate offline**, for example on a USB stick in a
+7. **Keep a backup and a revocation certificate offline**, for example on a USB stick in a
    drawer. Without a backup, a lost laptop means a new key and a note to everyone who
    trusted the old one. Without a revocation certificate, a stolen key can't be revoked.
    ```bash
@@ -74,7 +82,7 @@ GPG is the usual choice for signing release files, and git can sign tags with it
    cp ~/.gnupg/openpgp-revocs.d/FINGERPRINT.rev wgvim-signing-key.revoke.asc
    ```
 
-7. **Record the fingerprint** under "Release signing keys" at the end of this file, in a PR,
+8. **Record the fingerprint** under "Release signing keys" at the end of this file, in a PR,
    so people who verify releases can check that they have the right key.
 
 ## Making a release
@@ -125,7 +133,7 @@ GPG is the usual choice for signing release files, and git can sign tags with it
 ## If something goes wrong
 
 - **The workflow refused the tag** ("check the tag" step): the message says why (version
-  mismatch, not on master, no CHANGELOG section, unverified signature). Delete the tag,
+  mismatch, not on master, no CHANGELOG section, not signed with a release key). Delete the tag,
   fix the cause, and tag again:
   ```bash
   git push --delete origin v1.0.0 && git tag -d v1.0.0

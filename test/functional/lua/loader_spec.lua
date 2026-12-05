@@ -23,6 +23,31 @@ describe('vim.loader', function()
     end)
   end)
 
+  it('wgvim: keeps no compiled chunks, and runs none that are in the cache', function()
+    local r = exec_lua(function()
+      vim.loader.enable()
+      local file = vim.fn.tempname() .. '.lua'
+      vim.fn.writefile({ 'return "from the file"' }, file)
+      -- What Nvim's loader would read instead of the file: a cache entry whose header matches
+      -- the file's size and time stamp. Nothing checks the chunk itself.
+      local stat = assert(vim.uv.fs_stat(file))
+      local dir = vim.fn.stdpath('cache') .. '/luac'
+      vim.fn.mkdir(dir, 'p')
+      local before = #vim.fn.readdir(dir)
+      local entry = ('%s/%sc'):format(dir, vim.uri_encode(vim.fs.normalize(file), 'rfc2396'))
+      local f = assert(io.open(entry, 'wb'))
+      f:write(('4,%d,%d,%d\0'):format(stat.size, stat.mtime.sec, stat.mtime.nsec))
+      f:write('return "from the cache"')
+      f:close()
+      local first = assert(loadfile(file))()
+      vim.fn.delete(entry)
+      -- Loading writes nothing there either.
+      local second = assert(loadfile(file))()
+      return { first, second, #vim.fn.readdir(dir) - before }
+    end)
+    eq({ 'from the file', 'from the file', 0 }, r)
+  end)
+
   it('works with --luamod-dev #27413', function()
     clear({ args = { '--luamod-dev' } })
     exec_lua(function()

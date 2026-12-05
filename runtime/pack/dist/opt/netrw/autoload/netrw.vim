@@ -4782,6 +4782,11 @@ endfunction
 " s:NetrwMakeDir: this function makes a directory (both local and remote) {{{2
 "                 implements the "d" mapping.
 function s:NetrwMakeDir(usrhost)
+    if a:usrhost != ""
+        " wgvim: no remote access (a local directory has no user@host)
+        call netrw#msg#Notify('ERROR', 'wgvim: remote file access (netrw) is disabled')
+        return
+    endif
 
     let ykeep= @@
     " get name of new directory from user.  A bare <CR> will skip.
@@ -6655,6 +6660,11 @@ endfunction
 "                call s:NetrwUpload(filename, target)
 "                call s:NetrwUpload(filename, target, fromdirectory)
 function s:NetrwUpload(fname,tgt,...)
+    if a:tgt =~ '^\a\{3,}://'
+        " wgvim: no remote access
+        call netrw#msg#Notify('ERROR', 'wgvim: remote file access (netrw) is disabled')
+        return
+    endif
 
     if a:tgt =~ '^\a\{3,}://'
         let tgtdir= substitute(a:tgt,'^\a\{3,}://[^/]\+/\(.\{-}\)$','\1','')
@@ -8165,6 +8175,9 @@ endfunction
 
 " s:NetrwRemoteRmFile: {{{2
 function s:NetrwRemoteRmFile(path,rmfile,all)
+    " wgvim: no remote access
+    call netrw#msg#Notify('ERROR', 'wgvim: remote file access (netrw) is disabled')
+    return "q"
 
     let all= a:all
     let ok = ""
@@ -8263,6 +8276,9 @@ endfunction
 
 " s:NetrwRemoteRename: rename a remote file or directory {{{2
 function s:NetrwRemoteRename(usrhost,path) range
+    " wgvim: no remote access
+    call netrw#msg#Notify('ERROR', 'wgvim: remote file access (netrw) is disabled')
+    return
 
     " preparation for removing multiple files/directories
     let svpos      = winsaveview()
@@ -9439,6 +9455,9 @@ endfunction
 "    [cd REMOTEDIRPATH;] a:cmd
 " Note that it doesn't do netrw#os#Escape(a:cmd)!
 function s:RemoteSystem(cmd)
+    " wgvim: no remote access
+    call netrw#msg#Notify('ERROR', 'wgvim: remote file access (netrw) is disabled')
+    return ""
     if !executable(g:netrw_ssh_cmd)
         call netrw#msg#Notify('ERROR', printf('g:netrw_ssh_cmd<%s> is not executable!', g:netrw_ssh_cmd))
     elseif !exists("b:netrw_curdir")

@@ -20,7 +20,9 @@ else
   echo "need sha256sum or shasum" >&2; exit 2
 fi
 
-bad=0; missing=0; ok=0
+# Not a name that can be guessed in /tmp: another user could put a link there first.
+list=$(mktemp "${TMPDIR:-/tmp}/verify-deps.XXXXXX")
+trap 'rm -f "$list"' EXIT
 grep -E '^[A-Z0-9_]+_URL ' "$depsfile" | while read -r name path; do
   base=${name%_URL}
   want=$(grep -E "^${base}_SHA256 " "$depsfile" | cut -d' ' -f2)
@@ -32,11 +34,10 @@ grep -E '^[A-Z0-9_]+_URL ' "$depsfile" | while read -r name path; do
   else
     printf 'BAD HASH  %-26s %s\n' "$base" "$path"
   fi
-done | tee /tmp/verify-deps.$$
+done | tee "$list"
 
-bad=$(grep -c '^BAD HASH' /tmp/verify-deps.$$ || true)
-missing=$(grep -c '^MISSING' /tmp/verify-deps.$$ || true)
-rm -f /tmp/verify-deps.$$
+bad=$(grep -c '^BAD HASH' "$list" || true)
+missing=$(grep -c '^MISSING' "$list" || true)
 echo
 echo "bad hash: $bad, missing: $missing"
 [ "$bad" -eq 0 ] || exit 1

@@ -4016,9 +4016,13 @@ vim.loader.enable({enable})                              *vim.loader.enable()*
 
     Enable (`enable=true`):
     • overrides |loadfile()|
-    • adds the Lua loader using the byte-compilation cache
+    • adds the Lua loader, which remembers where it found modules
     • adds the libs loader
     • removes the default wgvim loader
+
+    wgvim: there is no byte-compilation cache (stdpath("cache")/luac in Nvim):
+    a cache that every project can write to and the next session runs is a way
+    from one project into another (|wgvim-sandbox-state|).
 
     Disable (`enable=false`):
     • removes the loaders
