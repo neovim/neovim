@@ -592,11 +592,13 @@ void ui_flush(void)
   // Send CWD if it changed since last flush. Avoid noisy "chdir" ui-events during ctx_switch()
   // where :bcd is applied-and-unapplied potentially 100s of times.
   char cwd[MAXPATHL];
-  if (os_dirname(cwd, MAXPATHL) == OK && !strequal(cwd, ui_cwd)) {
+  if ((cwd_changed || ui_cwd == NULL) && os_dirname(cwd, MAXPATHL) == OK
+      && !strequal(cwd, ui_cwd)) {
     xfree(ui_cwd);
     ui_cwd = xstrdup(cwd);
     ui_call_chdir(cstr_as_string(ui_cwd));
   }
+  cwd_changed = false;
 
   static bool cursor_was_obscured = false;
   bool cursor_obscured = ui_cursor_is_behind_floatwin();
