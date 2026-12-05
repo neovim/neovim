@@ -93,6 +93,7 @@ int os_chdir(const char *path)
     smsg(0, "chdir(%s)", path);
     verbose_leave();
   }
+  cwd_changed = true;
   return uv_chdir(path);
 }
 
