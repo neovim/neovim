@@ -64,10 +64,11 @@ local function format_iter(bufnr, typed, triggered_clients, idx, client)
   end, bufnr)
 end
 
+---@param key string
 ---@param typed string
-local function on_key(_, typed)
+local function on_key(key, typed)
   local mode = get_mode()
-  if mode.blocking or mode.mode ~= 'i' then
+  if mode.blocking or mode.mode ~= 'i' or typed == '' then
     return
   end
 
@@ -79,18 +80,16 @@ local function on_key(_, typed)
   end
 
   -- LSP expects '\n' for formatting on newline
-  if typed == '\r' then
-    typed = '\n'
-  end
+  local ch = key == '\r' and '\n' or key
 
-  local triggered_clients = buf_handle[typed]
+  local triggered_clients = buf_handle[ch]
   if not triggered_clients then
     return
   end
 
   -- Schedule the formatting to occur *after* the LSP is aware of the inserted character
   schedule(function()
-    format_iter(bufnr, typed, triggered_clients, next(triggered_clients))
+    format_iter(bufnr, ch, triggered_clients, next(triggered_clients))
   end)
 end
 
