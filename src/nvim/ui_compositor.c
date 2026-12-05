@@ -368,11 +368,11 @@ static void compose_line(Integer row, Integer startcol, Integer endcol, LineFlag
   // check the left half. But skip it in output if it wasn't doublewidth.
   int skipstart = 0;
   int skipend = 0;
-  if (startcol > 0 && (flags & kLineFlagInvalid)) {
+  if (startcol > 0) {
     startcol--;
     skipstart = 1;
   }
-  if (endcol < default_grid.cols && (flags & kLineFlagInvalid)) {
+  if (endcol < default_grid.cols) {
     endcol++;
     skipend = 1;
   }
