@@ -160,7 +160,7 @@ set(NVIM_VERSION_PRERELEASE "-dev") # for package maintainers
 # tarball name. The NVIM_VERSION_* above stay those of the Neovim snapshot wgvim is based on:
 # has('nvim-x.y'), vim.version() and the API level use them, and plugins check those.
 # Between releases WGVIM_VERSION_PRERELEASE is "-dev"; a release commit has it empty.
-set(WGVIM_VERSION_MAJOR 1)
+set(WGVIM_VERSION_MAJOR 2)
 set(WGVIM_VERSION_MINOR 0)
 set(WGVIM_VERSION_PATCH 0)
 set(WGVIM_VERSION_PRERELEASE "")

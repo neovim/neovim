@@ -10,7 +10,10 @@ refusing something it allowed), a minor version for new features, a patch versio
 updated dependencies or a newer Neovim base that changes nothing a config relies on.
 `has('nvim-x.y')` and `vim.version()` stay Neovim's, so plugins keep working.
 
-## Unreleased
+## 2.0.0
+
+Based on Neovim v0.13.0-dev, snapshot d2993065640e (2026-10-31), the same as 1.0.0.  The
+sandbox changes below can break a working config, hence the major version.
 
 **Added**
 - Mermaid: a bundled tree-sitter parser (tree-sitter-mermaid 0.3.5) for all Mermaid diagram
@@ -19,7 +22,7 @@ updated dependencies or a newer Neovim base that changes nothing a config relies
 - Rainbow colouring of Mermaid node shapes (`A[...]`, `B{...}`, `E((...))`), through a
   `brackets` query that any language can provide (`:help wgvim-rainbow`).
 
-**Changed (can break a working setup: by the rule above, the next release is a major version)**
+**Changed (can break a working setup)**
 - wgvim no longer starts when the sandbox cannot be applied (a kernel without Landlock, such as
   RHEL 9.0 to 9.5). Before, it started unconfined and said so only in the log. Start it with
   `--sandbox off` to run without the sandbox. `--sandbox require` now means the same as the

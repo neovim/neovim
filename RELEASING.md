@@ -170,4 +170,4 @@ built from. Any SPDX 2.3 tool reads it.
 
 | Maintainer | Key fingerprint | Since |
 |---|---|---|
-| (to be added with the first release) | | |
+| wgvisots | `F4A5 65C0 CC93 4856 27A8  AA76 585B BCC5 601F A93C` | 1.0.0 |
