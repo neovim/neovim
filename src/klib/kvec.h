@@ -99,7 +99,9 @@
 /// fit at least "len" more items
 #define kv_ensure_space(v, len) \
   do { \
-    assert((len) <= SIZE_MAX - (v).size); \
+    if ((len) > SIZE_MAX - (v).size) { \
+      abort(); \
+    } \
     /* Can't overflow, unlike "capacity < size + len" (GCC -Wstringop-overflow in Release). */ \
     if ((v).capacity - (v).size < (len)) { \
       (v).capacity = (v).size + (len); \
