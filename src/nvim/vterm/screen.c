@@ -32,21 +32,43 @@ ScreenCell *getcell(const VTermScreen *screen, int row, int col)
   if (col < 0 || col >= screen->cols) {
     return NULL;
   }
-  return screen->buffer + (screen->cols * row) + col;
+  return screen->buffer[row] + col;
 }
 
-static ScreenCell *alloc_buffer(VTermScreen *screen, int rows, int cols)
+/// Allocates the row pointers and the cells, which are contiguous and in order.
+static ScreenCell **alloc_rows(VTermScreen *screen, int rows, int cols)
 {
-  ScreenCell *new_buffer = vterm_allocator_malloc(screen->vt,
-                                                  sizeof(ScreenCell) * (size_t)rows * (size_t)cols);
+  ScreenCell **new_buffer = vterm_allocator_malloc(screen->vt,
+                                                   sizeof(ScreenCell *) * (size_t)rows
+                                                   + sizeof(ScreenCell) * (size_t)rows
+                                                   * (size_t)cols);
+  ScreenCell *cells = (ScreenCell *)(new_buffer + rows);
+  for (int row = 0; row < rows; row++) {
+    new_buffer[row] = cells + (size_t)row * (size_t)cols;
+  }
+  return new_buffer;
+}
+
+static ScreenCell **alloc_buffer(VTermScreen *screen, int rows, int cols)
+{
+  ScreenCell **new_buffer = alloc_rows(screen, rows, cols);
 
   for (int row = 0; row < rows; row++) {
     for (int col = 0; col < cols; col++) {
-      clearcell(screen, &new_buffer[row * cols + col]);
+      clearcell(screen, &new_buffer[row][col]);
     }
   }
 
   return new_buffer;
+}
+
+static void reverse_rows(ScreenCell **rows, int count)
+{
+  for (int i = 0, j = count - 1; i < j; i++, j--) {
+    ScreenCell *tmp = rows[i];
+    rows[i] = rows[j];
+    rows[j] = tmp;
+  }
 }
 
 static void damagerect(VTermScreen *screen, VTermRect rect)
@@ -180,6 +202,17 @@ static int moverect_internal(VTermRect dest, VTermRect src, void *user)
 
   int cols = src.end_col - src.start_col;
   int downward = src.start_row - dest.start_row;
+
+  if (cols == screen->cols) {
+    // Full width: rotate the row pointers. The rows left behind get erased after this.
+    int top = downward > 0 ? dest.start_row : src.start_row;
+    int count = (downward > 0 ? src.end_row : dest.end_row) - top;
+    int shift = downward > 0 ? downward : count + downward;
+    reverse_rows(screen->buffer + top, shift);
+    reverse_rows(screen->buffer + top + shift, count - shift);
+    reverse_rows(screen->buffer + top, count);
+    return 1;
+  }
 
   int init_row, test_row, inc_row;
   if (downward < 0) {
@@ -463,10 +496,10 @@ static int bell(void *user)
 
 /// How many cells are non-blank Returns the position of the first blank cell in the trailing blank
 /// end
-static int line_popcount(ScreenCell *buffer, int row, int rows, int cols)
+static int line_popcount(ScreenCell **buffer, int row, int cols)
 {
   int col = cols - 1;
-  while (col >= 0 && buffer[row * cols + col].schar == 0) {
+  while (col >= 0 && buffer[row][col].schar == 0) {
     col--;
   }
   return col + 1;
@@ -478,12 +511,11 @@ static void resize_buffer(VTermScreen *screen, int bufidx, int new_rows, int new
   int old_rows = screen->rows;
   int old_cols = screen->cols;
 
-  ScreenCell *old_buffer = screen->buffers[bufidx];
+  ScreenCell **old_buffer = screen->buffers[bufidx];
   VTermLineInfo *old_lineinfo = statefields->lineinfos[bufidx];
 
-  ScreenCell *new_buffer = vterm_allocator_malloc(screen->vt,
-                                                  sizeof(ScreenCell) * (size_t)new_rows *
-                                                  (size_t)new_cols);
+  ScreenCell **new_lines = alloc_rows(screen, new_rows, new_cols);
+  ScreenCell *new_buffer = new_lines[0];
   VTermLineInfo *new_lineinfo = vterm_allocator_malloc(screen->vt,
                                                        sizeof(new_lineinfo[0]) * (size_t)new_rows);
 
@@ -517,7 +549,7 @@ static void resize_buffer(VTermScreen *screen, int bufidx, int new_rows, int new
       if (do_reflow && row < (old_rows - 1) && old_lineinfo[row + 1].continuation) {
         width += old_cols;
       } else {
-        width += line_popcount(old_buffer, row, old_rows, old_cols);
+        width += line_popcount(old_buffer, row, old_cols);
       }
     }
 
@@ -591,7 +623,7 @@ static void resize_buffer(VTermScreen *screen, int bufidx, int new_rows, int new
 
       while (count) {
         // TODO(vterm): This could surely be done a lot faster by memcpy()'ing the entire range
-        new_buffer[new_row * new_cols + new_col] = old_buffer[old_row * old_cols + old_col];
+        new_buffer[new_row * new_cols + new_col] = old_buffer[old_row][old_col];
 
         if (old_cursor.row == old_row && old_cursor.col == old_col) {
           new_cursor.row = new_row, new_cursor.col = new_col;
@@ -723,7 +755,7 @@ static void resize_buffer(VTermScreen *screen, int bufidx, int new_rows, int new
   }
 
   vterm_allocator_free(screen->vt, old_buffer);
-  screen->buffers[bufidx] = new_buffer;
+  screen->buffers[bufidx] = new_lines;
 
   vterm_allocator_free(screen->vt, old_lineinfo);
   statefields->lineinfos[bufidx] = new_lineinfo;
