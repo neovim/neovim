@@ -19,13 +19,13 @@ local mkdir = t.mkdir
 
 -- These directories will be created for testing
 local directories = {
-  tab = 'Xtest-functional-ex_cmds-cd_spec.tab', -- Tab
-  window = 'Xtest-functional-ex_cmds-cd_spec.window', -- Window
-  buffer = 'Xtest-functional-ex_cmds-cd_spec.buffer', -- Buffer
-  global = 'Xtest-functional-ex_cmds-cd_spec.global', -- New global
+  tab = 'Xcd-tab',
+  window = 'Xcd-window',
+  buffer = 'Xcd-buffer',
+  global = 'Xcd-global',
 }
 
-local tmpfile = 'Xtest-functional-ex_cmds-cd_spec-tmpfile'
+local tmpfile = 'Xcd-tmpfile'
 local startdir ---@type string `getcwd()` at session start (set by `before_each`)
 
 local function join(...)
@@ -150,6 +150,17 @@ for _, cmd in ipairs { 'cd', 'chdir' } do
         -- From original tabpage, local reports as such
         eq(globalDir .. pathsep .. directories.tab, cwd(-1, localtab))
         eq(1, lwd(-1, localtab))
+
+        -- "Raw" vim.uv.chdir() changes the global CWD.
+        local newglobal = join(globalDir, directories.global)
+        n.exec_lua(('vim.uv.chdir(%q)'):format(newglobal))
+        eq(newglobal, cwd(-1, globaltab))
+        command('tabnext')
+        eq({ join(globalDir, directories.tab), newglobal }, { cwd(), cwd(-1, -1) })
+        -- Also during startup, e.g. in a plugin.
+        clear({ args = { '--cmd', ('lua vim.uv.chdir(%q)'):format(newglobal) } })
+        command('split | wincmd p')
+        eq(newglobal, cwd())
       end)
 
       it('for buffer', function()
@@ -532,7 +543,7 @@ describe('cd during temp context-switch', function()
     end
 
     -- :bcd on a hidden buffer via nvim_buf_call() persists; the caller's cwd is unchanged.
-    local hidden = hidden_buf('Xtest-cd-hidden')
+    local hidden = hidden_buf('Xcd-hidden')
     cd_in_buf_call(hidden, 'bcd', bufdir)
     eq({ 1, bufdir, startdir }, { lwd(-1, -1, hidden), cwd(-1, -1, hidden), cwd() })
 
@@ -556,7 +567,7 @@ describe('cd during temp context-switch', function()
 
     -- An autocmd handler targeting a hidden buffer can set its buffer-local dir; the caller's
     -- cwd is unchanged.
-    local hidden2 = hidden_buf('Xtest-cd-hidden2')
+    local hidden2 = hidden_buf('Xcd-hidden2')
     exec_lua(function(b, d)
       vim.api.nvim_create_autocmd('TermRequest', {
         buffer = b,
@@ -582,7 +593,7 @@ describe('cd during temp context-switch', function()
 
     -- Autocmds and nvim_buf_call() of a buffer (hidden or not) run in its :bcd dir, with file names
     -- relative to it, without DirChanged.
-    command(('edit %s | bcd %s'):format(join(directories.global, 'Xtest-cd-write'), bufdir))
+    command(('edit %s | bcd %s'):format(join(directories.global, 'Xcd-write'), bufdir))
     local wbuf = call('bufnr')
     local write = ('lua vim.api.nvim_buf_call(%d, vim.cmd.write)'):format(wbuf)
     command('enew')
@@ -595,7 +606,7 @@ describe('cd during temp context-switch', function()
     command('autocmd DirChanged * let g:dirchanged = 1')
     command(write)
     -- Writing to another name: it is relative to the caller's CWD (win_execute() keeps it).
-    local copy = join(directories.global, 'Xtest-cd-copy')
+    local copy = join(directories.global, 'Xcd-copy')
     call('win_execute', call('bufwinid', wbuf), ('write %s'):format(copy))
     command('only')
     n.api.nvim_exec_autocmds('BufWritePre', { buffer = wbuf })
@@ -604,20 +615,20 @@ describe('cd during temp context-switch', function()
     call('setbufline', wbuf, 1, 'x')
     command('wall')
     command(write)
-    local ctx = { bufdir, join(globaldir, 'Xtest-cd-write'), 1 }
+    local ctx = { bufdir, join(globaldir, 'Xcd-write'), 1 }
     local copy_ctx = { bufdir, join(startdir, copy), 1 }
     eq({ ctx, ctx, copy_ctx, copy_ctx, ctx, ctx, ctx, ctx, ctx }, n.eval('g:ctx'))
     eq({ 1, startdir, 0 }, { call('filereadable', copy), cwd(), call('exists', 'g:dirchanged') })
 
     -- A CWD round trip during a read (of "./f", or a new file in a ".." path) is not a rename.
-    t.write_file(join(directories.global, 'Xtest-cd-f'), 'x')
-    t.write_file(join(directories.window, 'Xtest-cd-f'), 'y')
-    t.write_file(join(directories.global, '.Xtest-cd-new.swp'), '')
+    t.write_file(join(directories.global, 'Xcd-f'), 'x')
+    t.write_file(join(directories.window, 'Xcd-f'), 'y')
+    t.write_file(join(directories.global, '.Xcd-new.swp'), '')
     command(('cd %s | set swapfile directory=.'):format(globaldir))
     command('autocmd SwapExists * let v:swapchoice = "e"')
     for _, v in ipairs({
-      { 'BufReadPre', './Xtest-cd-f' }, -- E201
-      { 'SwapExists', join(windir, '..', directories.global, 'Xtest-cd-new') }, -- E812
+      { 'BufReadPre', './Xcd-f' }, -- E201
+      { 'SwapExists', join(windir, '..', directories.global, 'Xcd-new') }, -- E812
     }) do
       local getcwd = ('nvim_buf_call(%d, function() vim.g.seen = vim.fn.getcwd() end)'):format(wbuf)
       command(('autocmd %s * ++once lua vim.api.%s'):format(v[1], getcwd))
@@ -625,26 +636,26 @@ describe('cd during temp context-switch', function()
       eq({ bufdir, globaldir }, { n.eval('remove(g:, "seen")'), cwd() })
       command('enew | bwipe! #')
     end
-    -- So is shortening "./f" though the CWD did not change ('autochdir', :tcd).
+    -- Entering a window does not rename "./f" if CWD did not change ('autochdir', :tcd).
     command('split')
     for _, v in ipairs({
-      { 'tcd .', 'BufReadPre', 'wincmd w | wincmd p', './Xtest-cd-f' }, -- E201
-      { 'set acd', 'SwapExists', 'call win_execute(win_getid(2), "")', './Xtest-cd-new' }, -- E812
+      { 'tcd .', 'BufReadPre', 'wincmd w | wincmd p', './Xcd-f' }, -- E201
+      { 'set acd', 'SwapExists', 'call win_execute(win_getid(2), "")', './Xcd-new' }, -- E812
     }) do
       command(('%s | autocmd %s * ++once %s | let g:name = bufname()'):format(v[1], v[2], v[3]))
       command(('badd %s | blast'):format(v[4]))
-      eq({ v[4]:sub(3), globaldir }, { n.eval('g:name'), cwd() })
+      eq({ v[4], globaldir }, { n.eval('g:name'), cwd() })
       command('set noacd | tcd! | enew | bwipe! #')
     end
     command('only')
     -- But an actual rename, or a CWD change which makes the name refer to another file, is.
     for _, cmd in ipairs({
-      'file Xtest-cd-other',
+      'file Xcd-other',
       ('cd %s'):format(windir),
       ('lua vim.uv.chdir(%q)'):format(windir),
     }) do
       command(('autocmd BufReadPre * ++once %s'):format(cmd))
-      t.matches('E201:', pcall_err(command, 'edit ./Xtest-cd-f'))
+      t.matches('E201:', pcall_err(command, 'edit ./Xcd-f'))
       command(('cd %s | enew! | bwipe! #'):format(globaldir))
     end
     command(('set noswapfile | cd %s'):format(startdir))
@@ -656,7 +667,7 @@ describe('cd during temp context-switch', function()
     command('set noautochdir')
 
     -- nvim_buf_set_name(): a relative name is relative to the caller's CWD.
-    local renamed = join(directories.global, 'Xtest-cd-renamed')
+    local renamed = join(directories.global, 'Xcd-renamed')
     n.api.nvim_buf_set_name(wbuf, renamed)
     eq(t.fix_slashes(join(startdir, renamed)), t.fix_slashes(n.api.nvim_buf_get_name(wbuf)))
 
@@ -680,7 +691,7 @@ describe('cd during temp context-switch', function()
     local bufdir = join(startdir, directories.buffer)
     command('edit ' .. join(bufdir, tmpfile))
     command('bcd ' .. bufdir)
-    command('split Xtest-cd-other') -- Buffer with no local dir.
+    command('split Xcd-other') -- Buffer with no local dir.
     local otherwin = call('win_getid')
     command('wincmd p')
     eq({ bufdir, tmpfile }, { cwd(), call('bufname', '%') })
@@ -761,9 +772,9 @@ describe('cd during temp context-switch', function()
     call('nvim_win_set_buf', call('win_getid', 2), call('nvim_create_buf', true, true))
     eq({ windir, startdir }, { cwd(), cwd(-1, -1) })
     -- Entering a window updates a stale name (cpo-~), even if CWD did not change.
-    command(('set cpo+=~ | lcd %s | edit Xtest-cd-name | lcd %s'):format(bufdir, windir))
+    command(('set cpo+=~ | lcd %s | edit Xcd-name | lcd %s'):format(bufdir, windir))
     command('set cpo-=~ | split | close')
-    eq(t.fix_slashes(join(bufdir, 'Xtest-cd-name')), t.fix_slashes(call('bufname', '%')))
+    eq(t.fix_slashes(join(bufdir, 'Xcd-name')), t.fix_slashes(call('bufname', '%')))
     command('wincmd w')
     eq({ startdir, startdir }, { cwd(), cwd(-1, -1) })
     command('only')
@@ -782,9 +793,9 @@ describe('cd during temp context-switch', function()
 
     -- Buffer names are made absolute if CWD is deleted during a context-switch.
     if not is_os('win') then
-      command(('cd %s | edit Xtest-cd-gone | split'):format(directories.tab))
+      command(('cd %s | edit Xcd-gone | split'):format(directories.tab))
       call('win_execute', call('win_getid', 2), 'call delete(getcwd(), "d")')
-      eq(join(startdir, directories.tab, 'Xtest-cd-gone'), call('bufname', '%'))
+      eq(join(startdir, directories.tab, 'Xcd-gone'), call('bufname', '%'))
       command(('cd %s'):format(startdir))
     end
   end)
