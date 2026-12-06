@@ -1895,7 +1895,9 @@ static void enter_buffer(buf_T *buf)
 
 /// Change to the directory of the current buffer.
 /// Don't do this while still starting up.
-void do_autochdir(void)
+///
+/// @return  True if 'autochdir' applies: CWD is now the directory of the current buffer.
+bool do_autochdir(void)
 {
   if (p_acd) {
     if (starting == 0
@@ -1903,8 +1905,10 @@ void do_autochdir(void)
         && vim_chdirfile(curbuf->b_ffname, kCdCauseAuto) == OK) {
       last_chdir_reason = "autochdir";
       shorten_fnames(true);
+      return true;
     }
   }
+  return false;
 }
 
 void no_write_message_buf(buf_T *buf)

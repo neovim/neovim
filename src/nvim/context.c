@@ -518,19 +518,18 @@ static void ctx_dirs_restore(CtxSwitch *cs)
   }
   XFREE_CLEAR(cs->cs_globaldir);
 
-  // Restore the CWD itself. After an explicit chdir, ctx_restore() re-derives it instead.
-  if (cs->cs_apply_acd) {
-    do_autochdir();
-  } else if (cs->cs_cwd != NULL
-             && ((cs->cs_flags & kCtxKeepDirs) || !_ctx_did_chdir || ctx_in_entered_dir(cs))) {
+  // Restore the CWD itself, unless 'autochdir' applies (not to an unnamed buffer). After an
+  // explicit chdir, ctx_restore() re-derives it instead.
+  bool did_acd = cs->cs_apply_acd && do_autochdir();
+  if (!did_acd && cs->cs_cwd != NULL
+      && ((cs->cs_flags & kCtxKeepDirs) || !_ctx_did_chdir || ctx_in_entered_dir(cs))) {
     char cwd[MAXPATHL];
-    bool moved = os_dirname(cwd, MAXPATHL) != OK
-                 || !path_equal(cwd, cs->cs_cwd, kPathCmpLiteral);
-    os_chdir(cs->cs_cwd);
-    if (moved) {
-      // Buffer names are relative to the CWD, so they must follow it back. #41424
-      // Not otherwise: "./f" would become "f", which readfile() reports as E812. #43033
-      shorten_fnames(true);
+    // Skip if the CWD did not change: names already follow it. Unless a :bcd dir was entered:
+    // then names follow that dir, even if a raw chdir returned to the CWD.
+    if (cs->cs_entered_dir != NULL || os_dirname(cwd, MAXPATHL) != OK
+        || strcmp(cwd, cs->cs_cwd) != 0) {  // 'fileignorecase' must not match another dir.
+      os_chdir(cs->cs_cwd);
+      shorten_fnames(true);  // Buffer names are relative to the CWD, must update. #41424
     }
   }
   XFREE_CLEAR(cs->cs_cwd);
