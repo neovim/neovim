@@ -654,6 +654,9 @@ EXTERN char *globaldir INIT( = NULL);
 
 EXTERN char *last_chdir_reason INIT( = NULL);
 
+/// os_chdir() was called since the last ui_flush().
+EXTERN bool cwd_changed INIT( = true);
+
 // Whether 'keymodel' contains "stopsel" and "startsel".
 EXTERN bool km_stopsel INIT( = false);
 EXTERN bool km_startsel INIT( = false);
