@@ -991,6 +991,12 @@ static void prepend_item(char *str, char *item, ptrdiff_t item_len)
 /// item, meaning the caller should use the existing code path.
 static bool stropt_handle_keymatch(const char *origval, char *newval, set_op_T op, uint32_t flags)
 {
+  if (op == OP_REMOVING && *newval == NUL) {
+    // An empty operand has no keys, even if the value contains adjacent commas.
+    STRCPY(newval, origval);
+    return true;
+  }
+
   // Check if newval contains any "key:value" item or multiple
   // comma-separated items.  If neither, let the caller use the existing
   // code path.
@@ -3677,6 +3683,30 @@ static char *optval_to_cstr(Object o, bool quote)
   }
 }
 
+/// Append ':' to each bare key that should remove a "key:value" item by name.
+static char *normalize_remove_keys(OptIndex opt_idx, const char *items)
+{
+  const OptDictSchema *dict = opt_dict_schema(opt_idx);
+  StringBuilder result = KV_INITIAL_VALUE;
+  const char *item = items;
+  while (true) {
+    const char *end = xstrchrnul(item, ',');
+    size_t len = (size_t)(end - item);
+    kv_concat_len(result, item, len);
+    if (len > 0 && memchr(item, ':', len) == NULL) {
+      const KeySetLink *field = dict == NULL ? NULL : dict->get_field(item, len);
+      if (dict == NULL || (field != NULL && field->type != kObjectTypeBoolean)) {
+        kv_push(result, ':');
+      }
+    }
+    kv_push(result, *end);
+    if (*end == NUL) {
+      return result.items;
+    }
+    item = end + 1;
+  }
+}
+
 /// Converts a structured option (non-scalar Object) to the internal scalar (:set-style) form.
 ///
 /// Example: 'listchars' `{ eol = "~" }` => "eol:~".
@@ -3808,12 +3838,11 @@ Object optval_from_obj(OptIndex opt_idx, Object o, set_op_T op, bool *error)
     GA_DEEP_CLEAR_PTR(&ga);
   }
 
-  // `:set-=` on a "key:value" list matches by "key:"; a bare key needs the trailing colon appended.
-  // See stropt_handle_keymatch. (Lua: `vim.opt.listchars = vim.opt.listchars - 'space'`.)
-  if (op == OP_REMOVING && is_map && strchr(str, ':') == NULL) {
-    char *with_colon = concat_str(str, ":");
+  // 'wildmode' joins flags within a stage with ':'. A bare stage matches as a whole.
+  if (op == OP_REMOVING && is_map && opt_idx != kOptWildmode) {
+    char *normalized = normalize_remove_keys(opt_idx, str);
     xfree(str);
-    str = with_colon;
+    str = normalized;
   }
 
   return CSTR_AS_OBJ(str);

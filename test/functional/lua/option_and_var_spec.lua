@@ -988,6 +988,27 @@ describe('lua stdlib', function()
       end)
 
       describe('key:value style options', function()
+        it('removes bare flags and named keys from diffopt #42929', function()
+          for _, case in ipairs({
+            { 'icase', 'internal,context:4,algorithm:patience' },
+            { { 'icase', 'algorithm' }, 'internal,context:4' },
+            { 'icase,algorithm', 'internal,context:4' },
+            { 'algorithm,context:4,icase', 'internal' },
+          }) do
+            command('set diffopt=internal,icase,context:4,algorithm:patience')
+            exec_lua('vim.opt.diffopt:remove(...)', case[1])
+            eq(case[2], eval('&diffopt'))
+          end
+        end)
+
+        it('removes a standalone wildmode stage #42929', function()
+          eq_exec_lua('full:lastused,longest:full', function()
+            vim.o.wildmode = 'full:lastused,longest:full,full'
+            vim.opt.wildmode:remove('full')
+            return vim.o.wildmode
+          end)
+        end)
+
         it('handles dict style', function()
           eq_exec_lua('eol:~,space:.', function()
             vim.opt.listchars = { eol = '~', space = '.' }
@@ -1034,6 +1055,23 @@ describe('lua stdlib', function()
           eq_exec_lua('tab:>-', function()
             vim.opt.listchars = { tab = '>-', eol = '~', space = '.' }
             vim.opt.listchars:remove { 'eol', 'space' } -- Removes by key.
+            return vim.o.listchars
+          end)
+        end)
+
+        it('removes listchars keys after a literal backslash', function()
+          eq_exec_lua('space:+', function()
+            vim.o.listchars = [[eol:\,trail:.,space:+]]
+            vim.opt.listchars:remove([[eol:\,trail]])
+            return vim.o.listchars
+          end)
+        end)
+
+        it('preserves a literal comma in listchars on empty removal', function()
+          eq_exec_lua('eol:,,space:.', function()
+            vim.o.listchars = 'eol:,,space:.'
+            vim.opt.listchars:remove({})
+            vim.opt.listchars:remove('')
             return vim.o.listchars
           end)
         end)
