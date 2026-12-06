@@ -1899,16 +1899,26 @@ static void enter_buffer(buf_T *buf)
 /// @return  True if 'autochdir' applies: CWD is now the directory of the current buffer.
 bool do_autochdir(void)
 {
-  if (p_acd) {
-    if (starting == 0
-        && curbuf->b_ffname != NULL
-        && vim_chdirfile(curbuf->b_ffname, kCdCauseAuto) == OK) {
-      last_chdir_reason = "autochdir";
-      shorten_fnames(true);
-      return true;
-    }
+  if (!is_autochdir() || vim_chdirfile(curbuf->b_ffname, kCdCauseAuto) != OK) {
+    return false;
   }
-  return false;
+  last_chdir_reason = "autochdir";
+  char cwd[MAXPATHL];
+  bool known = os_dirname(cwd, MAXPATHL) == OK;
+  if (known && !curbuf->b_localdir && !curwin->w_localdir && !curtab->tp_localdir) {
+    xfree(globaldir);  // No scope-local dir (e.g. unnamed buffer).
+    globaldir = xstrdup(cwd);
+  }
+  if (!known || !fnames_relative_to(cwd)) {
+    shorten_fnames(true);  // Buffer names are relative to CWD, must reformat.
+  }
+  return true;
+}
+
+/// true if 'autochdir' decides CWD.
+bool is_autochdir(void)
+{
+  return p_acd && starting == 0 && curbuf->b_ffname != NULL;
 }
 
 void no_write_message_buf(buf_T *buf)

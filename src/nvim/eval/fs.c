@@ -808,6 +808,7 @@ void f_getcwd(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
     }
     FALLTHROUGH;
   case kCdScopeGlobal:
+    refresh_cwd(cwd);
     if (globaldir) {        // `globaldir` is not always set.
       from = globaldir;
       break;

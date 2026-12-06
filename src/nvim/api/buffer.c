@@ -1001,7 +1001,7 @@ void nvim_buf_set_name(Buffer buf, String name, Error *err)
     // Switch context to `b`. Autocommands will be executed by rename_buffer.
     CtxSwitch aco = { 0 };
     ctx_switch(&aco, NULL, NULL, b, 0);
-    ren_ret = rename_buffer(aco.cs_entered_dir != NULL && ffname != NULL ? ffname : name.data);
+    ren_ret = rename_buffer(ctx_cwd_changed(&aco) && ffname != NULL ? ffname : name.data);
     ctx_restore(&aco);
     xfree(ffname);
 
