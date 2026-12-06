@@ -79,13 +79,28 @@ describe('vim.lsp.on_type_formatting', function()
     end)
 
     exec_lua(function()
+      vim.keymap.set('i', '=', function()
+        _G.consumed = true
+      end)
+    end)
+    feed(' =')
+    retry(nil, nil, function()
+      eq(
+        true,
+        exec_lua(function()
+          return _G.consumed
+        end)
+      )
+    end)
+    exec_lua(function()
+      vim.keymap.del('i', '=')
       vim.lsp.buf_detach_client(0, _G.server_id)
     end)
     feed(' = 6')
     eq(
       {
         'int main() {',
-        '  int hi = 5 = 6;',
+        '  int hi = 5  = 6;',
         '}',
       },
       exec_lua(function()
