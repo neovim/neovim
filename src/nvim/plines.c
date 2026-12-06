@@ -114,18 +114,14 @@ bool has_extconceal(win_T *wp)
 /// When "lnum" is zero do not use inline virtual text.
 /// Does not apply extmark-conceal (see init_charsize_arg_extconceal()).
 CSType init_charsize_arg(CharsizeArg *csarg, win_T *wp, linenr_T lnum, char *line)
+  FUNC_ATTR_NONNULL_ARG(1, 2)
 {
+  CLEAR_POINTER(csarg);
   csarg->win = wp;
   csarg->line = line;
-  csarg->max_head_vcol = 0;
-  csarg->extconceal_off = 0;
-  csarg->cur_text_width_left = 0;
-  csarg->cur_text_width_right = 0;
   csarg->virt_row = -1;
-  csarg->skip_cur_text = false;
   csarg->indent_width = INT_MIN;
   csarg->use_tabstop = !wp->w_p_list || wp->w_p_lcs_chars.tab1;
-  csarg->extconceal = NULL;
 
   if (lnum > 0) {
     if (marktree_itr_get_filter(wp->w_buffer->b_marktree, lnum - 1, 0, lnum, 0,
