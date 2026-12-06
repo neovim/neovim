@@ -5009,6 +5009,8 @@ static void ex_restart(exarg_T *eap)
 
   dict_T *env = create_environment(NULL, false, false, false, NULL);
   tv_dict_add_str(env, S_LEN(ENV_STARTREASON), startreason);
+  char cwd[MAXPATHL];
+  refresh_cwd(cwd);  // The new server will use `globaldir` as its CWD.
 
   CallbackReader on_err = CALLBACK_READER_INIT;
 #ifdef MSWIN
@@ -6348,6 +6350,8 @@ static char **get_prevdir(CdScope scope)
 /// @param scope  Scope of the function call (global, tab, window or buffer).
 static void post_chdir(CdScope scope, bool trigger_dirchanged)
 {
+  cwd_win = 0;  // Changed the dirs of curwin: CWD follows it.
+
   // Only :bcd overwrites the buffer-local CWD.
   if (scope == kCdScopeBuffer) {
     XFREE_CLEAR(curbuf->b_localdir);
@@ -6363,26 +6367,14 @@ static void post_chdir(CdScope scope, bool trigger_dirchanged)
     XFREE_CLEAR(curtab->tp_localdir);
   }
 
-  if (scope < kCdScopeGlobal) {
-    char *pdir = *get_prevdir(scope);
-    // If still in global directory, set CWD as the global directory.
-    if (globaldir == NULL && pdir != NULL) {
-      globaldir = xstrdup(pdir);
-    }
-  }
-
   char cwd[MAXPATHL];
   if (os_dirname(cwd, MAXPATHL) != OK) {
     return;
   }
   switch (scope) {
   case kCdScopeGlobal:
-    // We are now in the global directory, no need to remember its name.
-    // Unless a buffer-local CWD is active, then it is in effect and must be remembered.
-    XFREE_CLEAR(globaldir);
-    if (curbuf->b_localdir != NULL) {
-      globaldir = xstrdup(cwd);
-    }
+    xfree(globaldir);
+    globaldir = xstrdup(cwd);
     break;
   case kCdScopeTabpage:
     curtab->tp_localdir = xstrdup(cwd);
@@ -6428,11 +6420,8 @@ bool do_chdir(char *new_dir, CdScope scope)
     new_dir = pdir;
   }
 
-  if (os_dirname(NameBuff, MAXPATHL) == OK) {
-    pdir = xstrdup(NameBuff);
-  } else {
-    pdir = NULL;
-  }
+  char cwd[MAXPATHL];
+  pdir = refresh_cwd(cwd) == OK ? xstrdup(cwd) : NULL;
 
   // For UNIX ":cd" means: go to home directory.
   // On other systems too if 'cdhome' is set.
@@ -6472,7 +6461,6 @@ bool do_chdir(char *new_dir, CdScope scope)
     os_chdir(curbuf->b_localdir);
     shorten_fnames(true);
   }
-  ctx_did_chdir();
 
   return true;
 }
@@ -6491,7 +6479,6 @@ static void chdir_clear(CdScope scope)
   }
   XFREE_CLEAR(*localdir);
   update_cwd(kCdCauseManual);
-  ctx_did_chdir();
 }
 
 /// ":cd", ":tcd", ":lcd", ":bcd", ":chdir", ":tchdir", ":lchdir", and ":bchdir".

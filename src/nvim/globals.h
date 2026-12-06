@@ -647,10 +647,17 @@ enum {
   WM_SCROLLED = 2,  ///< wildmenu showing with scroll
 };
 
-// When a window has a local directory, the absolute path of the global
-// current directory is stored here (in allocated memory).  If the current
-// directory is not a local directory, globaldir is NULL.
+/// Global directory: CWD of a window without a scope-local directory (see update_cwd()), set by
+/// `:cd`, 'autochdir' or a raw chdir (see refresh_cwd()). NULL if unknown.
 EXTERN char *globaldir INIT( = NULL);
+/// CWD is set to the effective directory of this window (see update_cwd()). 0 = curwin.
+/// ctx_switch() sets it to the calling window, so CWD ignores the target window:
+/// - Window target (Vim behavior): `win_execute(w2, 'pwd')` prints the caller's dir, not w2's.
+/// - Nested switch: CWD stays that of the outermost caller.
+///
+/// TODO(justinmk): this is a Vim behavior, potentially unwanted. Drop it (breaking change), then
+/// CWD is always decided by curwin?
+EXTERN handle_T cwd_win INIT( = 0);
 
 EXTERN char *last_chdir_reason INIT( = NULL);
 

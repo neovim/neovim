@@ -402,7 +402,7 @@ static int buf_write_do_autocmds(buf_T *buf, char **fnamep, char **sfnamep, char
   ctx_switch(&aco, NULL, NULL, buf, 0);
   set_bufref(&bufref, buf);
   // If ctx_switch entered a :bcd dir, rebase its shortened/relative name.
-  char *sfname = aco.cs_entered_dir != NULL ? path_try_shorten_fname(*ffnamep) : *sfnamep;
+  char *sfname = ctx_cwd_changed(&aco) ? path_try_shorten_fname(*ffnamep) : *sfnamep;
 
   if (append) {
     did_cmd = apply_autocmds_exarg(EVENT_FILEAPPENDCMD, sfname, sfname, false, curbuf, eap);
@@ -545,7 +545,7 @@ static void buf_write_do_post_autocmds(buf_T *buf, char *fname, char *ffname, ex
   // Careful: The autocommands may call buf_write() recursively!
   ctx_switch(&aco, NULL, NULL, buf, 0);
   // If ctx_switch entered a :bcd dir, rebase its shortened/relative name.
-  fname = aco.cs_entered_dir != NULL ? path_try_shorten_fname(ffname) : fname;
+  fname = ctx_cwd_changed(&aco) ? path_try_shorten_fname(ffname) : fname;
 
   if (append) {
     apply_autocmds_exarg(EVENT_FILEAPPENDPOST, fname, fname,

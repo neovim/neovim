@@ -1061,16 +1061,15 @@ void ex_mkrc(exarg_T *eap)
         dirnow = xmalloc(MAXPATHL);
 
         // Change to session file's dir.
-        if (os_dirname(dirnow, MAXPATHL) == FAIL
-            || os_chdir(dirnow) != 0) {
+        if (refresh_cwd(dirnow) == FAIL || os_chdir(dirnow) != 0) {
           *dirnow = NUL;
         }
         if (*dirnow != NUL && (ssop_flags & kOptSsopFlagSesdir)) {
-          if (vim_chdirfile(fname, kCdCauseOther) == OK) {
+          if (vim_chdirfile(fname) == OK) {
             shorten_fnames(true);
           }
-        } else if (*dirnow != NUL
-                   && (ssop_flags & kOptSsopFlagCurdir) && globaldir != NULL) {
+        } else if (*dirnow != NUL && (ssop_flags & kOptSsopFlagCurdir) && globaldir != NULL
+                   && strcmp(globaldir, dirnow) != 0) {  // A scope-local dir is in effect.
           if (os_chdir(globaldir) == 0) {
             shorten_fnames(true);
           }
@@ -1080,8 +1079,8 @@ void ex_mkrc(exarg_T *eap)
 
         // restore original dir
         if (*dirnow != NUL && ((ssop_flags & kOptSsopFlagSesdir)
-                               || ((ssop_flags & kOptSsopFlagCurdir) && globaldir !=
-                                   NULL))) {
+                               || ((ssop_flags & kOptSsopFlagCurdir) && globaldir != NULL
+                                   && strcmp(globaldir, dirnow) != 0))) {
           if (os_chdir(dirnow) != 0) {
             emsg(_(e_prev_dir));
           }
