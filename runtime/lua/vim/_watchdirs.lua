@@ -136,6 +136,45 @@ function WatchDirs:on_change(path, err, filename, events)
 end
 
 --- @private
+--- Attach before listing so files created during enumeration remain observable.
+--- @param path string
+--- @param depth integer
+function WatchDirs:scan_new_directory(path, depth)
+  if
+    self.cancelled
+    or self.handles[path]
+    or self:skip(path, true)
+    or (uv.fs_lstat(path) or {}).type ~= 'directory'
+  then
+    return
+  end
+
+  local err, errname = self:add_watch(path)
+  if err then
+    if errname ~= 'ENOENT' then
+      self.opts.on_error(err)
+    end
+    return
+  end
+  if depth >= 100 then
+    return
+  end
+
+  local FileChangeType = vim._watch.FileChangeType
+  for name, kind in vim.fs.dir(path) do
+    if self.cancelled then
+      return
+    end
+    local fullpath = vim.fs.joinpath(path, name)
+    if kind == 'directory' then
+      self:scan_new_directory(fullpath, depth + 1)
+    elseif kind == 'file' and not self:skip(fullpath) then
+      self.callback(fullpath, FileChangeType.Created)
+    end
+  end
+end
+
+--- @private
 --- @param fullpath string
 --- @param changed boolean
 --- @param stat uv.fs_stat.result?
@@ -150,18 +189,14 @@ function WatchDirs:process_change(fullpath, changed, stat)
   if stat then
     change_type = changed and FileChangeType.Changed or FileChangeType.Created
     if stat.type == 'directory' then
-      local err, errname = self:add_watch(fullpath)
-      -- The directory may have disappeared since fs_stat().
-      if err and errname ~= 'ENOENT' then
-        self.opts.on_error(err)
-      end
+      self:scan_new_directory(fullpath, 0)
     end
   else
     change_type = FileChangeType.Deleted
     self:remove_watch(fullpath)
   end
 
-  if not self:skip(fullpath) then
+  if not self.cancelled and not self:skip(fullpath) then
     self.callback(fullpath, change_type)
   end
 end
