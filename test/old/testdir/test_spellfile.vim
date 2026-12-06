@@ -1442,126 +1442,131 @@ func Test_aff_flags_repeated_and_many()
     call add(aff, 'SFX ' .. c .. ' Y 1')
     call add(aff, 'SFX ' .. c .. ' 0 ' .. tolower(c) .. ' .')
   endfor
-  call mkdir('Xrtp/spell', 'p')
+  call mkdir('Xrtp/spell', 'pR')
   call writefile(aff, 'Xrtp/spell/Xtest.aff')
   call writefile(['3', 'run/ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'walk/AAB',
         \ 'jump/ZA'], 'Xrtp/spell/Xtest.dic')
   silent mkspell! Xrtp/spell/Xtest.utf-8.spl Xrtp/spell/Xtest
   let save_rtp = &rtp
-  set runtimepath=./Xrtp
-  set spelllang=Xtest
-  set spell
+  try
+    set runtimepath=./Xrtp
+    set spelllang=Xtest
+    set spell
 
-  " All 26 suffixes apply to "run"
-  for c in split('abcdefghijklmnopqrstuvwxyz', '\zs')
-    call assert_equal(['', ''], spellbadword('run' .. c), 'run' .. c)
-  endfor
+    " All 26 suffixes apply to "run"
+    for c in split('abcdefghijklmnopqrstuvwxyz', '\zs')
+      call assert_equal(['', ''], spellbadword('run' .. c), 'run' .. c)
+    endfor
 
-  " "walk" lists flag A twice and B once: only "walka" and "walkb" are good
-  call assert_equal(['', ''], spellbadword('walka'))
-  call assert_equal(['', ''], spellbadword('walkb'))
-  call assert_equal(['walkc', 'bad'], spellbadword('walkc'))
+    " "walk" lists flag A twice and B once: only "walka" and "walkb" are good
+    call assert_equal(['', ''], spellbadword('walka'))
+    call assert_equal(['', ''], spellbadword('walkb'))
+    call assert_equal(['walkc', 'bad'], spellbadword('walkc'))
 
-  " "jump" has flags Z and A
-  call assert_equal(['', ''], spellbadword('jumpz'))
-  call assert_equal(['', ''], spellbadword('jumpa'))
-  call assert_equal(['jumpb', 'bad'], spellbadword('jumpb'))
-
-  let &rtp = save_rtp
-  call delete('Xrtp', 'rf')
-  set spell& spelllang& runtimepath&
-  %bw!
+    " "jump" has flags Z and A
+    call assert_equal(['', ''], spellbadword('jumpz'))
+    call assert_equal(['', ''], spellbadword('jumpa'))
+    call assert_equal(['jumpb', 'bad'], spellbadword('jumpb'))
+  finally
+    let &rtp = save_rtp
+    set spell& spelllang&
+    %bw!
+  endtry
 endfunc
 
 " Test for a numeric flag list with an empty field: the empty field is the
 " zero flag, as in flag_in_afflist(), so the "0" suffix applies to "run".
 func Test_aff_flag_num_empty_field()
-  call mkdir('Xrtp/spell', 'p')
+  call mkdir('Xrtp/spell', 'pR')
   call writefile(['FLAG num', 'SFX 0 Y 1', 'SFX 0 0 s .', 'SFX 1 Y 1',
         \ 'SFX 1 0 ed .'], 'Xrtp/spell/Xtest.aff')
   call writefile(['1', 'run/1,,2'], 'Xrtp/spell/Xtest.dic')
   silent mkspell! Xrtp/spell/Xtest.utf-8.spl Xrtp/spell/Xtest
   let save_rtp = &rtp
-  set runtimepath=./Xrtp
-  set spelllang=Xtest
-  set spell
-  call assert_equal(['', ''], spellbadword('runs'))
-  call assert_equal(['', ''], spellbadword('runed'))
-
-  let &rtp = save_rtp
-  call delete('Xrtp', 'rf')
-  set spell& spelllang& runtimepath&
-  %bw!
+  try
+    set runtimepath=./Xrtp
+    set spelllang=Xtest
+    set spell
+    call assert_equal(['', ''], spellbadword('runs'))
+    call assert_equal(['', ''], spellbadword('runed'))
+  finally
+    let &rtp = save_rtp
+    set spell& spelllang&
+    %bw!
+  endtry
 endfunc
 
 " Test for two-character affix flags ("FLAG long") with repeated flags.
 func Test_aff_flag_long_repeated()
-  call mkdir('Xrtp/spell', 'p')
+  call mkdir('Xrtp/spell', 'pR')
   call writefile(['FLAG long', 'SFX Aa Y 1', 'SFX Aa 0 x .', 'SFX Bb Y 1',
         \ 'SFX Bb 0 y .'], 'Xrtp/spell/Xtest.aff')
   call writefile(['2', 'run/AaBb', 'walk/BbBbAa'], 'Xrtp/spell/Xtest.dic')
   silent mkspell! Xrtp/spell/Xtest.utf-8.spl Xrtp/spell/Xtest
   let save_rtp = &rtp
-  set runtimepath=./Xrtp
-  set spelllang=Xtest
-  set spell
-  call assert_equal(['', ''], spellbadword('runx'))
-  call assert_equal(['', ''], spellbadword('runy'))
-  call assert_equal(['', ''], spellbadword('walkx'))
-  call assert_equal(['', ''], spellbadword('walky'))
-
-  let &rtp = save_rtp
-  call delete('Xrtp', 'rf')
-  set spell& spelllang& runtimepath&
-  %bw!
+  try
+    set runtimepath=./Xrtp
+    set spelllang=Xtest
+    set spell
+    call assert_equal(['', ''], spellbadword('runx'))
+    call assert_equal(['', ''], spellbadword('runy'))
+    call assert_equal(['', ''], spellbadword('walkx'))
+    call assert_equal(['', ''], spellbadword('walky'))
+  finally
+    let &rtp = save_rtp
+    set spell& spelllang&
+    %bw!
+  endtry
 endfunc
 
 " Test for an upper-case flag that is one character and a lower-case flag
 " that is one character with "FLAG caplong".
 func Test_aff_flag_caplong()
-  call mkdir('Xrtp/spell', 'p')
+  call mkdir('Xrtp/spell', 'pR')
   call writefile(['FLAG caplong', 'SFX Ab Y 1', 'SFX Ab 0 k .', 'SFX c Y 1',
         \ 'SFX c 0 m .'], 'Xrtp/spell/Xtest.aff')
   call writefile(['2', 'run/AbcAb', 'walk/c'], 'Xrtp/spell/Xtest.dic')
   silent mkspell! Xrtp/spell/Xtest.utf-8.spl Xrtp/spell/Xtest
   let save_rtp = &rtp
-  set runtimepath=./Xrtp
-  set spelllang=Xtest
-  set spell
-  call assert_equal(['', ''], spellbadword('runk'))
-  call assert_equal(['', ''], spellbadword('runm'))
-  call assert_equal(['', ''], spellbadword('walkm'))
-  call assert_equal(['walkk', 'bad'], spellbadword('walkk'))
-
-  let &rtp = save_rtp
-  call delete('Xrtp', 'rf')
-  set spell& spelllang& runtimepath&
-  %bw!
+  try
+    set runtimepath=./Xrtp
+    set spelllang=Xtest
+    set spell
+    call assert_equal(['', ''], spellbadword('runk'))
+    call assert_equal(['', ''], spellbadword('runm'))
+    call assert_equal(['', ''], spellbadword('walkm'))
+    call assert_equal(['walkk', 'bad'], spellbadword('walkk'))
+  finally
+    let &rtp = save_rtp
+    set spell& spelllang&
+    %bw!
+  endtry
 endfunc
 
 " Test for prefix flags: a prefix flag listed twice, and a prefix and a suffix
 " flag on the same word.
 func Test_aff_prefix_flags_repeated()
-  call mkdir('Xrtp/spell', 'p')
+  call mkdir('Xrtp/spell', 'pR')
   call writefile(['PFX P Y 1', 'PFX P 0 un .', 'SFX S Y 1', 'SFX S 0 s .'],
         \ 'Xrtp/spell/Xtest.aff')
   call writefile(['2', 'walk/PPS', 'jump/P'], 'Xrtp/spell/Xtest.dic')
   silent mkspell! Xrtp/spell/Xtest.utf-8.spl Xrtp/spell/Xtest
   let save_rtp = &rtp
-  set runtimepath=./Xrtp
-  set spelllang=Xtest
-  set spell
-  call assert_equal(['', ''], spellbadword('unwalk'))
-  call assert_equal(['', ''], spellbadword('walks'))
-  call assert_equal(['', ''], spellbadword('unjump'))
-  " The prefix also applies to the word with the suffix; the spell file is
-  " the same as the one made by the unmodified build.
-  call assert_equal(['', ''], spellbadword('unwalks'))
-
-  let &rtp = save_rtp
-  call delete('Xrtp', 'rf')
-  set spell& spelllang& runtimepath&
-  %bw!
+  try
+    set runtimepath=./Xrtp
+    set spelllang=Xtest
+    set spell
+    call assert_equal(['', ''], spellbadword('unwalk'))
+    call assert_equal(['', ''], spellbadword('walks'))
+    call assert_equal(['', ''], spellbadword('unjump'))
+    " The prefix also applies to the word with the suffix; the spell file is
+    " the same as the one made by the unmodified build.
+    call assert_equal(['', ''], spellbadword('unwalks'))
+  finally
+    let &rtp = save_rtp
+    set spell& spelllang&
+    %bw!
+  endtry
 endfunc
 
 " vim: shiftwidth=2 sts=2 expandtab
