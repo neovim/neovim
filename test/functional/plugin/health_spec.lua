@@ -101,7 +101,7 @@ describe(':checkhealth', function()
       args_rm = { '-u' },
       args = { '--clean', '+set runtimepath+=test/functional/fixtures' },
     }
-    command("let g:health = {'style':'float'}")
+    command('set previewpopup=height:10,width:60,border:single')
     command('checkhealth lsp')
     eq(
       'editor',
