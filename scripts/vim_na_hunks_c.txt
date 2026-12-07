@@ -1,5 +1,6 @@
 ^build_argv_from_[a-zA-Z0-9_]\+(
 ^change_compatible(
+^clear_chartabsize_arg(
 ^check_restricted(
 ^compatible_set(void)
 ^did_set_compatible(
