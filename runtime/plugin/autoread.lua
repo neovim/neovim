@@ -9,4 +9,9 @@ if vim.g.loaded_autoread ~= nil then
 end
 vim.g.loaded_autoread = 1
 
+-- file watchers on Windows lock certain files from being renamed. Can be removed after
+-- https://github.com/libuv/libuv/issues/5490 is fixed
+if vim.fn.has('win32') == 1 then
+  return
+end
 require('nvim.autoread').enable()
