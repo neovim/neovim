@@ -9,8 +9,6 @@ local api = n.api
 local retry = t.retry
 local write_file = t.write_file
 local sleep = vim.uv.sleep
-local skip = t.skip
-local is_os = t.is_os
 
 --- Returns the file the autoread module watches for the given buffer
 --- (defaults to the current buffer).
