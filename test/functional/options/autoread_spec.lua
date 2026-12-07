@@ -39,7 +39,7 @@ local function open_watched(content)
   return path
 end
 
-if skip(is_os('win'), 'disabled on windows') then
+if t.skip(t.is_os('win'), 'disabled on windows') then
   return
 end
 
