@@ -37,7 +37,7 @@ local function open_watched(content)
   return path
 end
 
-if t.skip(t.is_os('win'), 'disabled on windows') then
+if t.skip(t.is_os('win'), 'see libuv#5490') then
   return
 end
 
