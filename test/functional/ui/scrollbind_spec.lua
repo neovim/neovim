@@ -136,6 +136,64 @@ describe('Scrollbind', function()
     ]])
   end)
 
+  it('realigns a replaced diff buffer when the current view stays put', function()
+    local left, replacement = unpack(n.exec_lua(function()
+      vim.o.diffopt = 'internal,filler,context:6,foldcolumn:0'
+      local original = {} --- @type string[]
+      for i = 1, 180 do
+        original[i] = ('line %03d'):format(i)
+      end
+
+      -- Put a one-line hunk between two larger hunks. Their six lines of
+      -- context keep line 80 visible once it matches on both sides.
+      local working = vim.deepcopy(original)
+      for i = 48, 75 do
+        working[i] = 'change ' .. i
+      end
+      for i = 85, 115 do
+        working[i] = 'change ' .. i
+      end
+      working[80] = 'isolated change'
+
+      local api = vim.api
+      local right = api.nvim_get_current_win()
+      api.nvim_buf_set_lines(0, 0, -1, false, working)
+      vim.cmd('leftabove vnew')
+      local left = api.nvim_get_current_win()
+      api.nvim_buf_set_lines(0, 0, -1, false, original)
+      vim.cmd.diffthis()
+
+      -- The replacement matches the right buffer at line 80.
+      original[80] = working[80]
+      local replacement = api.nvim_create_buf(false, true)
+      api.nvim_buf_set_lines(replacement, 0, -1, false, original)
+
+      api.nvim_set_current_win(right)
+      vim.cmd.diffthis()
+      return { left, replacement }
+    end))
+
+    -- Center the right window on the one-line hunk and check that both views are aligned.
+    n.feed('80Gzz')
+    local top = n.fn.line('w0')
+    t.neq(1, top)
+    t.eq(top, n.fn.line('w0', left))
+
+    -- Rebuild the diff with a fresh buffer on the left while the right window stays current.
+    n.exec_lua(function(win, buf)
+      vim.cmd.diffoff()
+      vim.api.nvim_win_call(win, vim.cmd.diffoff)
+      vim.api.nvim_win_set_buf(win, buf)
+      vim.api.nvim_win_call(win, vim.cmd.diffthis)
+      vim.cmd.diffthis()
+      vim.cmd.diffupdate()
+    end, left, replacement)
+
+    -- The right window keeps its top line, and :diffupdate realigns the left window to it.
+    t.eq(top, n.fn.line('w0'))
+    t.eq(top, n.fn.line('w0', left))
+  end)
+
   it('works with one buffer with virtual lines', function()
     n.exec_lua(function()
       local lines = {} --- @type string[]
