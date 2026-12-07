@@ -1163,6 +1163,11 @@ theend:
   // are diffs now, which means they got updated.
   if (had_diffs || curtab->tp_first_diff != NULL) {
     diff_redraw(true);
+    if (eap != NULL && curwin->w_p_diff && curwin->w_p_scb) {
+      // Replacing a buffer can reset the other window without scrolling this one.
+      update_topline(curwin);
+      check_scrollbind(0, 0, true);
+    }
     window_layout_lock();
     apply_autocmds(EVENT_DIFFUPDATED, NULL, NULL, false, curbuf);
     window_layout_unlock();
@@ -2767,7 +2772,7 @@ int diffopt_changed(void)
 
     // recompute the scroll binding with the new option value, may
     // remove or add filler lines
-    check_scrollbind(0, 0);
+    check_scrollbind(0, 0, false);
   }
 
   return ret;
