@@ -6121,8 +6121,10 @@ void set_selfdict(typval_T *const rettv, dict_T *const selfdict)
 {
   // Don't do this when "dict.Func" is already a partial that was bound
   // explicitly (pt_auto is false).
-  if (rettv->v_type == VAR_PARTIAL && !rettv->vval.v_partial->pt_auto
-      && rettv->vval.v_partial->pt_dict != NULL) {
+  if (rettv->v_type == VAR_PARTIAL
+      && (rettv->vval.v_partial == NULL
+          || (!rettv->vval.v_partial->pt_auto
+              && rettv->vval.v_partial->pt_dict != NULL))) {
     return;
   }
   make_partial(selfdict, rettv);
