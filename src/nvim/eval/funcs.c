@@ -4794,16 +4794,13 @@ static void f_rand(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
     typval_T *const tvy = TV_LIST_ITEM_TV(tv_list_find(l, 1));
     typval_T *const tvz = TV_LIST_ITEM_TV(tv_list_find(l, 2));
     typval_T *const tvw = TV_LIST_ITEM_TV(tv_list_find(l, 3));
-    if (tvx->v_type != VAR_NUMBER) {
+    if (tvx == NULL || tvy == NULL || tvz == NULL || tvw == NULL) {
       goto theend;
     }
-    if (tvy->v_type != VAR_NUMBER) {
-      goto theend;
-    }
-    if (tvz->v_type != VAR_NUMBER) {
-      goto theend;
-    }
-    if (tvw->v_type != VAR_NUMBER) {
+    if (tvx->v_type != VAR_NUMBER
+        || tvy->v_type != VAR_NUMBER
+        || tvz->v_type != VAR_NUMBER
+        || tvw->v_type != VAR_NUMBER) {
       goto theend;
     }
     uint32_t x = (uint32_t)tvx->vval.v_number;
