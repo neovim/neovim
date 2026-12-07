@@ -187,6 +187,7 @@ EXTERN const char e_problem_creating_internal_diff[] INIT(= N_("E960: Problem cr
 
 EXTERN const char e_cannot_define_autocommands_for_all_events[] INIT(= N_("E1155: Cannot define autocommands for ALL events"));
 EXTERN const char e_cannot_change_arglist_recursively[] INIT(= N_("E1156: Cannot change the argument list recursively"));
+EXTERN const char e_empty_function_name[] INIT(= N_("E1192: Empty function name"));
 
 EXTERN const char e_resulting_text_too_long[] INIT(= N_("E1240: Resulting text too long"));
 

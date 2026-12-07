@@ -108,8 +108,6 @@ static const char e_expression_too_recursive_str[]
   = N_("E1169: Expression too recursive: %s");
 static const char e_dot_can_only_be_used_on_dictionary_str[]
   = N_("E1203: Dot can only be used on a dictionary: %s");
-static const char e_empty_function_name[]
-  = N_("E1192: Empty function name");
 static const char e_cannot_use_partial_here[]
   = N_("E1265: Cannot use a partial here");
 

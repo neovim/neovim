@@ -497,6 +497,15 @@ func Test_substitute_partial()
         \ 'E118: Too many arguments for function: SubReplacer20')
 endfunc
 
+" Using a null Funcref for the substitute expression crashed.
+func Test_substitute_null_funcref()
+  throw 'Skipped: does not exist in Nvim'
+  call assert_fails('call substitute("a", "a", test_null_function(), "")', 'E1192:')
+  call assert_fails('call substitute("a", "a", test_null_partial(), "")', 'E1192:')
+  call assert_fails("vim9cmd substitute('a', 'a', null_function, '')", 'E1192:')
+  call assert_fails("vim9cmd substitute('a', 'a', null_partial, '')", 'E1192:')
+endfunc
+
 func Test_substitute_float()
   CheckFeature float
 
