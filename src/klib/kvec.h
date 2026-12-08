@@ -96,13 +96,6 @@
     memcpy((v1).items, (v0).items, sizeof((v1).items[0]) * (v0).size); \
   } while (0)
 
-/// Fit at least `len` more items.
-///
-/// Abort when `size + len` would wrap. The check must not be an `assert()`:
-/// Release builds define `NDEBUG`, the grow is skipped, and the next copy
-/// runs past the buffer. GCC then warns (`-Wstringop-overflow`) that the copy
-/// targets the previous allocation, as in `atom_visual_span()` after the
-/// 2-byte `"gv"` concat.
 #define kv_ensure_space(v, len) \
   do { \
     if ((len) > SIZE_MAX - (v).size) { \
