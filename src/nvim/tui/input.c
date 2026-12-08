@@ -182,6 +182,7 @@ void tinput_stop(TermInput *input)
 static void tinput_done_event(void **argv)
   FUNC_ATTR_NORETURN
 {
+  ui_client_stop(0);  // Leave the alternate screen.
   os_exit(1);
 }
 

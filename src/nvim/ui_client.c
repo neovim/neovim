@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <limits.h>
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -26,6 +27,7 @@
 #include "nvim/msgpack_rpc/channel_defs.h"
 #include "nvim/os/os.h"
 #include "nvim/profile.h"
+#include "nvim/strings.h"
 #include "nvim/tui/tui.h"
 #include "nvim/tui/tui_defs.h"
 #include "nvim/ui.h"
@@ -41,7 +43,7 @@ static int tui_width = 0;
 static int tui_height = 0;
 static char *tui_term = "";
 static bool tui_rgb = false;
-static char *detached_addr = NULL;  ///< Server address from which `:detach` disconnected.
+static char exit_msg[IOSIZE];  /// Message printed after TUI stops (e.g. detach or fatal error).
 
 // uncrustify:off
 #include "ui_client.c.generated.h"
@@ -193,17 +195,23 @@ void ui_client_run(const char *server_addr)
   }
 }
 
-void ui_client_stop(void)
+/// Stops the TUI and prints `exit_msg` (if any).
+///
+/// @param status  Server exit code, or 0.
+/// @return Exit code: `status` if nonzero, else the "error_exit" status.
+int ui_client_stop(int status)
 {
   ui_client_attached = false;
   if (!tui_is_stopped(tui)) {
-    tui_stop(tui);
+    // Nonzero `status` not announced by "error_exit" (`:1cquit`) is likely a server crash.
+    // Stay on the alternate screen, so its stderr remains visible. #21608
+    tui_stop(tui, status != 0 && status != MAX(ui_client_error_exit, 0));
   }
-  if (detached_addr) {
-    fprintf(stderr, "Detached from: %s\nTo reattach run :connect or nvim +\"connect <address>\"\n",
-            detached_addr);
-    XFREE_CLEAR(detached_addr);
+  if (*exit_msg) {
+    fprintf(stderr, "%s\n", exit_msg);
+    exit_msg[0] = NUL;
   }
+  return status ? status : MAX(ui_client_error_exit, 0);
 }
 
 void ui_client_set_size(int width, int height)
@@ -296,7 +304,7 @@ void ui_client_event_raw_line(GridLineEvent *g)
   int grid = g->args[0];
   int row = g->args[1];
   int startcol = g->args[2];
-  Integer endcol = startcol + g->coloff;
+  Integer endcol = (Integer)startcol + g->coloff;
   Integer clearcol = endcol + g->clear_width;
   LineFlags lineflags = g->wrap ? kLineFlagWrap : 0;
 
@@ -330,14 +338,13 @@ static void channel_connect_event(void **argv)
 
   if (!strequal(err, "")) {
     ELOG("Cannot connect to server %s: %s", server_addr, err);
-    ui_client_stop();  // Leave the alternate screen, so the message is visible.
+    ui_client_stop(0);  // Leave the alternate screen, and print the "Detached from" hint.
     fprintf(stderr, "Cannot connect to server %s: %s\n", server_addr, err);
     xfree(server_addr);
-    ui_client_exit_status = 1;
     os_exit(1);
   }
 
-  XFREE_CLEAR(detached_addr);  // Attached to the new server instead.
+  exit_msg[0] = NUL;  // Attached to the new server instead.
   ui_client_channel_id = chan;
   set_chan_addr(server_addr);
   ui_client_attach(tui_width, tui_height, tui_term, tui_rgb);
@@ -414,7 +421,6 @@ void ui_client_attach_to_restarted_server(bool error_restart)
     }
     chan_id = ui_client_start_server(first_arg, cmdargs.size, argv);
     xfree(argv);
-    ui_client_error_exit = -1;
   } else {  // "restart" UI event: connect to the new server.
     bool is_tcp = socket_address_tcp_host_end(first_arg) != NULL;
     const char *err = NULL;
@@ -434,6 +440,8 @@ void ui_client_attach_to_restarted_server(bool error_restart)
 
   // Client-side server re-attach.
   ui_client_channel_id = chan_id;
+  ui_client_error_exit = -1;  // Attached to the new server instead.
+  exit_msg[0] = NUL;
   ui_client_attach(tui_width, tui_height, tui_term, tui_rgb);
 
   ILOG("restarted server address=%s id=%" PRId64, first_arg, chan_id);
@@ -442,6 +450,17 @@ cleanup:
   restart_args = (Array)ARRAY_DICT_INIT;
   api_free_array(restart_args_after_crash_exit);
   restart_args_after_crash_exit = (Array)ARRAY_DICT_INIT;
+}
+
+/// The UI client will exit with `status` and print `msg`.
+void ui_client_set_error_exit(int status, const char *msg, ...)
+  FUNC_ATTR_PRINTF(2, 3)
+{
+  ui_client_error_exit = status;
+  va_list ap;
+  va_start(ap, msg);
+  vim_vsnprintf(exit_msg, sizeof(exit_msg), msg, ap);
+  va_end(ap);
 }
 
 /// Handles the "error_exit" ui-event.
@@ -453,10 +472,13 @@ void ui_client_event_error_exit(Array args)
     return;
   }
   ui_client_error_exit = (int)args.items[0].data.integer;
-  XFREE_CLEAR(detached_addr);
+  exit_msg[0] = NUL;
   if (args.size > 1 && args.items[1].type == kObjectTypeString
       && args.items[1].data.string.size > 0) {
-    detached_addr = string_to_cstr(args.items[1].data.string);
+    String addr = args.items[1].data.string;
+    vim_snprintf(exit_msg, sizeof(exit_msg),
+                 "Detached from: %.*s\nTo reattach run :connect or nvim +\"connect <address>\"",
+                 (int)addr.size, addr.data);
   }
 }
 
@@ -464,7 +486,6 @@ void ui_client_event_error_exit(Array args)
 void ui_client_free_all_mem(void)
 {
   tui_free_all_mem(tui);
-  xfree(detached_addr);
   xfree(grid_line_buf_char);
   xfree(grid_line_buf_attr);
 }

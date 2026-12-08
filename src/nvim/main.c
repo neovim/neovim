@@ -713,10 +713,7 @@ void os_exit(int r)
   signal_reject_deadly();
 
   if (ui_client_channel_id) {
-    ui_client_stop();
-    if (r == 0) {
-      r = ui_client_exit_status;
-    }
+    r = ui_client_stop(r);
   } else {
     ui_flush();
   }
@@ -917,7 +914,7 @@ void preserve_exit(const char *errmsg)
 
   if (ui_client_channel_id) {
     // For TUI: exit alternate screen so that the error messages can be seen.
-    ui_client_stop();
+    ui_client_stop(0);
   }
   if (errmsg != NULL && errmsg[0] != NUL) {
     bool has_eol = '\n' == errmsg[strlen(errmsg) - 1];

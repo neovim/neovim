@@ -254,6 +254,9 @@ static ChannelCallFrame *find_call_frame(RpcState *rpc, uint32_t request_id)
 static void parse_msgpack(Channel *channel)
 {
   Unpacker *p = channel->rpc.unpacker;
+  char buf[256];
+  char *err = NULL;  // Peer sent invalid data.
+  int loglevel = LOGLVL_ERR;
   while (unpacker_advance(p)) {
     if (p->type == kMessageTypeRedrawEvent) {
       if (ui_client_attached) {
@@ -275,13 +278,12 @@ static void parse_msgpack(Channel *channel)
       }
       if (frame == NULL || (channel->rpc.client_type != kClientTypeMsgpackRpc
                             && frame != kv_last(channel->rpc.call_stack))) {
-        char buf[256];
         snprintf(buf, sizeof(buf),
                  "ch %" PRIu64 " (type=%" PRIu32 ") returned a response with an unknown request "
                  "id %" PRIu32 ". Ensure the client is properly synchronized",
                  channel->id, (unsigned)channel->rpc.client_type, p->request_id);
-        chan_close_on_err(channel, buf, LOGLVL_ERR);
-        return;
+        err = buf;
+        break;
       }
       frame->returned = true;
       frame->errored = (p->error.type != kObjectTypeNil);
@@ -304,8 +306,8 @@ static void parse_msgpack(Channel *channel)
 
       Object res = p->result;
       if (p->result.type != kObjectTypeArray) {
-        chan_close_on_err(channel, "msgpack-rpc request args must be an array", LOGLVL_ERR);
-        return;
+        err = "msgpack-rpc request args must be an array";
+        break;
       }
       Array arg = res.data.array;
       handle_request(channel, p, arg);
@@ -313,7 +315,14 @@ static void parse_msgpack(Channel *channel)
   }
 
   if (unpacker_closed(p)) {
-    chan_close_on_err(channel, p->unpack_error.msg, LOGLVL_INF);
+    err = p->unpack_error.msg;
+    loglevel = LOGLVL_INF;
+  }
+  if (err) {
+    if (channel->id == ui_client_channel_id) {  // Server sent invalid (malicious?) data.
+      ui_client_set_error_exit(1, "Server sent invalid msgpack-rpc: %s", err);
+    }
+    chan_close_on_err(channel, err, loglevel);
     api_clear_error(&p->unpack_error);
   }
 }
