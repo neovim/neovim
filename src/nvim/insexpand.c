@@ -5582,8 +5582,9 @@ static int ins_compl_next(bool allow_get_expansion, int count, bool insert_match
                                && match_at_original_text(compl_shown_match);  // none selected
       ins_compl_insert(compl_preinsert || preinsert_longest, preinsert_longest);
     } else {
-      assert(compl_leader.data != NULL);
-      ins_compl_insert_bytes(compl_leader.data + get_compl_len(), -1);
+      // ins_compl_build_pum() may have cleared "compl_leader".
+      size_t len = MIN((size_t)get_compl_len(), ins_compl_leader_len());
+      ins_compl_insert_bytes(ins_compl_leader() + len, -1);
     }
     if (strequal(compl_shown_match->cp_str.data, compl_orig_text.data)) {
       restore_orig_extmarks();

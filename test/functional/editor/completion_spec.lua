@@ -1992,4 +1992,27 @@ describe('completion', function()
     eq({ nil, nil, nil }, { items[4].equal, items[4].preselect, items[4].commit_chars })
     eq('Xcompletion-source', items[5].menu)
   end)
+
+  it('no crash when complete_check() navigates after interrupt #40199', function()
+    exec_lua(function()
+      function _G.Omni(findstart)
+        if findstart == 1 then
+          return 0
+        end
+        vim.fn.complete_add('foo')
+        vim.fn.complete_add('foobar')
+        vim.fn.complete_check()
+        return {}
+      end
+    end)
+    command('set completeopt=menu,longest omnifunc=v:lua.Omni')
+    feed('ccf<C-X><C-O><Esc>')
+    feed('ccf<C-X><C-O><C-N>')
+    assert_alive()
+    eq('f', api.nvim_get_current_line())
+
+    feed('<Esc>ccf<C-X><C-O>o<C-N>')
+    assert_alive()
+    eq('fooo', api.nvim_get_current_line())
+  end)
 end)
