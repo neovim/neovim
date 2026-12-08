@@ -83,6 +83,8 @@ static const char *e_funcref = N_("E718: Funcref required");
 static const char *e_nofunc = N_("E130: Unknown function: %s");
 static const char e_function_list_was_modified[]
   = N_("E454: Function list was modified");
+static const char e_too_many_arguments_for_function_str_2[]
+  = N_("E740: Too many arguments for function %s");
 static const char e_function_nesting_too_deep[]
   = N_("E1058: Function nesting too deep");
 static const char e_no_white_space_allowed_before_str_str[]
@@ -582,7 +584,7 @@ int get_func_tv(const char *name, int len, typval_T *rettv, char **arg, evalarg_
     funcargs.ga_len -= i;
   } else if (!aborting() && evaluate) {
     if (argcount == MAX_FUNC_ARGS) {
-      emsg_funcname(N_("E740: Too many arguments for function %s"), name);
+      emsg_funcname(e_too_many_arguments_for_function_str_2, name);
     } else {
       emsg_funcname(N_("E116: Invalid arguments for function %s"), name);
     }
@@ -3416,7 +3418,11 @@ static int ex_defer_inner(char *name, char **arg, const partial_T *const partial
       }
     }
   }
-  int r = get_func_arguments(arg, evalarg, false, argvars + partial_argc, &argcount);
+  int r = get_func_arguments(arg, evalarg, partial_argc,
+                             argvars + partial_argc, &argcount);
+  if (r == FAIL && argcount == MAX_FUNC_ARGS - partial_argc && !aborting()) {
+    emsg_funcname(e_too_many_arguments_for_function_str_2, name);
+  }
   argcount += partial_argc;
 
   if (r == OK) {
