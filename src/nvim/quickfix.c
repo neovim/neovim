@@ -2346,8 +2346,12 @@ static int qf_get_fnum(qf_list_T *qfl, char *directory, char *fname)
     buf = qf_last_bufref.br_buf;
     xfree(ptr.data);
   } else {
-    xfree(qf_last_bufname);
+    // buflist_new() may trigger autocommands that run a quickfix command,
+    // don't leave a pointer to freed memory.
+    XFREE_CLEAR(qf_last_bufname);
     buf = buflist_new(bufname.data, NULL, 0, BLN_NOOPT);
+    // An autocommand may have set the cached name.
+    xfree(qf_last_bufname);
     qf_last_bufname = (bufname.data == ptr.data)
                       ? bufname.data : xmemdupz(bufname.data, bufname.size);
     set_bufref(&qf_last_bufref, buf);
