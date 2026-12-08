@@ -220,6 +220,12 @@ function vim._core.check_interrupt() end
 function vim._core.ex_docmd(getline) end
 
 --- @nodoc
+--- Gets or sets the registered `vim.diffmode.compute` callback.
+--- @overload fun(callback: vim.diffmode.Compute?)
+--- @return vim.diffmode.Compute?
+function vim._core.diff_compute() end
+
+--- @nodoc
 --- Parses `keys` (internal representation) into a list of key chords. See |vim.keycode()|.
 --- @param keys string
 --- @return vim.keycode.chord[]

@@ -447,6 +447,7 @@ LUA
 • |lua-async|: `vim.async` provides structured concurrency primitives for Lua
   code, including task handles, await helpers, cooperative cancellation,
   completion-order iteration, and semaphores.
+• |vim.diffmode.compute| lets Lua callbacks provide hunks for |diff-mode|.
 • |vim.inspect_pos()| and |vim.show_pos()| support byte ranges with `end_row`
   and `end_col`. |:Inspect| accepts line ranges, including Visual selections.
 • |vim.ui.img| can display images. Use `:checkhealth vim.health` to confirm

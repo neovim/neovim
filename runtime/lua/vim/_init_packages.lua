@@ -53,6 +53,7 @@ end
 require('vim._core.shared')
 
 vim._submodules = {
+  diffmode = true,
   fs = true,
   glob = true,
   inspect = true,

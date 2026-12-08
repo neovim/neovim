@@ -468,7 +468,74 @@ After setting this variable, reload the syntax script: >
 <
 
 
+LUA DIFF COMPUTATION					*vim.diffmode*
+							*vim.diffmode.compute*
+
+Set `vim.diffmode.compute` to a Lua callback to customize how differences
+between buffers in a tabpage are computed.
+
+The callback receives a table with the following fields:
+
+	Field		Description ~
+	tabpage		Handle of the tabpage being updated.
+	buffers		List of buffer handles participating in diff mode,
+			including hidden diff buffers.  The first buffer is
+			used as the reference for all comparisons.  The
+			reference buffer may change between updates.
+
+The callback returns a list of hunk lists, one for each buffer after the
+first.  Entry `i` describes the differences between `buffers[1]` and
+`buffers[i + 1]`.
+
+Each hunk is a list of four integers, as returned by |vim.text.diff()| with
+`result_type = 'indices'`: >
+	{ start_a, count_a, start_b, count_b }
+<
+Hunks must be ordered, non-overlapping, and within the bounds of the
+respective buffers.  At least one count in each hunk must be nonzero.
+An empty hunk list indicates no differences between the two buffers.
+
+Return `nil` to use the default diff computation for the entire tabpage,
+including 'diffexpr' and 'diffanchors'.
+
+When returning hunks, the callback is responsible for interpreting
+comparison options in 'diffopt'.  Hunks describe differences between whole
+buffers, regardless of 'diffanchors'.  Diff highlighting and commands work
+as usual.
+
+The callback must not change buffer text, window layout, or the set of
+buffers participating in diff mode.  An error or invalid return value
+aborts the diff update.
+
+Example: >lua
+	vim.diffmode.compute = function(ctx)
+	  local function text(buf)
+	    local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+	    return table.concat(lines, '\n') .. '\n'
+	  end
+
+	  local reference = text(ctx.buffers[1])
+	  local result = {}
+	  for i = 2, #ctx.buffers do
+	    result[i - 1] = vim.text.diff(reference, text(ctx.buffers[i]), {
+	      result_type = 'indices',
+	    })
+	  end
+	  return result
+	end
+<
+The callback is global.  To customize diff computation for specific
+tabpages, return `nil` for other tabpages.
+
+Set `vim.diffmode.compute` to `nil` to restore the default computation.
+Assigning a value other than a Lua function or `nil` raises an error.
+Changing the callback does not update existing diffs.  Use |:diffupdate| to
+update the current tabpage.
+
+
 FINDING THE DIFFERENCES					*diff-diffexpr*
+
+To compute differences directly in Lua, see |vim.diffmode.compute|.
 
 The 'diffexpr' option can be set to use something else than the internal diff
 support or the standard "diff" program to compare two files and find the

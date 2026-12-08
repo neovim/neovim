@@ -2,14 +2,17 @@
 ///
 /// Code for diff'ing two, three or four buffers.
 ///
-/// There are three ways to diff:
+/// Diff computation can use any of the following methods.
 /// - Shell out to an external diff program, using files.
 /// - Use the compiled-in xdiff library.
 /// - Let 'diffexpr' do the work, using files.
+/// - Use the hunks returned by vim.diffmode.compute.
 
 #include <assert.h>
 #include <ctype.h>
 #include <inttypes.h>
+#include <limits.h>
+#include <lua.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,6 +47,7 @@
 #include "nvim/gettext_defs.h"
 #include "nvim/globals.h"
 #include "nvim/linematch.h"
+#include "nvim/lua/executor.h"
 #include "nvim/mark.h"
 #include "nvim/mbyte.h"
 #include "nvim/mbyte_defs.h"
@@ -307,6 +311,18 @@ static int diff_buf_idx(buf_T *buf, tabpage_T *tp)
     }
   }
   return idx;
+}
+
+/// Returns the first occupied diff buffer slot in the current tab at or after idx,
+/// or DB_COUNT if none is found.
+static int diff_next_buf_idx(int idx)
+{
+  for (; idx < DB_COUNT; idx++) {
+    if (curtab->tp_diffbuf[idx] != NULL) {
+      return idx;
+    }
+  }
+  return DB_COUNT;
 }
 
 /// Mark the diff info involving buffer "buf" as invalid, it will be updated
@@ -949,6 +965,19 @@ static int lnum_compare(const void *s1, const void *s2)
   return 0;
 }
 
+/// Checks for on-disk changes when invoked by :diffupdate!.
+static void diff_check_timestamps(int idx_orig, const exarg_T *eap)
+{
+  if (eap != NULL && eap->forceit) {
+    for (int idx_new = idx_orig; idx_new < DB_COUNT; idx_new++) {
+      buf_T *buf = curtab->tp_diffbuf[idx_new];
+      if (buf_valid(buf)) {
+        buf_check_timestamp(buf);
+      }
+    }
+  }
+}
+
 /// Update the diffs for all buffers involved.
 ///
 /// @param dio
@@ -974,15 +1003,7 @@ static void diff_try_update(diffio_T *dio, int idx_orig, exarg_T *eap)
     }
   }
 
-  // :diffupdate!
-  if (eap != NULL && eap->forceit) {
-    for (int idx_new = idx_orig; idx_new < DB_COUNT; idx_new++) {
-      buf_T *buf = curtab->tp_diffbuf[idx_new];
-      if (buf_valid(buf)) {
-        buf_check_timestamp(buf);
-      }
-    }
-  }
+  diff_check_timestamps(idx_orig, eap);
 
   // Parse and sort diff anchors if enabled
   int num_anchors = INT_MAX;
@@ -1096,6 +1117,114 @@ theend:
   xfree(dio->dio_diff.dout_fname);
 }
 
+/// Validates Lua hunk indices and appends them in the internal xdiff format.
+/// Returns false on invalid input. The output may then contain earlier hunks.
+static bool diff_compute_hunks(Object result, buf_T *orig, buf_T *newbuf, diffout_T *out)
+{
+  if (result.type != kObjectTypeArray) {
+    return false;
+  }
+  Integer previous_end[2] = { 0, 0 };
+  Integer lengths[2] = { orig->b_ml.ml_line_count, newbuf->b_ml.ml_line_count };
+  for (size_t i = 0; i < result.data.array.size; i++) {
+    Object hunk = result.data.array.items[i];
+    if (hunk.type != kObjectTypeArray || hunk.data.array.size != 4) {
+      return false;
+    }
+    Integer values[4];
+    for (size_t j = 0; j < 4; j++) {
+      Object value = hunk.data.array.items[j];
+      if (value.type != kObjectTypeInteger || value.data.integer < 0
+          || value.data.integer > INT_MAX - 1) {
+        return false;
+      }
+      values[j] = value.data.integer;
+    }
+    if (values[1] == 0 && values[3] == 0) {
+      return false;
+    }
+    for (size_t side = 0; side < 2; side++) {
+      Integer count = values[side * 2 + 1];
+      // On a zero-count side, the public index is the number of preceding lines.
+      Integer start = values[side * 2] - (count != 0);
+      if (start < previous_end[side] || start > lengths[side] || count > lengths[side] - start) {
+        return false;
+      }
+      values[side * 2] = start;
+      previous_end[side] = start + count;
+    }
+    xdiff_out((int)values[0], (int)values[1], (int)values[2], (int)values[3], out);
+  }
+  return true;
+}
+
+/// Updates diff blocks from the configured Lua callback.
+/// Returns false only when a nil callback result requests native diff.
+static bool diff_compute_buffers(LuaRef compute, int idx_orig)
+{
+  tabpage_T *const tab = curtab;
+  buf_T *members[DB_COUNT];
+  memcpy(members, tab->tp_diffbuf, sizeof(members));
+  MAXSIZE_TEMP_ARRAY(buffers, DB_COUNT);
+  int indices[DB_COUNT];
+  for (int idx = idx_orig; idx < DB_COUNT; idx++) {
+    buf_T *buf = members[idx];
+    if (buf != NULL && buf->b_ml.ml_mfp != NULL) {
+      indices[buffers.size] = idx;
+      ADD_C(buffers, INTEGER_OBJ(buf->b_fnum));
+    }
+  }
+  if (buffers.size < 2) {
+    return true;
+  }
+  idx_orig = indices[0];
+  MAXSIZE_TEMP_DICT(ctx, 2);
+  PUT_C(ctx, "tabpage", INTEGER_OBJ(tab->handle));
+  PUT_C(ctx, "buffers", ARRAY_OBJ(buffers));
+  MAXSIZE_TEMP_ARRAY(args, 1);
+  ADD_C(args, DICT_OBJ(ctx));
+  lua_State *const lstate = active_lstate;
+  int top = lua_gettop(lstate);
+  Error err = ERROR_INIT;
+
+  textlock++;
+  diff_busy = true;
+  Object result = nlua_call_ref(compute, NULL, args, kRetObject, NULL, &err);
+  diff_busy = false;
+  textlock--;
+
+  bool handled = true;
+  if (ERROR_SET(&err)) {
+    // nlua_call_ref() can leave the Lua error on the stack when given an Error.
+    lua_settop(lstate, top);
+    semsg_multiline("emsg", "vim.diffmode: %s", err.msg);
+  } else if (curtab != tab || memcmp(members, tab->tp_diffbuf, sizeof(members)) != 0) {
+    emsg("vim.diffmode: callback changed diff membership");
+  } else if (result.type == kObjectTypeNil) {
+    handled = false;
+  } else if (result.type != kObjectTypeArray || result.data.array.size != buffers.size - 1) {
+    emsg("vim.diffmode: expected one hunk array for each buffer after the first");
+  } else {
+    diffio_T dio = { .dio_internal = true };
+    ga_init(&dio.dio_diff.dout_ga, sizeof(diffhunk_T), 16);
+    for (size_t i = 1; i < buffers.size; i++) {
+      if (!diff_compute_hunks(result.data.array.items[i - 1], members[idx_orig],
+                              members[indices[i]], &dio.dio_diff)) {
+        // Discard any blocks created by earlier pairs in this update.
+        diff_clear(tab);
+        emsg("vim.diffmode: expected ordered, non-overlapping hunks within buffer bounds");
+        break;
+      }
+      diff_read(idx_orig, indices[i], &dio);
+      dio.dio_diff.dout_ga.ga_len = 0;
+    }
+    clear_diffout(&dio.dio_diff);
+  }
+  api_free_object(result);
+  api_clear_error(&err);
+  return handled;
+}
+
 /// Return true if the options are set to use the internal diff library.
 /// Note that if the internal diff failed for one of the buffers, the external
 /// diff will be used anyway.
@@ -1126,34 +1255,34 @@ void ex_diffupdate(exarg_T *eap)
   curtab->tp_diff_invalid = false;
 
   // Use the first buffer as the original text.
-  int idx_orig;
-  for (idx_orig = 0; idx_orig < DB_COUNT; idx_orig++) {
-    if (curtab->tp_diffbuf[idx_orig] != NULL) {
-      break;
-    }
-  }
-
-  if (idx_orig == DB_COUNT) {
+  int idx_orig = diff_next_buf_idx(0);
+  if (idx_orig == DB_COUNT || diff_next_buf_idx(idx_orig + 1) == DB_COUNT) {
     goto theend;
   }
 
-  // Only need to do something when there is another buffer.
-  int idx_new;
-  for (idx_new = idx_orig + 1; idx_new < DB_COUNT; idx_new++) {
-    if (curtab->tp_diffbuf[idx_new] != NULL) {
-      break;
+  LuaRef compute = nlua_get_diff_compute();
+  if (compute != LUA_NOREF && eap != NULL && eap->forceit) {
+    tabpage_T *tab = curtab;
+    diff_check_timestamps(idx_orig, eap);
+    eap = NULL;  // The fallback must not check timestamps again.
+    if (curtab != tab) {
+      return;
     }
+
+    // Reselect the buffers and callback after reload autocommands have run.
+    had_diffs |= curtab->tp_first_diff != NULL;
+    diff_clear(curtab);
+    curtab->tp_diff_invalid = false;
+    idx_orig = diff_next_buf_idx(0);
+    if (idx_orig == DB_COUNT || diff_next_buf_idx(idx_orig + 1) == DB_COUNT) {
+      goto theend;
+    }
+    compute = nlua_get_diff_compute();
   }
-
-  if (idx_new == DB_COUNT) {
-    goto theend;
+  if (compute == LUA_NOREF || !diff_compute_buffers(compute, idx_orig)) {
+    diffio_T diffio = { .dio_internal = diff_internal() };
+    diff_try_update(&diffio, idx_orig, eap);
   }
-
-  // Only use the internal method if it did not fail for one of the buffers.
-  diffio_T diffio = { 0 };
-  diffio.dio_internal = diff_internal();
-
-  diff_try_update(&diffio, idx_orig, eap);
 
   // force updating cursor position on screen
   changed_line_abv_curs();

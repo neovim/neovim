@@ -86,6 +86,7 @@ static lua_State *global_lstate = NULL;
 lua_State *active_lstate = NULL;
 
 static LuaRef require_ref = LUA_REFNIL;
+static LuaRef diff_compute_ref = LUA_NOREF;
 
 static uv_thread_t main_thread;
 
@@ -891,6 +892,35 @@ static int nlua_ui_detach(lua_State *lstate)
   return 0;
 }
 
+LuaRef nlua_get_diff_compute(void)
+{
+  return diff_compute_ref;
+}
+
+/// Accessor for vim.diffmode.compute. No arguments gets, one argument sets.
+static int nlua_diff_compute(lua_State *lstate)
+{
+  if (lua_gettop(lstate) == 0) {
+    if (diff_compute_ref == LUA_NOREF) {
+      lua_pushnil(lstate);
+    } else {
+      nlua_pushref(lstate, diff_compute_ref);
+    }
+    return 1;
+  }
+
+  if (!lua_isnil(lstate, 1) && !lua_isfunction(lstate, 1)) {
+    return luaL_error(lstate, "vim.diffmode: expected compute to be a function or nil");
+  }
+  if (global_lstate == NULL) {
+    return luaL_error(lstate, "vim.diffmode: Lua is shutting down");
+  }
+  LuaRef ref = lua_isnil(lstate, 1) ? LUA_NOREF : nlua_ref_global(lstate, 1);
+  nlua_unref_global(lstate, diff_compute_ref);
+  diff_compute_ref = ref;
+  return 0;
+}
+
 /// Initialize lua interpreter state
 ///
 /// Called by lua interpreter itself to initialize state.
@@ -971,6 +1001,8 @@ static bool nlua_state_init(lua_State *const lstate) FUNC_ATTR_NONNULL_ALL
   // Misc vim._core bindings.
   lua_pushcfunction(lstate, &nlua_ex_docmd);
   lua_setfield(lstate, -2, "ex_docmd");
+  lua_pushcfunction(lstate, &nlua_diff_compute);
+  lua_setfield(lstate, -2, "diff_compute");
   lua_pop(lstate, 1);
 
   // patch require() (only for --startuptime)
@@ -1086,6 +1118,8 @@ void nlua_free_all_mem(void)
   lua_State *lstate = global_lstate;
   global_lstate = NULL;
   nlua_unref_global(lstate, require_ref);
+  nlua_unref_global(lstate, diff_compute_ref);
+  diff_compute_ref = LUA_NOREF;
   nlua_common_free_all_mem(lstate);
   nlua_treesitter_free();
 }
