@@ -1045,7 +1045,7 @@ CmdAtom atom_visual_span(void)
   // Prefix with "gv".
   StringBuilder keys = KV_INITIAL_VALUE;
   kv_concat(keys, "gv");
-  kv_concat_len(keys, tail.data, tail.size);
+  kv_concat(keys, tail.data);
   kv_push(keys, NUL);
   api_free_string(tail);
   span.keys = keys.items;
