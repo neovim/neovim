@@ -30,6 +30,7 @@
   </screenshots>
 
   <releases>
+    <release date="2026-12-09" version="0.13.0"/>
     <release date="2026-12-01" version="0.12.7"/>
     <release date="2026-10-09" version="0.12.6"/>
     <release date="2026-08-23" version="0.12.5"/>
