@@ -2854,6 +2854,20 @@ describe('extmark decorations', function()
     )
   end)
 
+  it('highlight with multiple groups all have priorities', function()
+    screen:try_resize(50, 3)
+    command('hi Group1 guibg=Red guifg=Red guisp=Red')
+    command('hi Group2 guibg=Blue guifg=Blue')
+    insert([[example text]])
+    api.nvim_buf_set_extmark(0, ns, 0, 0, { end_col = 12, hl_group = { 'Group1', 'Group2' }, priority = 100 })
+    api.nvim_buf_set_extmark(0, ns, 0, 0, { end_col = 7, hl_group = 'Group1', priority = 200 })
+    screen:expect([[
+      {45:example}{46: tex^t}                                      |
+      {1:~                                                 }|
+                                                        |
+    ]])
+  end)
+
   it('highlight works after TAB with sidescroll #14201', function()
     screen:try_resize(50, 3)
     command('set nowrap')
