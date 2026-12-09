@@ -104,15 +104,6 @@ function M.set_format_func(handle)
   end)
 end
 
---- Checks whether the level is sufficient for logging.
----@deprecated
----@param level integer log level
----@return boolean : true if would log, false if not
-function M.should_log(level)
-  vim.deprecate('vim.lsp.log.should_log', 'vim.lsp.log.set_format_func', '0.13')
-  return level >= vim.log.get_level(log)
-end
-
 --- Convert LSP MessageType to vim.log.levels
 ---
 ---@param message_type lsp.MessageType

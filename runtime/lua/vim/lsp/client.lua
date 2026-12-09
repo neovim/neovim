@@ -271,23 +271,6 @@ end
 local Client = {}
 Client.__index = Client
 
---- @param obj table<string,any>
---- @param cls table
---- @param name string
-local function method_wrapper(obj, cls, name)
-  local meth = assert(cls[name]) --[[@as function]]
-  obj[name] = function(...)
-    local arg = select(1, ...)
-    if arg and getmetatable(arg) == cls then
-      -- First argument is self, call meth directly
-      return meth(...)
-    end
-    vim.deprecate('client.' .. name, 'client:' .. name, '0.13')
-    -- First argument is not self, insert it
-    return meth(obj, ...)
-  end
-end
-
 local client_index = 0
 
 --- Checks whether a given path is a directory.
@@ -527,15 +510,6 @@ function Client.create(config)
       end)
   end, 'vim.lsp.rpc.Client')
   self.rpc = rpc
-
-  method_wrapper(self, Client, 'request')
-  method_wrapper(self, Client, 'request_sync')
-  method_wrapper(self, Client, 'notify')
-  method_wrapper(self, Client, 'cancel_request')
-  method_wrapper(self, Client, 'stop')
-  method_wrapper(self, Client, 'is_stopped')
-  method_wrapper(self, Client, 'on_attach')
-  method_wrapper(self, Client, 'supports_method')
 
   return self
 end
