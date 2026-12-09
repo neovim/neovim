@@ -119,6 +119,7 @@ local new_layout = {
   ['news-0.10.txt'] = true,
   ['news-0.11.txt'] = true,
   ['news-0.12.txt'] = true,
+  ['news-0.13.txt'] = true,
   ['news-0.9.txt'] = true,
   ['news.txt'] = true,
   ['nvim.txt'] = true,
