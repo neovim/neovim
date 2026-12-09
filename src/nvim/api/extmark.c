@@ -435,7 +435,7 @@ ArrayOf(DictAs(get_extmark_item)) nvim_buf_get_extmarks(Buffer buf, Integer ns_i
 ///                 false, the extmark is deleted instead.
 ///               - line_hl_group: Highlight group used for the whole line.
 ///               - number_hl_group: Highlight group used for the number column.
-///               - priority: Priority of the highlight group, sign attribute or virtual text. For
+///               - priority: Priority of the highlight group(s), sign attribute or virtual text. For
 ///                 virtual text, the highest-priority item is drawn last. For example treesitter
 ///                 highlighting uses a value of 100.
 ///               - right_gravity: (boolean, default: true) Indicates which direction the extmark
@@ -893,6 +893,7 @@ Integer nvim_buf_set_extmark(Buffer buf, Integer ns_id, Integer line, Integer co
           DecorSignHighlight sh = DECOR_SIGN_HIGHLIGHT_INIT;
           sh.hl_id = hl_id;
           sh.flags = opts->hl_eol ? kSHHlEol : 0;
+          sh.priority = hl.priority;
           sh.next = decor_indexed;
           decor_indexed = decor_put_sh(sh);
           decor_flags |= MT_FLAG_DECOR_HL;

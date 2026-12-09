@@ -673,7 +673,7 @@ function vim.api.nvim_buf_line_count(buf) end
 ---   false, the extmark is deleted instead.
 --- - line_hl_group: Highlight group used for the whole line.
 --- - number_hl_group: Highlight group used for the number column.
---- - priority: Priority of the highlight group, sign attribute or virtual text. For
+--- - priority: Priority of the highlight group(s), sign attribute or virtual text. For
 ---   virtual text, the highest-priority item is drawn last. For example treesitter
 ---   highlighting uses a value of 100.
 --- - right_gravity: (boolean, default: true) Indicates which direction the extmark
