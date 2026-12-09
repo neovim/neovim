@@ -3036,6 +3036,10 @@ static int qf_jump_edit_buffer(qf_info_T *qi, qfline_T *qf_ptr, int forceit, int
     return QF_ABORT;
   }
 
+  // Check if the list was changed.  The pointers may happen to be identical,
+  // thus also check qf_changedtick.  Autocommands may have moved the lists
+  // in the stack, get the current list again.
+  qfl = qf_get_curlist(qi);
   if (old_qf_curlist != qi->qf_curlist
       || old_changetick != qfl->qf_changedtick
       || !is_qf_entry_present(qfl, qf_ptr)) {
@@ -3167,6 +3171,8 @@ static int qf_jump_open_window(qf_info_T *qi, qfline_T *qf_ptr, bool newwin, boo
       return FAIL;
     }
   }
+  // Autocommands may have moved the lists in the stack.
+  qfl = qf_get_curlist(qi);
   if (old_qf_curlist != qi->qf_curlist
       || old_changetick != qfl->qf_changedtick
       || !is_qf_entry_present(qfl, qf_ptr)) {
@@ -3192,6 +3198,8 @@ static int qf_jump_open_window(qf_info_T *qi, qfline_T *qf_ptr, bool newwin, boo
       return FAIL;
     }
   }
+  // Autocommands may have moved the lists in the stack.
+  qfl = qf_get_curlist(qi);
   if (old_qf_curlist != qi->qf_curlist
       || old_changetick != qfl->qf_changedtick
       || !is_qf_entry_present(qfl, qf_ptr)) {
@@ -3337,6 +3345,8 @@ failed:
   }
 theend:
   if (qi != NULL) {
+    // Autocommands may have moved the lists in the stack.
+    qfl = qf_get_curlist(qi);
     qfl->qf_ptr = qf_ptr;
     qfl->qf_index = qf_index;
   }
