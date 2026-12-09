@@ -364,6 +364,10 @@ LSP
   option is omitted.
 • |vim.lsp.completion.get()| accepts a `client_id` to request from only the
   given clients.
+• |vim.lsp.inlay_hint.action()| to apply actions from certain fields of
+  |lsp-inlay_hint|.
+• |Client:exec_cmd()| returns whether the command was dispatched, and the
+  request ID if it was sent to the server.
 
 LUA
 

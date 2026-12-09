@@ -1,6 +1,8 @@
 local api = vim.api
+local fn = vim.fn
 local log = require('vim.lsp.log')
-local nvim_on = require('vim._core.util').nvim_on
+local core_util = require('vim._core.util')
+local nvim_on = core_util.nvim_on
 local util = require('vim.lsp.util')
 
 local Capability = require('vim.lsp._capability')
@@ -138,6 +140,22 @@ function InlayHint:refresh(client_id)
   end
 end
 
+--- Drop the optional fields of `hint` and its label parts that the server sent as `null`
+--- rather than omitting. RPC decodes `null` to the truthy `vim.NIL`, which neither `if`
+--- tests nor `or {}` fallbacks catch.
+--- @param tbl table A hint, or one of its label parts.
+local function drop_nulls(tbl)
+  for key, value in pairs(tbl) do
+    if value == vim.NIL then
+      tbl[key] = nil
+    elseif key == 'label' and type(value) == 'table' then
+      for _, part in ipairs(value) do
+        drop_nulls(part)
+      end
+    end
+  end
+end
+
 --- |lsp-handler| for the method `textDocument/inlayHint`
 --- Store hints for a specific buffer and client
 ---@param err lsp.ResponseError?
@@ -179,6 +197,7 @@ function M.on_inlayhint(err, result, ctx)
   local client = assert(vim.lsp.get_client_by_id(ctx.client_id))
 
   for _, hint in ipairs(result) do
+    drop_nulls(hint)
     local lnum = hint.position.line
     local line = lines and lines[lnum + 1] or ''
     hint.position.character =
@@ -199,7 +218,7 @@ function M.on_inlayhint(err, result, ctx)
     namespace_cleared = false,
   }
 
-  if vim.fn.win_gettype(vim.fn.bufwinid(bufnr)) == '' then
+  if fn.win_gettype(fn.bufwinid(bufnr)) == '' then
     api.nvim__redraw({ buf = bufnr, valid = true, flush = false })
   end
 end
@@ -233,7 +252,7 @@ function M.on_refresh(err, _, ctx)
       provider:cancel_active_request(ctx.client_id)
       state.current_result.version = nil
 
-      if not vim.tbl_isempty(vim.fn.win_findbuf(bufnr)) then
+      if not vim.tbl_isempty(fn.win_findbuf(bufnr)) then
         provider:refresh(ctx.client_id)
       end
     end
@@ -275,6 +294,8 @@ end
 ---   position = location.range.start,
 --- })
 --- ```
+---
+--- |vim.lsp.inlay_hint.action()| does all of the above for you.
 ---
 --- @param filter vim.lsp.inlay_hint.get.Filter?
 --- @return vim.lsp.inlay_hint.get.ret[]
@@ -335,6 +356,24 @@ function M.get(filter)
   return result
 end
 
+--- Turn an inlay hint into the visible text, merging any label parts.
+--- Examples:
+--- - { label = ": number" } => ": number"
+--- - { label = { { value = ": " }, { value = "number" } } } => ": number"
+--- @param hint lsp.InlayHint
+--- @return string
+local function get_label_text(hint)
+  local label = hint.label
+  if type(label) == 'string' then
+    return label
+  end
+  local parts = {} --- @type string[]
+  for i, part in ipairs(label) do
+    parts[i] = part.value
+  end
+  return table.concat(parts)
+end
+
 --- on_win handler for the decoration provider (see |nvim_set_decoration_provider|)
 ---@package
 ---@param topline integer
@@ -356,20 +395,11 @@ function InlayHint:on_win(topline, botline)
         if line_hints and not line_hints.applied then
           line_hints.applied = true
           for _, hint in pairs(line_hints.hints) do
-            local text = ''
-            local label = hint.label
-            if type(label) == 'string' then
-              text = label
-            else
-              for _, part in ipairs(label) do
-                text = text .. part.value
-              end
-            end
             local vt = hint_virtual_texts[hint.position.character] or {}
             if hint.paddingLeft then
               vt[#vt + 1] = { ' ' }
             end
-            vt[#vt + 1] = { text, 'LspInlayHint' }
+            vt[#vt + 1] = { get_label_text(hint), 'LspInlayHint' }
             if hint.paddingRight then
               vt[#vt + 1] = { ' ' }
             end
@@ -410,6 +440,566 @@ end
 --- @since 12
 function M.enable(enable, filter)
   Capability.enable('inlay_hint', enable, filter)
+end
+
+--- Build ranges from the cursor or visual selection, one per selected line.
+--- Examples (zero-based rows/byte columns, ranges shown as [start, end)):
+--- - Row 0 is "abc", cursor on "b" => { [(0, 1), (0, 2)) }
+--- - Row 0 is "abc", inclusive Visual selection of "bc" => { [(0, 1), (0, 3)) }
+--- @return vim.Range[]
+local function make_ranges()
+  local bufnr = api.nvim_get_current_buf()
+  local mode = fn.mode()
+  --- End-exclusive column past the character and its composing characters, clamped to EOL.
+  --- Examples (zero-based byte columns):
+  --- - line="aéz", col=1 => 3
+  --- - line="aéz", col=4 => 4
+  --- @param line string
+  --- @param col integer
+  local function after_char(line, col)
+    return col >= #line and #line or fn.byteidx(line, fn.charidx(line, col) + 1)
+  end
+  if mode ~= 'v' and mode ~= 'V' and mode ~= '\22' then
+    local cursor = vim.pos.cursor(0)
+    local row, col = cursor.row, cursor.col
+    return { vim.range(bufnr, row, col, row, after_char(fn.getline(row + 1), col)) }
+  end
+
+  local ranges = {} --- @type vim.Range[]
+  for _, segment in
+    ipairs(fn.getregionpos(fn.getpos('v'), fn.getpos('.'), {
+      type = mode,
+      exclusive = vim.o.selection == 'exclusive',
+      eol = true,
+    }))
+  do
+    local start_pos, end_pos = segment[1], segment[2]
+    local row, start_col, end_col = start_pos[2] - 1, start_pos[3] - 1, end_pos[3] - 1
+    local line = fn.getline(row + 1)
+    local past_eol = start_pos[4] > 0 and start_col >= #line
+    -- The fourth element is the offset into a multi-cell character. A start that lands
+    -- inside one begins at the next character; an end that lands on one covers all of it.
+    if start_pos[4] > 0 then
+      start_col = after_char(line, start_col)
+    end
+    if end_pos[4] == 0 then
+      end_col = after_char(line, end_col)
+    end
+    -- Keep empty ranges at real boundaries, but exclude purely virtual segments.
+    if not past_eol and start_col <= end_col then
+      ranges[#ranges + 1] = vim.range(bufnr, row, start_col, row, end_col)
+    end
+  end
+  return ranges
+end
+
+--- Return hint label parts carrying at least one of `needed_fields`, in server order.
+--- Example with a = { value = "x", tooltip = "tip" }, needed_fields = { "tooltip" }:
+--- hint.label = { a, { value = "plain" }, a } => { a, a }
+--- @param hint lsp.InlayHint
+--- @param needed_fields ("location"|"command"|"tooltip")[]
+--- @return lsp.InlayHintLabelPart[]
+local function get_hint_labels(hint, needed_fields)
+  local labels = type(hint.label) == 'table' and hint.label or {}
+  return vim.tbl_filter(function(label)
+    return vim.iter(needed_fields):any(function(field_name)
+      return label[field_name] ~= nil
+    end)
+  end, labels)
+end
+
+--- Display form of a label part location: its path shortened against the client root,
+--- and its 1-based line.
+--- Example: uri "file:///home/u/proj/src/a.rs" at line 0, root "/home/u/proj" => "src/a.rs", 1
+--- @param location lsp.Location
+--- @param client vim.lsp.Client
+--- @return string path
+--- @return integer lnum
+local function location_display(location, client)
+  return core_util.shorten_path(vim.uri.to_fname(location.uri), client.root_dir),
+    location.range.start.line + 1
+end
+
+--- @class (private) vim.lsp.inlay_hint.action.internal_context : vim.lsp.inlay_hint.action.context
+--- @field is_valid fun(): boolean
+--- @field win integer
+--- @field cursor vim.Pos
+
+--- Whether the action can still show something: the source buffer is unchanged and the
+--- window the action started from still shows the same buffer.
+--- @param ctx vim.lsp.inlay_hint.action.internal_context
+local function can_show(ctx)
+  return ctx.is_valid()
+    and api.nvim_win_is_valid(ctx.win)
+    and api.nvim_win_get_buf(ctx.win) == ctx.cursor.buf
+end
+
+--- Show a Markdown preview in the originating window and report completion.
+--- Invoking the same action again focuses the preview, like |vim.lsp.buf.hover()|.
+--- @param lines string[]
+--- @param focus_id string Identifies the previews of one action, see |vim.lsp.util.open_floating_preview()|.
+--- @param ctx vim.lsp.inlay_hint.action.internal_context
+--- @param on_done vim.lsp.inlay_hint.action.on_done.callback
+local function show_preview(lines, focus_id, ctx, on_done)
+  if #lines == 0 or not can_show(ctx) or vim.pos.cursor(ctx.win) ~= ctx.cursor then
+    on_done({ buf = ctx.buf })
+    return
+  end
+  local invoking = api.nvim_get_current_win() == ctx.win
+  local function open()
+    return util.open_floating_preview(lines, 'markdown', { focus_id = focus_id, focus = invoking })
+  end
+  -- `nvim_win_call()` restores the current window, which would undo focusing a preview.
+  local buf = invoking and open() or api.nvim_win_call(ctx.win, open)
+  on_done({ buf = buf, client = ctx.client })
+end
+
+--- @class (private) vim.lsp.inlay_hint.action.builtin
+--- @field run fun(hints: lsp.InlayHint[], ctx: vim.lsp.inlay_hint.action.internal_context, on_done: vim.lsp.inlay_hint.action.on_done.callback): boolean
+--- @field method? vim.lsp.protocol.Method.ClientToServer A method the client must support as well.
+--- @field single? fun(hint: lsp.InlayHint): boolean Only the first hint of each client that this accepts is used; `run` is skipped if none is.
+--- @field needs_resolve? fun(hint: lsp.InlayHint): boolean Whether `hint` must be resolved first (default: always).
+
+--- The built-in actions.
+--- @type table<vim.lsp.inlay_hint.action.name, vim.lsp.inlay_hint.action.builtin>
+local builtin_actions = {
+  textEdits = {
+    needs_resolve = function(hint)
+      return hint.textEdits == nil
+    end,
+    run = function(hints, ctx, on_done)
+      -- Deduplicate whole edit lists, preserving repeated insertions within a hint.
+      local text_edits = {} --- @type lsp.TextEdit[]
+      --- @param hint lsp.InlayHint
+      local unique = vim.list.unique(hints, function(hint)
+        return hint.textEdits and vim.json.encode(hint.textEdits, { sort_keys = true })
+      end)
+      for _, hint in ipairs(unique) do
+        vim.list_extend(text_edits, hint.textEdits or {})
+      end
+      if #text_edits == 0 then
+        return false
+      end
+      util.apply_text_edits(text_edits, ctx.buf, ctx.client.offset_encoding)
+      on_done({ buf = ctx.buf, client = ctx.client })
+      return true
+    end,
+  },
+  location = {
+    run = function(hints, ctx, on_done)
+      --- @type lsp.InlayHintLabelPart[]
+      local hint_labels = {}
+
+      for _, item in ipairs(hints) do
+        vim.list_extend(hint_labels, get_hint_labels(item, { 'location' }))
+      end
+
+      if #hint_labels == 0 then
+        return false
+      end
+
+      core_util.do_or_select(hint_labels, {
+        prompt = 'Location to jump to',
+        kind = 'inlay_hint_location',
+        --- @param item lsp.InlayHintLabelPart
+        format_item = function(item)
+          return ('%s\t%s:%d'):format(
+            item.value,
+            location_display(assert(item.location), ctx.client)
+          )
+        end,
+      }, function(item)
+        if not item or not can_show(ctx) then
+          -- `vim.ui.select` was cancelled, or the source is gone or changed.
+          on_done({ buf = ctx.buf })
+          return
+        end
+        api.nvim_set_current_win(ctx.win)
+        local shown = util.show_document(assert(item.location), ctx.client.offset_encoding)
+        on_done({
+          buf = shown and api.nvim_get_current_buf() or ctx.buf,
+          client = shown and ctx.client or nil,
+        })
+      end)
+
+      return true
+    end,
+  },
+
+  hover = {
+    method = 'textDocument/hover',
+    single = function(hint)
+      return #get_hint_labels(hint, { 'location' }) > 0
+    end,
+    run = function(hints, ctx, on_done)
+      -- `single` makes sure the hint has a label part with a location.
+      local hint_labels = get_hint_labels(assert(hints[1]), { 'location' })
+
+      -- The locations are independent, so request them all at once and assemble the
+      -- hover in label order once the last reply arrives.
+      ---@param sections string[][]
+      local report = core_util.collect_ordered(#hint_labels, function(sections)
+        -- Each section starts with a blank separator line, which the first does not need.
+        local lines = vim.iter(sections):flatten():skip(1):totable()
+        show_preview(lines, 'inlayHint/hover', ctx, on_done)
+      end)
+      for i, item in ipairs(hint_labels) do
+        -- `get_hint_labels` makes sure `item` has a location attribute
+        local location = assert(item.location)
+        ctx.client:request(
+          'textDocument/hover',
+          { textDocument = { uri = location.uri }, position = location.range.start },
+          ---@param result lsp.Hover?
+          function(_, result)
+            local md_lines = result and util._to_markdown_section(result.contents) or {}
+            local heading = { '', string.format('# `%s`', item.value) }
+            report(i, #md_lines > 0 and vim.list_extend(heading, md_lines) or nil)
+          end,
+          ctx.buf
+        )
+      end
+
+      return true
+    end,
+  },
+
+  tooltip = {
+    single = function(hint)
+      return hint.tooltip ~= nil or #get_hint_labels(hint, { 'location', 'command', 'tooltip' }) > 0
+    end,
+    run = function(hints, ctx, on_done)
+      local hint = assert(hints[1])
+      local hint_labels = get_hint_labels(hint, { 'location', 'command', 'tooltip' })
+
+      local body = {} --- @type string[]
+      if hint.tooltip then
+        vim.list_extend(body, util._to_markdown_section(hint.tooltip))
+      end
+
+      for _, label in ipairs(hint_labels) do
+        body[#body + 1] = ''
+        -- Each of the level 2 headings is the text of a label part.
+        body[#body + 1] = string.format('## `%s`', label.value)
+        body[#body + 1] = ''
+        if label.tooltip then
+          vim.list_extend(body, util._to_markdown_section(label.tooltip))
+        end
+        if label.location then
+          body[#body + 1] = ('_Location_: `%s`:%d'):format(
+            location_display(label.location, ctx.client)
+          )
+        end
+        if label.command then
+          local command_line = string.format('_Command_: %s', label.command.title)
+          if label.command.tooltip then
+            command_line = command_line .. string.format(' (%s)', label.command.tooltip)
+          end
+          body[#body + 1] = command_line
+        end
+      end
+
+      if #body == 0 then
+        -- No tooltip/command/location has been found. Skip this hint.
+        return false
+      end
+
+      -- The level 1 heading is the full hint object
+      local lines = { string.format('# `%s`', get_label_text(hint)), '' }
+      show_preview(vim.list_extend(lines, body), 'inlayHint/tooltip', ctx, on_done)
+      return true
+    end,
+  },
+
+  command = {
+    single = function(hint)
+      return #get_hint_labels(hint, { 'command' }) > 0
+    end,
+    run = function(hints, ctx, on_done)
+      -- `single` makes sure the hint has a label part with a command.
+      core_util.do_or_select(get_hint_labels(assert(hints[1]), { 'command' }), {
+        prompt = 'Command to execute',
+        kind = 'inlay_hint_command',
+        --- @param item lsp.InlayHintLabelPart
+        format_item = function(item)
+          local entry_line = string.format('%s: %s', item.value, assert(item.command).title)
+          if item.tooltip then
+            local tooltip = type(item.tooltip) == 'table' and (item.tooltip.value or '')
+              or item.tooltip
+            entry_line = entry_line .. string.format(' (%s)', tooltip)
+          end
+          return entry_line
+        end,
+      }, function(item)
+        if not item or not ctx.is_valid() then
+          -- `vim.ui.select` was cancelled, or the source is gone or changed.
+          on_done({ buf = ctx.buf })
+          return
+        end
+        local success, request_id = ctx.client:exec_cmd(
+          assert(item.command),
+          { bufnr = ctx.buf },
+          function(err, ...)
+            -- A caller-supplied handler replaces the default one, so run it explicitly to
+            -- keep the standard error reporting.
+            ---@diagnostic disable-next-line: access-invisible
+            assert(ctx.client:_resolve_handler('workspace/executeCommand'))(err, ...)
+            on_done({ buf = ctx.buf, client = not err and ctx.client or nil })
+          end
+        )
+        if not request_id then
+          -- Nothing was sent, or the command ran locally: the handler above is never called.
+          on_done({ buf = ctx.buf, client = success and ctx.client or nil })
+        end
+      end)
+
+      return true
+    end,
+  },
+}
+
+--- @alias vim.lsp.inlay_hint.action.name
+---| 'textEdits' -- Insert texts into the buffer
+---| 'command' -- See 'workspace/executeCommand'
+---| 'location' -- Jump to the location (usually the definition of the identifier or type)
+---| 'hover' -- Show a hover window of the symbols shown in the inlay hint
+---| 'tooltip' -- Show a hover-like window, containing available tooltips, commands and locations
+
+--- A built-in action name, or a custom handler.
+--- @alias vim.lsp.inlay_hint.action.spec
+---| vim.lsp.inlay_hint.action.name
+---| vim.lsp.inlay_hint.action.handler
+
+--- @class vim.lsp.inlay_hint.action.context
+--- @inlinedoc
+--- @field buf integer
+--- @field client vim.lsp.Client
+
+--- Always supplied to action handlers. Call exactly once when a handled action finishes.
+--- @alias vim.lsp.inlay_hint.action.on_done.callback fun(ctx: {buf: integer, client?: vim.lsp.Client})
+
+--- @alias vim.lsp.inlay_hint.action.handler fun(hints: lsp.InlayHint[], ctx: vim.lsp.inlay_hint.action.context, on_done: vim.lsp.inlay_hint.action.on_done.callback):boolean
+
+--- @class vim.lsp.inlay_hint.action.Opts
+--- @inlinedoc
+---
+--- Inlay hints (returned by `vim.lsp.inlay_hint.get()`) to take actions on.
+--- All hints must belong to the same buffer, which need not be the current buffer.
+--- Mixed-buffer lists are rejected before any action is taken.
+--- When not specified, uses the hints on either side of the cursor in |Normal-mode|,
+--- or those inside the selection in |Visual-mode|.
+--- @field hints? vim.lsp.inlay_hint.get.ret[]
+---
+--- A callback invoked (asynchronously) at the end of the action, also when no action is
+--- taken, selection is cancelled, or a request fails. It is not invoked if the action
+--- raises an error, or if the client exits before replying to a request.
+--- Receives a context with these fields:
+---   - `buf`: the preview buffer for hover/tooltip, the destination buffer for location,
+---     or the source buffer otherwise. The source buffer may have been deleted.
+---   - `client`: the client used by the action, or nil when no action was taken.
+--- @field on_done? vim.lsp.inlay_hint.action.on_done.callback
+
+--- Apply some actions provided by inlay hints in the selected range.
+--- Built-in actions are abandoned if the source buffer changes or is unloaded before
+--- they can be applied. Hover and tooltip previews are also abandoned if the invoking
+--- cursor position changes. Currently, the "hover", "tooltip", and "command" actions use
+--- only the first hint of each client that carries what the action needs, and warn if
+--- several hints of that client do. A hint that fails to resolve is used as received.
+---
+--- Example usage:
+--- ```lua
+--- vim.keymap.set(
+---   { 'n', 'x' },
+---   'grI',
+---   function()
+---     vim.lsp.inlay_hint.action('textEdits')
+---   end,
+---   { desc = 'Apply inlay hint textEdits' }
+--- )
+--- ```
+---
+--- @param action vim.lsp.inlay_hint.action.spec
+--- Possible actions:
+--- - `"textEdits"`: insert `textEdits` that comes with the inlay hints.
+--- - `"location"`: jump to one of the locations associated with the inlay hints.
+--- - `"command"`: execute one of the `lsp.Command`s that comes with the inlay hint.
+--- - `"hover"`: if there are some locations associated with the inlay hint, show the hover
+---   information of the identifiers at those locations.
+--- - `"tooltip"`: show a hover-like window that contains the `tooltip`, available `command`s and
+---   `location`s that comes with the inlay hint.
+--- - a custom handler with 3 parameters:
+---   - `hints`: `lsp.InlayHint[]` a list of inlay hints in the requested range. Hint positions
+---     use byte indices, as in `vim.lsp.inlay_hint.get()`.
+---   - `ctx`: `{buf: integer, client: vim.lsp.Client}` the buffer on which the action is taken, and the LSP client that provides `hints`.
+---   - `on_done`: `fun(ctx: {buf: integer, client?: vim.lsp.Client})` see `on_done` in {opts}.
+---     Always supplied, even when {opts} omits `on_done`.
+---
+---   The handler must return `true` if it handled the action (and then call `on_done` exactly
+---   once when the action finishes), or `false` if `hints` did not contain what the action
+---   needs, in which case the hints of the next available client are tried.
+--- @param opts? vim.lsp.inlay_hint.action.Opts
+function M.action(action, opts)
+  vim.validate('action', action, function(val)
+    return type(val) == 'function' or builtin_actions[val] ~= nil
+  end)
+  vim.validate('opts', opts, 'table', true)
+
+  opts = opts or {}
+  vim.validate('opts.on_done', opts.on_done, 'function', true)
+  vim.validate('opts.hints', opts.hints, vim.islist, true, 'list')
+
+  local win = api.nvim_get_current_win()
+  local cursor = vim.pos.cursor(win)
+  local bufnr = api.nvim_get_current_buf()
+  local hints = opts.hints
+  if hints == nil then
+    hints = {}
+    local provider = InlayHint.active[bufnr]
+    local version = util.buf_versions[bufnr]
+    for _, range in ipairs(make_ranges()) do
+      -- Cached hint positions are byte-indexed, so use UTF-8 rather than the
+      -- client's encoding. get() includes both endpoints, selecting hints on
+      -- either side of the cursor or selected characters.
+      for _, item in ipairs(M.get({ bufnr = bufnr, range = range:to_lsp('utf-8') })) do
+        local state = provider and provider.client_state[item.client_id]
+        if state and state.current_result.version == version then
+          hints[#hints + 1] = item
+        end
+      end
+    end
+  else
+    for _, item in ipairs(hints) do
+      vim.validate('hint.bufnr', item.bufnr, 'number')
+      vim.validate('hint.client_id', item.client_id, 'number')
+      vim.validate('hint.inlay_hint', item.inlay_hint, 'table')
+    end
+  end
+  if hints[1] then
+    bufnr = vim._resolve_bufnr(hints[1].bufnr)
+  end
+
+  -- Group the whole list before scheduling any work.
+  ---@type table<integer, lsp.InlayHint[]>
+  local hints_by_clients = vim.defaulttable()
+  for _, item in ipairs(hints) do
+    assert(vim._resolve_bufnr(item.bufnr) == bufnr, 'All hints must belong to the same buffer')
+    table.insert(hints_by_clients[item.client_id], item.inlay_hint)
+  end
+
+  local changedtick = api.nvim_buf_is_loaded(bufnr) and api.nvim_buf_get_changedtick(bufnr)
+  local finished = false
+
+  --- @param ctx {buf: integer, client?: vim.lsp.Client}
+  local function on_done(ctx)
+    if finished then
+      return
+    end
+    finished = true
+    if opts.on_done then
+      vim.schedule_wrap(opts.on_done)(ctx)
+    end
+  end
+
+  local function is_valid()
+    return not finished
+      and api.nvim_buf_is_loaded(bufnr)
+      and api.nvim_buf_get_changedtick(bufnr) == changedtick
+  end
+
+  local client_ids = vim.tbl_keys(hints_by_clients)
+  -- `vim.tbl_keys` ordering is not deterministic; try clients in a stable order.
+  table.sort(client_ids)
+
+  --- @type vim.lsp.inlay_hint.action.builtin
+  local spec
+  if type(action) == 'string' then
+    spec = builtin_actions[action]
+  elseif type(action) == 'function' then
+    spec = {
+      run = function(resolved, ctx, done)
+        return action(resolved, { buf = ctx.buf, client = ctx.client }, done)
+      end,
+    }
+  end
+
+  --- Try clients in order until one handles the action.
+  --- @param idx integer
+  local function do_action(idx)
+    if not is_valid() or not client_ids[idx] then
+      on_done({ buf = bufnr })
+      return
+    end
+    local client =
+      vim.lsp.get_clients({ id = client_ids[idx], bufnr = bufnr, method = spec.method })[1]
+    if not client or client:is_stopped() then
+      return do_action(idx + 1)
+    end
+
+    --- @param resolved lsp.InlayHint[]
+    local function apply(resolved)
+      if not is_valid() then
+        on_done({ buf = bufnr })
+        return
+      end
+      if spec.single then
+        -- Only resolved hints tell whether they carry what the action needs.
+        local usable = vim.tbl_filter(spec.single, resolved)
+        if #usable > 1 then
+          core_util.notify(
+            ('vim.lsp.inlay_hint.action(%q)'):format(action),
+            'only supports a single inlay hint.',
+            vim.log.levels.WARN
+          )
+        end
+        resolved = { usable[1] }
+      end
+      -- Without a usable hint, the action is left to the next client.
+      local handled = resolved[1] ~= nil
+        and spec.run(resolved, {
+          buf = bufnr,
+          client = client,
+          win = win,
+          cursor = cursor,
+          is_valid = is_valid,
+        }, on_done)
+      if not handled and not finished then
+        do_action(idx + 1)
+      end
+    end
+
+    -- Copy so that handlers cannot mutate the cached hints. Only the clients actually
+    -- tried pay for this.
+    local client_hints = vim.deepcopy(hints_by_clients[client.id], true)
+    local can_resolve = client:supports_method('inlayHint/resolve', bufnr)
+
+    -- Resolve in parallel, retaining input order even when replies arrive out of order.
+    local report = core_util.collect_ordered(#client_hints, apply)
+    for i, hint in ipairs(client_hints) do
+      if not can_resolve or (spec.needs_resolve and not spec.needs_resolve(hint)) then
+        report(i, hint)
+      else
+        -- Only `position` is replaced, so the rest can stay shared with `hint`.
+        --- @type lsp.InlayHint
+        local params = vim.tbl_extend('force', {}, hint)
+        params.position =
+          vim.pos(bufnr, hint.position.line, hint.position.character):to_lsp(client.offset_encoding)
+        -- A hint that cannot be resolved is used as received: it may already carry what
+        -- the action needs.
+        client:request('inlayHint/resolve', params, function(err, result)
+          if err or not result then
+            report(i, hint)
+          else
+            drop_nulls(result)
+            local merged = vim.tbl_deep_extend('force', params, result)
+            -- Keep handler positions byte-indexed, like get(), without changing the cache.
+            merged.position = hint.position
+            report(i, merged)
+          end
+        end, bufnr)
+      end
+    end
+  end
+
+  do_action(1)
 end
 
 return M
