@@ -527,7 +527,7 @@ local function setup_action_driver()
       return assert(received)
     end
 
-    function _G.start_hint_client(capabilities, handlers, flags)
+    function _G.start_hint_client(capabilities, handlers)
       handlers = handlers or {}
       handlers['textDocument/inlayHint'] = handlers['textDocument/inlayHint']
         or function(_, _, cb)
@@ -537,7 +537,7 @@ local function setup_action_driver()
         capabilities = capabilities or { inlayHintProvider = true },
         handlers = handlers,
       })
-      local id = assert(vim.lsp.start({ name = 'hints', cmd = server.cmd, flags = flags }, {
+      local id = assert(vim.lsp.start({ name = 'hints', cmd = server.cmd }, {
         reuse_client = function()
           return false
         end,
@@ -573,11 +573,9 @@ local function setup_action_driver()
       }
     end
 
-    --- @param target? integer|string A buffer, or the name of a file that need not be open.
-    function _G.label_loc(target)
+    function _G.label_loc(buf)
       return {
-        uri = type(target) == 'string' and vim.uri.from_fname(vim.fs.abspath(target))
-          or vim.uri.from_buf(target or 0),
+        uri = vim.uri.from_buf(buf or 0),
         range = { start = { line = 0, character = 0 }, ['end'] = { line = 0, character = 1 } },
       }
     end
@@ -804,50 +802,6 @@ describe('vim.lsp.inlay_hint.action edge cases', function()
     end)
   end, true)
 
-  it_returns('lets custom handlers complete after unloading their source', function()
-    local client = start_hint_client()
-    local source = vim.api.nvim_get_current_buf()
-    vim.api.nvim_buf_set_name(source, 'Xhint_source')
-    vim.bo[source].modified = false
-    vim.o.hidden = false
-    local target = vim.api.nvim_create_buf(true, false)
-    local result = run_inlay_action(function(_, ctx, done)
-      vim.api.nvim_set_current_buf(target)
-      vim.schedule(function()
-        done({ buf = target, client = ctx.client })
-      end)
-      return true
-    end, { hint_entry(client) })
-    return {
-      result.buf == target,
-      result.client_id == client.id,
-      vim.api.nvim_buf_is_loaded(source),
-    }
-  end, { true, true, false })
-
-  it('watches fallback resolution after a custom handler declines', function()
-    eq(
-      { buf = api.nvim_get_current_buf() },
-      exec_lua(function()
-        local first = start_hint_client()
-        local reply
-        local second = start_action_client('inlayHint/resolve', function(_, _, cb)
-          reply = cb
-        end)
-        local result = run_inlay_action(function(_, ctx)
-          assert(ctx.client.id == first.id)
-          return false
-        end, { hint_entry(first), hint_entry(second) }, function()
-          assert(vim.wait(1000, function()
-            return reply ~= nil
-          end))
-          second:stop(true)
-        end)
-        return { buf = result.buf, client_id = result.client_id }
-      end)
-    )
-  end)
-
   it_returns('tries clients in ID order and stops at the first handled action', function()
     local first, second, third = start_hint_client(), start_hint_client(), start_hint_client()
     local seen = {}
@@ -880,43 +834,6 @@ describe('vim.lsp.inlay_hint.action edge cases', function()
       result.buf == source and result.client_id == client.id,
     }
   end, { 'aXbc', 'other', true })
-
-  for _, action in ipairs({ 'textEdits', 'location', 'command' }) do
-    it('completes and reports errors when ' .. action .. ' fails', function()
-      local buf, win = api.nvim_get_current_buf(), api.nvim_get_current_win()
-      local result, messages = unpack(exec_lua(function()
-        local client, entry = start_action_client('workspace/executeCommand')
-        if action == 'textEdits' then
-          entry.inlay_hint.textEdits = { insert_edit('X') }
-          vim.bo.modifiable = false
-        elseif action == 'command' then
-          client.commands.test = function(_, ctx)
-            vim.api.nvim_buf_set_text(ctx.bufnr, 0, 1, 0, 1, { 'X' })
-          end
-          vim.bo.modifiable = false
-        else
-          local target = vim.api.nvim_create_buf(true, false)
-          vim.api.nvim_buf_set_name(target, 'Xhint_target')
-          entry.inlay_hint.label[1].location = label_loc(target)
-          vim.wo.winfixbuf = true
-        end
-        local messages = {}
-        vim.notify = function(message, level)
-          messages[#messages + 1] = { message = message, level = level }
-        end
-        local result = run_inlay_action(action, { entry })
-        assert(vim.api.nvim_get_current_buf() == buf)
-        return { result, messages }
-      end))
-      eq({ buf = buf, win = win, lines = { 'abc' } }, result)
-      eq(1, #messages)
-      eq(vim.log.levels.ERROR, messages[1].level)
-      t.matches(
-        action == 'location' and 'E1513' or "Buffer is not 'modifiable'",
-        messages[1].message
-      )
-    end)
-  end
 
   it_returns('deduplicates shared edit lists, preserving repeated insertions', function()
     local client = start_hint_client()
@@ -1061,50 +978,6 @@ describe('vim.lsp.inlay_hint.action edge cases', function()
     local result = run_inlay_action('textEdits', { hint_entry(client) })
     return { vim.api.nvim_get_current_line(), result.client_id ~= nil }
   end, { 'aXbc', true })
-
-  for _, case in ipairs({
-    { 'inlayHint/resolve', 'textEdits' },
-    { 'textDocument/hover', 'hover' },
-    { 'workspace/executeCommand', 'command' },
-  }) do
-    local method, action = case[1], case[2]
-    it_returns('completes when submitting ' .. method .. ' fails', function()
-      local client, entry = start_action_client(method)
-      client.rpc.request = function()
-        return false
-      end
-      local result = run_inlay_action(action, { entry })
-      return result.client_id ~= nil
-    end, false)
-
-    it('completes when the client exits during ' .. method, function()
-      local buf, windows = api.nvim_get_current_buf(), api.nvim_list_wins()
-      eq(
-        { buf = buf },
-        exec_lua(function()
-          local reply
-          local client, entry = start_action_client(method, function(_, _, cb)
-            reply = cb
-          end)
-          local result = run_inlay_action(action, { entry }, function()
-            assert(vim.wait(1000, function()
-              return reply ~= nil
-            end))
-            client:stop(true)
-          end)
-          -- Completion must not depend on a reply, and late replies cannot revive it.
-          reply(nil, {
-            contents = 'docs',
-            textEdits = { insert_edit('X', entry.inlay_hint.position) },
-          })
-          vim.wait(0)
-          return { buf = result.buf, client_id = result.client_id }
-        end)
-      )
-      eq({ 'abc' }, api.nvim_buf_get_lines(buf, 0, -1, false))
-      eq(windows, api.nvim_list_wins())
-    end)
-  end
 
   it_returns('falls back to another client after a resolve error', function()
     local first = start_action_client('inlayHint/resolve', function(_, _, cb)
@@ -1252,61 +1125,14 @@ describe('vim.lsp.inlay_hint.action edge cases', function()
     }).lines
   end, { '# `TT`', '', '', '## `T`', '', 'first', '', '## `T`', '', 'second' })
 
-  it_returns(
-    'opens no buffer or window for an unopened hover location with an empty response',
-    function()
-      local hovered = false
-      local client = start_action_client('textDocument/hover', function(_, _, cb)
-        hovered = true
-        cb(nil, nil)
-      end)
-      local buffers, windows = #vim.api.nvim_list_bufs(), #vim.api.nvim_list_wins()
-      local loc = label_loc('Xhint_unopened')
-      local result = run_inlay_action('hover', {
-        hint_entry(client, { label = { { value = 'T', location = loc } } }),
-      })
-      return {
-        #vim.api.nvim_list_bufs() == buffers and #vim.api.nvim_list_wins() == windows,
-        hovered,
-        result.client_id ~= nil,
-      }
-    end,
-    { true, true, false }
-  )
-
-  -- The hover target is `Xhint_target`; a buffer whose name merely starts with that is not.
-  for bufname, expected in pairs({
-    Xhint_target = { 'textDocument/didChange', 'textDocument/hover' },
-    ['Xhint_target.cpp'] = { 'textDocument/hover' },
-  }) do
-    it_returns(
-      'flushes pending changes of the hover target only, with ' .. bufname .. ' open',
-      function()
-        local buf = vim.api.nvim_create_buf(true, false)
-        vim.api.nvim_buf_set_name(buf, bufname)
-        local client, server = start_hint_client({
-          textDocumentSync = 1,
-          inlayHintProvider = true,
-          hoverProvider = true,
-        }, {
-          ['textDocument/hover'] = function(_, _, cb)
-            cb(nil, nil)
-          end,
-        }, { debounce_text_changes = 10000 })
-        assert(vim.lsp.buf_attach_client(buf, client.id))
-        server.messages = {}
-        vim.api.nvim_buf_set_lines(buf, 0, -1, false, { 'pending' })
-        local loc = label_loc('Xhint_target')
-        run_inlay_action('hover', {
-          hint_entry(client, { label = { { value = 'T', location = loc } } }),
-        })
-        return vim.tbl_map(function(message)
-          return message.method
-        end, server.messages)
-      end,
-      expected
-    )
-  end
+  it_returns('opens no window for an empty hover response', function()
+    local _, entry = start_action_client('textDocument/hover', function(_, _, cb)
+      cb(nil, nil)
+    end)
+    local windows = #vim.api.nvim_list_wins()
+    local result = run_inlay_action('hover', { entry })
+    return { #vim.api.nvim_list_wins() == windows, result.client_id ~= nil }
+  end, { true, false })
 
   for _, action in ipairs({ 'hover', 'tooltip' }) do
     for _, change in ipairs({ 'buffer', 'cursor' }) do
@@ -1377,29 +1203,21 @@ describe('vim.lsp.inlay_hint.action edge cases', function()
   end
 
   for _, scope in ipairs({ 'client', 'global' }) do
-    it_returns('completes ' .. scope .. '-side commands that unload their source', function()
+    it_returns('runs ' .. scope .. '-side commands without a server request', function()
       local client, entry = start_action_client('workspace/executeCommand')
       entry.inlay_hint.label[1].command.arguments = { 42 }
       local source = vim.api.nvim_get_current_buf()
-      vim.api.nvim_buf_set_name(source, 'Xhint_source')
-      vim.bo[source].modified = false
-      vim.o.hidden = false
-      local target = vim.api.nvim_create_buf(true, false)
+      local ran = false
       local commands = scope == 'client' and client.commands or vim.lsp.commands
       commands.test = function(cmd, ctx)
-        assert(cmd.arguments[1] == 42 and ctx.bufnr == source)
-        vim.api.nvim_set_current_buf(target)
+        ran = cmd.arguments[1] == 42 and ctx.bufnr == source
       end
       client.rpc.request = function()
         error('unexpected server request')
       end
       local result = run_inlay_action('command', { entry })
-      return {
-        result.client_id == client.id,
-        result.buf == source,
-        vim.api.nvim_buf_is_loaded(source),
-      }
-    end, { true, true, false })
+      return { ran, result.client_id == client.id and result.buf == source }
+    end, { true, true })
   end
 
   it_returns('finishes unsupported commands without sending a server request', function()

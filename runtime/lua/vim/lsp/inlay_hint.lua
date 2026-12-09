@@ -524,7 +524,6 @@ end
 --- @field is_valid fun(): boolean
 --- @field win integer
 --- @field cursor vim.Pos
---- @field stop_watching fun()
 
 --- Whether the action can still show something: the source buffer is unchanged and the
 --- window the action started from still shows the same buffer.
@@ -581,12 +580,8 @@ local builtin_actions = {
       if #text_edits == 0 then
         return false
       end
-      local success, err =
-        pcall(util.apply_text_edits, text_edits, ctx.buf, ctx.client.offset_encoding)
-      on_done({ buf = ctx.buf, client = success and ctx.client or nil })
-      if not success then
-        vim.notify(tostring(err), vim.log.levels.ERROR)
-      end
+      util.apply_text_edits(text_edits, ctx.buf, ctx.client.offset_encoding)
+      on_done({ buf = ctx.buf, client = ctx.client })
       return true
     end,
   },
@@ -619,19 +614,12 @@ local builtin_actions = {
           on_done({ buf = ctx.buf })
           return
         end
-        -- The jump may unload the source; its result now determines completion.
-        ctx.stop_watching()
         api.nvim_set_current_win(ctx.win)
-        local success, shown =
-          pcall(util.show_document, assert(item.location), ctx.client.offset_encoding)
-        local jumped = success and shown
+        local shown = util.show_document(assert(item.location), ctx.client.offset_encoding)
         on_done({
-          buf = jumped and api.nvim_get_current_buf() or ctx.buf,
-          client = jumped and ctx.client or nil,
+          buf = shown and api.nvim_get_current_buf() or ctx.buf,
+          client = shown and ctx.client or nil,
         })
-        if not success then
-          vim.notify(tostring(shown), vim.log.levels.ERROR)
-        end
       end)
 
       return true
@@ -658,13 +646,7 @@ local builtin_actions = {
       for i, item in ipairs(hint_labels) do
         -- `get_hint_labels` makes sure `item` has a location attribute
         local location = assert(item.location)
-        -- Attribute the request to the target buffer so its pending changes are flushed
-        -- first, but only when it already exists: `vim.uri.to_buf()` would create one for
-        -- every location that is not open, and an unloaded buffer has nothing to flush.
-        -- `bufnr()` would match the name as a pattern, and so find other buffers.
-        local target_name = vim.uri.to_fname(location.uri)
-        local target_buf = fn.bufexists(target_name) == 1 and fn.bufadd(target_name) or ctx.buf
-        local success = ctx.client:request(
+        ctx.client:request(
           'textDocument/hover',
           { textDocument = { uri = location.uri }, position = location.range.start },
           ---@param result lsp.Hover?
@@ -673,11 +655,8 @@ local builtin_actions = {
             local heading = { '', string.format('# `%s`', item.value) }
             report(i, #md_lines > 0 and vim.list_extend(heading, md_lines) or nil)
           end,
-          target_buf
+          ctx.buf
         )
-        if not success then
-          report(i, nil)
-        end
       end
 
       return true
@@ -756,15 +735,8 @@ local builtin_actions = {
           on_done({ buf = ctx.buf })
           return
         end
-        local cmd = assert(item.command)
-        if ctx.client.commands[cmd.command] or vim.lsp.commands[cmd.command] then
-          -- Local commands finish synchronously and may unload the source themselves.
-          ctx.stop_watching()
-        end
-        local ok, success, request_id = pcall(
-          ctx.client.exec_cmd,
-          ctx.client,
-          cmd,
+        local success, request_id = ctx.client:exec_cmd(
+          assert(item.command),
           { bufnr = ctx.buf },
           function(err, ...)
             -- A caller-supplied handler replaces the default one, so run it explicitly to
@@ -774,14 +746,9 @@ local builtin_actions = {
             on_done({ buf = ctx.buf, client = not err and ctx.client or nil })
           end
         )
-        if not ok then
-          on_done({ buf = ctx.buf })
-          vim.notify(tostring(success), vim.log.levels.ERROR)
-        elseif not success then
-          on_done({ buf = ctx.buf })
-        elseif not request_id then
-          -- The command ran locally, so the handler above is never called.
-          on_done({ buf = ctx.buf, client = ctx.client })
+        if not request_id then
+          -- Nothing was sent, or the command ran locally: the handler above is never called.
+          on_done({ buf = ctx.buf, client = success and ctx.client or nil })
         end
       end)
 
@@ -822,8 +789,9 @@ local builtin_actions = {
 --- or those inside the selection in |Visual-mode|.
 --- @field hints? vim.lsp.inlay_hint.get.ret[]
 ---
---- A callback invoked exactly once (asynchronously) at the end of the action.
---- Also invoked when no action is taken, selection is cancelled, or a request fails.
+--- A callback invoked (asynchronously) at the end of the action, also when no action is
+--- taken, selection is cancelled, or a request fails. It is not invoked if the action
+--- raises an error, or if the client exits before replying to a request.
 --- Receives a context with these fields:
 ---   - `buf`: the preview buffer for hover/tooltip, the destination buffer for location,
 ---     or the source buffer otherwise. The source buffer may have been deleted.
@@ -919,14 +887,6 @@ function M.action(action, opts)
 
   local changedtick = api.nvim_buf_is_loaded(bufnr) and api.nvim_buf_get_changedtick(bufnr)
   local finished = false
-  local active_client --- @type vim.lsp.Client?
-  local lifecycle_autocmd --- @type integer?
-  local function stop_watching()
-    if lifecycle_autocmd then
-      api.nvim_del_autocmd(lifecycle_autocmd)
-      lifecycle_autocmd = nil
-    end
-  end
 
   --- @param ctx {buf: integer, client?: vim.lsp.Client}
   local function on_done(ctx)
@@ -934,26 +894,13 @@ function M.action(action, opts)
       return
     end
     finished = true
-    stop_watching()
     if opts.on_done then
       vim.schedule_wrap(opts.on_done)(ctx)
     end
   end
 
-  -- Exiting clients do not reply to pending requests.
-  local function start_watching()
-    if not lifecycle_autocmd then
-      lifecycle_autocmd = nvim_on({ 'LspDetach', 'BufUnload' }, nil, { buf = bufnr }, function(ev)
-        if ev.event == 'BufUnload' or (active_client and ev.data.client_id == active_client.id) then
-          on_done({ buf = bufnr })
-        end
-      end)
-    end
-  end
-
   local function is_valid()
     return not finished
-      and (not active_client or not active_client:is_stopped())
       and api.nvim_buf_is_loaded(bufnr)
       and api.nvim_buf_get_changedtick(bufnr) == changedtick
   end
@@ -969,8 +916,6 @@ function M.action(action, opts)
   elseif type(action) == 'function' then
     spec = {
       run = function(resolved, ctx, done)
-        -- Custom handlers own completion once invoked, including buffer changes.
-        ctx.stop_watching()
         return action(resolved, { buf = ctx.buf, client = ctx.client }, done)
       end,
     }
@@ -988,8 +933,6 @@ function M.action(action, opts)
     if not client or client:is_stopped() then
       return do_action(idx + 1)
     end
-    active_client = client
-    start_watching()
 
     --- @param resolved lsp.InlayHint[]
     local function apply(resolved)
@@ -1017,7 +960,6 @@ function M.action(action, opts)
           win = win,
           cursor = cursor,
           is_valid = is_valid,
-          stop_watching = stop_watching,
         }, on_done)
       if not handled and not finished then
         do_action(idx + 1)
@@ -1042,7 +984,7 @@ function M.action(action, opts)
           vim.pos(bufnr, hint.position.line, hint.position.character):to_lsp(client.offset_encoding)
         -- A hint that cannot be resolved is used as received: it may already carry what
         -- the action needs.
-        local success = client:request('inlayHint/resolve', params, function(err, result)
+        client:request('inlayHint/resolve', params, function(err, result)
           if err or not result then
             report(i, hint)
           else
@@ -1053,9 +995,6 @@ function M.action(action, opts)
             report(i, merged)
           end
         end, bufnr)
-        if not success then
-          report(i, hint)
-        end
       end
     end
   end

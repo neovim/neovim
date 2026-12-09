@@ -2494,10 +2494,12 @@ action({action}, {opts})                         *vim.lsp.inlay_hint.action()*
                     • {client_id} (`integer`)
                     • {inlay_hint} (`lsp.InlayHint`)
                   • {on_done}? (`vim.lsp.inlay_hint.action.on_done.callback`)
-                    A callback invoked exactly once (asynchronously) at the
-                    end of the action. Also invoked when no action is taken,
-                    selection is cancelled, or a request fails. Receives a
-                    context with these fields:
+                    A callback invoked (asynchronously) at the end of the
+                    action, also when no action is taken, selection is
+                    cancelled, or a request fails. It is not invoked if the
+                    action raises an error, or if the client exits before
+                    replying to a request. Receives a context with these
+                    fields:
                     • `buf`: the preview buffer for hover/tooltip, the
                       destination buffer for location, or the source buffer
                       otherwise. The source buffer may have been deleted.
