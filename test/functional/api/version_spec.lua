@@ -86,6 +86,7 @@ describe('api metadata', function()
   --- @param old_fn gen_api_dispatch.Function.Exported
   --- @param new_fn gen_api_dispatch.Function.Exported
   local function assert_func_backcompat(old_fn, new_fn)
+    old_fn, new_fn = vim.deepcopy(old_fn), vim.deepcopy(new_fn)
     -- Optional param must stay optional.
     for idx, old_param in ipairs(old_fn.parameters) do
       local new_param = new_fn.parameters[idx]
