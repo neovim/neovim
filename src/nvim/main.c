@@ -309,10 +309,11 @@ int main(int argc, char **argv)
   }
 #endif
 
-  // "--embed --listen …": use stdio as RPC chan only if stdin is a pipe/socket.
+  // "--embed --listen …" (except NONE): use stdio as RPC chan only if stdin is a pipe/socket.
   // Otherwise (tty, /dev/null, EOF) wait for a UI.
   uv_handle_type stdin_type = uv_guess_handle(STDIN_FILENO);
-  bool stdio_rpc = !params.listen_addr || stdin_type == UV_NAMED_PIPE || stdin_type == UV_TCP;
+  bool stdio_rpc = !params.listen_addr || strequal(params.listen_addr, "NONE")
+                   || stdin_type == UV_NAMED_PIPE || stdin_type == UV_TCP;
   if (embedded_mode && stdio_rpc) {
     const char *err;
     if (!channel_from_stdio(true, CALLBACK_READER_INIT, &err)) {
@@ -2371,7 +2372,7 @@ static void usage(void)
   printf(_("  --clean               \"Factory defaults\" (skip user config and plugins, shada)\n"));
   printf(_("  --embed               Use stdin/stdout as a msgpack-rpc channel\n"));
   printf(_("  --headless            Don't start a user interface\n"));
-  printf(_("  --listen <address>    Serve RPC API from this address\n"));
+  printf(_("  --listen <address>    Serve RPC API from this address (or NONE)\n"));
   printf(_("  --remote[-subcommand] Execute commands remotely on a server\n"));
   printf(_("  --server <address>    Connect to this Nvim server\n"));
   printf(_("  --startuptime <file>  Write startup timing messages to <file>\n"));

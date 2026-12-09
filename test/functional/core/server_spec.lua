@@ -430,6 +430,37 @@ describe('server', function()
 end)
 
 describe('startup --listen', function()
+  it('NONE disables servers before --cmd #43017', function()
+    clear {
+      args = {
+        '--listen',
+        'NONE',
+        '--cmd',
+        'let g:early_servers = serverlist() | let g:early_servername = v:servername',
+      },
+    }
+    eq({}, eval('g:early_servers'))
+    eq('', eval('g:early_servername'))
+    eq({}, fn.serverlist())
+    eq('', api.nvim_get_vvar('servername'))
+  end)
+
+  it('NONE ignores and clears $NVIM_LISTEN_ADDRESS', function()
+    clear { args = { '--listen', 'NONE' }, env = { NVIM_LISTEN_ADDRESS = '/' } }
+    eq({}, fn.serverlist())
+    eq('', eval('$NVIM_LISTEN_ADDRESS'))
+  end)
+
+  it('NONE disallows serverstart()', function()
+    clear { args = { '--listen', 'NONE' } }
+    local err = 'Vim:Failed to start server: operation not permitted'
+    eq(err, pcall_err(fn.serverstart))
+    eq(err, pcall_err(fn.serverstart, 'Xtest-listen-none'))
+    eq(err, pcall_err(fn.serverstart, '127.0.0.1:0'))
+    eq({}, fn.serverlist())
+    eq('', api.nvim_get_vvar('servername'))
+  end)
+
   -- Tests Nvim output when failing to start, with and without "--headless".
   local function _test(args, env, expected)
     local function run(cmd)

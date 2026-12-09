@@ -26,6 +26,7 @@
 #define ENV_LISTEN "NVIM_LISTEN_ADDRESS"  // deprecated
 
 static garray_T watchers = GA_EMPTY_INIT_VALUE;
+static bool server_disabled = false;
 
 #include "msgpack_rpc/server.c.generated.h"
 
@@ -38,6 +39,11 @@ bool server_init(const char *listen_addr)
   bool must_free = false;
   TriState user_arg = kTrue;  // User-provided --listen arg.
   ga_init(&watchers, sizeof(SocketWatcher *), 1);
+
+  server_disabled = listen_addr && strequal(listen_addr, "NONE");
+  if (server_disabled) {
+    goto end;
+  }
 
   // $NVIM_LISTEN_ADDRESS (deprecated)
   if (!listen_addr || listen_addr[0] == '\0') {
@@ -165,6 +171,10 @@ bool server_owns_pipe_address(const char *address)
 /// @returns 0: success, 1: validation error, 2: already listening, -errno: failed to bind/listen.
 int server_start(const char *addr)
 {
+  if (server_disabled) {
+    return UV_EPERM;
+  }
+
   if (addr == NULL || addr[0] == NUL) {
     WLOG("Empty or NULL address");
     return 1;

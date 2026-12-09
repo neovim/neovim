@@ -438,6 +438,11 @@ argument.
                 Start |RPC| server on pipe or TCP address {addr}. Sets the
                 primary listen address |v:servername| to {addr}. |serverstart()|
 
+                If {addr} is "NONE", no server is started, |v:servername| is
+                empty, and |serverstart()| is disabled. Ignores
+                $NVIM_LISTEN_ADDRESS. With |--embed|, stdio is still used for
+                RPC.
+
                 To start the server on-demand with systemd, use a systemd
                 socket unit and associated service unit running: >
                         systemd-socket-proxyd --exit-idle-time
@@ -460,7 +465,7 @@ accordingly, proceeding as follows:
    for debugging the initializations. The |--cmd| arguments are executed.
    Buffers are created for all files (but not loaded yet).
 
-4. Start a server (unless |--listen| was given) and set |v:servername|.
+4. Start a server and set |v:servername|, unless `--listen NONE` was given.
 
 5. Wait for UI to connect.
    Nvim started with |--embed| waits for the UI to connect before proceeding

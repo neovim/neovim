@@ -8336,6 +8336,8 @@ function vim.fn.serverlist(opts) end
 --- |RPC| messages. Clients can send |API| commands to the
 --- returned address to control Nvim.
 ---
+--- Fails if Nvim was started with `--listen NONE`.
+---
 --- Returns the address string (which may differ from the
 --- {address} argument, see below).
 ---
