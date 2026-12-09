@@ -1,3 +1,4 @@
+^barline_[_a-zA-Z0-9]\+(
 ^build_argv_from_[a-zA-Z0-9_]\+(
 ^change_compatible(
 ^clear_chartabsize_arg(
@@ -50,6 +51,7 @@
 ^init_longVersion(
 ^l\?alloc(size_t
 ^l\?alloc[a-zA-Z0-9_]\+(size_t
+^list_features(
 ^mch_create_pty_channel(
 ^mch_fopen(
 ^mch_job_[a-z]\+(
@@ -61,6 +63,7 @@
 ^ret_[_a-z]\+(
 ^restore_buffer(bufref_T
 ^shortpath_[_a-zA-Z0-9]\+(
+^static char \*(features\[\]) =
 ^static convertStruct [a-zA-Z]\+\[\] =
 ^static int included_patches\[\] =
 ^static struct interval emoji_all\[\] =
