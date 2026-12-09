@@ -4,8 +4,6 @@ local store = require('vim.diagnostic._store')
 
 --- @class (private) vim.diagnostic._JumpOpts : vim.diagnostic.JumpOpts
 --- @field _highest? boolean
---- @field win_id? integer
---- @field cursor_position? [integer, integer]
 --- @field float? table|boolean
 
 --- @class (private) vim.diagnostic._jump
@@ -37,20 +35,6 @@ end
 local function next_diagnostic(search_forward, opts, use_logical_pos)
   opts = opts or {}
   --- @cast opts vim.diagnostic._JumpOpts
-
-  -- Support deprecated win_id alias
-  if opts.win_id then
-    vim.deprecate('opts.win_id', 'opts.winid', '0.13')
-    opts.winid = opts.win_id
-    opts.win_id = nil --- @diagnostic disable-line
-  end
-
-  -- Support deprecated cursor_position alias
-  if opts.cursor_position then
-    vim.deprecate('opts.cursor_position', 'opts.pos', '0.13')
-    opts.pos = opts.cursor_position
-    opts.cursor_position = nil --- @diagnostic disable-line
-  end
 
   local winid = opts.winid or api.nvim_get_current_win()
   local bufnr = api.nvim_win_get_buf(winid)
@@ -134,13 +118,6 @@ local function goto_diagnostic(diagnostic, opts)
 
   opts = opts or {}
   --- @cast opts vim.diagnostic._JumpOpts
-
-  -- Support deprecated win_id alias
-  if opts.win_id then
-    vim.deprecate('opts.win_id', 'opts.winid', '0.13')
-    opts.winid = opts.win_id
-    opts.win_id = nil --- @diagnostic disable-line
-  end
 
   local winid = opts.winid or api.nvim_get_current_win()
   local lnum, col = shared.get_logical_pos(diagnostic)
@@ -252,13 +229,6 @@ function M.jump(opts)
   local count = assert(opts.count)
   if count == 0 then
     return nil
-  end
-
-  -- Support deprecated cursor_position alias
-  if opts.cursor_position then
-    vim.deprecate('opts.cursor_position', 'opts.pos', '0.13')
-    opts.pos = opts.cursor_position
-    opts.cursor_position = nil --- @diagnostic disable-line
   end
 
   local diagnostic --- @type vim.Diagnostic?
