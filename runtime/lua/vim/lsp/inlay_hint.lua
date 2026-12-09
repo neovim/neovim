@@ -138,6 +138,22 @@ function InlayHint:refresh(client_id)
   end
 end
 
+--- Drop the optional fields of `hint` and its label parts that the server sent as `null`
+--- rather than omitting. RPC decodes `null` to the truthy `vim.NIL`, which neither `if`
+--- tests nor `or {}` fallbacks catch.
+--- @param tbl table A hint, or one of its label parts.
+local function drop_nulls(tbl)
+  for key, value in pairs(tbl) do
+    if value == vim.NIL then
+      tbl[key] = nil
+    elseif key == 'label' and type(value) == 'table' then
+      for _, part in ipairs(value) do
+        drop_nulls(part)
+      end
+    end
+  end
+end
+
 --- |lsp-handler| for the method `textDocument/inlayHint`
 --- Store hints for a specific buffer and client
 ---@param err lsp.ResponseError?
@@ -179,6 +195,7 @@ function M.on_inlayhint(err, result, ctx)
   local client = assert(vim.lsp.get_client_by_id(ctx.client_id))
 
   for _, hint in ipairs(result) do
+    drop_nulls(hint)
     local lnum = hint.position.line
     local line = lines and lines[lnum + 1] or ''
     hint.position.character =
