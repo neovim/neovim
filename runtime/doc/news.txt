@@ -92,6 +92,8 @@ EDITOR
       return 'Q'
     end, { silent = true, expr = true })
 <
+• |--remote| waits until the files are closed, so it can be used as $EDITOR.
+  To not wait, use |--remote-send|.
 
 EVENTS
 
