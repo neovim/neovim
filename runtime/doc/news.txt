@@ -297,6 +297,8 @@ DEFAULTS
   in an SSH session, e.g. |remote-ssh|.
 • 'termpastefilter' no longer removes TAB chars ("HT") when pasting into
   |:terminal|.
+• Opening a file restores the last cursor position (|last-position-jump|).
+  Disable with `:autocmd! nvim.restore_cursor`. |default-autocmds|
 
 DIAGNOSTICS
 

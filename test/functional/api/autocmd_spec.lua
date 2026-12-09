@@ -13,7 +13,10 @@ local api = n.api
 local source = n.source
 local pcall_err = t.pcall_err
 
-before_each(clear)
+before_each(function()
+  clear()
+  command('autocmd! nvim.restore_cursor') -- Tests count BufReadPost autocmds.
+end)
 
 describe('autocmd api', function()
   describe('nvim_create_autocmd', function()

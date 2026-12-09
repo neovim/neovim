@@ -212,6 +212,12 @@ nvim.terminal:
 nvim.cmdwin:
 - |CmdwinEnter|: Limits syntax sync to maxlines=1 in the |cmdwin|.
 
+nvim.restore_cursor:
+- |BufReadPost|: Jumps to the |'quote| mark (|last-position-jump|) when the
+  file is first shown in a window, unless the cursor was already moved (e.g.
+  by |+cmd| or |quickfix|), in |diff-mode|, or for commit, "gitrebase" and
+  "xxd" filetypes.
+
 nvim.swapfile:
 - |SwapExists|: Skips the swapfile prompt (sets |v:swapchoice| to "e") when the
   swapfile is owned by a running Nvim process. Shows |W325| "Ignoring

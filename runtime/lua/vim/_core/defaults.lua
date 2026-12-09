@@ -762,6 +762,59 @@ do
     command = 'syntax sync minlines=1 maxlines=1',
   })
 
+  local nvim_restore_cursor_augroup = vim.api.nvim_create_augroup('nvim.restore_cursor')
+  --- @param buf integer
+  local function clear_restore_cursor(buf)
+    vim.api.nvim_clear_autocmds({
+      group = nvim_restore_cursor_augroup,
+      event = 'BufWinEnter',
+      buffer = buf,
+    })
+  end
+  nvim_on('BufReadPost', nvim_restore_cursor_augroup, {
+    desc = 'Restore the cursor position when opening a file',
+  }, function(ev)
+    clear_restore_cursor(ev.buf)
+    local pos = vim.api.nvim_buf_get_mark(ev.buf, '"')
+    if vim.v.vim_did_enter == 0 and pos[1] <= 1 then
+      -- `nvim -p foo foo`: startup reads the file again in each window, after resetting '" to the
+      -- cursor of that window (line 1). Use the position of a window that already shows it.
+      for _, win in ipairs(vim.fn.win_findbuf(ev.buf)) do
+        local cursor = vim.api.nvim_win_get_cursor(win)
+        if cursor[1] > pos[1] then
+          pos = cursor
+        end
+      end
+    end
+    if pos[1] <= 1 then
+      return
+    end
+    -- Wait until 'filetype' is set and the buffer is shown in a window.
+    nvim_on('BufWinEnter', nvim_restore_cursor_augroup, { buffer = ev.buf }, function()
+      if vim.fn.win_gettype() == 'autocmd' then
+        return -- Not shown yet, e.g. bufload().
+      end
+      local ft = vim.bo[ev.buf].filetype
+      if
+        vim.api.nvim_win_get_cursor(0)[1] <= 1
+        and pos[1] <= vim.api.nvim_buf_line_count(ev.buf)
+        and not vim.wo.diff
+        and not ft:find('commit')
+        and ft ~= 'gitrebase'
+        and ft ~= 'xxd'
+      then
+        vim.api.nvim_buf_set_mark(ev.buf, '"', pos[1], pos[2], {})
+        vim.cmd('normal! g`"')
+      end
+      return true
+    end)
+  end)
+  nvim_on('FileChangedShellPost', nvim_restore_cursor_augroup, {
+    desc = 'Do not restore the cursor position after reloading a file',
+  }, function(ev)
+    clear_restore_cursor(ev.buf)
+  end)
+
   nvim_on('SwapExists', vim.api.nvim_create_augroup('nvim.swapfile'), {
     pattern = '*',
     desc = 'Skip the swapfile prompt when the swapfile is owned by a running Nvim process',
