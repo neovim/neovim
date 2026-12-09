@@ -868,7 +868,12 @@ void f_winrestview(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
   if (curwin->w_topline > curbuf->b_ml.ml_line_count) {
     curwin->w_topline = curbuf->b_ml.ml_line_count;
   }
-  check_topfill(curwin, true);
+  // Scrolling may leave filler lines that fill the window, with the cursor in
+  // w_topline below it.
+  if (curwin->w_cursor.lnum != curwin->w_topline
+      || curwin->w_topfill < curwin->w_view_height) {
+    check_topfill(curwin, true);
+  }
 }
 
 /// "winsaveview()" function

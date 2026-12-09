@@ -1856,13 +1856,18 @@ func Test_diff_scroll_many_filler()
     redraw
     call assert_equal(40, winsaveview().topline)
     call assert_equal(19, winsaveview().topfill)
+    " Nvim: filler lines that don't fit in the window are scrolled through.
     exe "normal! \<C-B>"
     redraw
-    call assert_equal(22, winsaveview().topline)
+    call assert_equal(40, winsaveview().topline)
+    call assert_equal(37, winsaveview().topfill)
+    exe "normal! \<C-B>"
+    redraw
+    call assert_equal(26, winsaveview().topline)
     call assert_equal(0, winsaveview().topfill)
     exe "normal! \<C-B>"
     redraw
-    call assert_equal(4, winsaveview().topline)
+    call assert_equal(8, winsaveview().topline)
     call assert_equal(0, winsaveview().topfill)
     exe "normal! \<C-B>"
     redraw
