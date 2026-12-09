@@ -4017,11 +4017,70 @@ describe('extmark decorations', function()
       api.nvim_buf_del_extmark(0, ns, id)
       return views
     end
-    -- Topline moves to line 46 with as many virtual lines as fit above it.
-    eq({ '36+0', '37+0', '38+0', '39+0', '40+0', '46+13', '46+12' }, scroll_views(20))
-    -- Same when the virtual lines fit, but line 46 doesn't fit below them.
+    -- Topline moves to line 46 and scrolls through its virtual lines.
+    eq({ '36+0', '37+0', '38+0', '39+0', '40+0', '46+20', '46+19' }, scroll_views(20))
+    -- With as many virtual lines as fit above it when they fit, but line 46
+    -- doesn't fit below them.
     api.nvim_buf_set_lines(0, 45, 46, true, { ('x'):rep(120) })
     eq({ '36+0', '37+0', '38+0', '39+0', '40+0', '46+11', '46+10' }, scroll_views(12))
+  end)
+
+  it('scrolls through virt_lines_above taller than the window #43144', function()
+    api.nvim_buf_set_lines(0, 0, -1, true, fn.map(fn.range(1, 100), '"line " .. v:val'))
+    local virt_lines = {}
+    for i = 1, 20 do
+      virt_lines[i] = { { 'virt_above 50 ' .. i } }
+    end
+    api.nvim_buf_set_extmark(0, ns, 49, 0, { virt_lines = virt_lines, virt_lines_above = true })
+    feed('49Gzt')
+    local function views(keys)
+      local result = {}
+      for _, key in ipairs(keys) do
+        feed(key)
+        command('redraw')
+        local view = fn.winsaveview()
+        table.insert(result, ('%d+%d %d@%d'):format(view.topline, view.topfill, view.lnum, fn.winline()))
+      end
+      return result
+    end
+    -- Every virtual line is scrolled into view, the cursor stays in the last
+    -- window line while line 50 is below the window.
+    eq({ '50+20 50@14', '50+19 50@14', '50+20 50@14', '49+0 49@1' }, views({ '<C-E>', '<C-E>', '<C-Y>', '<C-Y>' }))
+    feed('6<C-E>')
+    screen:expect([[
+      virt_above 50 6                                   |
+      virt_above 50 7                                   |
+      virt_above 50 8                                   |
+      virt_above 50 9                                   |
+      virt_above 50 10                                  |
+      virt_above 50 11                                  |
+      virt_above 50 12                                  |
+      virt_above 50 13                                  |
+      virt_above 50 14                                  |
+      virt_above 50 15                                  |
+      virt_above 50 16                                  |
+      virt_above 50 17                                  |
+      virt_above 50 18                                  |
+      ^virt_above 50 19                                  |
+                                                        |
+    ]])
+    -- Moving the cursor below line 50 scrolls it into view.
+    eq({ '50+12 51@14', '50+8 51@10', '50+1 58@10' }, views({ 'j', '4<C-E>', '<C-D>' }))
+    -- The view and the cursor column are kept.
+    feed('50G$')
+    eq({ '50+18 50@14', '50+19 50@14' }, views({ '17<C-Y>', '<C-Y>' }))
+    eq(7, fn.col('.'))
+    fn.winrestview(fn.winsaveview())
+    eq({ '50+19 50@14' }, views({ '' }))
+    -- A wrapped line is displayed whole or not at all.
+    fn.setline(50, ('x'):rep(120))
+    eq(
+      { '50+11 50@12', '50+14 50@14', '50+15 50@14', '50+14 50@14', '50+11 50@12' },
+      views({ '50Gzt6<C-Y>', '<C-Y>', '<C-Y>', '<C-E>', '<C-E>' })
+    )
+    -- Also above line 1.
+    api.nvim_buf_set_extmark(0, ns, 0, 0, { virt_lines = virt_lines, virt_lines_above = true })
+    eq({ '1+20 1@14', '1+19 1@14' }, views({ 'gg20<C-Y>', '<C-E>' }))
   end)
 
   it('conceal_lines not checking on invalid row #36057', function()
