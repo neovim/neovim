@@ -114,12 +114,12 @@ state of your PR: this just adds noise.
 
 ### PR description
 
-For bugfixes, your PR title should be essentially the same as (1) the
-"Problem" statement and (2) the test-case name. For example [PR #38048](https://github.com/neovim/neovim/pull/38048):
+For bugfixes, your PR title should be essentially the same as the opening
+sentence of the "Problem" statement (and, often, the test-case). For example
+[PR #38048](https://github.com/neovim/neovim/pull/38048):
 
 - Title: `fix(lua): extra CR (\r) in nvim -l output`
 - Problem: `nvim -l prints an extra \r to stdout: ...`
-- Test name: `it('outputs the EOF as LF (not CRLF) #36853' ...`
 
 ### Commit messages
 

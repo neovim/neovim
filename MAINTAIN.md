@@ -184,12 +184,10 @@ Operational dependencies
     * `BACKPORT_KEY`
 * Org/repo variables:
     * `BACKPORT_APP`
-* Domain names (held in https://namecheap.com):
+* Domain names (registered and managed in https://cloudflare.com):
     * neovim.org
     * neovim.io
     * packspec.org
-    * pkgjson.org
-* The above domains are registered and managed in https://cloudflare.com
 
 
 Refactoring

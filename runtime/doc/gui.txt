@@ -142,8 +142,8 @@ Connect UI to a different server
                 current UI is |detachable|. If {address} is an `ssh://` URI,
                 see |remote-ssh|.
 
-                Note: If the current UI hasn't implemented the "connect" UI
-                event, this command is equivalent to |:detach|.
+                Note: The UI must implement |ui-event-connect|, otherwise this
+                command is equivalent to |:detach|.
 
 :connect ssh://[{user}@]{host}[:{port}]                 *remote-ssh* *E6101*
                 Connects to Nvim on {host} (the "remote") over SSH:

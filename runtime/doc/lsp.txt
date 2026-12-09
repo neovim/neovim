@@ -753,10 +753,10 @@ LspAttach                                                          *LspAttach*
     Example: >lua
     vim.lsp.handlers['client/registerCapability'] = (function(overridden)
       return function(err, res, ctx)
-        local result = overridden(err, res, ctx)
+        local result, response_err = overridden(err, res, ctx)
         local client = vim.lsp.get_client_by_id(ctx.client_id)
-        if not client then
-          return
+        if not client or response_err then
+          return result, response_err
         end
         for bufnr, _ in pairs(client.attached_buffers) do
           -- Call your custom on_attach logic...

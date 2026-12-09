@@ -461,6 +461,7 @@ Tag		Char	      Note Normal-mode action	~
 |<S-Up>|	<S-Up>		1  same as CTRL-B
 |<Undo>|	<Undo>		2  same as "u"
 |<Up>|		<Up>		1  same as "k"
+							   *mouse-scroll-keys*
 *<ScrollWheelDown>*	<ScrollWheelDown>	move window three lines down
 *<S-ScrollWheelDown>*	<S-ScrollWheelDown>	move window one page down
 *<ScrollWheelUp>*	<ScrollWheelUp>		move window three lines up
@@ -1126,11 +1127,10 @@ job.  If CTRL-\ is pressed, the next key is forwarded unless it is CTRL-N
 or CTRL-O. Use |CTRL-\_CTRL-N| to go to Normal mode. Use |t_CTRL-\_CTRL-O| to
 execute one normal mode command and then return to terminal mode.
 
-
-You found it, Arthur!				*holy-grail*
-
 ==============================================================================
 6. EX commands				*Ex-command* *ex-cmd-index* *:index*
+
+You found it, Arthur!				*holy-grail*
 
 This is a brief but complete listing of all the ":" commands, without
 mentioning any arguments.  The optional part of the command name is inside [].

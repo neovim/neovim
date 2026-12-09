@@ -4542,7 +4542,7 @@ vim.bo.modeline = vim.o.modeline
 vim.bo.ml = vim.bo.modeline
 
 --- When on allow some options that are an expression to be set in the
---- modeline.  Check the option for whether it is affected by
+--- modeline.  Each option documents whether it is affected by
 --- 'modelineexpr'.  Also see `modeline`.
 ---
 --- @type boolean

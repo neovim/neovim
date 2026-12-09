@@ -449,7 +449,7 @@ API PATTERNS                                                *dev-api-patterns*
 NAMING                                                            *dev-naming*
 
 Naming is exceedingly important: the name of a thing is the primary interface
-for uses it, discusses it, searches for it, shares it... Consistent
+for using it, discussing it, searching for it, sharing it... Consistent
 naming in the stdlib, API, and UI helps both users and developers discover and
 intuitively understand related concepts ("families"), and reduces cognitive
 burden. Discoverability encourages code re-use and likewise avoids redundant,

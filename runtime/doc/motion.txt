@@ -1082,7 +1082,7 @@ These commands are not marks themselves, but jump to a mark:
 			- last insert position '^
 			- last change position '.
 			- last affected text area '[ and ']
-			- the Visual area '< and '>
+			- the Visual area `'<` and `'>`
 			- line numbers in placed signs
 			- line numbers in quickfix positions
 			- positions in the |jumplist|
