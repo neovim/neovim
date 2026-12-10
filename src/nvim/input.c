@@ -2387,11 +2387,14 @@ static int handle_mapping(int *keylenp, const bool *timedout, int *mapdepth, boo
           } else {
             if (c2 == K_SPECIAL) {
               nomap = 2;
-            } else if (merge_modifiers(c2, &modifiers) == c2) {
+            } else if (merge_modifiers(c2, &modifiers) == c2
+                       && (modifiers == 0 || c2 <= 0x7f)) {
               // Only apply 'langmap' if merging modifiers into
               // the key will not result in another character,
               // so that 'langmap' behaves consistently in
               // different terminals and GUIs.
+              // merge_modifiers() only handles ASCII, so skip
+              // modified multibyte keys.
               LANGMAP_ADJUST(c2, true);
             }
             modifiers = 0;
