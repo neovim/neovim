@@ -60,6 +60,10 @@ jobs:
           Get-Command -CommandType Application neovim-node-host.cmd
           npm.cmd link neovim
 
+          # For nvim.zip (runner images no longer ship it).
+          choco install unzip --no-progress -y
+          Get-Command -CommandType Application unzip.exe
+
       - if: ${{ matrix.test == 'functional' }}
         name: functionaltest
         env:
