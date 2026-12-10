@@ -67,6 +67,7 @@
 #include "nvim/highlight_defs.h"
 #include "nvim/highlight_group.h"
 #include "nvim/input.h"
+#include "nvim/input_cmdatom.h"
 #include "nvim/insert.h"
 #include "nvim/keycodes.h"
 #include "nvim/lua/executor.h"
@@ -1975,6 +1976,24 @@ static bool skip_cmd(const exarg_T *eap)
   return false;
 }
 
+/// The Ex range came from Visual marks, even if they cover the whole buffer.
+static bool is_visual_range(const char *start, const char *end)
+{
+  start = skipwhite(start);
+  if (*start == '*') {
+    return skipwhite(start + 1) == skipwhite(end);
+  }
+  if (strncmp(start, "'<", 2) != 0) {
+    return false;
+  }
+  start = skipwhite(start + 2);
+  if (*start != ',') {
+    return false;
+  }
+  start = skipwhite(start + 1);
+  return strncmp(start, "'>", 2) == 0 && skipwhite(start + 2) == skipwhite(end);
+}
+
 /// Execute one Ex command.
 ///
 /// If "flags" has DOCMD_VERBOSE, the command will be included in the error
@@ -2079,9 +2098,11 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
   // is equal to the lower.
   set_cmd_addr_type(&ea, p);
 
+  const char *range_start = ea.cmd;
   if (parse_cmd_address(&ea, &errormsg, false) == FAIL) {
     goto doend;
   }
+  const bool visual_range = is_visual_range(range_start, ea.cmd);
 
   // 5. Parse the command.
 
@@ -2361,7 +2382,16 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
 
   // 7. Execute the command.
   int retv = 0;
-  if (execute_cmd0(&retv, &ea, &errormsg, false) == FAIL) {
+  const bool whole_buffer = ea.addr_type == ADDR_LINES && !visual_range
+                            && (ea.addr_count >= 2
+                                || (ea.addr_count == 0 && (ea.argt & EX_DFLALL)))
+                            && ea.line1 == 1 && ea.line2 == curbuf->b_ml.ml_line_count;
+  const CmdOrigin origin = whole_buffer ? atom_origin() : (CmdOrigin){ 0 };
+  const int result = execute_cmd0(&retv, &ea, &errormsg, false);
+  if (whole_buffer && atom_origin_changed(origin)) {
+    atom_visual_skip_redo();
+  }
+  if (result == FAIL) {
     goto doend;
   }
 

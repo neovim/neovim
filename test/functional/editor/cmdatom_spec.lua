@@ -1066,6 +1066,30 @@ describe('CmdAtom', function()
       eq({ 'X bbb', 'X ddddd' }, get_lines())
     end)
 
+    for _, mapping in ipairs({
+      { ':<C-U>1,$s/zz/ZZ/g<CR>', '' },
+      { '<Cmd>%s/zz/ZZ/g<CR>', '<Esc>' },
+    }) do
+      it('preserves dot-repeat after a buffer-wide substitution from ' .. mapping[1], function()
+        command('xnoremap gh ' .. mapping[1])
+        fn.setline(1, { 'aa bbb', 'zz', 'cccc ddddd' })
+        feed('gg0viwcX<Esc>gg0viwgh')
+        eq({ 'X bbb', 'ZZ', 'cccc ddddd' }, get_lines())
+        feed(mapping[2] .. 'G0.')
+        eq({ 'X bbb', 'ZZ', 'X ddddd' }, get_lines())
+      end)
+    end
+
+    it('repeats a global mapping addressed to Visual marks spanning the buffer', function()
+      command('xnoremap gh :g/aa/s/aa/ZZ/<CR>')
+      fn.setline(1, { 'aa', 'aa' })
+      feed('ggVGgh')
+      eq({ 'ZZ', 'ZZ' }, get_lines())
+      api.nvim_buf_set_lines(0, -1, -1, true, { 'aa', 'aa' })
+      feed('3G0.')
+      eq({ 'ZZ', 'ZZ', 'ZZ', 'ZZ' }, get_lines())
+    end)
+
     it('|visual-fixed-size| example in visual.txt', function()
       n.exec_lua([[
         local vop ---@type string?
