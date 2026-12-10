@@ -149,19 +149,18 @@ local function check_config()
   end
 
   local writeable = true
-  local shada = vim.o.shada --[[@as string]]
-  local shadaopt = vim.fn.split(shada, ',')
-  local shadafileopt = vim.o.shadafile --[[@as string]]
+  --- @diagnostic disable: param-type-mismatch, assign-type-mismatch
+  local shadaopt = vim.fn.split(vim.o.shada, ',')
   local shadafile = (
-    shada == '' and shada
+    vim.o.shada == '' and vim.o.shada
     or vim.fn.substitute(vim.fn.matchstr(shadaopt[#shadaopt], '^n.\\+'), '^n', '', '')
   )
   shadafile = (
-    shadafileopt == ''
+    vim.o.shadafile == ''
       and (shadafile == '' and vim.fn.stdpath('state') .. '/shada/main.shada' or vim.fs.normalize(
         shadafile
       ))
-    or (shadafileopt == 'NONE' and '' or shadafileopt)
+    or (vim.o.shadafile == 'NONE' and '' or vim.o.shadafile)
   )
   if shadafile ~= '' and vim.fn.glob(shadafile) == '' then
     -- Since this may be the first time Nvim has been run, try to create a shada file.
@@ -184,6 +183,7 @@ local function check_config()
         .. shadafile
     )
   end
+  --- @diagnostic enable: param-type-mismatch, assign-type-mismatch
 
   if ok then
     health.ok('no issues found')
