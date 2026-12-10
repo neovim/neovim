@@ -574,7 +574,6 @@ static void init_class_tab(void)
 #define RF_HASNL    4   // can match a NL
 #define RF_ICOMBINE 8   // ignore combining characters
 #define RF_LOOKBH   16  // uses "\@<=" or "\@<!"
-#define RF_VISUAL   32  // uses "\%V"
 
 // Global work variables for vim_regcomp().
 
@@ -655,13 +654,6 @@ int re_multiline(const regprog_T *prog)
   FUNC_ATTR_NONNULL_ALL
 {
   return prog->regflags & RF_HASNL;
-}
-
-/// Whether the compiled pattern contains a Visual-area assertion.
-bool re_uses_visual(const regprog_T *prog)
-  FUNC_ATTR_NONNULL_ALL
-{
-  return (prog->regflags & RF_VISUAL) != 0;
 }
 
 // Check for an equivalence class name "[=a=]".  "pp" points to the '['.
@@ -4688,7 +4680,6 @@ static uint8_t *regatom(int *flagp)
       break;
 
     case 'V':
-      regflags |= RF_VISUAL;
       ret = regnode(RE_VISUAL);
       break;
 
@@ -10457,7 +10448,6 @@ static int nfa_regatom(void)
       break;
 
     case 'V':
-      regflags |= RF_VISUAL;
       EMIT(NFA_VISUAL);
       break;
 

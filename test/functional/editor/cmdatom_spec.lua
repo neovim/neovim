@@ -1082,13 +1082,13 @@ describe('CmdAtom', function()
       end)
     end
 
-    it('repeats a substitution restricted by the Visual pattern atom', function()
-      command([[xnoremap gh :<C-U>%s/\%V\w\+/ZZ/g<CR>]])
-      fn.setline(1, { 'aa bbb', 'cccc ddddd' })
-      feed('gg0viwgh')
-      eq({ 'ZZ bbb', 'cccc ddddd' }, get_lines())
+    it('preserves dot-repeat after a buffer-wide substitution with a Visual alternative', function()
+      api.nvim_set_keymap('x', 'gh', [[:<C-U>%s/\%Vzz\|outside/YY/g<CR>]], { noremap = true })
+      fn.setline(1, { 'aa bbb', 'zz zzzz', 'outside', 'cccc ddddd' })
+      feed('gg0viwcX<Esc>2G0viwgh')
+      eq('YY', fn.getline(3))
       feed('G0.')
-      eq({ 'ZZ bbb', 'ZZ ddddd' }, get_lines())
+      eq('X ddddd', fn.getline(4))
     end)
 
     for _, mapping in ipairs({

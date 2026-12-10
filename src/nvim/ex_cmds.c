@@ -3748,7 +3748,6 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
   }
 
   // the 'i' or 'I' flag overrules 'ignorecase' and 'smartcase'
-  eap->visual_pattern = re_uses_visual(regmatch.regprog);
   if (subflags.do_ic == kSubIgnoreCase) {
     regmatch.rmm_ic = true;
   } else if (subflags.do_ic == kSubMatchCase) {
