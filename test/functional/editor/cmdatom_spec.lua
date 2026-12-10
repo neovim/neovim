@@ -1091,6 +1091,35 @@ describe('CmdAtom', function()
       eq({ 'ZZ bbb', 'ZZ ddddd' }, get_lines())
     end)
 
+    for _, mapping in ipairs({
+      { [[:<C-U>2s/\%Vzz/ZZ/<CR>]], '' },
+      { [[<Cmd>2s/\%Vzz/ZZ/<CR>]], '<Esc>' },
+    }) do
+      it('keeps an explicitly numbered substitution out of Visual redo: ' .. mapping[1], function()
+        command('xnoremap gh ' .. mapping[1])
+        fn.setline(1, { 'aa bbb', 'zz zzzz', 'cccc ddddd' })
+        feed('gg0viwcX<Esc>2G0viwgh')
+        eq({ 'X bbb', 'ZZ zzzz', 'cccc ddddd' }, get_lines())
+        feed(mapping[2] .. 'G0.')
+        eq({ 'X bbb', 'ZZ zzzz', 'X ddddd' }, get_lines())
+      end)
+    end
+
+    for _, mapping in ipairs({
+      { ':<C-U>lua ', '<CR>', '' },
+      { '<Cmd>lua ', '<CR>', '<Esc>' },
+    }) do
+      it('keeps a Lua edit outside the Visual selection out of redo: ' .. mapping[1], function()
+        local edit = [[vim.api.nvim_buf_set_lines(0,1,2,false,{"changed"})]]
+        command('xnoremap gh ' .. mapping[1] .. edit .. mapping[2])
+        fn.setline(1, { 'aa bbb', 'target', 'cccc ddddd' })
+        feed('gg0viwcX<Esc>gg0viwgh')
+        eq({ 'X bbb', 'changed', 'cccc ddddd' }, get_lines())
+        feed(mapping[3] .. 'G0.')
+        eq({ 'X bbb', 'changed', 'X ddddd' }, get_lines())
+      end)
+    end
+
     it('repeats a global mapping addressed to Visual marks spanning the buffer', function()
       command('xnoremap gh :g/aa/s/aa/ZZ/<CR>')
       fn.setline(1, { 'aa', 'aa' })

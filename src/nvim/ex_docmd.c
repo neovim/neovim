@@ -2103,6 +2103,8 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
     goto doend;
   }
   const bool visual_range = is_visual_range(range_start, ea.cmd);
+  const char *range = skipwhite(range_start);
+  const bool percent_range = *range == '%' && skipwhite(range + 1) == skipwhite(ea.cmd);
 
   // 5. Parse the command.
 
@@ -2387,7 +2389,7 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
                                  && (ea.addr_count > 0 || (ea.argt & EX_DFLALL));
   const CmdOrigin origin = independent_range ? atom_origin() : (CmdOrigin){ 0 };
   const int result = execute_cmd0(&retv, &ea, &errormsg, false);
-  if (independent_range && !ea.visual_pattern && atom_origin_changed(origin)) {
+  if (independent_range && !(percent_range && ea.visual_pattern) && atom_origin_changed(origin)) {
     atom_visual_skip_redo();
   }
   if (result == FAIL) {

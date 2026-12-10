@@ -32,6 +32,7 @@
 #include "nvim/mapping.h"
 #include "nvim/mbyte.h"
 #include "nvim/mcursor.h"
+#include "nvim/memline.h"
 #include "nvim/memory.h"
 #include "nvim/normal.h"
 #include "nvim/normal_defs.h"
@@ -1023,6 +1024,46 @@ static bool atom_visual_typed(void)
 bool atom_visual_replayable(void)
 {
   return atom_visual_pending() && !(vatom.state & kVatomVoid);
+}
+
+/// Veto Visual mapping redo if an API replacement extends outside the pre-command selection.
+/// The replacement range uses an exclusive end, including for whole-line edits.
+void atom_visual_check_edit(buf_T *buf, pos_T start, pos_T end, bool linewise)
+{
+  if (cur_frame == NULL || !atom_visual_replayable() || atom_blocked()) {
+    return;
+  }
+  const CmdFrame *frame = root_frame();
+  if (!frame->visual.active || frame->origin.buf.br_buf != buf) {
+    return;
+  }
+
+  pos_T first = frame->visual.start;
+  pos_T last = frame->origin.pos;
+  if (lt(last, first)) {
+    const pos_T tmp = first;
+    first = last;
+    last = tmp;
+  }
+  if (frame->visual.mode == 'V') {
+    first.col = first.coladd = 0;
+    last.lnum++;
+    last.col = last.coladd = 0;
+  } else if (frame->visual.mode == 'v' && !linewise && !first.coladd && !last.coladd) {
+    if (*p_sel != 'e' || equalpos(first, last)) {
+      const colnr_T len = ml_get_buf_len(buf, last.lnum);
+      if (last.col < len) {
+        last.col += utf_ptr2len(ml_get_buf(buf, last.lnum) + last.col);
+      }
+    }
+  } else {
+    // A contiguous API range cannot in general be compared to a block or virtual selection.
+    atom_visual_skip_redo();
+    return;
+  }
+  if (lt(start, first) || lt(last, end)) {
+    atom_visual_skip_redo();
+  }
 }
 
 /// Pending Visual atom's keys can redo: replayable, and no "gv".
