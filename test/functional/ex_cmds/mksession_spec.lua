@@ -60,6 +60,32 @@ describe(':mksession', function()
     neq(fn.winbufnr(1), fn.winbufnr(3))
   end)
 
+  it('restores :terminal with a space in the command #42992', function()
+    skip(is_os('win'), 'N/A for Windows')
+
+    local dir = 'Xtest_mksession_spaced'
+    local exe = dir .. '/spaced name'
+    mkdir(dir)
+    finally(function()
+      rmdir(dir)
+    end)
+    fn.writefile({ '#!/bin/sh', 'echo restored' }, exe)
+    fn.setfperm(exe, 'rwxr-xr-x')
+
+    command('terminal ' .. fn.fnameescape('./' .. exe))
+    command('mksession! ' .. session_file)
+    command('%bwipeout!')
+
+    clear()
+    command('source ' .. session_file)
+
+    local bufnr = api.nvim_get_current_buf()
+    t.retry(nil, 5000, function()
+      local lines = fn.getbufline(bufnr, 1, '$')
+      matches('restored', table.concat(lines, '\n'))
+    end)
+  end)
+
   -- common testing procedure for testing "sessionoptions-=terminal"
   local function test_terminal_session_disabled(expected_buf_count)
     command('set sessionoptions-=terminal')

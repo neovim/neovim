@@ -291,9 +291,13 @@ static char *ses_escape_fname(char *name, unsigned *flagp)
   char *sname = home_replace_save(NULL, name);
 
   // Always kOptSsopFlagSlash: change all backslashes to forward slashes.
-  for (p = sname; *p != NUL; MB_PTR_ADV(p)) {
-    if (*p == '\\') {
-      *p = '/';
+  // Skip URLs: a term:// URI keeps the shell command verbatim, where a
+  // backslash can be an escape for a space.
+  if (!path_with_url(sname)) {
+    for (p = sname; *p != NUL; MB_PTR_ADV(p)) {
+      if (*p == '\\') {
+        *p = '/';
+      }
     }
   }
 
