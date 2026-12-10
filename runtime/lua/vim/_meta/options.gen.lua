@@ -281,7 +281,7 @@ vim.go.bg = vim.go.background
 --- When the value is empty, Vi compatible backspacing is used, none of
 --- the ways mentioned for the items above are possible.
 ---
---- @type string
+--- @type string|string[]
 vim.o.backspace = "indent,eol,start"
 vim.o.bs = vim.o.backspace
 vim.go.backspace = vim.o.backspace
@@ -371,7 +371,7 @@ vim.go.bk = vim.go.backup
 --- the system may refuse to do this.  In that case the "auto" value will
 --- again not rename the file.
 ---
---- @type string
+--- @type string|string[]
 vim.o.backupcopy = "auto"
 vim.o.bkc = vim.o.backupcopy
 vim.bo.backupcopy = vim.o.backupcopy
@@ -424,7 +424,7 @@ vim.go.bkc = vim.go.backupcopy
 --- directories from the list.  This avoids problems when a future version
 --- uses another default.
 ---
---- @type string
+--- @type string|string[]
 vim.o.backupdir = ".,$XDG_STATE_HOME/nvim/backup//"
 vim.o.bdir = vim.o.backupdir
 vim.go.backupdir = vim.o.backupdir
@@ -475,7 +475,7 @@ vim.go.bex = vim.go.backupext
 --- backup would be made by renaming the original file crontab won't see
 --- the newly created file).  Also see 'backupcopy' and `crontab`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.backupskip = "/tmp/*"
 vim.o.bsk = vim.o.backupskip
 vim.go.backupskip = vim.o.backupskip
@@ -518,7 +518,7 @@ vim.go.bsk = vim.go.backupskip
 --- indicate that an error occurred.  It can be silenced by adding the
 --- "error" keyword.
 ---
---- @type string
+--- @type string|string[]
 vim.o.belloff = "all"
 vim.o.bo = vim.o.belloff
 vim.go.belloff = vim.o.belloff
@@ -580,7 +580,7 @@ vim.bo.bomb = vim.o.bomb
 --- This option lets you choose which characters might cause a line
 --- break if 'linebreak' is on.  Only works for ASCII characters.
 ---
---- @type string
+--- @type string|string[]|table<string, any>
 vim.o.breakat = " \t!@*-+;:,./?"
 vim.o.brk = vim.o.breakat
 vim.go.breakat = vim.o.breakat
@@ -624,7 +624,7 @@ vim.wo.bri = vim.wo.breakindent
 --- 		    added for the 'showbreak' setting.
 --- 		    (default: off)
 ---
---- @type string
+--- @type string|string[]|table<string, string|integer|boolean>
 vim.o.breakindentopt = ""
 vim.o.briopt = vim.o.breakindentopt
 vim.wo.breakindentopt = vim.o.breakindentopt
@@ -738,7 +738,7 @@ vim.bo.busy = vim.o.busy
 --- 		case mapping, the current locale is not effective.
 --- 		This probably only matters for Turkish.
 ---
---- @type string
+--- @type string|string[]
 vim.o.casemap = "internal,keepascii"
 vim.o.cmp = vim.o.casemap
 vim.go.casemap = vim.o.casemap
@@ -772,7 +772,7 @@ vim.go.cdh = vim.go.cdhome
 --- Environment variables are expanded `:set_env`.
 --- (parts of 'cdpath' can be passed to the shell to expand file names).
 ---
---- @type string
+--- @type string|string[]
 vim.o.cdpath = ",,"
 vim.o.cd = vim.o.cdpath
 vim.go.cdpath = vim.o.cdpath
@@ -892,7 +892,7 @@ vim.bo.cin = vim.bo.cindent
 --- For the format of this option see `cinkeys-format`.
 --- See `C-indenting`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.cinkeys = "0{,0},0),0],:,0#,!^F,o,O,e"
 vim.o.cink = vim.o.cinkeys
 vim.bo.cinkeys = vim.o.cinkeys
@@ -902,7 +902,7 @@ vim.bo.cink = vim.bo.cinkeys
 --- program.  See `cinoptions-values` for the values of this option, and
 --- `C-indenting` for info on C indenting in general.
 ---
---- @type string
+--- @type string|string[]
 vim.o.cinoptions = ""
 vim.o.cino = vim.o.cinoptions
 vim.bo.cinoptions = vim.o.cinoptions
@@ -917,7 +917,7 @@ vim.bo.cino = vim.bo.cinoptions
 --- ```
 ---
 ---
---- @type string
+--- @type string|string[]
 vim.o.cinscopedecls = "public,protected,private"
 vim.o.cinsd = vim.o.cinscopedecls
 vim.bo.cinscopedecls = vim.o.cinscopedecls
@@ -930,7 +930,7 @@ vim.bo.cinsd = vim.bo.cinscopedecls
 --- matter, include the keyword both the uppercase and lowercase:
 --- "if,If,IF".
 ---
---- @type string
+--- @type string|string[]
 vim.o.cinwords = "if,else,while,do,for,switch"
 vim.o.cinw = vim.o.cinwords
 vim.bo.cinwords = vim.o.cinwords
@@ -959,7 +959,7 @@ vim.bo.cinw = vim.bo.cinwords
 --- 		will additionally copy the text into register
 --- 		"*". See `clipboard`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.clipboard = ""
 vim.o.cb = vim.o.clipboard
 vim.go.clipboard = vim.o.clipboard
@@ -1006,7 +1006,7 @@ vim.go.cwh = vim.go.cmdwinheight
 --- When 'textwidth' is zero then the items with '-' and '+' are not used.
 --- A maximum of 256 columns are highlighted.
 ---
---- @type string
+--- @type string|string[]
 vim.o.colorcolumn = ""
 vim.o.cc = vim.o.colorcolumn
 vim.wo.colorcolumn = vim.o.colorcolumn
@@ -1038,7 +1038,7 @@ vim.go.co = vim.go.columns
 --- `format-comments`.  See `option-backslash` about using backslashes to
 --- insert a space.
 ---
---- @type string
+--- @type string|string[]
 vim.o.comments = "s1:/*,mb:*,ex:*/,://,b:#,:%,:XCOMM,n:>,fb:-,fb:•"
 vim.o.com = vim.o.comments
 vim.bo.comments = vim.o.comments
@@ -1121,7 +1121,7 @@ vim.bo.cms = vim.bo.commentstring
 ---
 --- This option cannot be set in a modeline when 'modelineexpr' is off.
 ---
---- @type string
+--- @type string|string[]
 vim.o.complete = ".,w,b,u,t"
 vim.o.cpt = vim.o.complete
 vim.bo.complete = vim.o.complete
@@ -1147,7 +1147,7 @@ vim.bo.cfu = vim.bo.completefunc
 --- popup menu.  Note: must always contain those three values in any
 --- order.
 ---
---- @type string
+--- @type string|string[]
 vim.o.completeitemalign = "abbr,kind,menu"
 vim.o.cia = vim.o.completeitemalign
 vim.go.completeitemalign = vim.o.completeitemalign
@@ -1246,7 +1246,7 @@ vim.go.cia = vim.go.completeitemalign
 --- This option does not apply to `cmdline-completion`.  See 'wildoptions'
 --- for that.
 ---
---- @type string
+--- @type string|string[]
 vim.o.completeopt = "menu,popup"
 vim.o.cot = vim.o.completeopt
 vim.bo.completeopt = vim.o.completeopt
@@ -1298,7 +1298,7 @@ vim.go.cto = vim.go.completetimeout
 --- Keep in mind that the cursor position is not always where it's
 --- displayed.  E.g., when moving vertically it may change column.
 ---
---- @type string
+--- @type string|string[]|table<string, any>
 vim.o.concealcursor = ""
 vim.o.cocu = vim.o.concealcursor
 vim.wo.concealcursor = vim.o.concealcursor
@@ -1596,7 +1596,7 @@ vim.bo.ci = vim.bo.copyindent
 --- 	_	When using `cw` on a word, do not include the
 --- 		whitespace following the word in the motion.
 ---
---- @type string
+--- @type string|string[]|table<string, any>
 vim.o.cpoptions = "aABceFs_"
 vim.o.cpo = vim.o.cpoptions
 vim.go.cpoptions = vim.o.cpoptions
@@ -1667,7 +1667,7 @@ vim.wo.cul = vim.wo.cursorline
 ---
 --- "line" and "screenline" cannot be used together.
 ---
---- @type string
+--- @type string|string[]
 vim.o.cursorlineopt = "both"
 vim.o.culopt = vim.o.cursorlineopt
 vim.wo.cursorlineopt = vim.o.cursorlineopt
@@ -1684,7 +1684,7 @@ vim.wo.culopt = vim.wo.cursorlineopt
 --- "msg" and "throw" are useful for debugging 'foldexpr', 'formatexpr' or
 --- 'indentexpr'.
 ---
---- @type string
+--- @type string|string[]
 vim.o.debug = ""
 vim.go.debug = vim.o.debug
 
@@ -1767,7 +1767,7 @@ vim.go.deco = vim.go.delcombine
 --- uses another default.
 --- Backticks cannot be used in this option for security reasons.
 ---
---- @type string
+--- @type string|string[]
 vim.o.dictionary = ""
 vim.o.dict = vim.o.dictionary
 vim.bo.dictionary = vim.o.dictionary
@@ -1802,7 +1802,7 @@ vim.wo.diff = vim.o.diff
 --- 							*E1562*
 --- Diff anchors can only be used when there are no hidden diff buffers.
 ---
---- @type string
+--- @type string|string[]
 vim.o.diffanchors = ""
 vim.o.dia = vim.o.diffanchors
 vim.bo.diffanchors = vim.o.diffanchors
@@ -1956,7 +1956,7 @@ vim.go.dex = vim.go.diffexpr
 --- ```
 ---
 ---
---- @type string
+--- @type string|string[]|table<string, string|integer|boolean>
 vim.o.diffopt = "internal,filler,closeoff,indent-heuristic,inline:char,linematch:40"
 vim.o.dip = vim.o.diffopt
 vim.go.diffopt = vim.o.diffopt
@@ -2014,7 +2014,7 @@ vim.go.dg = vim.go.digraph
 --- Use `:set+=` and `:set-=` when adding or removing directories from the
 --- list, this avoids problems if the Nvim default is changed.
 ---
---- @type string
+--- @type string|string[]
 vim.o.directory = "$XDG_STATE_HOME/nvim/swap//"
 vim.o.dir = vim.o.directory
 vim.go.directory = vim.o.directory
@@ -2038,7 +2038,7 @@ vim.go.dir = vim.go.directory
 --- The "@" character can be changed by setting the "lastline" item in
 --- 'fillchars'.  The character is highlighted with `hl-NonText`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.display = "lastline"
 vim.o.dy = vim.o.display
 vim.go.display = vim.o.display
@@ -2176,7 +2176,7 @@ vim.go.ef = vim.go.errorfile
 --- Scanf-like description of the format for the lines in the error file
 --- (see `errorformat`).
 ---
---- @type string
+--- @type string|string[]
 vim.o.errorformat = "%*[^\"]\"%f\"%*\\D%l: %m,\"%f\"%*\\D%l: %m,%-Gg%\\?make[%*\\d]: *** [%f:%l:%m,%-Gg%\\?make: *** [%f:%l:%m,%-G%f:%l: (Each undeclared identifier is reported only once,%-G%f:%l: for each function it appears in.),%-GIn file included from %f:%l:%c:,%-GIn file included from %f:%l:%c\\,,%-GIn file included from %f:%l:%c,%-GIn file included from %f:%l,%-G%*[ ]from %f:%l:%c,%-G%*[ ]from %f:%l:,%-G%*[ ]from %f:%l\\,,%-G%*[ ]from %f:%l,%f:%l:%c:%m,%f(%l):%m,%f:%l:%m,\"%f\"\\, line %l%*\\D%c%*[^ ] %m,%D%*\\a[%*\\d]: Entering directory %*[`']%f',%X%*\\a[%*\\d]: Leaving directory %*[`']%f',%D%*\\a: Entering directory %*[`']%f',%X%*\\a: Leaving directory %*[`']%f',%DMaking %*\\a in %f,%f|%l| %m"
 vim.o.efm = vim.o.errorformat
 vim.bo.errorformat = vim.o.errorformat
@@ -2200,7 +2200,7 @@ vim.go.efm = vim.go.errorformat
 --- ```
 ---
 ---
---- @type string
+--- @type string|string[]
 vim.o.eventignore = ""
 vim.o.ei = vim.o.eventignore
 vim.go.eventignore = vim.o.eventignore
@@ -2294,7 +2294,7 @@ vim.go.ei = vim.go.eventignore
 --- 	`WinNew`,
 --- 	`WinNewPre`
 ---
---- @type string
+--- @type string|string[]
 vim.o.eventignorewin = ""
 vim.o.eiw = vim.o.eventignorewin
 vim.wo.eventignorewin = vim.o.eventignorewin
@@ -2439,7 +2439,7 @@ vim.bo.fenc = vim.bo.fileencoding
 --- Setting this option does not have an effect until the next time a file
 --- is read.
 ---
---- @type string
+--- @type string|string[]
 vim.o.fileencodings = "ucs-bom,utf-8,default,latin1"
 vim.o.fencs = vim.o.fileencodings
 vim.go.fileencodings = vim.o.fileencodings
@@ -2513,7 +2513,7 @@ vim.bo.ff = vim.bo.fileformat
 ---   used.
 --- Also see `file-formats`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.fileformats = "unix,dos"
 vim.o.ffs = vim.o.fileformats
 vim.go.fileformats = vim.o.fileformats
@@ -2641,7 +2641,7 @@ vim.bo.ft = vim.bo.filetype
 --- 		`hl-PmenuSel`
 ---   truncrl	same as "trunc"
 ---
---- @type string
+--- @type string|string[]|table<string, string|integer|boolean>
 vim.o.fillchars = ""
 vim.o.fcs = vim.o.fillchars
 vim.wo.fillchars = vim.o.fillchars
@@ -2721,7 +2721,7 @@ vim.bo.fixeol = vim.bo.fixendofline
 --- its level is higher than 'foldlevel'.  Useful if you want folds to
 --- automatically close when moving out of them.
 ---
---- @type string
+--- @type string|string[]
 vim.o.foldclose = ""
 vim.o.fcl = vim.o.foldclose
 vim.go.foldclose = vim.o.foldclose
@@ -2818,7 +2818,7 @@ vim.go.fdls = vim.go.foldlevelstart
 --- marker is a literal string (a regular expression would be too slow).
 --- See `fold-marker`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.foldmarker = "{{{,}}}"
 vim.o.fmr = vim.o.foldmarker
 vim.wo.foldmarker = vim.o.foldmarker
@@ -2894,7 +2894,7 @@ vim.wo.fdn = vim.wo.foldnestmax
 --- To close folds you can re-apply 'foldlevel' with the `zx` command or
 --- set the 'foldclose' option to "all".
 ---
---- @type string
+--- @type string|string[]
 vim.o.foldopen = "block,hor,mark,percent,quickfix,search,tag,undo"
 vim.o.fdo = vim.o.foldopen
 vim.go.foldopen = vim.o.foldopen
@@ -3004,7 +3004,7 @@ vim.bo.flp = vim.bo.formatlistpat
 --- To avoid problems with flags that are added in the future, use the
 --- "+=" and "-=" feature of ":set" `add-option-flags`.
 ---
---- @type string
+--- @type string|string[]|table<string, any>
 vim.o.formatoptions = "tcqj"
 vim.o.fo = vim.o.formatoptions
 vim.bo.formatoptions = vim.o.formatoptions
@@ -3057,7 +3057,7 @@ vim.go.fs = vim.go.fsync
 ---
 --- Defaults to "%f:%l:%c:%m" if ripgrep ('grepprg') is available.
 ---
---- @type string
+--- @type string|string[]
 vim.o.grepformat = "%f:%l:%m,%f:%l%m,%f  %l%m"
 vim.o.gfm = vim.o.grepformat
 vim.bo.grepformat = vim.o.grepformat
@@ -3196,7 +3196,7 @@ vim.go.gp = vim.go.grepprg
 --- ```
 ---
 ---
---- @type string
+--- @type string|string[]
 vim.o.guicursor = "n-v-c-sm:block,i-ci-ve:ver25,r-cr-o:hor20,t:block-blinkon500-blinkoff500-TermCursor"
 vim.o.gcr = vim.o.guicursor
 vim.go.guicursor = vim.o.guicursor
@@ -3272,7 +3272,7 @@ vim.go.gcr = vim.go.guicursor
 --- ```
 ---
 ---
---- @type string
+--- @type string|string[]
 vim.o.guifont = "DFLT_GFN"
 vim.o.gfn = vim.o.guifont
 vim.go.guifont = vim.o.guifont
@@ -3286,7 +3286,7 @@ vim.go.gfn = vim.go.guifont
 --- When 'guifont' has a valid font and 'guifontwide' is empty Vim will
 --- attempt to set 'guifontwide' to a matching double-width font.
 ---
---- @type string
+--- @type string|string[]
 vim.o.guifontwide = ""
 vim.o.gfw = vim.o.guifontwide
 vim.go.guifontwide = vim.o.guifontwide
@@ -3334,7 +3334,7 @@ vim.go.hh = vim.go.helpheight
 --- try to find the tag in the current language before using this option.
 --- See `help-translated`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.helplang = ""
 vim.o.hlg = vim.o.helplang
 vim.go.helplang = vim.o.helplang
@@ -3662,7 +3662,7 @@ vim.bo.inde = vim.bo.indentexpr
 --- The format is identical to 'cinkeys', see `indentkeys-format`.
 --- See `C-indenting` and `indent-expression`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.indentkeys = "0{,0},0),0],:,0#,!^F,o,O,e"
 vim.o.indk = vim.o.indentkeys
 vim.bo.indentkeys = vim.o.indentkeys
@@ -3729,7 +3729,7 @@ vim.bo.inf = vim.bo.infercase
 --- 			comma, plus <Tab>.
 --- See `option-backslash` about including spaces and backslashes.
 ---
---- @type string
+--- @type string|string[]
 vim.o.isfname = "@,48-57,/,.,-,_,+,,,#,$,%,~,="
 vim.o.isf = vim.o.isfname
 vim.go.isfname = vim.o.isfname
@@ -3742,7 +3742,7 @@ vim.go.isf = vim.go.isfname
 ---
 --- Does not affect environment variable names `expr-env`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.isident = "@,48-57,_,192-255"
 vim.o.isi = vim.o.isident
 vim.go.isident = vim.o.isident
@@ -3767,7 +3767,7 @@ vim.go.isi = vim.go.isident
 --- This option also influences syntax highlighting, unless the syntax
 --- uses `:syn-iskeyword`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.iskeyword = "@,48-57,_,192-255"
 vim.o.isk = vim.o.iskeyword
 vim.bo.iskeyword = vim.o.iskeyword
@@ -3796,7 +3796,7 @@ vim.go.js = vim.go.joinspaces
 ---
 ---   clean         Remove unloaded buffers from the jumplist.
 ---
---- @type string
+--- @type string|string[]
 vim.o.jumpoptions = "clean"
 vim.o.jop = vim.o.jumpoptions
 vim.go.jumpoptions = vim.o.jumpoptions
@@ -3823,7 +3823,7 @@ vim.bo.kmp = vim.bo.keymap
 --- Special keys in this context are the cursor keys, <End>, <Home>,
 --- <PageUp> and <PageDown>.
 ---
---- @type string
+--- @type string|string[]
 vim.o.keymodel = ""
 vim.o.km = vim.o.keymodel
 vim.go.keymodel = vim.o.keymodel
@@ -3904,7 +3904,7 @@ vim.go.kp = vim.go.keywordprg
 --- allowing to switch between mappings for different languages/encodings.
 --- Use a mapping to avoid having to type it each time!
 ---
---- @type string
+--- @type string|string[]
 vim.o.langmap = ""
 vim.o.lmap = vim.o.langmap
 vim.go.langmap = vim.o.langmap
@@ -4071,7 +4071,7 @@ vim.bo.lisp = vim.o.lisp
 --- Note that when using 'indentexpr' the `=` operator indents all the
 --- lines, otherwise the first line is not indented (Vi-compatible).
 ---
---- @type string
+--- @type string|string[]
 vim.o.lispoptions = ""
 vim.o.lop = vim.o.lispoptions
 vim.bo.lispoptions = vim.o.lispoptions
@@ -4080,7 +4080,7 @@ vim.bo.lop = vim.bo.lispoptions
 --- Comma-separated list of words that influence the Lisp indenting when
 --- enabled with the 'lisp' option.
 ---
---- @type string
+--- @type string|string[]
 vim.o.lispwords = "defun,define,defmacro,set!,lambda,if,case,let,flet,let*,letrec,do,do*,define-syntax,let-syntax,letrec-syntax,destructuring-bind,defpackage,defparameter,defstruct,deftype,defvar,do-all-symbols,do-external-symbols,do-symbols,dolist,dotimes,ecase,etypecase,eval-when,labels,macrolet,multiple-value-bind,multiple-value-call,multiple-value-prog1,multiple-value-setq,prog1,progv,typecase,unless,unwind-protect,when,with-input-from-string,with-open-file,with-open-stream,with-output-to-string,with-package-iterator,define-condition,handler-bind,handler-case,restart-bind,restart-case,with-simple-restart,store-value,use-value,muffle-warning,abort,continue,with-slots,with-slots*,with-accessors,with-accessors*,defclass,defmethod,print-unreadable-object"
 vim.o.lw = vim.o.lispwords
 vim.bo.lispwords = vim.o.lispwords
@@ -4250,7 +4250,7 @@ vim.wo.list = vim.o.list
 --- "precedes". `hl-Whitespace` for "nbsp", "space", "tab", "multispace",
 --- "lead" and "trail".
 ---
---- @type string
+--- @type string|string[]|table<string, string|integer|boolean>
 vim.o.listchars = "tab:> ,trail:-,nbsp:+"
 vim.o.lcs = vim.o.listchars
 vim.wo.listchars = vim.o.listchars
@@ -4358,7 +4358,7 @@ vim.go.mp = vim.go.makeprg
 --- For a more advanced way of using "%", see the matchit.vim plugin in
 --- the $VIMRUNTIME/plugin directory. `add-local-help`
 ---
---- @type string
+--- @type string|string[]
 vim.o.matchpairs = "(:),{:},[:]"
 vim.o.mps = vim.o.matchpairs
 vim.bo.matchpairs = vim.o.matchpairs
@@ -4480,7 +4480,7 @@ vim.go.mis = vim.go.menuitems
 --- 		Ignored when "hit-enter" is present, but required when
 --- 		"hit-enter" is not present.
 ---
---- @type string
+--- @type string|string[]|table<string, string|integer|boolean>
 vim.o.messagesopt = "hit-enter,history:500,progress:c"
 vim.o.mopt = vim.o.messagesopt
 vim.go.messagesopt = vim.o.messagesopt
@@ -4656,7 +4656,7 @@ vim.go.more = vim.o.more
 --- 'mousehide'	hide mouse pointer while typing text
 --- 'selectmode'	whether to start Select mode or Visual mode
 ---
---- @type string
+--- @type string|string[]|table<string, any>
 vim.o.mouse = "nvi"
 vim.go.mouse = vim.o.mouse
 
@@ -4775,7 +4775,7 @@ vim.go.mousemev = vim.go.mousemoveevent
 --- Will make Nvim scroll 5 lines at a time when scrolling vertically, and
 --- scroll 2 columns at a time when scrolling horizontally.
 ---
---- @type string
+--- @type string|string[]|table<string, string|integer|boolean>
 vim.o.mousescroll = "ver:3,hor:6"
 vim.go.mousescroll = vim.o.mousescroll
 
@@ -4829,7 +4829,7 @@ vim.go.mouset = vim.go.mousetime
 --- considered decimal.  This also happens for numbers that are not
 --- recognized as octal or hex.
 ---
---- @type string
+--- @type string|string[]
 vim.o.nrformats = "bin,hex"
 vim.o.nf = vim.o.nrformats
 vim.bo.nrformats = vim.o.nrformats
@@ -4920,7 +4920,7 @@ vim.go.plf = vim.go.packlockfile
 --- See `packages` and `packages-runtimepath`.
 --- Environment variables are expanded `:set_env`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.packpath = "..."
 vim.o.pp = vim.o.packpath
 vim.go.packpath = vim.o.packpath
@@ -5046,7 +5046,7 @@ vim.go.pm = vim.go.patchmode
 --- Replace the ';' with a ':' or whatever separator is used.  Note that
 --- this doesn't work when $INCL contains a comma or white space.
 ---
---- @type string
+--- @type string|string[]
 vim.o.path = ".,,"
 vim.o.pa = vim.o.path
 vim.bo.path = vim.o.path
@@ -5104,7 +5104,7 @@ vim.go.pvh = vim.go.previewheight
 --- ```
 ---
 ---
---- @type string
+--- @type string|string[]|table<string, string|integer|boolean>
 vim.o.previewpopup = ""
 vim.o.pvp = vim.o.previewpopup
 vim.go.previewpopup = vim.o.previewpopup
@@ -5149,7 +5149,7 @@ vim.go.pb = vim.go.pumblend
 --- This option also applies to mouse popup menus when 'mousemodel' is set to
 --- "popup" or "popup_setpos", which will display borders using the same style.
 ---
---- @type string
+--- @type string|string[]
 vim.o.pumborder = ""
 vim.go.pumborder = vim.o.pumborder
 
@@ -5271,7 +5271,7 @@ vim.bo.ro = vim.bo.readonly
 ---     nodelta	Send all internally redrawn cells to the UI, even if
 --- 		they are unchanged from the already displayed state.
 ---
---- @type string
+--- @type string|string[]
 vim.o.redrawdebug = ""
 vim.o.rdb = vim.o.redrawdebug
 vim.go.redrawdebug = vim.o.redrawdebug
@@ -5380,7 +5380,7 @@ vim.wo.rl = vim.wo.rightleft
 --- This is useful for languages such as Hebrew, Arabic and Farsi.
 --- The 'rightleft' option must be set for 'rightleftcmd' to take effect.
 ---
---- @type string
+--- @type string|string[]
 vim.o.rightleftcmd = "search"
 vim.o.rlc = vim.o.rightleftcmd
 vim.wo.rightleftcmd = vim.o.rightleftcmd
@@ -5510,7 +5510,7 @@ vim.go.ruf = vim.go.rulerformat
 --- With `--clean` the home directory entries are not included.
 --- Environment variables are expanded `:set_env`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.runtimepath = "..."
 vim.o.rtp = vim.o.runtimepath
 vim.go.runtimepath = vim.o.runtimepath
@@ -5656,7 +5656,7 @@ vim.go.sop = vim.go.scrolloffpad
 --- When 'diff' mode is active there always is vertical scroll binding,
 --- even when "ver" isn't there.
 ---
---- @type string
+--- @type string|string[]
 vim.o.scrollopt = "ver,jump"
 vim.o.sbo = vim.o.scrollopt
 vim.go.scrollopt = vim.o.scrollopt
@@ -5713,7 +5713,7 @@ vim.go.sel = vim.go.selection
 ---    cmd		when using "v", "V" or CTRL-V
 --- See `Select-mode`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.selectmode = ""
 vim.o.slm = vim.o.selectmode
 vim.go.selectmode = vim.o.selectmode
@@ -5758,7 +5758,7 @@ vim.go.slm = vim.go.selectmode
 --- If you leave out "options" many things won't work well after restoring
 --- the session.
 ---
---- @type string
+--- @type string|string[]
 vim.o.sessionoptions = "blank,buffers,curdir,folds,help,tabpages,winsize,terminal"
 vim.o.ssop = vim.o.sessionoptions
 vim.go.sessionoptions = vim.o.sessionoptions
@@ -5876,7 +5876,7 @@ vim.go.ssop = vim.go.sessionoptions
 --- When setting 'shada' from an empty value you can use `:rshada` to
 --- load the contents of the file, this is not done automatically.
 ---
---- @type string
+--- @type string|string[]
 vim.o.shada = "!,'100,<50,s10,h,r/tmp/,r/private/"
 vim.o.sd = vim.o.shada
 vim.go.shada = vim.o.shada
@@ -5888,7 +5888,7 @@ vim.go.sd = vim.go.shada
 --- command line flag sets it to "NONE".
 --- Environment variables are expanded `:set_env`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.shadafile = ""
 vim.o.sdf = vim.o.shadafile
 vim.go.shadafile = vim.o.shadafile
@@ -6210,7 +6210,7 @@ vim.bo.sw = vim.bo.shiftwidth
 ---     shm=a	Abbreviation, but no loss of information.
 ---     shm=at	Abbreviation, and truncate message when necessary.
 ---
---- @type string
+--- @type string|string[]|table<string, any>
 vim.o.shortmess = "ltToOCF"
 vim.o.shm = vim.o.shortmess
 vim.go.shortmess = vim.o.shortmess
@@ -6547,7 +6547,7 @@ vim.bo.spc = vim.bo.spellcapcheck
 --- without region name will be found.
 --- Environment variables are expanded `:set_env`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.spellfile = ""
 vim.o.spf = vim.o.spellfile
 vim.bo.spellfile = vim.o.spellfile
@@ -6593,7 +6593,7 @@ vim.bo.spf = vim.bo.spellfile
 --- up to the first character that is not an ASCII letter or number and
 --- not a dash.  Also see `set-spc-auto`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.spelllang = "en"
 vim.o.spl = vim.o.spelllang
 vim.bo.spelllang = vim.o.spelllang
@@ -6609,7 +6609,7 @@ vim.bo.spl = vim.bo.spelllang
 --- 		designated regions of the buffer are spellchecked in
 --- 		this case.
 ---
---- @type string
+--- @type string|string[]
 vim.o.spelloptions = ""
 vim.o.spo = vim.o.spelloptions
 vim.bo.spelloptions = vim.o.spelloptions
@@ -6686,7 +6686,7 @@ vim.bo.spo = vim.bo.spelloptions
 --- ```
 --- Environment variables are expanded `:set_env`.
 ---
---- @type string
+--- @type string|string[]
 vim.o.spellsuggest = "best"
 vim.o.sps = vim.o.spellsuggest
 vim.go.spellsuggest = vim.o.spellsuggest
@@ -7106,7 +7106,7 @@ vim.go.stl = vim.go.statusline
 --- suffixes from the list.  This avoids problems when a future version
 --- uses another default.
 ---
---- @type string
+--- @type string|string[]
 vim.o.suffixes = ".bak,~,.o,.h,.info,.swp,.obj"
 vim.o.su = vim.o.suffixes
 vim.go.suffixes = vim.o.suffixes
@@ -7120,7 +7120,7 @@ vim.go.su = vim.go.suffixes
 --- ```
 ---
 ---
---- @type string
+--- @type string|string[]
 vim.o.suffixesadd = ""
 vim.o.sua = vim.o.suffixesadd
 vim.bo.suffixesadd = vim.o.suffixesadd
@@ -7175,7 +7175,7 @@ vim.bo.swf = vim.bo.swapfile
 --- If a window has 'winfixbuf' enabled, 'switchbuf' is currently not
 --- applied to the split window.
 ---
---- @type string
+--- @type string|string[]
 vim.o.switchbuf = "uselast"
 vim.o.swb = vim.o.switchbuf
 vim.go.switchbuf = vim.o.switchbuf
@@ -7244,7 +7244,7 @@ vim.bo.syn = vim.bo.syntax
 --- 		possible.  This option takes precedence over the
 --- 		others.
 ---
---- @type string
+--- @type string|string[]
 vim.o.tabclose = ""
 vim.o.tcl = vim.o.tabclose
 vim.go.tabclose = vim.o.tabclose
@@ -7421,7 +7421,7 @@ vim.go.tr = vim.go.tagrelative
 --- file names from the list.  This avoids problems when a future version
 --- uses another default.
 ---
---- @type string
+--- @type string|string[]
 vim.o.tags = "./tags;,tags"
 vim.o.tag = vim.o.tags
 vim.bo.tags = vim.o.tags
@@ -7491,7 +7491,7 @@ vim.go.tgc = vim.go.termguicolors
 ---
 ---    C1	    Control characters 0x80...0x9F
 ---
---- @type string
+--- @type string|string[]
 vim.o.termpastefilter = "BS,ESC,DEL"
 vim.o.tpf = vim.o.termpastefilter
 vim.go.termpastefilter = vim.o.termpastefilter
@@ -7535,7 +7535,7 @@ vim.bo.tw = vim.bo.textwidth
 --- Environment variables are expanded `:set_env`.
 --- Backticks cannot be used in this option for security reasons.
 ---
---- @type string
+--- @type string|string[]
 vim.o.thesaurus = ""
 vim.o.tsr = vim.o.thesaurus
 vim.bo.thesaurus = vim.o.thesaurus
@@ -7735,7 +7735,7 @@ vim.go.tf = vim.go.ttyfast
 --- though the trailing slashes are present (see 'backupdir' for what this
 --- means).
 ---
---- @type string
+--- @type string|string[]
 vim.o.undodir = "$XDG_STATE_HOME/nvim/undo//"
 vim.o.udir = vim.o.undodir
 vim.go.undodir = vim.o.undodir
@@ -7850,7 +7850,7 @@ vim.go.ut = vim.go.updatetime
 --- See section `30.5` of the user manual for detailed explanations on how
 --- Vim works with tabs and spaces.
 ---
---- @type string
+--- @type string|string[]
 vim.o.varsofttabstop = ""
 vim.o.vsts = vim.o.varsofttabstop
 vim.bo.varsofttabstop = vim.o.varsofttabstop
@@ -7873,7 +7873,7 @@ vim.bo.vsts = vim.bo.varsofttabstop
 --- See section `30.5` of the user manual for detailed explanations on how
 --- Vim works with tabs and spaces.
 ---
---- @type string
+--- @type string|string[]
 vim.o.vartabstop = ""
 vim.o.vts = vim.o.vartabstop
 vim.bo.vartabstop = vim.o.vartabstop
@@ -7950,7 +7950,7 @@ vim.go.vdir = vim.go.viewdir
 ---    slash	`deprecated` Always enabled. Uses "/" in filenames.
 ---    unix		`deprecated` Always enabled. Uses "\n" line endings.
 ---
---- @type string
+--- @type string|string[]
 vim.o.viewoptions = "folds,cursor,curdir"
 vim.o.vop = vim.o.viewoptions
 vim.go.viewoptions = vim.o.viewoptions
@@ -7983,7 +7983,7 @@ vim.go.vop = vim.go.viewoptions
 --- not get a warning for it.
 --- When combined with other words, "none" is ignored.
 ---
---- @type string
+--- @type string|string[]
 vim.o.virtualedit = ""
 vim.o.ve = vim.o.virtualedit
 vim.wo.virtualedit = vim.o.virtualedit
@@ -8038,7 +8038,7 @@ vim.go.warn = vim.o.warn
 --- line (not an empty line) then it will not move to the next line.  This
 --- makes "dl", "cl", "yl" etc. work normally.
 ---
---- @type string
+--- @type string|string[]|table<string, any>
 vim.o.whichwrap = "b,s"
 vim.o.ww = vim.o.whichwrap
 vim.go.whichwrap = vim.o.whichwrap
@@ -8067,7 +8067,7 @@ vim.go.ww = vim.go.whichwrap
 --- instead of triggering completion, type <C-V><Tab> or "\t".
 --- See also 'wildoptions' and `wildtrigger()`.
 ---
---- @type integer
+--- @type integer|string
 vim.o.wildchar = 9
 vim.o.wc = vim.o.wildchar
 vim.go.wildchar = vim.o.wildchar
@@ -8086,7 +8086,7 @@ vim.go.wc = vim.go.wildchar
 --- ```
 --- Then after typing :ss you can use CTRL-P & CTRL-N.
 ---
---- @type integer
+--- @type integer|string
 vim.o.wildcharm = 0
 vim.o.wcm = vim.o.wildcharm
 vim.go.wildcharm = vim.o.wildcharm
@@ -8107,7 +8107,7 @@ vim.go.wcm = vim.go.wildcharm
 --- a pattern from the list.  This avoids problems when a future version
 --- uses another default.
 ---
---- @type string
+--- @type string|string[]
 vim.o.wildignore = ""
 vim.o.wig = vim.o.wildignore
 vim.go.wildignore = vim.o.wildignore
@@ -8260,7 +8260,7 @@ vim.go.wmnu = vim.go.wildmenu
 --- Same as above, but buffer matches are sorted by time last used
 --- More info here: `cmdline-completion`.
 ---
---- @type string
+--- @type string|string[]|table<string, string|integer|boolean>
 vim.o.wildmode = "full"
 vim.o.wim = vim.o.wildmode
 vim.go.wildmode = vim.o.wildmode
@@ -8304,7 +8304,7 @@ vim.go.wim = vim.go.wildmode
 --- This option does not apply to `ins-completion`.  See 'completeopt' for
 --- that.
 ---
---- @type string
+--- @type string|string[]
 vim.o.wildoptions = "pum,tagfile"
 vim.o.wop = vim.o.wildoptions
 vim.go.wildoptions = vim.o.wildoptions
@@ -8386,7 +8386,7 @@ vim.wo.winbl = vim.wo.winblend
 --- ```
 ---
 ---
---- @type string
+--- @type string|string[]
 vim.o.winborder = ""
 vim.go.winborder = vim.o.winborder
 
@@ -8486,7 +8486,7 @@ vim.go.wh = vim.go.winheight
 --- ```
 ---
 ---
---- @type string
+--- @type string|string[]|table<string, string|integer|boolean>
 vim.o.winhighlight = ""
 vim.o.winhl = vim.o.winhighlight
 vim.wo.winhighlight = vim.o.winhighlight

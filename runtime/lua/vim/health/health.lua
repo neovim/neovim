@@ -149,17 +149,19 @@ local function check_config()
   end
 
   local writeable = true
-  local shadaopt = vim.fn.split(vim.o.shada, ',')
+  local shada = vim.o.shada --[[@as string]]
+  local shadaopt = vim.fn.split(shada, ',')
+  local shadafileopt = vim.o.shadafile --[[@as string]]
   local shadafile = (
-    vim.o.shada == '' and vim.o.shada
+    shada == '' and shada
     or vim.fn.substitute(vim.fn.matchstr(shadaopt[#shadaopt], '^n.\\+'), '^n', '', '')
   )
   shadafile = (
-    vim.o.shadafile == ''
+    shadafileopt == ''
       and (shadafile == '' and vim.fn.stdpath('state') .. '/shada/main.shada' or vim.fs.normalize(
         shadafile
       ))
-    or (vim.o.shadafile == 'NONE' and '' or vim.o.shadafile)
+    or (shadafileopt == 'NONE' and '' or shadafileopt)
   )
   if shadafile ~= '' and vim.fn.glob(shadafile) == '' then
     -- Since this may be the first time Nvim has been run, try to create a shada file.
@@ -367,7 +369,7 @@ local function check_rplugin_manifest()
   end
 
   --- @type string[]
-  local paths = vim.fn.map(vim.split(vim.o.runtimepath, ','), 'resolve(v:val)')
+  local paths = vim.fn.map(vim.split(vim.o.runtimepath --[[@as string]], ','), 'resolve(v:val)')
 
   for _, path in ipairs(paths) do
     handle_path(path)
