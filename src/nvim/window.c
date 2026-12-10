@@ -3450,9 +3450,10 @@ win_T *winframe_remove(win_T *win, int *dirp, tabpage_T *tp, frame_T **unflat_al
                     altfr == frp_close->fr_next, !frame_fixed_height(altfr));
   }
 
-  // If the altframe wasn't adjacent and left/above, resizing it will have
-  // changed window positions within the parent frame.  Recompute them.
-  if (altfr != frp_close->fr_prev) {
+  // If the altframe wasn't adjacent and left/above, or if it contains nested
+  // frames, resizing it may have changed window positions within the parent
+  // frame.  Recompute them.
+  if (altfr != frp_close->fr_prev || altfr->fr_layout != FR_LEAF) {
     frame_comp_pos(frp_close->fr_parent, &row, &col);
   }
 
@@ -3655,8 +3656,9 @@ void winframe_restore(win_T *wp, int dir, frame_T *unflat_altfr)
   }
 
   // Recompute window positions within the parent frame to restore them.
-  // Positions were unchanged if the altframe was adjacent and left/above.
-  if (unflat_altfr != frp->fr_prev) {
+  // Positions were unchanged if the altframe was a single window adjacent
+  // and left/above.
+  if (unflat_altfr != frp->fr_prev || unflat_altfr->fr_layout != FR_LEAF) {
     const win_T *const topleft = frame2win(frp->fr_parent);
     int row = topleft->w_winrow;
     int col = topleft->w_wincol;
