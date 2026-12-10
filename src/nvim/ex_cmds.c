@@ -3689,10 +3689,19 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
     return 0;
   }
 
+  // Save flags before modifying them in `sub_parse_flags()`. They should be
+  // restored during preview so that intermediate `do_sub()` calls comming from
+  // `ex_substitute_preview()` do not reset the flags. This allows `:substitute`
+  // with the `&` flag to keep the flags from the last `ex_substitute()` call
+  // when `inccommand` is set.
+  subflags_T saved_subflags = subflags;
+
   cmd = sub_parse_flags(cmd, &subflags, &which_pat);
 
   bool save_do_all = subflags.do_all;  // remember user specified 'g' flag
   bool save_do_ask = subflags.do_ask;  // remember user specified 'c' flag
+
+  int retv = 0;
 
   // check for a trailing count
   cmd = skipwhite(cmd);
@@ -3701,12 +3710,10 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
     i = getdigits_int(&cmd, false, INT_MAX);
     if (i <= 0 && !eap->skip && subflags.do_error) {
       emsg(_(e_zerocount));
-      xfree(sub);
-      return 0;
+      goto cleanup;
     } else if (i >= INT_MAX) {
       semsg(_(e_val_too_large_len), (int)(cmd - count_arg), count_arg);
-      xfree(sub);
-      return 0;
+      goto cleanup;
     }
     eap->line1 = eap->line2;
     eap->line2 += (linenr_T)i - 1;
@@ -3719,21 +3726,18 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
     eap->nextcmd = check_nextcmd(cmd);
     if (eap->nextcmd == NULL) {
       semsg(_(e_trailing_arg), cmd);
-      xfree(sub);
-      return 0;
+      goto cleanup;
     }
   }
 
   if (eap->skip) {          // not executing commands, only parsing
-    xfree(sub);
-    return 0;
+    goto cleanup;
   }
 
   if (!subflags.do_count && !MODIFIABLE(curbuf)) {
     // Substitution is not allowed in non-'modifiable' buffer
     emsg(_(e_modifiable));
-    xfree(sub);
-    return 0;
+    goto cleanup;
   }
 
   bool magic = ((eap->cmdidx == CMD_smagic)
@@ -3743,8 +3747,7 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
     if (subflags.do_error) {
       emsg(_(e_invcmd));
     }
-    xfree(sub);
-    return 0;
+    goto cleanup;
   }
 
   // the 'i' or 'I' flag overrules 'ignorecase' and 'smartcase'
@@ -4547,13 +4550,10 @@ skip:
   }
 
   vim_regfree(regmatch.regprog);
-  xfree(sub);
 
   // Restore the flag values, they can be used for ":&&".
   subflags.do_all = save_do_all;
   subflags.do_ask = save_do_ask;
-
-  int retv = 0;
 
   // Show 'inccommand' preview if there are matched lines.
   if (cmdpreview_ns > 0 && !aborting()) {
@@ -4568,6 +4568,13 @@ skip:
   }
 
   kv_destroy(preview_lines.subresults);
+cleanup:
+  xfree(sub);
+  // Restore the unmodified flags during preview to preserve the previous flags
+  // from the last `ex_substitute()`.
+  if (cmdpreview_ns > 0) {
+    subflags = saved_subflags;
+  }
   return retv;
 #undef ADJUST_SUB_FIRSTLNUM
 #undef PUSH_PREVIEW_LINES
