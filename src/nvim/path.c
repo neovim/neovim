@@ -785,15 +785,125 @@ static bool is_unique(char *maybe_unique, garray_T *gap, int i)
   return true;  // no match found
 }
 
+#define FF_MAX_LIMITER_PATHS 100
+
+/// Add a copy of a path to a garray.
+static void add_path_to_ga(garray_T *gap, const char *path, size_t pathlen)
+  FUNC_ATTR_NONNULL_ALL
+{
+  GA_APPEND(char *, gap, xmemdupz(path, pathlen));
+}
+
+/// Add `path[pathlen]` to gap, with the path limiter (**N) notation expanded.
+///
+/// That notation is only understood by vim_findfile(), not completion wildcard
+/// expansion, so a path is added for every number of directory levels from 0 to N.
+///
+/// e.g. a / **3 / b becomes
+///      a / b
+///      a / * / b
+///      a / * / * / b
+///      a / * / * / * / b
+///
+/// (separated out to avoid closing this comment block)
+///
+/// (up to FF_MAX_LIMITER_PATHS paths).
+///
+/// "path" must be a buffer of MAXPATHL bytes and may be changed.
+/// "off" is the offset in "path" where to start looking for "**N".
+/// "count" is the number of paths the item has already been expanded into.
+static void add_path_expand_limiter(garray_T *gap, char *path, size_t pathlen, size_t off,
+                                    int count)
+  FUNC_ATTR_NONNULL_ALL
+{
+  char *p = path + off;
+
+  while (*p != NUL) {
+    // "**" is only special at the start of a directory name.
+    if (p[0] != '*' || p[1] != '*' || (p > path && !vim_ispathsep(p[-1]))) {
+      MB_PTR_ADV(p);
+      continue;
+    }
+
+    // Get the limit, like vim_findfile_init()
+    char *end = p + 2;
+    int64_t limit = getdigits_int(&end, true, 0);
+    char *rest = end;
+    if (rest == p + 2 || (*rest != NUL && !vim_ispathsep(*rest))) {
+      // no limit given or not valid, ignore
+      p += 2;
+      continue;
+    }
+
+    size_t restlen = pathlen - (size_t)(rest - path);
+    if (limit == 0) {
+      // "**0" matches zero directory levels, remove it together with the
+      // path separator that follows.
+      if (*rest != NUL) {
+        rest++;
+        restlen--;
+      }
+      memmove(p, rest, restlen + 1);  // +1 for NUL
+      pathlen = (size_t)(p - path) + restlen;
+      continue;
+    }
+
+    if (limit < 0 || limit >= 255 || count * (limit + 1) > FF_MAX_LIMITER_PATHS) {
+      // Ignore
+      p += 2;
+      memmove(p, rest, restlen + 1);        // +1 for NUL
+      pathlen = (size_t)(p - path) + restlen;
+      continue;
+    }
+
+    // Add a path for every number of directory levels, "**N" in what
+    // follows is handled recursively.
+    char *buf = xmalloc(MAXPATHL);
+    size_t len = (size_t)(p - path);
+    memcpy(buf, path, len);
+
+    count *= (int)limit + 1;
+
+    for (int level = 0; level <= limit; level++) {
+      char *tail = rest;
+      size_t taillen = restlen;
+      if (level == 0) {
+        // zero directory levels: skip the path separator
+        if (*tail != NUL) {
+          tail++;
+          taillen--;
+        }
+      } else {
+        if (len + 2 + restlen >= MAXPATHL) {
+          break;  // path is getting too long
+        }
+
+        // Use a slash also on MS-Windows, like globpath()
+        if (level > 1) {
+          buf[len++] = '/';
+        }
+        buf[len++] = '*';
+      }
+      memcpy(buf + len, tail, taillen + 1);  // +1 for NUL
+      add_path_expand_limiter(gap, buf, len + taillen, len, count);
+    }
+    xfree(buf);
+    return;
+  }
+
+  add_path_to_ga(gap, path, pathlen);
+}
+
 /// Split the 'path' option into an array of strings in garray_T.  Relative
 /// paths are expanded to their equivalent fullpath.  This includes the "."
 /// (relative to current buffer directory) and empty path (relative to current
-/// directory) notations.
+/// directory) notations.  The path limiter (**N) notation is expanded into the
+/// equivalent paths.
 ///
 /// @param path_option  p_path or p_cdpath
 ///
-/// TODO(vim): handle upward search (;) and path limiter (**N) notations by
-/// expanding each into their equivalent path(s).
+/// TODO(vim): handle upward search (;) notation by expanding it into the equivalent
+/// path(s).
 static void expand_path_option(char *curdir, char *path_option, garray_T *gap)
   FUNC_ATTR_NONNULL_ALL
 {
@@ -817,7 +927,7 @@ static void expand_path_option(char *curdir, char *path_option, garray_T *gap)
       }
       char *p = path_tail(curbuf->b_ffname);
       size_t plen = (size_t)(p - curbuf->b_ffname);
-      if (plen + strlen(buf) >= MAXPATHL) {
+      if (plen + buflen >= MAXPATHL) {
         continue;
       }
       if (buf[1] == NUL) {
@@ -849,7 +959,7 @@ static void expand_path_option(char *curdir, char *path_option, garray_T *gap)
       buflen = simplify_filename(buf);
     }
 
-    GA_APPEND(char *, gap, xmemdupz(buf, buflen));
+    add_path_expand_limiter(gap, buf, buflen, 0, 1);
   }
 
   xfree(buf);

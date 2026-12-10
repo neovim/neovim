@@ -1739,8 +1739,8 @@ There are three different types of searching:
 <   This searches the same directories, but in a different order.
 
    Note that completion for ":find", ":sfind", and ":tabfind" commands do not
-   currently work with 'path' items that contain a URL or use the double star
-   with depth limiter (/usr/**2) or upward search (;) notations.
+   currently work with 'path' items that contain a URL or use the upward
+   search (;) notation.
 
 ==============================================================================
 Trusted Files							*trust*
