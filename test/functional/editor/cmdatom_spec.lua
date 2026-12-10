@@ -1007,6 +1007,36 @@ describe('CmdAtom', function()
       eq(k("Vj:<C-U>'<,'>s/xx/YY/<NL>"), atom_last().keys)
     end)
 
+    for _, mapping in ipairs({
+      { ':<C-U>lua ReplaceSelection(true)<CR>', '' },
+      { '<Cmd>lua ReplaceSelection(false)<CR>', '<Esc>' },
+    }) do
+      it('repeats a Visual edit from ' .. mapping[1], function()
+        n.exec_lua(function()
+          _G.ReplaceSelection = function(ended)
+            local first = vim.fn.getpos(ended and "'<" or 'v')
+            local last = vim.fn.getpos(ended and "'>" or '.')
+            vim.api.nvim_buf_set_text(
+              0, first[2] - 1, first[3] - 1, last[2] - 1, last[3], { 'XXX' }
+            )
+          end
+        end)
+        command('xnoremap gh ' .. mapping[1])
+        fn.setline(1, 'aa bbb')
+        feed('gg0viwgh' .. mapping[2])
+        eq('XXX bbb', fn.getline(1))
+        feed('W.')
+        eq('XXX XXX', fn.getline(1))
+      end)
+    end
+
+    it('preserves dot-repeat after a Visual mapping that only moves the cursor', function()
+      command('xnoremap gh <Cmd>normal! l<CR>')
+      fn.setline(1, { 'aa bbb', 'cccc ddddd' })
+      feed('gg0viwcX<Esc>j0vgh<Esc>0.')
+      eq({ 'X bbb', 'X ddddd' }, get_lines())
+    end)
+
     it('|visual-fixed-size| example in visual.txt', function()
       n.exec_lua([[
         local vop ---@type string?

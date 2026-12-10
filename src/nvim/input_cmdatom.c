@@ -1079,8 +1079,7 @@ static void atom_visual_span_flush(void)
 ///
 /// @param suffix  Owned.
 /// @param spec  The completing operator, or NULL.
-/// @param redoable  Prep redo. Unreplayable (or "gv") selection preps "1v" + op (fixed-size
-///                  visual-repeat).
+/// @param redoable  Prep redo. Operators can fall back to fixed-size "1v" repeat.
 /// @return  True if the redo was prepped.
 static bool atom_visual_end_suffix(char *suffix, const CmdSpec *spec, bool redoable)
 {
@@ -1093,11 +1092,11 @@ static bool atom_visual_end_suffix(char *suffix, const CmdSpec *spec, bool redoa
   String v = replayable ? atoms_concat_keys(vatom.atoms, 0) : (String)STRING_INIT;
   // Redo: the collected keys, else "1v" fallback. The tail (reg/count/op) comes from the suffix:
   // prep/atom cannot diverge, and suffixes inexpressible as spec ("r<C-V><CR>") stay replayable.
-  const bool prepped = redoable && spec != NULL && suffix != NULL
-                       && (replayable || spec->op != NUL);
+  const bool redo_keys = redoable && replayable && atom_visual_redoable();
+  const bool prepped = redoable && suffix != NULL
+                       && (spec != NULL ? replayable || spec->op != NUL : redo_keys);
 
   if (prepped) {
-    const bool redo_keys = atom_visual_redoable();
     prep_redo_visual(redo_keys ? v.data : "1v", redo_keys ? v.size : 2, (CmdSpec){ 0 });
     redo_append_str(suffix, -1);
   }
@@ -1529,17 +1528,25 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
     }
   } else if (old->visual.active && !child) {
     CmdAtom own = atom_visual_pending() ? atom_from_frame(ca, old) : (CmdAtom){ 0 };
+    const bool can_redo = user && atom_visual_typed() && root->redo_frame == 0
+                          && curbuf == vatom.origin.buf.br_buf && curwin == vatom.origin.win
+                          && global_ops == old->global_ops;
     if (own.keys != NULL) {
-      // This frame's children ended the session (":norm!" op in Lua mapping). #41956
+      // An Ex mapping can finish the selection and edit it using the Visual marks.
+      const bool redo = can_redo && mapped && own.type == kAExcmd && atom_origin_changed(old->origin);
       char *suffix = own.keys;
       own.keys = NULL;
       atom_free(&own);
-      atom_visual_end_suffix(suffix, NULL, false);
+      atom_visual_end_suffix(suffix, NULL, redo);
     } else if (user && atom_visual_replayable() && kv_size(vatom.atoms) > 0) {
       // Cursor moved to selection-end after ESC/"v"-toggle. Even though this is technically
       // a "motion", it's more intuitive to always replay it? #41631
+      // <Cmd> can edit the selection before Escape ends the session.
+      const CmdAtom *last = &kv_last(vatom.atoms);
+      const bool redo = can_redo && ca->cmdchar == ESC && last->type == kAExcmd
+                        && last->spec.cmd == K_COMMAND && last->changed;
       char suffix[2] = { ESC, NUL };
-      atom_visual_end_suffix(xstrdup(suffix), NULL, false);
+      atom_visual_end_suffix(xstrdup(suffix), NULL, redo);
     } else {
       atom_visual_end_suffix(NULL, NULL, false);  // Discards, or keeps for the user frame.
     }
