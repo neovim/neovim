@@ -122,6 +122,7 @@ struct exarg {
   linenr_T line1;               ///< the first line number
   linenr_T line2;               ///< the second line number or count
   cmd_addr_T addr_type;         ///< type of the count/range
+  bool visual_pattern;          ///< The compiled command pattern uses the Visual area.
   int flags;                    ///< extra flags after count: EXFLAG_
   char *do_ecmd_cmd;            ///< +command arg to be used in edited file
   linenr_T do_ecmd_lnum;        ///< the line number in an edited file

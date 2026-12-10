@@ -2382,13 +2382,12 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
 
   // 7. Execute the command.
   int retv = 0;
-  const bool whole_buffer = ea.addr_type == ADDR_LINES && !visual_range
-                            && (ea.addr_count >= 2
-                                || (ea.addr_count == 0 && (ea.argt & EX_DFLALL)))
-                            && ea.line1 == 1 && ea.line2 == curbuf->b_ml.ml_line_count;
-  const CmdOrigin origin = whole_buffer ? atom_origin() : (CmdOrigin){ 0 };
+  const bool independent_range = atom_visual_replayable() && ea.addr_type == ADDR_LINES
+                                 && !visual_range
+                                 && (ea.addr_count > 0 || (ea.argt & EX_DFLALL));
+  const CmdOrigin origin = independent_range ? atom_origin() : (CmdOrigin){ 0 };
   const int result = execute_cmd0(&retv, &ea, &errormsg, false);
-  if (whole_buffer && atom_origin_changed(origin)) {
+  if (independent_range && !ea.visual_pattern && atom_origin_changed(origin)) {
     atom_visual_skip_redo();
   }
   if (result == FAIL) {

@@ -114,7 +114,7 @@ static struct {
   size_t done;       ///< Subatoms already-cascaded as spans; `atoms[done..]` is the pending tail.
   uint64_t global_ops;  ///< Snapshot before the selection started.
   bool mapped_edit;     ///< A captured <Cmd> mapping edited the selection's buffer.
-  bool skip_redo;       ///< A command targeted the buffer independently of the selection.
+  bool skip_redo;       ///< A command edited an independently addressed range.
 } vatom;
 
 /// Interactively typed keys of the executing command. Collected during a composite (its `lhs`
@@ -1000,7 +1000,7 @@ void atom_visual_reset(void)
   mc_vsel_clear();
 }
 
-/// Exclude a buffer-wide command from Visual mapping redo.
+/// Exclude an independently addressed edit from Visual mapping redo.
 void atom_visual_skip_redo(void)
 {
   vatom.skip_redo = true;

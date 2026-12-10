@@ -1069,8 +1069,10 @@ describe('CmdAtom', function()
     for _, mapping in ipairs({
       { ':<C-U>1,$s/zz/ZZ/g<CR>', '' },
       { '<Cmd>%s/zz/ZZ/g<CR>', '<Esc>' },
+      { ':<C-U>2s/zz/ZZ/<CR>', '' },
+      { '<Cmd>2s/zz/ZZ/<CR>', '<Esc>' },
     }) do
-      it('preserves dot-repeat after a buffer-wide substitution from ' .. mapping[1], function()
+      it('preserves dot-repeat after an independently addressed substitution from ' .. mapping[1], function()
         command('xnoremap gh ' .. mapping[1])
         fn.setline(1, { 'aa bbb', 'zz', 'cccc ddddd' })
         feed('gg0viwcX<Esc>gg0viwgh')
@@ -1079,6 +1081,15 @@ describe('CmdAtom', function()
         eq({ 'X bbb', 'ZZ', 'X ddddd' }, get_lines())
       end)
     end
+
+    it('repeats a substitution restricted by the Visual pattern atom', function()
+      command([[xnoremap gh :<C-U>%s/\%V\w\+/ZZ/g<CR>]])
+      fn.setline(1, { 'aa bbb', 'cccc ddddd' })
+      feed('gg0viwgh')
+      eq({ 'ZZ bbb', 'cccc ddddd' }, get_lines())
+      feed('G0.')
+      eq({ 'ZZ bbb', 'ZZ ddddd' }, get_lines())
+    end)
 
     it('repeats a global mapping addressed to Visual marks spanning the buffer', function()
       command('xnoremap gh :g/aa/s/aa/ZZ/<CR>')
