@@ -53,7 +53,6 @@ describe('nvim.zip', function()
   end
 
   before_each(function()
-    t.skip(vim.fn.executable('unzip') == 0, 'unzip not available')
     root = vim.fs.normalize(t.tmpname(false) .. ' space%#')
     t.mkdir(root)
   end)
