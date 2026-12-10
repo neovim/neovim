@@ -1495,7 +1495,8 @@ require('vim._core.options')
 ---@deprecated
 vim.loop = vim.uv
 
--- Deprecated. Remove at Nvim 2.0
+-- Remove at Nvim 2.0
+---@deprecated
 vim.highlight = vim._defer_deprecated_module('vim.highlight', 'vim.hl')
 
 return vim
