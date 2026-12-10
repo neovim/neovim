@@ -56,6 +56,7 @@
 #include "nvim/highlight_group.h"
 #include "nvim/indent.h"
 #include "nvim/input.h"
+#include "nvim/input_cmdatom.h"
 #include "nvim/insert.h"
 #include "nvim/lua/executor.h"
 #include "nvim/macros_defs.h"
@@ -4740,6 +4741,9 @@ void ex_global(exarg_T *eap)
         smsg(0, _("Pattern not found: %s"), used_pat);
       }
     } else {
+      if (eap->line1 == 1 && eap->line2 == curbuf->b_ml.ml_line_count) {
+        atom_visual_skip_redo();
+      }
       global_exe(cmd);
     }
     ml_clearmarked();         // clear rest of the marks

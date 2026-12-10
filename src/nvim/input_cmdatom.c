@@ -114,6 +114,7 @@ static struct {
   size_t done;       ///< Subatoms already-cascaded as spans; `atoms[done..]` is the pending tail.
   uint64_t global_ops;  ///< Snapshot before the selection started.
   bool mapped_edit;     ///< A captured <Cmd> mapping edited the selection's buffer.
+  bool skip_redo;       ///< A command targeted the buffer independently of the selection.
 } vatom;
 
 /// Interactively typed keys of the executing command. Collected during a composite (its `lhs`
@@ -995,7 +996,14 @@ void atom_visual_reset(void)
   vatom.done = 0;
   vatom.global_ops = 0;
   vatom.mapped_edit = false;
+  vatom.skip_redo = false;
   mc_vsel_clear();
+}
+
+/// Exclude a buffer-wide command from Visual mapping redo.
+void atom_visual_skip_redo(void)
+{
+  vatom.skip_redo = true;
 }
 
 /// Visual atom is pending. A void session still accumulates, for the `lhs` label.
@@ -1535,7 +1543,7 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
     CmdAtom own = atom_visual_pending() ? atom_from_frame(ca, old) : (CmdAtom){ 0 };
     const bool can_redo = user && atom_visual_typed() && root->redo_frame == 0
                           && curbuf == vatom.origin.buf.br_buf && curwin == vatom.origin.win
-                          && global_ops == vatom.global_ops;
+                          && global_ops == vatom.global_ops && !vatom.skip_redo;
     if (own.keys != NULL) {
       // An Ex mapping can finish the selection and edit it using the Visual marks.
       const bool redo = can_redo && mapped && own.type == kAExcmd && atom_origin_changed(old->origin);
@@ -1544,10 +1552,11 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
       atom_free(&own);
       atom_visual_end_suffix(suffix, NULL, redo);
     } else if (user && atom_visual_replayable() && kv_size(vatom.atoms) > 0) {
-      // Cursor moved to selection-end after ESC/"v"-toggle. Even though this is technically
+      // Cursor moved to selection-end after ESC/CTRL-C/"v"-toggle. Even though this is technically
       // a "motion", it's more intuitive to always replay it? #41631
       const bool redo = can_redo && vatom.mapped_edit
-                        && (ca->cmdchar == ESC || ca->cmdchar == old->visual.mode);
+                        && (ca->cmdchar == ESC || ca->cmdchar == Ctrl_C
+                            || ca->cmdchar == old->visual.mode);
       char suffix[2] = { ESC, NUL };
       atom_visual_end_suffix(xstrdup(suffix), NULL, redo);
     } else {

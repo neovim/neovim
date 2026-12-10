@@ -1010,6 +1010,7 @@ describe('CmdAtom', function()
     for _, mapping in ipairs({
       { ':<C-U>lua ReplaceSelection(true)<CR>', '' },
       { '<Cmd>lua ReplaceSelection(false)<CR>', '<Esc>' },
+      { '<Cmd>lua ReplaceSelection(false)<CR>', '<C-C>' },
       { '<Cmd>lua ReplaceSelection(false)<CR>', 'o<Esc>' },
       { '<Cmd>lua ReplaceSelection(false)<CR>', 'v' },
     }) do
@@ -1025,8 +1026,12 @@ describe('CmdAtom', function()
         end)
         command('xnoremap gh ' .. mapping[1])
         fn.setline(1, 'aa bbb')
-        feed('gg0viwgh' .. mapping[2])
+        feed('gg0viwgh')
         eq('XXX bbb', fn.getline(1))
+        if mapping[2] ~= '' then
+          feed(mapping[2])
+          eq('n', fn.mode())
+        end
         feed('W.')
         eq('XXX XXX', fn.getline(1))
       end)
@@ -1048,6 +1053,17 @@ describe('CmdAtom', function()
       eq({ 'aa bbb', 'cccc ddddd' }, get_lines())
       feed('j0.')
       eq({ 'aa bbb', 'X ddddd' }, get_lines())
+    end)
+
+    it('preserves dot-repeat after a buffer-wide Visual global mapping', function()
+      command('xnoremap gh :<C-U>g/zzz/d<CR>')
+      fn.setline(1, { 'aa bbb', 'zzz', 'cccc ddddd' })
+      feed('gg0viwcX<Esc>')
+      eq({ 'X bbb', 'zzz', 'cccc ddddd' }, get_lines())
+      feed('gg0viwgh')
+      eq({ 'X bbb', 'cccc ddddd' }, get_lines())
+      feed('G0.')
+      eq({ 'X bbb', 'X ddddd' }, get_lines())
     end)
 
     it('|visual-fixed-size| example in visual.txt', function()
