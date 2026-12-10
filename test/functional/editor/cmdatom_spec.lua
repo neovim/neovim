@@ -1010,8 +1010,10 @@ describe('CmdAtom', function()
     for _, mapping in ipairs({
       { ':<C-U>lua ReplaceSelection(true)<CR>', '' },
       { '<Cmd>lua ReplaceSelection(false)<CR>', '<Esc>' },
+      { '<Cmd>lua ReplaceSelection(false)<CR>', 'o<Esc>' },
+      { '<Cmd>lua ReplaceSelection(false)<CR>', 'v' },
     }) do
-      it('repeats a Visual edit from ' .. mapping[1], function()
+      it('repeats a Visual edit from ' .. mapping[1] .. mapping[2], function()
         n.exec_lua(function()
           _G.ReplaceSelection = function(ended)
             local first = vim.fn.getpos(ended and "'<" or 'v')
@@ -1035,6 +1037,17 @@ describe('CmdAtom', function()
       fn.setline(1, { 'aa bbb', 'cccc ddddd' })
       feed('gg0viwcX<Esc>j0vgh<Esc>0.')
       eq({ 'X bbb', 'X ddddd' }, get_lines())
+    end)
+
+    it('preserves dot-repeat after a Visual mapping that undoes an edit', function()
+      command('xnoremap gh <Cmd>undo<CR>')
+      fn.setline(1, { 'aa bbb', 'cccc ddddd' })
+      feed('gg0viwcX<Esc>')
+      eq({ 'X bbb', 'cccc ddddd' }, get_lines())
+      feed('viwgh<Esc>')
+      eq({ 'aa bbb', 'cccc ddddd' }, get_lines())
+      feed('j0.')
+      eq({ 'aa bbb', 'X ddddd' }, get_lines())
     end)
 
     it('|visual-fixed-size| example in visual.txt', function()

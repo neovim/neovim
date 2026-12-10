@@ -112,6 +112,8 @@ static struct {
   uint64_t frame;    ///< Frame that pushed the last subatom. An enclosing frame must not recapture
                      ///< its keys, restart its session, nor void it (`frame` > its own id).
   size_t done;       ///< Subatoms already-cascaded as spans; `atoms[done..]` is the pending tail.
+  uint64_t global_ops;  ///< Snapshot before the selection started.
+  bool mapped_edit;     ///< A captured <Cmd> mapping edited the selection's buffer.
 } vatom;
 
 /// Interactively typed keys of the executing command. Collected during a composite (its `lhs`
@@ -991,6 +993,8 @@ void atom_visual_reset(void)
   vatom.origin = (CmdOrigin){ 0 };
   vatom.frame = 0;
   vatom.done = 0;
+  vatom.global_ops = 0;
+  vatom.mapped_edit = false;
   mc_vsel_clear();
 }
 
@@ -1512,6 +1516,7 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
       atom_visual_reset();
       vatom.state = kVatomFed;  // Promoted below if this frame is user input.
       vatom.origin = old->origin;
+      vatom.global_ops = old->global_ops;
     }
     if (atom_visual_pending() && user && !synthetic && (old->keytyped || atom_composite_active())) {
       // Recalculated on every frame.
@@ -1530,7 +1535,7 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
     CmdAtom own = atom_visual_pending() ? atom_from_frame(ca, old) : (CmdAtom){ 0 };
     const bool can_redo = user && atom_visual_typed() && root->redo_frame == 0
                           && curbuf == vatom.origin.buf.br_buf && curwin == vatom.origin.win
-                          && global_ops == old->global_ops;
+                          && global_ops == vatom.global_ops;
     if (own.keys != NULL) {
       // An Ex mapping can finish the selection and edit it using the Visual marks.
       const bool redo = can_redo && mapped && own.type == kAExcmd && atom_origin_changed(old->origin);
@@ -1541,10 +1546,8 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
     } else if (user && atom_visual_replayable() && kv_size(vatom.atoms) > 0) {
       // Cursor moved to selection-end after ESC/"v"-toggle. Even though this is technically
       // a "motion", it's more intuitive to always replay it? #41631
-      // <Cmd> can edit the selection before Escape ends the session.
-      const CmdAtom *last = &kv_last(vatom.atoms);
-      const bool redo = can_redo && ca->cmdchar == ESC && last->type == kAExcmd
-                        && last->spec.cmd == K_COMMAND && last->changed;
+      const bool redo = can_redo && vatom.mapped_edit
+                        && (ca->cmdchar == ESC || ca->cmdchar == old->visual.mode);
       char suffix[2] = { ESC, NUL };
       atom_visual_end_suffix(xstrdup(suffix), NULL, redo);
     } else {
@@ -1618,6 +1621,10 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
       // Same for ":cnext<CR>" or "<Cmd>cnext<CR>".
       CmdAtom atom = atom_from_frame(ca, old);
       atom.origin = old->origin;
+      if (vis && mapped && ca->cmdchar == K_COMMAND && changed
+          && curbuf == old->origin.buf.br_buf && curwin == old->origin.win) {
+        vatom.mapped_edit = true;
+      }
       atom_push(false, &atom);
     } else if (vis && ca->cmdchar == K_LUA) {
       // Lua mapping moved the selection. Ignore subatoms, use atom_from_frame() instead. #41956
