@@ -1043,6 +1043,16 @@ TermKeyResult termkey_getkey_force(TermKey *tk, TermKeyKey *key)
   return ret;
 }
 
+/// Cancel a framed control string when the caller consumes a new escape sequence.
+void termkey_cancel_incomplete(TermKey *tk)
+{
+  TermKeyKey key;
+  size_t nbytes = 0;
+  if (tk->buffcount > 0 && peekkey(tk, &key, 0, &nbytes) == TERMKEY_RES_INCOMPLETE) {
+    eat_bytes(tk, tk->buffcount);
+  }
+}
+
 size_t termkey_push_bytes(TermKey *tk, const char *bytes, size_t len)
 {
   if (tk->buffstart) {

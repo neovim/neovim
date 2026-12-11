@@ -1678,6 +1678,7 @@ describe('TUI', function()
       {5:-- INSERT --}                                      |
       {5:-- TERMINAL --}                                    |
     ]])
+    -- Cross the one-second response timeout, then split the ST terminator.
     local palette = '\027]4;36;rgb:0000/afaf/8787'
     feed_data('\027]4;')
     screen:expect_unchanged(false, 1200)
@@ -1704,6 +1705,21 @@ describe('TUI', function()
     feed_data('\027]52;c;unfinished\024c\027]')
     expect_child_buf_lines({ 'abcd' })
     eq({ palette, clipboard }, child_exec_lua('return _G.osc_responses'))
+  end)
+
+  it('resumes keyboard input when paste or focus interrupts an OSC reply', function()
+    t.skip(is_os('win'), 'ConPTY does not pass OSC input')
+    poke_both_eventloop()
+
+    feed_data('i')
+    wait_for_mode('i')
+    feed_data('\027]52;c;partial\027[200~paste\027[201~')
+    expect_child_buf_lines({ 'paste' })
+    feed_data('k')
+    expect_child_buf_lines({ 'pastek' })
+
+    feed_data('\027]52;c;partial\027[Oz')
+    expect_child_buf_lines({ 'pastekz' })
   end)
 
   it('accepts ASCII control sequences', function()
