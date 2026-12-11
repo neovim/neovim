@@ -901,14 +901,6 @@ static int diff_write(buf_T *buf, diffin_T *din, linenr_T start, linenr_T end)
     return diff_write_buffer(buf, &din->din_mmfile, start, end);
   }
 
-  // Writing the diff buffers may trigger changes in the window structure
-  // via ctx_switch()/ctx_restore() commands.
-  // This may cause recursively calling winframe_remove() which is not safe and causes
-  // use after free, so let's stop it here.
-  if (frames_locked()) {
-    return FAIL;
-  }
-
   if (end < 0) {
     end = buf->b_ml.ml_line_count;
   }
@@ -1116,6 +1108,13 @@ void ex_diffupdate(exarg_T *eap)
 {
   if (diff_busy) {
     diff_need_update = true;
+    return;
+  }
+
+  // Updating may run autocommands and 'diffexpr', which is not safe while
+  // a window is being removed.  Keep the diff invalid and update later.
+  if (frames_locked()) {
+    curtab->tp_diff_invalid = true;
     return;
   }
 
