@@ -419,6 +419,10 @@ MsgID msg_multihl(MsgID id, HlMessage hl_msg, const char *kind, bool history, bo
 
   if (history && kv_size(hl_msg)) {
     msg_hist_add_multihl(hl_msg, false);
+    // Nothing pending: sent as "empty" (`print()`), so no flush will reset msg_ext_history.
+    if (!msg_ext_pending()) {
+      msg_ext_history = false;
+    }
   }
 
   msg_ext_skip_flush = false;
@@ -2406,7 +2410,8 @@ void msg_puts_len(const char *const str, const ptrdiff_t len, int hl_id, bool hi
 
   // Don't print anything when using ":silent cmd" or empty message.
   if (msg_silent != 0 || *str == NUL) {
-    if (*str == NUL && ui_has(kUIMessages)) {
+    // An empty chunk of a non-empty message is not an "empty" message.
+    if (*str == NUL && ui_has(kUIMessages) && !msg_ext_pending()) {
       msg_ext_no_fast();
       ui_call_msg_show(cstr_as_string("empty"), (Array)ARRAY_DICT_INIT, false, false, false,
                        INTEGER_OBJ(-1), (String)STRING_INIT);
@@ -2448,6 +2453,12 @@ void msg_puts_len(const char *const str, const ptrdiff_t len, int hl_id, bool hi
   }
 
   need_fileinfo = false;
+}
+
+/// Whether the current ext message has chunks not yet flushed.
+static bool msg_ext_pending(void)
+{
+  return msg_ext_last_attr != -1 || (msg_ext_chunks && msg_ext_chunks->size > 0);
 }
 
 static void msg_ext_emit_chunk(void)
