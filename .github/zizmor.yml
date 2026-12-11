@@ -5,7 +5,6 @@ rules:
   dangerous-triggers:
     ignore:
       - backport.yml
-      - labeler_pr.yml
   unpinned-uses:
     config:
       policies:
