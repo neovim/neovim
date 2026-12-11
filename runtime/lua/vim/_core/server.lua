@@ -109,9 +109,15 @@ function M.serverlist(opts, addrs)
   -- TODO: track TCP servers, somehow.
   -- TODO: support Windows named pipes.
   local root = vim.fs.normalize(vim.fn.stdpath('run') .. '/..')
-  local socket_paths = vim.fs.find(function(name, _)
-    return name:match('nvim.*')
-  end, { path = root, type = 'socket', limit = math.huge })
+  local socket_paths = vim
+    .iter(vim.fs.dir(root, { depth = 2 }))
+    :map(function(name, type)
+      ---@cast name string
+      if type == 'socket' and vim.fs.basename(name):match('^nvim%.') then
+        return vim.fs.joinpath(root, name)
+      end
+    end)
+    :totable()
 
   socket_paths = vim.tbl_filter(function(sock)
     return not seen[sock]
