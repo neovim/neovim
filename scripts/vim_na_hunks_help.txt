@@ -121,6 +121,7 @@
 \*\(job\|sound\|term\|test_gui\)_[_a-zA-Z0-9]\+()\*
 \*autocommand-events\*
 \*blowfish2\?\*
+\*bug-reports\*
 \*builtin-function-list\*
 \*channel-functions\*
 \*editorconfig-install\*
