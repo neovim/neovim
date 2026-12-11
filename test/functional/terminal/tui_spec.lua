@@ -1655,6 +1655,57 @@ describe('TUI', function()
     end)
   end)
 
+  it('keeps fragmented OSC replies across the response timeout', function()
+    t.skip(is_os('win'), 'ConPTY does not pass OSC input')
+    poke_both_eventloop()
+    child_session:request('nvim_set_option_value', 'ttimeoutlen', 10, {})
+    child_exec_lua([[
+      _G.osc_responses = {}
+      vim.api.nvim_create_autocmd('TermResponse', {
+        callback = function(ev)
+          if ev.data.sequence:sub(1, 2) == '\027]' then
+            table.insert(_G.osc_responses, ev.data.sequence)
+          end
+        end,
+      })
+    ]])
+
+    feed_data('i')
+    screen:expect([[
+      ^                                                  |
+      {100:~                                                 }|*3
+      {3:[No Name]                                         }|
+      {5:-- INSERT --}                                      |
+      {5:-- TERMINAL --}                                    |
+    ]])
+    local palette = '\027]4;36;rgb:0000/afaf/8787'
+    feed_data('\027]4;')
+    screen:expect_unchanged(false, 1200)
+    feed_data('36;rgb:0000/afaf/8787\027')
+    screen:expect_unchanged(false, 100)
+    feed_data('\\a')
+    screen:expect([[
+      a^                                                 |
+      {100:~                                                 }|*3
+      {3:[No Name] [+]                                     }|
+      {5:-- INSERT --}                                      |
+      {5:-- TERMINAL --}                                    |
+    ]])
+
+    local clipboard = '\027]52;c;dGVzdA=='
+    feed_data('\027]52;c;')
+    screen:expect_unchanged(false, 1200)
+    feed_data('dGVzdA==\007b')
+
+    expect_child_buf_lines({ 'ab' })
+
+    -- CAN cancels an unfinished response, and a bare ESC ] still maps as Alt-].
+    child_session:request('nvim_set_keymap', 'i', '<M-]>', 'd', { noremap = true })
+    feed_data('\027]52;c;unfinished\024c\027]')
+    expect_child_buf_lines({ 'abcd' })
+    eq({ palette, clipboard }, child_exec_lua('return _G.osc_responses'))
+  end)
+
   it('accepts ASCII control sequences', function()
     feed_data('i')
     feed_data('\022\007') -- ctrl+g
