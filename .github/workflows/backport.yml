@@ -29,6 +29,11 @@ jobs:
         with:
           app-id: ${{ vars.BACKPORT_APP }}
           private-key: ${{ secrets.BACKPORT_KEY }}
+          # Least-privilege permissions for korthout/backport-action.
+          # XXX: if a backport touches .github/workflows/ it needs
+          # permission-workflows; we will just backport those "manually".
+          permission-contents: write
+          permission-pull-requests: write
 
       - name: Create backport PR
         id: backport
