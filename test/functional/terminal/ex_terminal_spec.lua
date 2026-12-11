@@ -196,6 +196,25 @@ describe(':terminal', function()
     api.nvim_set_current_buf(buf1)
     eq({ blocking = false, mode = 't' }, api.nvim_get_mode())
   end)
+
+ it('switching to a terminal buffer from a modified buffer', function()
+    command('set nohidden')
+
+    local oldbuf = api.nvim_get_current_buf()
+    fn.setline(1, 'test content')
+    ok(fn.getbufinfo(oldbuf)[1].changed == 1)
+
+    command('hide terminal')
+
+    local newbuf = api.nvim_get_current_buf()
+    neq(oldbuf, newbuf)
+    eq({ blocking = false, mode = 'nt' }, api.nvim_get_mode())
+
+    local info = fn.getbufinfo(oldbuf)[1]
+    eq(1, info.hidden)
+    eq(1, info.loaded)
+    eq(1, info.changed)
+  end)
 end)
 
 local function test_terminal_with_fake_shell(backslash)
