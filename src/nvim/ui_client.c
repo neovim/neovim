@@ -454,6 +454,9 @@ void ui_client_attach_to_restarted_server(bool error_restart)
     }
     chan_id = ui_client_start_server(first_arg, cmdargs.size, argv);
     xfree(argv);
+    if (chan_id == 0) {  // Exit with the crashed server's status.
+      goto cleanup;
+    }
   } else {  // "restart" UI event: connect to the new server.
     bool is_tcp = socket_address_tcp_host_end(first_arg) != NULL;
     const char *err = NULL;

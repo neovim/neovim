@@ -3319,6 +3319,18 @@ describe('TUI', function()
     screen:expect({ any = vim.pesc('[Process exited 1]') })
   end)
 
+  it('exits if server crashes and restarting it fails', function()
+    child_session:request('nvim__set_restart_on_crash', '/nonexistent/nvim', { 'nvim' })
+    local _, server_pid = child_session:request('nvim_call_function', 'getpid', {})
+    exec_lua([[vim.uv.kill(..., 'sigkill')]], server_pid)
+    screen:expect({
+      any = {
+        'E903: Process failed to start',
+        is_os('win') and '%[Process exited %d+%]' or '%[Process exited 137%]',
+      },
+    })
+  end)
+
   it('exit on deadly signal dismisses dialog (returns default)', function()
     t.skip(is_os('win'), 'N/A SIGTERM is TerminateProcess() on Windows: no VimLeavePre')
     local confirmed = t.tmpname()
