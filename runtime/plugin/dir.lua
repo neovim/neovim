@@ -35,7 +35,7 @@ end, { silent = true, desc = 'Reload directory' })
 ---@param path string
 ---@return boolean
 local function should_open(buf, path)
-  if path == '' then
+  if path == '' or not api.nvim_buf_is_loaded(buf) then
     return false
   end
   if vim.bo[buf].buftype ~= '' and vim.b[buf].nvim_dir == nil then
