@@ -32,6 +32,7 @@
 #include "nvim/mapping.h"
 #include "nvim/mbyte.h"
 #include "nvim/mcursor.h"
+#include "nvim/memline.h"
 #include "nvim/memory.h"
 #include "nvim/normal.h"
 #include "nvim/normal_defs.h"
@@ -112,6 +113,9 @@ static struct {
   uint64_t frame;    ///< Frame that pushed the last subatom. An enclosing frame must not recapture
                      ///< its keys, restart its session, nor void it (`frame` > its own id).
   size_t done;       ///< Subatoms already-cascaded as spans; `atoms[done..]` is the pending tail.
+  uint64_t global_ops;  ///< Snapshot before the selection started.
+  bool mapped_edit;     ///< A captured <Cmd> mapping edited the selection's buffer.
+  bool skip_redo;       ///< A command edited an independently addressed range.
 } vatom;
 
 /// Interactively typed keys of the executing command. Collected during a composite (its `lhs`
@@ -991,7 +995,16 @@ void atom_visual_reset(void)
   vatom.origin = (CmdOrigin){ 0 };
   vatom.frame = 0;
   vatom.done = 0;
+  vatom.global_ops = 0;
+  vatom.mapped_edit = false;
+  vatom.skip_redo = false;
   mc_vsel_clear();
+}
+
+/// Exclude an independently addressed edit from Visual mapping redo.
+void atom_visual_skip_redo(void)
+{
+  vatom.skip_redo = true;
 }
 
 /// Visual atom is pending. A void session still accumulates, for the `lhs` label.
@@ -1011,6 +1024,46 @@ static bool atom_visual_typed(void)
 bool atom_visual_replayable(void)
 {
   return atom_visual_pending() && !(vatom.state & kVatomVoid);
+}
+
+/// Veto Visual mapping redo if an API replacement extends outside the pre-command selection.
+/// The replacement range uses an exclusive end, including for whole-line edits.
+void atom_visual_check_edit(buf_T *buf, pos_T start, pos_T end, bool linewise)
+{
+  if (cur_frame == NULL || !atom_visual_replayable() || atom_blocked()) {
+    return;
+  }
+  const CmdFrame *frame = root_frame();
+  if (!frame->visual.active || frame->origin.buf.br_buf != buf) {
+    return;
+  }
+
+  pos_T first = frame->visual.start;
+  pos_T last = frame->origin.pos;
+  if (lt(last, first)) {
+    const pos_T tmp = first;
+    first = last;
+    last = tmp;
+  }
+  if (frame->visual.mode == 'V') {
+    first.col = first.coladd = 0;
+    last.lnum++;
+    last.col = last.coladd = 0;
+  } else if (frame->visual.mode == 'v' && !linewise && !first.coladd && !last.coladd) {
+    if (*p_sel != 'e' || equalpos(first, last)) {
+      const colnr_T len = ml_get_buf_len(buf, last.lnum);
+      if (last.col < len) {
+        last.col += utf_ptr2len(ml_get_buf(buf, last.lnum) + last.col);
+      }
+    }
+  } else {
+    // A contiguous API range cannot in general be compared to a block or virtual selection.
+    atom_visual_skip_redo();
+    return;
+  }
+  if (lt(start, first) || lt(last, end)) {
+    atom_visual_skip_redo();
+  }
 }
 
 /// Pending Visual atom's keys can redo: replayable, and no "gv".
@@ -1079,8 +1132,7 @@ static void atom_visual_span_flush(void)
 ///
 /// @param suffix  Owned.
 /// @param spec  The completing operator, or NULL.
-/// @param redoable  Prep redo. Unreplayable (or "gv") selection preps "1v" + op (fixed-size
-///                  visual-repeat).
+/// @param redoable  Prep redo. Operators can fall back to fixed-size "1v" repeat.
 /// @return  True if the redo was prepped.
 static bool atom_visual_end_suffix(char *suffix, const CmdSpec *spec, bool redoable)
 {
@@ -1093,11 +1145,11 @@ static bool atom_visual_end_suffix(char *suffix, const CmdSpec *spec, bool redoa
   String v = replayable ? atoms_concat_keys(vatom.atoms, 0) : (String)STRING_INIT;
   // Redo: the collected keys, else "1v" fallback. The tail (reg/count/op) comes from the suffix:
   // prep/atom cannot diverge, and suffixes inexpressible as spec ("r<C-V><CR>") stay replayable.
-  const bool prepped = redoable && spec != NULL && suffix != NULL
-                       && (replayable || spec->op != NUL);
+  const bool redo_keys = redoable && replayable && atom_visual_redoable();
+  const bool prepped = redoable && suffix != NULL
+                       && (spec != NULL ? replayable || spec->op != NUL : redo_keys);
 
   if (prepped) {
-    const bool redo_keys = atom_visual_redoable();
     prep_redo_visual(redo_keys ? v.data : "1v", redo_keys ? v.size : 2, (CmdSpec){ 0 });
     redo_append_str(suffix, -1);
   }
@@ -1513,6 +1565,7 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
       atom_visual_reset();
       vatom.state = kVatomFed;  // Promoted below if this frame is user input.
       vatom.origin = old->origin;
+      vatom.global_ops = old->global_ops;
     }
     if (atom_visual_pending() && user && !synthetic && (old->keytyped || atom_composite_active())) {
       // Recalculated on every frame.
@@ -1529,17 +1582,24 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
     }
   } else if (old->visual.active && !child) {
     CmdAtom own = atom_visual_pending() ? atom_from_frame(ca, old) : (CmdAtom){ 0 };
+    const bool can_redo = user && atom_visual_typed() && root->redo_frame == 0
+                          && curbuf == vatom.origin.buf.br_buf && curwin == vatom.origin.win
+                          && global_ops == vatom.global_ops && !vatom.skip_redo;
     if (own.keys != NULL) {
-      // This frame's children ended the session (":norm!" op in Lua mapping). #41956
+      // An Ex mapping can finish the selection and edit it using the Visual marks.
+      const bool redo = can_redo && mapped && own.type == kAExcmd && atom_origin_changed(old->origin);
       char *suffix = own.keys;
       own.keys = NULL;
       atom_free(&own);
-      atom_visual_end_suffix(suffix, NULL, false);
+      atom_visual_end_suffix(suffix, NULL, redo);
     } else if (user && atom_visual_replayable() && kv_size(vatom.atoms) > 0) {
-      // Cursor moved to selection-end after ESC/"v"-toggle. Even though this is technically
+      // Cursor moved to selection-end after ESC/CTRL-C/"v"-toggle. Even though this is technically
       // a "motion", it's more intuitive to always replay it? #41631
+      const bool redo = can_redo && vatom.mapped_edit
+                        && (ca->cmdchar == ESC || ca->cmdchar == Ctrl_C
+                            || ca->cmdchar == old->visual.mode);
       char suffix[2] = { ESC, NUL };
-      atom_visual_end_suffix(xstrdup(suffix), NULL, false);
+      atom_visual_end_suffix(xstrdup(suffix), NULL, redo);
     } else {
       atom_visual_end_suffix(NULL, NULL, false);  // Discards, or keeps for the user frame.
     }
@@ -1611,6 +1671,10 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
       // Same for ":cnext<CR>" or "<Cmd>cnext<CR>".
       CmdAtom atom = atom_from_frame(ca, old);
       atom.origin = old->origin;
+      if (vis && mapped && ca->cmdchar == K_COMMAND && changed
+          && curbuf == old->origin.buf.br_buf && curwin == old->origin.win) {
+        vatom.mapped_edit = true;
+      }
       atom_push(false, &atom);
     } else if (vis && ca->cmdchar == K_LUA) {
       // Lua mapping moved the selection. Ignore subatoms, use atom_from_frame() instead. #41956

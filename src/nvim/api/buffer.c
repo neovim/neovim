@@ -26,6 +26,7 @@
 #include "nvim/cursor.h"
 #include "nvim/ex_cmds.h"
 #include "nvim/extmark.h"
+#include "nvim/input_cmdatom.h"
 #include "nvim/extmark_defs.h"
 #include "nvim/globals.h"
 #include "nvim/lua/executor.h"
@@ -379,6 +380,8 @@ void nvim_buf_set_lines(uint64_t channel_id, Buffer buf, Integer start, Integer 
     }
 
     bcount_t deleted_bytes = get_region_bytecount(b, (linenr_T)start, (linenr_T)end, 0, 0);
+    atom_visual_check_edit(b, (pos_T){ .lnum = (linenr_T)start },
+                           (pos_T){ .lnum = (linenr_T)end }, true);
 
     // If the size of the range is reducing (ie, new_len < old_len) we
     // need to delete some old_len. We do this at the start, by
@@ -612,6 +615,8 @@ void nvim_buf_set_text(uint64_t channel_id, Buffer buf, Integer start_row, Integ
       api_set_error(err, kErrorTypeException, "Failed to save undo information");
       goto end;
     }
+    atom_visual_check_edit(b, (pos_T){ .lnum = (linenr_T)start_row, .col = (colnr_T)start_col },
+                           (pos_T){ .lnum = (linenr_T)end_row, .col = (colnr_T)end_col }, false);
 
     ptrdiff_t extra = 0;  // lines added to text, can be negative
     size_t old_len = (size_t)(end_row - start_row + 1);
