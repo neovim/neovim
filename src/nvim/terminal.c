@@ -153,7 +153,8 @@ struct terminal {
   //  - receive data from libvterm as a result of key presses.
   char textbuf[TEXTBUF_SIZE];
 
-  ScrollbackLine **sb_buffer;  ///< Scrollback storage.
+  ScrollbackLine **sb_buffer;  ///< Scrollback storage, a ring (see SB_LINE()).
+  size_t sb_start;             ///< Index of the newest line in sb_buffer.
   size_t sb_current;           ///< Lines stored in sb_buffer.
   size_t sb_size;              ///< Capacity of sb_buffer.
   /// "virtual index" that points to the first sb_buffer row that we need to
@@ -463,6 +464,9 @@ static void term_output_callback(const char *s, size_t len, void *user_data)
 {
   terminal_send((Terminal *)user_data, s, len);
 }
+
+/// Scrollback line `i`, 0 being the newest.
+#define SB_LINE(term, i) ((term)->sb_buffer[((term)->sb_start + (i)) % (term)->sb_size])
 
 /// Allocates a terminal's scrollback buffer if it hasn't been allocated yet.
 /// Does nothing if it's already allocated, unlike adjust_scrollback().
@@ -1242,7 +1246,7 @@ void terminal_destroy(Terminal **termpp)
       set_del(ptr_t, &invalidated_terminals, term);
     }
     for (size_t i = 0; i < term->sb_current; i++) {
-      xfree(term->sb_buffer[i]);
+      xfree(SB_LINE(term, i));
     }
     xfree(term->sb_buffer);
     xfree(term->title);
@@ -1724,21 +1728,14 @@ static int term_sb_push(int cols, const VTermScreenCell *cells, void *data)
   size_t c = (size_t)cols;
   ScrollbackLine *sbrow = NULL;
   if (term->sb_current == term->sb_size) {
-    if (term->sb_buffer[term->sb_current - 1]->cols == c) {
+    ScrollbackLine *oldest = SB_LINE(term, term->sb_current - 1);
+    if (oldest->cols == c) {
       // Recycle old row if it's the right size
-      sbrow = term->sb_buffer[term->sb_current - 1];
+      sbrow = oldest;
     } else {
-      xfree(term->sb_buffer[term->sb_current - 1]);
+      xfree(oldest);
     }
     term->sb_deleted++;
-
-    // Make room at the start by shifting to the right.
-    memmove(term->sb_buffer + 1, term->sb_buffer,
-            sizeof(term->sb_buffer[0]) * (term->sb_current - 1));
-  } else if (term->sb_current > 0) {
-    // Make room at the start by shifting to the right.
-    memmove(term->sb_buffer + 1, term->sb_buffer,
-            sizeof(term->sb_buffer[0]) * term->sb_current);
   }
 
   if (!sbrow) {
@@ -1746,8 +1743,10 @@ static int term_sb_push(int cols, const VTermScreenCell *cells, void *data)
     sbrow->cols = c;
   }
 
-  // New row is added at the start of the storage buffer.
-  term->sb_buffer[0] = sbrow;
+  // The new row is the newest, it takes the slot before the previous newest one (if full, the
+  // slot of the oldest one).
+  term->sb_start = (term->sb_start + term->sb_size - 1) % term->sb_size;
+  SB_LINE(term, 0) = sbrow;
   if (term->sb_current < term->sb_size) {
     term->sb_current++;
   }
@@ -1783,11 +1782,9 @@ static int term_sb_pop(int cols, VTermScreenCell *cells, void *data)
     term->old_height++;
   }
 
-  ScrollbackLine *sbrow = term->sb_buffer[0];
+  ScrollbackLine *sbrow = SB_LINE(term, 0);
+  term->sb_start = (term->sb_start + 1) % term->sb_size;
   term->sb_current--;
-  // Forget the "popped" row by shifting the rest onto it.
-  memmove(term->sb_buffer, term->sb_buffer + 1,
-          sizeof(term->sb_buffer[0]) * (term->sb_current));
 
   size_t cols_to_copy = MIN((size_t)cols, sbrow->cols);
 
@@ -1815,7 +1812,7 @@ static int term_sb_clear(void *data)
   }
 
   for (size_t i = 0; i < term->sb_current; i++) {
-    xfree(term->sb_buffer[i]);
+    xfree(SB_LINE(term, i));
   }
 
   term->sb_deleted += term->sb_current;
@@ -2277,7 +2274,7 @@ static void fetch_row(Terminal *term, int row, int end_col)
 static bool fetch_cell(Terminal *term, int row, int col, VTermScreenCell *cell)
 {
   if (row < 0) {
-    ScrollbackLine *sbrow = term->sb_buffer[-row - 1];
+    ScrollbackLine *sbrow = SB_LINE(term, (size_t)(-row - 1));
     if ((size_t)col < sbrow->cols) {
       *cell = sbrow->cells[col];
     } else {
@@ -2472,7 +2469,7 @@ static void adjust_scrollback(Terminal *term, buf_T *buf)
     for (size_t i = 0; i < diff; i++) {
       ml_delete_buf(buf, 1, false);
       term->sb_current--;
-      xfree(term->sb_buffer[term->sb_current]);
+      xfree(SB_LINE(term, term->sb_current));
     }
     mark_adjust_buf(buf, 1, (linenr_T)diff, MAXLNUM, -(linenr_T)diff, true,
                     kMarkAdjustTerm, kExtmarkUndo);
@@ -2480,9 +2477,14 @@ static void adjust_scrollback(Terminal *term, buf_T *buf)
   }
 
   // Resize the scrollback storage.
-  size_t sb_region = sizeof(ScrollbackLine *) * scbk;
   if (scbk != term->sb_size) {
-    term->sb_buffer = xrealloc(term->sb_buffer, sb_region);
+    ScrollbackLine **sb_buffer = xmalloc(sizeof(ScrollbackLine *) * scbk);
+    for (size_t i = 0; i < term->sb_current; i++) {
+      sb_buffer[i] = SB_LINE(term, i);
+    }
+    xfree(term->sb_buffer);
+    term->sb_buffer = sb_buffer;
+    term->sb_start = 0;
   }
 
   term->sb_size = scbk;

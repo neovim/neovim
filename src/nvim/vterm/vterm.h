@@ -146,11 +146,12 @@ struct VTermScreen {
   unsigned global_reverse : 1;
   unsigned reflow : 1;
 
-  // Primary and Altscreen. buffers[1] is lazily allocated as needed
-  ScreenCell *buffers[2];
+  // Primary and Altscreen. buffers[1] is lazily allocated as needed. Each one is an array of
+  // pointers to its rows, so that a scroll moves the pointers instead of the cells.
+  ScreenCell **buffers[2];
 
   // buffer will == buffers[0] or buffers[1], depending on altscreen
-  ScreenCell *buffer;
+  ScreenCell **buffer;
 
   // buffer for a single screen row used in scrollback storage callbacks
   VTermScreenCell *sb_buffer;
