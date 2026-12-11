@@ -3997,6 +3997,11 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
             // avoid calling update_screen() in vgetorpeek()
             p_lz = false;
 
+            // Start from the match each time: a key that is
+            // not an answer comes back here, and the change
+            // below must not be added to the cursor again.
+            curwin->w_cursor.col = regmatch.startpos[0].col;
+
             if (new_start.data != NULL) {
               // There already was a substitution, we would
               // like to show this to the user.  We cannot

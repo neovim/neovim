@@ -1537,4 +1537,42 @@ func Test_substitute_expr_cpo()
   delfunc XSubExpr
 endfunc
 
+" Test that undo after a confirmed substitution restores the state right
+" before the confirmed match, also when "\r" splits the line (issue #4798)
+func Test_sub_undo_after_confirm()
+  new
+  call setline(1, 'foofoo')
+  call feedkeys(":s/foo/bar\\r/gc\<CR>yy", 'xt')
+  call assert_equal(['bar', 'bar', ''], getline(1, '$'))
+  call feedkeys('u', 'xt')
+  "call assert_equal(['bar', 'foo'], getline(1, '$'))
+  "call feedkeys('u', 'xt')
+  call assert_equal(['foofoo'], getline(1, '$'))
+  bwipe!
+
+  " Without "\r" all the matches in one line are still undone at once.
+  new
+  call setline(1, 'aXbXcXd')
+  call feedkeys(":s/X/-/gc\<CR>yyy", 'xt')
+  call assert_equal(['a-b-c-d'], getline(1, '$'))
+  call feedkeys('u', 'xt')
+  call assert_equal(['aXbXcXd'], getline(1, '$'))
+  bwipe!
+endfunc
+
+" A key that is not an answer at the prompt of ":s///c", after an earlier
+" match in the line was replaced by text of another length, must not move the
+" cursor away from the match.
+func Test_sub_confirm_ignored_key_keeps_cursor()
+  new
+  for keys in ['', 'x', 'xxx', "\<C-E>\<C-Y>"]
+    call setline(1, 'a b c')
+    call cursor(1, 1)
+    call feedkeys(":s/[abc]/XYZ/gc\<CR>y" .. keys .. "q", 'xt')
+    call assert_equal('XYZ b c', getline(1))
+    call assert_equal(5, col('.'), 'keys: ' .. keys)
+  endfor
+  bwipe!
+endfunc
+
 " vim: shiftwidth=2 sts=2 expandtab
