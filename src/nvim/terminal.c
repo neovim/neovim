@@ -124,6 +124,32 @@ typedef struct {
   OptInt save_w_p_siso;
 } TerminalState;
 
+typedef struct {
+  int16_t idx;
+  int rgb;
+  bool is_default;
+} TerminalColorAttrs;
+
+// TODO(noib3): drop these types and use ghostty_terminal_vt_write_until() once we pin to a version
+// of Ghostty that includes https://github.com/ghostty-org/ghostty/pull/14802.
+typedef enum {
+  kTermRequestParserNormal = 0,
+  kTermRequestParserEsc,
+  kTermRequestParserString,     ///< Inside an OSC, DCS or APC string.
+  kTermRequestParserStringEsc,  ///< After an ESC inside a string.
+} TermRequestParserState;
+
+typedef enum {
+  kTermRequestKindOsc = 0,
+  kTermRequestKindDcs,
+  kTermRequestKindApc,
+} TermRequestKind;
+
+typedef enum {
+  kTermRequestTerminatorBel = 0,
+  kTermRequestTerminatorSt,
+} TermRequestTerminator;
+
 #include "terminal.c.generated.h"
 
 // Delay for refreshing the terminal buffer after receiving updates from
@@ -145,7 +171,12 @@ struct terminal {
   TerminalOptions opts;  // options passed to terminal_alloc()
   VTerm *vt;
   VTermScreen *vts;
+  VTermPos vterm_cursor;
   GhosttyTerminal ghostty;
+  int width, height;  ///< Size of the Ghostty terminal.
+  GhosttyRenderState ghostty_render_state;
+  GhosttyRenderStateRowIterator ghostty_render_row_iterator;
+  GhosttyRenderStateRowCells ghostty_render_row_cells;
   GhosttyKeyEncoder ghostty_key_encoder;
   GhosttyKeyEvent ghostty_key_event;
   GhosttyMouseEncoder ghostty_mouse_encoder;
@@ -168,10 +199,6 @@ struct terminal {
   /// Lines in the terminal buffer belonging to the screen instead of the scrollback.
   int old_height;
 
-  char *title;     // VTermStringFragment buffer
-  size_t title_len;
-  size_t title_size;
-
   // buf_T instance that acts as a "drawing surface" for libvterm
   // we can't store a direct reference to the buffer because the
   // refresh_timer_cb may be called after the buffer was freed, and there's
@@ -189,7 +216,7 @@ struct terminal {
   int invalid_start, invalid_end;   // invalid rows in libvterm screen
   struct {
     int row, col;
-    int shape;
+    GhosttyRenderStateCursorVisualStyle shape;
     bool visible;  ///< Terminal wants to show cursor.
                    ///< `TerminalState.cursor_visible` indicates whether it is actually shown.
     bool blink;
@@ -213,7 +240,9 @@ struct terminal {
   StringBuilder selection;  ///< Growable array containing full selection data
 
   StringBuilder termrequest_buffer;  ///< Growable array containing unfinished request sequence
-  VTermTerminator termrequest_terminator;  ///< Terminator (BEL or ST) used in the termrequest
+  TermRequestParserState termrequest_state;  ///< Current request parser state.
+  TermRequestKind termrequest_kind;  ///< Current OSC/DCS/APC sequence kind.
+  TermRequestTerminator termrequest_terminator;  ///< Terminator (BEL or ST) used in request.
 
   size_t refcount;                  // reference count
 };
@@ -221,9 +250,9 @@ struct terminal {
 static VTermScreenCallbacks vterm_screen_callbacks = {
   .damage = term_damage,
   .moverect = term_moverect,
-  .movecursor = term_movecursor,
+  .movecursor = term_mixed_movecursor,
   .settermprop = term_settermprop,
-  .bell = term_bell,
+  .bell = NULL,
   .theme = term_theme,
   .sb_pushline = term_sb_push,  // Called before a line goes offscreen.
   .sb_popline = term_sb_pop,
@@ -247,7 +276,7 @@ static void emit_termrequest(void **argv)
   int row = (int)(intptr_t)argv[4];
   int col = (int)(intptr_t)argv[5];
   size_t sb_deleted = (size_t)(intptr_t)argv[6];
-  VTermTerminator terminator = (VTermTerminator)(intptr_t)argv[7];
+  TermRequestTerminator terminator = (TermRequestTerminator)(intptr_t)argv[7];
 
   buf_T *buf = handle_get_buffer(buf_handle);
   if (!buf || buf->terminal == NULL) {  // Terminal already closed.
@@ -280,7 +309,7 @@ static void emit_termrequest(void **argv)
   PUT_C(data, "cursor", ARRAY_OBJ(cursor));
   PUT_C(data, "terminator",
         terminator ==
-        VTERM_TERMINATOR_BEL ? STATIC_CSTR_AS_OBJ("\x07") : STATIC_CSTR_AS_OBJ("\x1b\\"));
+        kTermRequestTerminatorBel ? STATIC_CSTR_AS_OBJ("\x07") : STATIC_CSTR_AS_OBJ("\x1b\\"));
 
   term->refcount++;
   apply_autocmds_group(EVENT_TERMREQUEST, NULL, NULL, true, AUGROUP_ALL, buf, curwin, NULL,
@@ -312,6 +341,7 @@ static void schedule_termrequest(Terminal *term)
   term->pending.send = xmalloc(sizeof(StringBuilder));
   kv_init(*term->pending.send);
 
+  terminal_ghostty_cursor_position_update(term);
   int line = row_to_linenr(term, term->cursor.row);
   multiqueue_put(main_loop.events, emit_termrequest, (void *)(intptr_t)term->buf_handle,
                  xmemdup(term->termrequest_buffer.items, term->termrequest_buffer.size),
@@ -351,98 +381,84 @@ static int parse_osc8(const char *str, int *attr)
   return 1;
 }
 
-static int on_osc(int command, VTermStringFragment frag, void *user)
+static void termrequest_finish(Terminal *term, TermRequestTerminator terminator)
   FUNC_ATTR_NONNULL_ALL
 {
-  Terminal *term = user;
-
-  if (frag.str == NULL || frag.len == 0) {
-    return 0;
-  }
-
-  if (command != 8 && !has_event(EVENT_TERMREQUEST)) {
-    return 1;
-  }
-
-  if (frag.initial) {
-    kv_size(term->termrequest_buffer) = 0;
-    kv_printf(term->termrequest_buffer, "\x1b]%d;", command);
-  }
-  kv_concat_len(term->termrequest_buffer, frag.str, frag.len);
-  if (frag.final) {
-    term->termrequest_terminator = frag.terminator;
-    if (has_event(EVENT_TERMREQUEST)) {
-      schedule_termrequest(term);
-    }
-    if (command == 8) {
-      kv_push(term->termrequest_buffer, NUL);
-      const size_t off = STRLEN_LITERAL("\x1b]8;");
-      int attr = 0;
-      if (parse_osc8(term->termrequest_buffer.items + off, &attr)) {
-        VTermState *state = vterm_obtain_state(term->vt);
-        VTermValue value = { .number = attr };
-        vterm_state_set_penattr(state, VTERM_ATTR_URI, VTERM_VALUETYPE_INT, &value);
-      }
-    }
-  }
-  return 1;
+  term->termrequest_terminator = terminator;
+  term->termrequest_state = kTermRequestParserNormal;
 }
 
-static int on_dcs(const char *command, size_t commandlen, VTermStringFragment frag, void *user)
+/// Feeds one byte of terminal output to the TermRequest parser.
+///
+/// @return true if "c" terminated an OSC, DCS or APC request, which is then in
+///         "term->termrequest_buffer" without its terminator.
+static bool termrequest_parse_byte(Terminal *term, uint8_t c)
+  FUNC_ATTR_NONNULL_ALL
 {
-  Terminal *term = user;
+  switch (term->termrequest_state) {
+  case kTermRequestParserNormal:
+    // In UTF-8, single bytes in 0x80-0x9f are continuation bytes, not C1 introducers.
+    if (c == ESC) {
+      term->termrequest_state = kTermRequestParserEsc;
+    }
+    return false;
 
-  if (command == NULL || frag.str == NULL) {
-    return 0;
-  }
-  if (!has_event(EVENT_TERMREQUEST)) {
-    return 1;
-  }
-
-  if (frag.initial) {
+  case kTermRequestParserEsc:
+    switch (c) {
+    case ']':
+      term->termrequest_kind = kTermRequestKindOsc;
+      break;
+    case 'P':
+      term->termrequest_kind = kTermRequestKindDcs;
+      break;
+    case '_':
+      term->termrequest_kind = kTermRequestKindApc;
+      break;
+    case ESC:
+      return false;
+    default:
+      term->termrequest_state = kTermRequestParserNormal;
+      return false;
+    }
+    term->termrequest_state = kTermRequestParserString;
     kv_size(term->termrequest_buffer) = 0;
-    kv_printf(term->termrequest_buffer, "\x1bP%.*s", (int)commandlen, command);
+    kv_push(term->termrequest_buffer, ESC);
+    kv_push(term->termrequest_buffer, (char)c);
+    return false;
+
+  case kTermRequestParserStringEsc:
+    if (c == '\\') {
+      termrequest_finish(term, kTermRequestTerminatorSt);
+      return true;
+    }
+    // Not an ST, so the ESC is part of the string, and so is "c" if it's another ESC.
+    kv_push(term->termrequest_buffer, ESC);
+    term->termrequest_state = kTermRequestParserString;
+    if (c == ESC) {
+      kv_push(term->termrequest_buffer, ESC);
+      return false;
+    }
+    FALLTHROUGH;
+
+  case kTermRequestParserString:
+    // Like Ghostty, treat a single 0x9c as ST only in an APC. In OSC and DCS it's UTF-8 content.
+    if (c == 0x9c && term->termrequest_kind == kTermRequestKindApc) {
+      termrequest_finish(term, kTermRequestTerminatorSt);
+      return true;
+    }
+    if (term->termrequest_kind == kTermRequestKindOsc && c == BELL) {
+      termrequest_finish(term, kTermRequestTerminatorBel);
+      return true;
+    }
+    if (c == ESC) {
+      term->termrequest_state = kTermRequestParserStringEsc;
+      return false;
+    }
+    kv_push(term->termrequest_buffer, (char)c);
+    return false;
   }
-  kv_concat_len(term->termrequest_buffer, frag.str, frag.len);
-  if (frag.final) {
-    term->termrequest_terminator = frag.terminator;
-    schedule_termrequest(term);
-  }
-  return 1;
+  return false;
 }
-
-static int on_apc(VTermStringFragment frag, void *user)
-{
-  Terminal *term = user;
-  if (frag.str == NULL || frag.len == 0) {
-    return 0;
-  }
-
-  if (!has_event(EVENT_TERMREQUEST)) {
-    return 1;
-  }
-
-  if (frag.initial) {
-    kv_size(term->termrequest_buffer) = 0;
-    kv_printf(term->termrequest_buffer, "\x1b_");
-  }
-  kv_concat_len(term->termrequest_buffer, frag.str, frag.len);
-  if (frag.final) {
-    term->termrequest_terminator = frag.terminator;
-    schedule_termrequest(term);
-  }
-  return 1;
-}
-
-static VTermStateFallbacks vterm_fallbacks = {
-  .control = NULL,
-  .csi = NULL,
-  .osc = on_osc,
-  .dcs = on_dcs,
-  .apc = on_apc,
-  .pm = NULL,
-  .sos = NULL,
-};
 
 void terminal_init(void)
 {
@@ -567,6 +583,132 @@ static GhosttyMouseButton held_mouse_button(Terminal *term)
   return GHOSTTY_MOUSE_BUTTON_UNKNOWN;
 }
 
+static void terminal_ghostty_cursor_position_update(Terminal *term)
+  FUNC_ATTR_NONNULL_ALL
+{
+  if (terminal_mixed_screen_use_vterm(term)) {
+    VTermPos pos = term->vterm_cursor;
+    term->cursor.col = pos.col;
+    term->cursor.row = pos.row;
+    return;
+  }
+  uint16_t col = 0;
+  uint16_t row = 0;
+  assert_ok(ghostty_terminal_get(term->ghostty,
+                                 GHOSTTY_TERMINAL_DATA_CURSOR_X,
+                                 &col));
+  assert_ok(ghostty_terminal_get(term->ghostty,
+                                 GHOSTTY_TERMINAL_DATA_CURSOR_Y,
+                                 &row));
+  term->cursor.col = (int)col;
+  term->cursor.row = (int)row;
+}
+
+/// Updates term->cursor from the render state. Falls back to the cursor position on the active
+/// screen when the cursor isn't in the viewport.
+static void fetch_cursor(Terminal *term)
+  FUNC_ATTR_NONNULL_ALL
+{
+  GhosttyRenderStateCursor cursor = GHOSTTY_INIT_SIZED(GhosttyRenderStateCursor);
+  assert_ok(ghostty_render_state_get(term->ghostty_render_state,
+                                     GHOSTTY_RENDER_STATE_DATA_CURSOR,
+                                     &cursor));
+
+  int old_row = term->cursor.row;
+  int old_col = term->cursor.col;
+  if (terminal_mixed_screen_use_vterm(term)) {
+    term->cursor.col = term->vterm_cursor.col;
+    term->cursor.row = term->vterm_cursor.row;
+  } else if (cursor.viewport_has_value) {
+    term->cursor.col = cursor.viewport_x;
+    term->cursor.row = cursor.viewport_y;
+  } else {
+    terminal_ghostty_cursor_position_update(term);
+  }
+  bool position_changed = term->cursor.row != old_row || term->cursor.col != old_col;
+  bool visibility_changed = term->cursor.visible != cursor.visible;
+  bool style_changed = term->cursor.blink != cursor.blinking
+                       || term->cursor.shape != cursor.visual_style;
+  term->cursor.visible = cursor.visible;
+  term->cursor.blink = cursor.blinking;
+  term->cursor.shape = cursor.visual_style;
+
+  if (style_changed) {
+    term->pending.cursor = true;
+  }
+  if (position_changed || visibility_changed || style_changed) {
+    invalidate_terminal(term, -1, -1);
+  }
+}
+
+static GhosttyTerminalCursorStyle default_cursor_style(void)
+{
+  switch (shape_table[SHAPE_IDX_TERM].shape) {
+  case SHAPE_BLOCK:
+    return GHOSTTY_TERMINAL_CURSOR_STYLE_BLOCK;
+  case SHAPE_HOR:
+    return GHOSTTY_TERMINAL_CURSOR_STYLE_UNDERLINE;
+  case SHAPE_VER:
+    return GHOSTTY_TERMINAL_CURSOR_STYLE_BAR;
+  }
+  UNREACHABLE;
+}
+
+/// Sets the cursor Ghostty falls back to when the child resets it (DECSCUSR 0) from the terminal
+/// mode of 'guicursor'.
+static void update_default_cursor(Terminal *term)
+  FUNC_ATTR_NONNULL_ALL
+{
+  GhosttyTerminalCursorStyle style = default_cursor_style();
+  assert_ok(ghostty_terminal_set(term->ghostty,
+                                 GHOSTTY_TERMINAL_OPT_DEFAULT_CURSOR_STYLE,
+                                 &style));
+
+  bool blink = shape_table[SHAPE_IDX_TERM].blinkon != 0
+               && shape_table[SHAPE_IDX_TERM].blinkoff != 0;
+  assert_ok(ghostty_terminal_set(term->ghostty,
+                                 GHOSTTY_TERMINAL_OPT_DEFAULT_CURSOR_BLINK,
+                                 &blink));
+}
+
+/// Applies a 'guicursor' change to all terminals.
+void terminal_update_default_cursor_all(void)
+{
+  FOR_ALL_BUFFERS(buf) {
+    if (buf->terminal) {
+      update_default_cursor(buf->terminal);
+      update_render_state(buf->terminal);
+    }
+  }
+}
+
+static size_t get_history_rows(Terminal *term)
+  FUNC_ATTR_NONNULL_ALL
+{
+  size_t rows = 0;
+  assert_ok(ghostty_terminal_get(term->ghostty,
+                                 GHOSTTY_TERMINAL_DATA_SCROLLBACK_ROWS,
+                                 &rows));
+  return rows;
+}
+
+// Keep the old active/history boundary coherent while libvterm owns scrollback.
+// Resize reflow and pruning can make the two backends retain different row counts.
+static bool terminal_mixed_screen_use_vterm(Terminal *term)
+{
+  return get_history_rows(term) != term->sb_current;
+}
+
+static int term_mixed_movecursor(VTermPos new_pos, VTermPos old_pos, int visible, void *data)
+{
+  Terminal *term = data;
+  term->vterm_cursor = new_pos;
+  if (terminal_mixed_screen_use_vterm(term)) {
+    invalidate_terminal(term, -1, -1);
+  }
+  return 1;
+}
+
 // public API {{{
 
 /// Allocates a terminal instance and initializes terminal properties.
@@ -597,10 +739,35 @@ Terminal *terminal_alloc(buf_T *buf, TerminalOptions opts)
   vterm_set_utf8(term->vt, 1);
   // Create Ghostty
   assert_ok(ghostty_terminal_new(NULL, &term->ghostty, opts.width, opts.height));
+  term->width = opts.width;
+  term->height = opts.height;
   assert_ok(ghostty_terminal_set(term->ghostty, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_BYTES,
                                  NULL));
   assert_ok(ghostty_terminal_set(term->ghostty, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_LINES,
                                  &(size_t){ SB_MAX }));
+  assert_ok(ghostty_render_state_new(NULL, &term->ghostty_render_state));
+  assert_ok(ghostty_render_state_row_iterator_new(NULL,
+                                                  &term->ghostty_render_row_iterator));
+  assert_ok(ghostty_render_state_row_cells_new(NULL, &term->ghostty_render_row_cells));
+  GhosttyTerminalModeConfig grapheme_cluster = {
+    .mode = GHOSTTY_MODE_GRAPHEME_CLUSTER,
+    .value = true,
+  };
+  // Set the reset default too, so a full reset (RIS) doesn't turn clustering off.
+  assert_ok(ghostty_terminal_set(term->ghostty, GHOSTTY_TERMINAL_OPT_MODE_DEFAULT,
+                                 &grapheme_cluster));
+  assert_ok(ghostty_terminal_set(term->ghostty, GHOSTTY_TERMINAL_OPT_USERDATA, term));
+#if defined(__GNUC__)
+# pragma GCC diagnostic push
+# pragma GCC diagnostic ignored "-Wpedantic"
+#endif
+  assert_ok(ghostty_terminal_set(term->ghostty, GHOSTTY_TERMINAL_OPT_BELL,
+                                 (const void *)on_bell));
+  assert_ok(ghostty_terminal_set(term->ghostty, GHOSTTY_TERMINAL_OPT_TITLE_CHANGED,
+                                 (const void *)on_title_changed));
+#if defined(__GNUC__)
+# pragma GCC diagnostic pop
+#endif
   assert_ok(ghostty_key_encoder_new(NULL, &term->ghostty_key_encoder));
   assert_ok(ghostty_key_event_new(NULL, &term->ghostty_key_event));
   assert_ok(ghostty_mouse_encoder_new(NULL, &term->ghostty_mouse_encoder));
@@ -618,7 +785,6 @@ Terminal *terminal_alloc(buf_T *buf, TerminalOptions opts)
   vterm_screen_enable_reflow(term->vts, true);
   // delete empty lines at the end of the buffer
   vterm_screen_set_callbacks(term->vts, &vterm_screen_callbacks, term);
-  vterm_screen_set_unrecognised_fallbacks(term->vts, &vterm_fallbacks, term);
   vterm_screen_set_damage_merge(term->vts, VTERM_DAMAGE_SCROLL);
   vterm_screen_reset(term->vts, 1);
   vterm_output_set_callback(term->vt, term_output_callback, term);
@@ -627,27 +793,8 @@ Terminal *terminal_alloc(buf_T *buf, TerminalOptions opts)
   vterm_state_set_selection_callbacks(state, &vterm_selection_callbacks, term,
                                       term->selection_buffer, SELECTIONBUF_SIZE);
 
-  VTermValue cursor_shape;
-  switch (shape_table[SHAPE_IDX_TERM].shape) {
-  case SHAPE_BLOCK:
-    cursor_shape.number = VTERM_PROP_CURSORSHAPE_BLOCK;
-    break;
-  case SHAPE_HOR:
-    cursor_shape.number = VTERM_PROP_CURSORSHAPE_UNDERLINE;
-    break;
-  case SHAPE_VER:
-    cursor_shape.number = VTERM_PROP_CURSORSHAPE_BAR_LEFT;
-    break;
-  }
-  vterm_state_set_termprop(state, VTERM_PROP_CURSORSHAPE, &cursor_shape);
-
-  VTermValue cursor_blink;
-  if (shape_table[SHAPE_IDX_TERM].blinkon != 0 && shape_table[SHAPE_IDX_TERM].blinkoff != 0) {
-    cursor_blink.boolean = true;
-  } else {
-    cursor_blink.boolean = false;
-  }
-  vterm_state_set_termprop(state, VTERM_PROP_CURSORBLINK, &cursor_blink);
+  update_default_cursor(term);
+  update_render_state(term);
 
   // Force a initial refresh of the screen to ensure the buffer will always
   // have as many lines as screen rows when refresh_scrollback() is called.
@@ -722,7 +869,13 @@ void terminal_open(Terminal **termpp, buf_T *buf)
     abort();
   }
 
+  GhosttyColorRgb palette[256];
+  assert_ok(ghostty_terminal_get(term->ghostty,
+                                 GHOSTTY_TERMINAL_DATA_COLOR_PALETTE_DEFAULT,
+                                 palette));
+
   VTermState *state = vterm_obtain_state(term->vt);
+
   // Configure the color palette. Try to get the color from:
   //
   // - b:terminal_color_{NUM}
@@ -733,22 +886,32 @@ void terminal_open(Terminal **termpp, buf_T *buf)
     char var[64];
     snprintf(var, sizeof(var), "terminal_color_%d", i);
     char *name = get_config_string(buf, var, &arena);
-    if (name) {
-      int dummy;
-      RgbValue color_val = name_to_color(name, &dummy);
-
-      if (color_val != -1) {
-        VTermColor color;
-        vterm_color_rgb(&color,
-                        (uint8_t)((color_val >> 16) & 0xFF),
-                        (uint8_t)((color_val >> 8) & 0xFF),
-                        (uint8_t)((color_val >> 0) & 0xFF));
-        vterm_state_set_palette_color(state, i, &color);
-        term->color_set[i] = true;
-      }
+    if (!name) {
+      continue;
     }
+    int dummy;
+    RgbValue color_val = name_to_color(name, &dummy);
+    if (color_val == -1) {
+      continue;
+    }
+    palette[i] = (GhosttyColorRgb){
+      .r = (uint8_t)((color_val >> 16) & 0xFF),
+      .g = (uint8_t)((color_val >> 8) & 0xFF),
+      .b = (uint8_t)((color_val >> 0) & 0xFF),
+    };
+    VTermColor color;
+    vterm_color_rgb(&color,
+                    (uint8_t)((color_val >> 16) & 0xFF),
+                    (uint8_t)((color_val >> 8) & 0xFF),
+                    (uint8_t)((color_val >> 0) & 0xFF));
+    vterm_state_set_palette_color(state, i, &color);
+    term->color_set[i] = true;
   }
   arena_mem_free(arena_finish(&arena));
+
+  assert_ok(ghostty_terminal_set(term->ghostty,
+                                 GHOSTTY_TERMINAL_OPT_COLOR_PALETTE,
+                                 palette));
 }
 
 /// Closes the Terminal buffer.
@@ -915,6 +1078,9 @@ void terminal_check_size(Terminal *term)
   vterm_set_size(term->vt, height, width);
   vterm_screen_flush_damage(term->vts);
   assert_ok(ghostty_terminal_resize(term->ghostty, width, height, 0, 0));
+  term->width = width;
+  term->height = height;
+  update_render_state(term);
   set_mouse_encoder_size(term, width, height);
   term->pending.resize = true;
   invalidate_terminal(term, -1, -1);
@@ -1121,7 +1287,7 @@ static void terminal_check_cursor(void)
   } else {
     // Nudge cursor when returning to normal-mode.
     int off = (State & MODE_TERMINAL) ? 0 : (curwin->w_p_rl ? 1 : -1);
-    coladvance(curwin, MAX(0, term->cursor.col + off));
+    coladvance(curwin, MAX(0, cursor_virtcol(term) + off));
   }
 }
 
@@ -1338,7 +1504,6 @@ void terminal_destroy(Terminal **termpp)
       xfree(term->sb_buffer[i]);
     }
     xfree(term->sb_buffer);
-    xfree(term->title);
     xfree(term->selection_buffer);
     kv_destroy(term->selection);
     kv_destroy(term->termrequest_buffer);
@@ -1348,6 +1513,9 @@ void terminal_destroy(Terminal **termpp)
     ghostty_mouse_encoder_free(term->ghostty_mouse_encoder);
     ghostty_key_event_free(term->ghostty_key_event);
     ghostty_key_encoder_free(term->ghostty_key_encoder);
+    ghostty_render_state_row_cells_free(term->ghostty_render_row_cells);
+    ghostty_render_state_row_iterator_free(term->ghostty_render_row_iterator);
+    ghostty_render_state_free(term->ghostty_render_state);
     ghostty_terminal_free(term->ghostty);
     xfree(term);
     *termpp = NULL;  // coverity[dead-store]
@@ -1600,12 +1768,61 @@ static void on_sync_flush(void **argv)
   unblock_autocmds();
 }
 
-void terminal_receive(Terminal *term, const char *data, size_t len)
+static void terminal_vt_write_chunk(Terminal *term, const char *data, size_t len)
+  FUNC_ATTR_NONNULL_ALL
 {
-  if (!data) {
+  if (len == 0) {
     return;
   }
+  vterm_input_write(term->vt, data, len);
+  ghostty_terminal_vt_write(term->ghostty, (const uint8_t *)data, len);
+}
 
+static void terminal_vt_write(Terminal *term, const char *data, size_t len)
+  FUNC_ATTR_NONNULL_ALL
+{
+  size_t chunk_start = 0;
+  for (size_t i = 0; i < len; i++) {
+    if (term->termrequest_state == kTermRequestParserNormal) {
+      // Only ESC starts a sequence handled below, so skip to the next one.
+      const char *esc = memchr(data + i, ESC, len - i);
+      if (esc == NULL) {
+        break;
+      }
+      i = (size_t)(esc - data);
+    }
+
+    if (termrequest_parse_byte(term, (uint8_t)data[i])) {
+      // Ghostty must process the output up to here before schedule_termrequest() reads the
+      // cursor and starts holding back responses to later queries.
+      terminal_vt_write_chunk(term, data + chunk_start, i + 1 - chunk_start);
+      if (has_event(EVENT_TERMREQUEST)) {
+        schedule_termrequest(term);
+      }
+      // Historical cells still belong to libvterm; preserve their OSC 8 pen metadata.
+      if (term->termrequest_kind == kTermRequestKindOsc
+          && kv_size(term->termrequest_buffer) >= 4
+          && memcmp(term->termrequest_buffer.items, "\x1b]8;", 4) == 0) {
+        kv_push(term->termrequest_buffer, NUL);
+        int attr = 0;
+        if (parse_osc8(term->termrequest_buffer.items + 4, &attr)) {
+          VTermState *state = vterm_obtain_state(term->vt);
+          VTermValue value = { .number = attr };
+          vterm_state_set_penattr(state, VTERM_ATTR_URI, VTERM_VALUETYPE_INT, &value);
+        }
+      }
+      chunk_start = i + 1;
+    }
+  }
+  terminal_vt_write_chunk(term, data + chunk_start, len - chunk_start);
+  update_render_state(term);
+}
+
+void terminal_receive(Terminal *term, const char *data, size_t len)
+{
+  if (!data || len == 0) {
+    return;
+  }
   if (term->opts.force_crlf) {
     StringBuilder crlf_data = KV_INITIAL_VALUE;
 
@@ -1616,12 +1833,10 @@ void terminal_receive(Terminal *term, const char *data, size_t len)
       kv_push(crlf_data, data[i]);
     }
 
-    vterm_input_write(term->vt, crlf_data.items, kv_size(crlf_data));
-    ghostty_terminal_vt_write(term->ghostty, (const uint8_t *)crlf_data.items, kv_size(crlf_data));
+    terminal_vt_write(term, crlf_data.items, kv_size(crlf_data));
     kv_destroy(crlf_data);
   } else {
-    vterm_input_write(term->vt, data, len);
-    ghostty_terminal_vt_write(term->ghostty, (const uint8_t *)data, len);
+    terminal_vt_write(term, data, len);
   }
   vterm_screen_flush_damage(term->vts);
 
@@ -1642,13 +1857,91 @@ void terminal_receive(Terminal *term, const char *data, size_t len)
   }
 }
 
-static int get_rgb(VTermState *state, VTermColor color)
+/// Looks up the cell at "row" and "col" in the coordinate space given by "tag". Returns false if
+/// the point is outside the terminal.
+static bool get_grid_ref(Terminal *term, GhosttyPointTag tag, uint32_t row, int col,
+                         GhosttyGridRef *ref)
+  FUNC_ATTR_NONNULL_ALL
+{
+  if (col < 0 || col > UINT16_MAX) {
+    return false;
+  }
+
+  *ref = GHOSTTY_INIT_SIZED(GhosttyGridRef);
+  GhosttyPoint point = {
+    .tag = tag,
+    .value = {
+      .coordinate = {
+        .x = (uint16_t)col,
+        .y = row,
+      },
+    },
+  };
+
+  GhosttyResult result = ghostty_terminal_grid_ref(term->ghostty, point, ref);
+  if (result == GHOSTTY_INVALID_VALUE || result == GHOSTTY_NO_VALUE) {
+    return false;
+  }
+  assert_ok(result);
+  return true;
+}
+
+/// Gets the cells of row "row" of the render state. Row iterators only move forward, so this walks
+/// every row before it. Returns false if there is no such row.
+static bool get_row_cells(Terminal *term, uint32_t row, GhosttyRenderStateRowCells *cells)
+  FUNC_ATTR_NONNULL_ALL
+{
+  assert_ok(ghostty_render_state_get(term->ghostty_render_state,
+                                     GHOSTTY_RENDER_STATE_DATA_ROW_ITERATOR,
+                                     &term->ghostty_render_row_iterator));
+
+  for (uint32_t row_idx = 0; row_idx <= row; row_idx++) {
+    if (!ghostty_render_state_row_iterator_next(term->ghostty_render_row_iterator)) {
+      return false;
+    }
+  }
+
+  *cells = term->ghostty_render_row_cells;
+  assert_ok(ghostty_render_state_row_get(term->ghostty_render_row_iterator,
+                                         GHOSTTY_RENDER_STATE_ROW_DATA_CELLS,
+                                         cells));
+  return true;
+}
+
+static int get_underline_hl_flag(int underline)
+{
+  switch (underline) {
+  case GHOSTTY_SGR_UNDERLINE_NONE:
+    return 0;
+  case GHOSTTY_SGR_UNDERLINE_SINGLE:
+    return HL_UNDERLINE;
+  case GHOSTTY_SGR_UNDERLINE_DOUBLE:
+    return HL_UNDERDOUBLE;
+  case GHOSTTY_SGR_UNDERLINE_CURLY:
+    return HL_UNDERCURL;
+  case GHOSTTY_SGR_UNDERLINE_DOTTED:
+    return HL_UNDERDOTTED;
+  case GHOSTTY_SGR_UNDERLINE_DASHED:
+    return HL_UNDERDASHED;
+  default:
+    return HL_UNDERLINE;
+  }
+}
+
+static int terminal_ghostty_rgb(GhosttyColorRgb color)
+{
+  return RGB_(color.r, color.g, color.b);
+}
+
+// TODO(noib3): Remove once scrollback attrs are no longer libvterm-owned.
+static int terminal_vterm_rgb(VTermState *state, VTermColor color)
 {
   vterm_state_convert_color_to_rgb(state, &color);
   return RGB_(color.rgb.red, color.rgb.green, color.rgb.blue);
 }
 
-static int get_underline_hl_flag(VTermScreenCellAttrs attrs)
+// TODO(noib3): Remove once scrollback attrs are no longer libvterm-owned.
+static int terminal_vterm_underline_hl_flag(VTermScreenCellAttrs attrs)
 {
   switch (attrs.underline) {
   case VTERM_UNDERLINE_OFF:
@@ -1664,11 +1957,371 @@ static int get_underline_hl_flag(VTermScreenCellAttrs attrs)
   }
 }
 
+static int terminal_cell_hl_attr(Terminal *term, int hl_attrs, int16_t fg_idx, int16_t bg_idx,
+                                 int fg, int bg, bool fg_default, bool bg_default, int url_attr)
+  FUNC_ATTR_NONNULL_ALL
+{
+  bool fg_indexed = fg_idx != 0;
+  bool bg_indexed = bg_idx != 0;
+  bool fg_set = fg_idx && fg_idx <= 16 && term->color_set[fg_idx - 1];
+  bool bg_set = bg_idx && bg_idx <= 16 && term->color_set[bg_idx - 1];
+
+  hl_attrs |= ((fg_indexed && !fg_set) ? HL_FG_INDEXED : 0)
+              | ((bg_indexed && !bg_set) ? HL_BG_INDEXED : 0);
+
+  int attr_id = 0;
+  if (hl_attrs || !fg_default || !bg_default) {
+    attr_id = hl_get_term_attr(&(HlAttrs) {
+      .cterm_ae_attr = (int32_t)hl_attrs,
+      .cterm_fg_color = fg_idx,
+      .cterm_bg_color = bg_idx,
+      .rgb_ae_attr = (int32_t)hl_attrs,
+      .rgb_fg_color = fg,
+      .rgb_bg_color = bg,
+      .rgb_sp_color = -1,
+      .hl_blend = -1,
+      .url = -1,
+    });
+  }
+
+  return url_attr > 0 ? hl_combine_attr(attr_id, url_attr) : attr_id;
+}
+
+static TerminalColorAttrs convert_color(const GhosttyColorRgb palette[256], GhosttyStyleColor color)
+  FUNC_ATTR_NONNULL_ALL
+{
+  switch (color.tag) {
+  case GHOSTTY_STYLE_COLOR_PALETTE:
+    return (TerminalColorAttrs) {
+      .idx = (int16_t)(color.value.palette + 1),
+      .rgb = terminal_ghostty_rgb(palette[color.value.palette]),
+      .is_default = false,
+    };
+  case GHOSTTY_STYLE_COLOR_RGB:
+    return (TerminalColorAttrs) {
+      .idx = 0,
+      .rgb = terminal_ghostty_rgb(color.value.rgb),
+      .is_default = false,
+    };
+  default:
+    return (TerminalColorAttrs) {
+      .idx = 0,
+      .rgb = -1,
+      .is_default = color.tag == GHOSTTY_STYLE_COLOR_NONE,
+    };
+  }
+}
+
+/// Returns the background color of "cell", which is in its content rather than its style if the
+/// cell only has a background color.
+static GhosttyStyleColor cell_bg_color(GhosttyCell cell, GhosttyStyleColor color)
+{
+  if (color.tag != GHOSTTY_STYLE_COLOR_NONE) {
+    return color;
+  }
+
+  GhosttyCellContentTag content_tag = GHOSTTY_CELL_CONTENT_CODEPOINT;
+  assert_ok(ghostty_cell_get(cell, GHOSTTY_CELL_DATA_CONTENT_TAG, &content_tag));
+  if (content_tag == GHOSTTY_CELL_CONTENT_BG_COLOR_PALETTE) {
+    color.tag = GHOSTTY_STYLE_COLOR_PALETTE;
+    assert_ok(ghostty_cell_get(cell, GHOSTTY_CELL_DATA_COLOR_PALETTE, &color.value.palette));
+  } else if (content_tag == GHOSTTY_CELL_CONTENT_BG_COLOR_RGB) {
+    color.tag = GHOSTTY_STYLE_COLOR_RGB;
+    assert_ok(ghostty_cell_get(cell, GHOSTTY_CELL_DATA_COLOR_RGB, &color.value.rgb));
+  }
+  return color;
+}
+
+/// Returns the highlight attribute for the OSC 8 hyperlink of the cell at "ref", or 0 if it has
+/// none.
+static int cell_url_attr(const GhosttyGridRef *ref)
+  FUNC_ATTR_NONNULL_ALL
+{
+  size_t uri_len = 0;
+  GhosttyResult result = ghostty_grid_ref_hyperlink_uri(ref, NULL, 0, &uri_len);
+  if (result == GHOSTTY_SUCCESS && uri_len == 0) {
+    return 0;
+  }
+  if (result != GHOSTTY_OUT_OF_SPACE) {
+    assert_ok(result);
+  }
+
+  char *uri = xmalloc(uri_len + 1);
+  result = ghostty_grid_ref_hyperlink_uri(ref, (uint8_t *)uri, uri_len, &uri_len);
+  assert_ok(result);
+  uri[uri_len] = NUL;
+  int attr = hl_add_url(0, uri);
+  xfree(uri);
+  return attr;
+}
+
+static int cell_attr(Terminal *term, GhosttyPointTag tag, uint32_t row, int col, GhosttyCell cell,
+                     GhosttyStyle style, const GhosttyColorRgb palette[256])
+  FUNC_ATTR_NONNULL_ALL
+{
+  TerminalColorAttrs fg = convert_color(palette, style.fg_color);
+  GhosttyStyleColor bg_color = cell_bg_color(cell, style.bg_color);
+  TerminalColorAttrs bg = convert_color(palette, bg_color);
+  int underline = get_underline_hl_flag(style.underline);
+
+  int hl_attrs = (style.bold ? HL_BOLD : 0)
+                 | (style.faint ? HL_DIM : 0)
+                 | (style.blink ? HL_BLINK : 0)
+                 | (style.invisible ? HL_CONCEALED : 0)
+                 | (style.overline ? HL_OVERLINE : 0)
+                 | (style.italic ? HL_ITALIC : 0)
+                 | (style.inverse ? HL_INVERSE : 0)
+                 | underline
+                 | (style.strikethrough ? HL_STRIKETHROUGH : 0);
+
+  int url_attr = 0;
+  bool has_hyperlink = false;
+  assert_ok(ghostty_cell_get(cell, GHOSTTY_CELL_DATA_HAS_HYPERLINK, &has_hyperlink));
+  if (has_hyperlink) {
+    GhosttyGridRef ref = { 0 };
+    if (get_grid_ref(term, tag, row, col, &ref)) {
+      url_attr = cell_url_attr(&ref);
+    }
+  }
+
+  return terminal_cell_hl_attr(term, hl_attrs, fg.idx, bg.idx, fg.rgb, bg.rgb,
+                               fg.is_default, bg.is_default, url_attr);
+}
+
+static int terminal_ghostty_cell_attr(Terminal *term, GhosttyPointTag tag, uint32_t row, int col,
+                                      const GhosttyColorRgb palette[256])
+  FUNC_ATTR_NONNULL_ALL
+{
+  GhosttyGridRef ref = { 0 };
+  if (!get_grid_ref(term, tag, row, col, &ref)) {
+    return 0;
+  }
+
+  GhosttyCell cell = 0;
+  assert_ok(ghostty_grid_ref_cell(&ref, &cell));
+
+  GhosttyStyle style = GHOSTTY_INIT_SIZED(GhosttyStyle);
+  assert_ok(ghostty_grid_ref_style(&ref, &style));
+
+  return cell_attr(term, tag, row, col, cell, style, palette);
+}
+
+// TODO(noib3): Remove once scrollback attrs are no longer libvterm-owned.
+static int terminal_vterm_cell_attr(Terminal *term, VTermState *state, int row, int col)
+{
+  VTermScreenCell cell;
+  bool color_valid = fetch_cell(term, row, col, &cell);
+  bool fg_default = !color_valid || VTERM_COLOR_IS_DEFAULT_FG(&cell.fg);
+  bool bg_default = !color_valid || VTERM_COLOR_IS_DEFAULT_BG(&cell.bg);
+
+  int vt_fg = fg_default ? -1 : terminal_vterm_rgb(state, cell.fg);
+  int vt_bg = bg_default ? -1 : terminal_vterm_rgb(state, cell.bg);
+
+  int16_t vt_fg_idx = (!fg_default && VTERM_COLOR_IS_INDEXED(&cell.fg))
+                      ? cell.fg.indexed.idx + 1 : 0;
+  int16_t vt_bg_idx = (!bg_default && VTERM_COLOR_IS_INDEXED(&cell.bg))
+                      ? cell.bg.indexed.idx + 1 : 0;
+
+  if (row >= 0) {
+    GhosttyRenderStateColors colors = GHOSTTY_INIT_SIZED(GhosttyRenderStateColors);
+    assert_ok(ghostty_render_state_get(term->ghostty_render_state,
+                                       GHOSTTY_RENDER_STATE_DATA_COLORS,
+                                       &colors));
+    if (vt_fg_idx) {
+      vt_fg = terminal_ghostty_rgb(colors.palette[vt_fg_idx - 1]);
+    }
+    if (vt_bg_idx) {
+      vt_bg = terminal_ghostty_rgb(colors.palette[vt_bg_idx - 1]);
+    }
+  }
+
+  int hl_attrs = (cell.attrs.bold ? HL_BOLD : 0)
+                 | (cell.attrs.dim ? HL_DIM : 0)
+                 | (cell.attrs.blink ? HL_BLINK : 0)
+                 | (cell.attrs.conceal ? HL_CONCEALED : 0)
+                 | (cell.attrs.overline ? HL_OVERLINE : 0)
+                 | (cell.attrs.italic ? HL_ITALIC : 0)
+                 | (cell.attrs.reverse ? HL_INVERSE : 0)
+                 | terminal_vterm_underline_hl_flag(cell.attrs)
+                 | (cell.attrs.strike ? HL_STRIKETHROUGH : 0);
+
+  return terminal_cell_hl_attr(term, hl_attrs, vt_fg_idx, vt_bg_idx, vt_fg, vt_bg,
+                               fg_default, bg_default, cell.uri);
+}
+
+/// Returns the number of Nvim display cells used by the grapheme cluster "text".
+static int grapheme_display_width(const char *text, size_t len)
+  FUNC_ATTR_NONNULL_ALL
+{
+  int size = (int)len;
+  StrCharInfo ci = utf_ptr2StrCharInfo_len(text, size);
+  return utf_ClusterInfo_len(ci, &size).cells;
+}
+
+static int terminal_ghostty_cell_display_width(const GhosttyGridRef *ref)
+  FUNC_ATTR_NONNULL_ALL
+{
+  size_t grapheme_len = 0;
+  GhosttyResult result = ghostty_grid_ref_graphemes(ref, NULL, 0, &grapheme_len);
+  if (grapheme_len == 0) {
+    return 1;
+  }
+  if (result != GHOSTTY_OUT_OF_SPACE) {
+    assert_ok(result);
+  }
+
+  uint32_t stack[16];
+  uint32_t *graphemes = stack;
+  if (grapheme_len > ARRAY_SIZE(stack)) {
+    graphemes = xmalloc(sizeof(*graphemes) * grapheme_len);
+  }
+
+  assert_ok(ghostty_grid_ref_graphemes(ref, graphemes, grapheme_len,
+                                       &grapheme_len));
+  char buf[MB_MAXBYTES * ARRAY_SIZE(stack)];
+  char *text = buf;
+  if (grapheme_len > ARRAY_SIZE(stack)) {
+    text = xmalloc(MB_MAXBYTES * grapheme_len);
+  }
+
+  size_t len = 0;
+  for (size_t i = 0; i < grapheme_len; i++) {
+    len += (size_t)utf_char2bytes((int)graphemes[i], text + len);
+  }
+
+  int width = grapheme_display_width(text, len);
+
+  if (text != buf) {
+    xfree(text);
+  }
+  if (graphemes != stack) {
+    xfree(graphemes);
+  }
+
+  return width;
+}
+
+/// Copies the UTF-8 text of the current cell to "buf" and returns its length, or 0 if the cell has
+/// no text. A grapheme cluster longer than MAX_SCHAR_SIZE - 1 bytes is truncated at a codepoint
+/// boundary.
+static size_t cell_text(GhosttyRenderStateRowCells cells, char buf[MAX_SCHAR_SIZE])
+  FUNC_ATTR_NONNULL_ALL
+{
+  GhosttyBuffer text = { .ptr = (uint8_t *)buf, .cap = MAX_SCHAR_SIZE - 1 };
+  GhosttyResult result =
+    ghostty_render_state_row_cells_get(cells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_UTF8,
+                                       &text);
+  if (result != GHOSTTY_OUT_OF_SPACE) {
+    assert_ok(result);
+    return text.len;
+  }
+
+  char *full = xmalloc(text.len);
+  text = (GhosttyBuffer){ .ptr = (uint8_t *)full, .cap = text.len };
+  assert_ok(ghostty_render_state_row_cells_get(cells,
+                                               GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_UTF8,
+                                               &text));
+  int max_len = MAX_SCHAR_SIZE - 1;
+  max_len += utf_cp_bounds_len(full, full + max_len, (int)text.len - max_len).begin_off;
+  memcpy(buf, full, (size_t)max_len);
+  xfree(full);
+  return (size_t)max_len;
+}
+
+/// Returns the number of Nvim display cells used by the text of the current cell.
+static int cell_display_width(GhosttyRenderStateRowCells cells)
+  FUNC_ATTR_NONNULL_ALL
+{
+  char text[MAX_SCHAR_SIZE];
+  size_t len = cell_text(cells, text);
+  return len == 0 ? 1 : grapheme_display_width(text, len);
+}
+
+static int cursor_virtcol(Terminal *term)
+  FUNC_ATTR_NONNULL_ALL
+{
+  if (term->cursor.col == 0) {
+    return 0;
+  }
+
+  if (terminal_mixed_screen_use_vterm(term)) {
+    int vcol = 0;
+    int col = 0;
+    while (col < term->cursor.col) {
+      VTermScreenCell cell;
+      if (!fetch_cell(term, term->cursor.row, col, &cell)) {
+        break;
+      }
+      char text[MAX_SCHAR_SIZE];
+      size_t len = schar_get(text, cell.schar);
+      vcol += len == 0 ? 1 : grapheme_display_width(text, len);
+      col += MAX(cell.width, 1);
+    }
+    return vcol + term->cursor.col - col;
+  }
+
+  int vcol = 0;
+  int col = 0;
+  GhosttyRenderStateRowCells cells = NULL;
+  if (get_row_cells(term, (uint32_t)term->cursor.row, &cells)) {
+    while (col < term->cursor.col && col < term->width) {
+      assert_ok(ghostty_render_state_row_cells_select(cells, (uint16_t)col));
+
+      GhosttyCell cell = 0;
+      assert_ok(ghostty_render_state_row_cells_get(cells,
+                                                   GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_RAW,
+                                                   &cell));
+
+      GhosttyCellWide wide = GHOSTTY_CELL_WIDE_NARROW;
+      assert_ok(ghostty_cell_get(cell, GHOSTTY_CELL_DATA_WIDE, &wide));
+      int cell_width = wide == GHOSTTY_CELL_WIDE_WIDE ? 2 : 1;
+      int next_col = col + cell_width;
+      int display_width = cell_display_width(cells);
+
+      if (next_col > term->cursor.col) {
+        vcol += MIN(display_width, term->cursor.col - col);
+        break;
+      }
+
+      vcol += display_width;
+      col = next_col;
+    }
+
+    return vcol + term->cursor.col - col;
+  }
+
+  while (col < term->cursor.col && col < term->width) {
+    GhosttyGridRef ref = { 0 };
+    if (!get_grid_ref(term, GHOSTTY_POINT_TAG_ACTIVE, (uint32_t)term->cursor.row, col,
+                      &ref)) {
+      break;
+    }
+
+    GhosttyCell cell = 0;
+    assert_ok(ghostty_grid_ref_cell(&ref, &cell));
+
+    GhosttyCellWide wide = GHOSTTY_CELL_WIDE_NARROW;
+    assert_ok(ghostty_cell_get(cell, GHOSTTY_CELL_DATA_WIDE, &wide));
+    int cell_width = wide == GHOSTTY_CELL_WIDE_WIDE ? 2 : 1;
+    int next_col = col + cell_width;
+    int display_width = terminal_ghostty_cell_display_width(&ref);
+
+    if (next_col > term->cursor.col) {
+      vcol += MIN(display_width, term->cursor.col - col);
+      break;
+    }
+
+    vcol += display_width;
+    col = next_col;
+  }
+
+  return vcol + term->cursor.col - col;
+}
+
 void terminal_get_line_attributes(Terminal *term, win_T *wp, int linenr, int *term_attrs)
 {
   int height, width;
   vterm_get_size(term->vt, &height, &width);
-  VTermState *state = vterm_obtain_state(term->vt);
   assert(linenr);
   int row = linenr_to_row(term, linenr);
   if (row >= height) {
@@ -1678,58 +2331,42 @@ void terminal_get_line_attributes(Terminal *term, win_T *wp, int linenr, int *te
   }
 
   width = MIN(TERM_ATTRS_MAX, width);
+  if (terminal_mixed_screen_use_vterm(term) || row < 0) {
+    VTermState *state = vterm_obtain_state(term->vt);
+    for (int col = 0; col < width; col++) {
+      term_attrs[col] = terminal_vterm_cell_attr(term, state, row, col);
+    }
+    return;
+  }
+
+  GhosttyRenderStateColors colors = GHOSTTY_INIT_SIZED(GhosttyRenderStateColors);
+  assert_ok(ghostty_render_state_get(term->ghostty_render_state,
+                                     GHOSTTY_RENDER_STATE_DATA_COLORS,
+                                     &colors));
+  GhosttyRenderStateRowCells cells = NULL;
+  if (get_row_cells(term, (uint32_t)row, &cells)) {
+    int col = 0;
+    while (col < width && ghostty_render_state_row_cells_next(cells)) {
+      GhosttyCell cell = 0;
+      assert_ok(ghostty_render_state_row_cells_get(cells,
+                                                   GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_RAW,
+                                                   &cell));
+
+      GhosttyStyle style = GHOSTTY_INIT_SIZED(GhosttyStyle);
+      assert_ok(ghostty_render_state_row_cells_get(cells,
+                                                   GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_STYLE,
+                                                   &style));
+
+      term_attrs[col] = cell_attr(term, GHOSTTY_POINT_TAG_ACTIVE, (uint32_t)row, col,
+                                  cell, style, colors.palette);
+      col++;
+    }
+    return;
+  }
+
   for (int col = 0; col < width; col++) {
-    VTermScreenCell cell;
-    bool color_valid = fetch_cell(term, row, col, &cell);
-    bool fg_default = !color_valid || VTERM_COLOR_IS_DEFAULT_FG(&cell.fg);
-    bool bg_default = !color_valid || VTERM_COLOR_IS_DEFAULT_BG(&cell.bg);
-
-    // Get the rgb value set by libvterm.
-    int vt_fg = fg_default ? -1 : get_rgb(state, cell.fg);
-    int vt_bg = bg_default ? -1 : get_rgb(state, cell.bg);
-
-    bool fg_indexed = VTERM_COLOR_IS_INDEXED(&cell.fg);
-    bool bg_indexed = VTERM_COLOR_IS_INDEXED(&cell.bg);
-
-    int16_t vt_fg_idx = ((!fg_default && fg_indexed) ? cell.fg.indexed.idx + 1 : 0);
-    int16_t vt_bg_idx = ((!bg_default && bg_indexed) ? cell.bg.indexed.idx + 1 : 0);
-
-    bool fg_set = vt_fg_idx && vt_fg_idx <= 16 && term->color_set[vt_fg_idx - 1];
-    bool bg_set = vt_bg_idx && vt_bg_idx <= 16 && term->color_set[vt_bg_idx - 1];
-
-    int hl_attrs = (cell.attrs.bold ? HL_BOLD : 0)
-                   | (cell.attrs.dim ? HL_DIM : 0)
-                   | (cell.attrs.blink ? HL_BLINK : 0)
-                   | (cell.attrs.conceal ? HL_CONCEALED : 0)
-                   | (cell.attrs.overline ? HL_OVERLINE : 0)
-                   | (cell.attrs.italic ? HL_ITALIC : 0)
-                   | (cell.attrs.reverse ? HL_INVERSE : 0)
-                   | get_underline_hl_flag(cell.attrs)
-                   | (cell.attrs.strike ? HL_STRIKETHROUGH : 0)
-                   | ((fg_indexed && !fg_set) ? HL_FG_INDEXED : 0)
-                   | ((bg_indexed && !bg_set) ? HL_BG_INDEXED : 0);
-
-    int attr_id = 0;
-
-    if (hl_attrs || !fg_default || !bg_default) {
-      attr_id = hl_get_term_attr(&(HlAttrs) {
-        .cterm_ae_attr = (int32_t)hl_attrs,
-        .cterm_fg_color = vt_fg_idx,
-        .cterm_bg_color = vt_bg_idx,
-        .rgb_ae_attr = (int32_t)hl_attrs,
-        .rgb_fg_color = vt_fg,
-        .rgb_bg_color = vt_bg,
-        .rgb_sp_color = -1,
-        .hl_blend = -1,
-        .url = -1,
-      });
-    }
-
-    if (cell.uri > 0) {
-      attr_id = hl_combine_attr(attr_id, cell.uri);
-    }
-
-    term_attrs[col] = attr_id;
+    term_attrs[col] = terminal_ghostty_cell_attr(term, GHOSTTY_POINT_TAG_ACTIVE,
+                                                 (uint32_t)row, col, colors.palette);
   }
 }
 
@@ -1785,7 +2422,18 @@ static void terminal_focus(Terminal *term, bool focus)
 }
 
 // }}}
-// libvterm callbacks {{{
+// libghostty and libvterm callbacks {{{
+
+/// Called when the terminal wants to set the title.
+static void on_title_changed(GhosttyTerminal ghostty, void *user_data)
+{
+  Terminal *term = (Terminal *)user_data;
+  GhosttyString title = { 0 };
+  assert_ok(ghostty_terminal_get(ghostty, GHOSTTY_TERMINAL_DATA_TITLE, &title));
+
+  buf_T *buf = handle_get_buffer(term->buf_handle);
+  buf_set_term_title(buf, title.ptr == NULL ? "" : (const char *)title.ptr, title.len);
+}
 
 static int term_damage(VTermRect rect, void *data)
 {
@@ -1797,15 +2445,6 @@ static int term_moverect(VTermRect dest, VTermRect src, void *data)
 {
   invalidate_terminal(data, MIN(dest.start_row, src.start_row),
                       MAX(dest.end_row, src.end_row));
-  return 1;
-}
-
-static int term_movecursor(VTermPos new_pos, VTermPos old_pos, int visible, void *data)
-{
-  Terminal *term = data;
-  term->cursor.row = new_pos.row;
-  term->cursor.col = new_pos.col;
-  invalidate_terminal(term, -1, -1);
   return 1;
 }
 
@@ -1835,56 +2474,20 @@ static int term_settermprop(VTermProp prop, VTermValue *val, void *data)
 
   switch (prop) {
   case VTERM_PROP_ALTSCREEN:
+    if (term->in_altscreen != val->boolean) {
+      int height;
+      vterm_get_size(term->vt, &height, NULL);
+      term->invalid_start = 0;
+      term->invalid_end = height;
+      invalidate_terminal(term, -1, -1);
+    }
     term->in_altscreen = val->boolean;
     break;
 
-  case VTERM_PROP_CURSORVISIBLE:
-    term->cursor.visible = val->boolean;
-    invalidate_terminal(term, -1, -1);
+  case VTERM_PROP_TITLE:
     break;
-
-  case VTERM_PROP_TITLE: {
-    buf_T *buf = handle_get_buffer(term->buf_handle);  // May be NULL
-    VTermStringFragment frag = val->string;
-
-    if (frag.initial && frag.final) {
-      buf_set_term_title(buf, frag.str, frag.len);
-      break;
-    }
-
-    if (frag.initial) {
-      term->title_len = 0;
-      term->title_size = MAX(frag.len, 1024);
-      term->title = xmalloc(sizeof(char *) * term->title_size);
-    } else if (term->title_len + frag.len > term->title_size) {
-      term->title_size *= 2;
-      term->title = xrealloc(term->title, sizeof(char *) * term->title_size);
-    }
-
-    memcpy(term->title + term->title_len, frag.str, frag.len);
-    term->title_len += frag.len;
-
-    if (frag.final) {
-      buf_set_term_title(buf, term->title, term->title_len);
-      xfree(term->title);
-      term->title = NULL;
-    }
-    break;
-  }
 
   case VTERM_PROP_MOUSE:
-    break;
-
-  case VTERM_PROP_CURSORBLINK:
-    term->cursor.blink = val->boolean;
-    term->pending.cursor = true;
-    invalidate_terminal(term, -1, -1);
-    break;
-
-  case VTERM_PROP_CURSORSHAPE:
-    term->cursor.shape = val->number;
-    term->pending.cursor = true;
-    invalidate_terminal(term, -1, -1);
     break;
 
   case VTERM_PROP_THEMEUPDATES:
@@ -1908,10 +2511,9 @@ static int term_settermprop(VTermProp prop, VTermValue *val, void *data)
 }
 
 /// Called when the terminal wants to ring the system bell.
-static int term_bell(void *data)
+static void on_bell(GhosttyTerminal ghostty FUNC_ATTR_UNUSED, void *user_data FUNC_ATTR_UNUSED)
 {
   vim_beep(kOptBoFlagTerm);
-  return 1;
 }
 
 /// Called when the terminal wants to query the system theme.
@@ -2465,7 +3067,62 @@ end:
 // }}}
 // terminal buffer refresh & misc {{{
 
-static void fetch_row(Terminal *term, int row, int end_col)
+/// Copies the text of "cells" into term->textbuf and returns its length. Stops after "end_col"
+/// columns or when the buffer is full, and trims trailing blank cells unless they're styled.
+static size_t fetch_row_cells(Terminal *term, GhosttyRenderStateRowCells cells, int end_col)
+  FUNC_ATTR_NONNULL_ALL
+{
+  int col = 0;
+  size_t line_len = 0;
+  char *ptr = term->textbuf;
+
+  // Stop when a cell might not fit, keeping room for the trailing NUL.
+  while (col < end_col && (size_t)(ptr - term->textbuf) < TEXTBUF_SIZE - MAX_SCHAR_SIZE
+         && ghostty_render_state_row_cells_next(cells)) {
+    GhosttyCell cell = 0;
+    assert_ok(ghostty_render_state_row_cells_get(cells,
+                                                 GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_RAW,
+                                                 &cell));
+    GhosttyCellWide wide = GHOSTTY_CELL_WIDE_NARROW;
+    assert_ok(ghostty_cell_get(cell, GHOSTTY_CELL_DATA_WIDE, &wide));
+    if (wide != GHOSTTY_CELL_WIDE_SPACER_TAIL) {
+      size_t len = cell_text(cells, ptr);
+      if (len > 0) {
+        ptr += len;
+        line_len = (size_t)(ptr - term->textbuf);
+      } else {
+        // Blank cells are spaces, trimmed at the end of the line unless they're styled.
+        *ptr++ = ' ';
+        bool has_styling = false;
+        assert_ok(ghostty_render_state_row_cells_get(cells,
+                                                     GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_HAS_STYLING,
+                                                     &has_styling));
+        if (has_styling) {
+          line_len = (size_t)(ptr - term->textbuf);
+        }
+      }
+    }
+    col++;
+  }
+
+  term->textbuf[line_len] = NUL;
+  return line_len;
+}
+
+static size_t fetch_ghostty_row(Terminal *term, int row, int end_col)
+  FUNC_ATTR_NONNULL_ALL
+{
+  GhosttyRenderStateRowCells cells = NULL;
+  if (!get_row_cells(term, (uint32_t)row, &cells)) {
+    term->textbuf[0] = NUL;
+    return 0;
+  }
+  return fetch_row_cells(term, cells, end_col);
+}
+
+// TODO(noib3): Remove once scrollback text and vterm-owned transition
+// rendering no longer need libvterm.
+static size_t fetch_vterm_row(Terminal *term, int row, int end_col)
 {
   int col = 0;
   size_t line_len = 0;
@@ -2483,8 +3140,22 @@ static void fetch_row(Terminal *term, int row, int end_col)
     col += cell.width;
   }
 
-  // end of line
   term->textbuf[line_len] = NUL;
+  return line_len;
+}
+
+static void fetch_row(Terminal *term, int row, int end_col)
+{
+  if (row >= 0) {
+    if (fetch_ghostty_row(term, row, end_col) > 0) {
+      return;
+    }
+
+    term->textbuf[0] = NUL;
+    return;
+  }
+
+  fetch_vterm_row(term, row, end_col);
 }
 
 static bool fetch_cell(Terminal *term, int row, int col, VTermScreenCell *cell)
@@ -2493,19 +3164,17 @@ static bool fetch_cell(Terminal *term, int row, int col, VTermScreenCell *cell)
     ScrollbackLine *sbrow = term->sb_buffer[-row - 1];
     if ((size_t)col < sbrow->cols) {
       *cell = sbrow->cells[col];
-    } else {
-      // fill the pointer with an empty cell
-      *cell = (VTermScreenCell) {
-        .schar = 0,
-        .width = 1,
-      };
-      return false;
+      return true;
     }
-  } else {
-    vterm_screen_get_cell(term->vts, (VTermPos){ .row = row, .col = col },
-                          cell);
+
+    *cell = (VTermScreenCell) {
+      .schar = 0,
+      .width = 1,
+    };
+    return false;
   }
-  return true;
+
+  return vterm_screen_get_cell(term->vts, (VTermPos) { row, col }, cell) != 0;
 }
 
 // queue a terminal instance for refresh
@@ -2527,6 +3196,35 @@ static void invalidate_terminal(Terminal *term, int start_row, int end_row)
     time_watcher_start(&refresh_timer, refresh_timer_cb, REFRESH_DELAY, 0);
     refresh_pending = true;
   }
+}
+
+/// Invalidates the terminal rows Ghostty reports as dirty.
+///
+/// We're currently handling invalid terminal rows as a single range, so partial Ghostty damage is
+/// collapsed to the smallest range covering every dirty row. After this returns, Ghostty's render
+/// state has been fully reset to not dirty.
+static void update_render_state(Terminal *term)
+  FUNC_ATTR_NONNULL_ALL
+{
+  assert_ok(ghostty_render_state_update(term->ghostty_render_state,
+                                        term->ghostty));
+
+  fetch_cursor(term);
+
+  assert_ok(ghostty_render_state_get(term->ghostty_render_state,
+                                     GHOSTTY_RENDER_STATE_DATA_ROW_ITERATOR,
+                                     &term->ghostty_render_row_iterator));
+  int dirty_start = INT_MAX;
+  int dirty_end = -1;
+  uint16_t row;
+  while (ghostty_render_state_row_iterator_next_dirty(term->ghostty_render_row_iterator, &row)) {
+    dirty_start = MIN(dirty_start, row);
+    dirty_end = row + 1;
+  }
+  if (dirty_end != -1) {
+    invalidate_terminal(term, dirty_start, dirty_end);
+  }
+  assert_ok(ghostty_render_state_clean(term->ghostty_render_state));
 }
 
 /// Normally refresh_timer_cb() is called when processing main_loop.events, but with
@@ -2600,17 +3298,20 @@ static void refresh_cursor(Terminal *term, bool *cursor_visible)
   }
 
   switch (term->cursor.shape) {
-  case VTERM_PROP_CURSORSHAPE_BLOCK:
+  case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_BLOCK:
+  case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_BLOCK_HOLLOW:
     shape_table[SHAPE_IDX_TERM].shape = SHAPE_BLOCK;
     break;
-  case VTERM_PROP_CURSORSHAPE_UNDERLINE:
+  case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_UNDERLINE:
     shape_table[SHAPE_IDX_TERM].shape = SHAPE_HOR;
     shape_table[SHAPE_IDX_TERM].percentage = 20;
     break;
-  case VTERM_PROP_CURSORSHAPE_BAR_LEFT:
+  case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_BAR:
     shape_table[SHAPE_IDX_TERM].shape = SHAPE_VER;
     shape_table[SHAPE_IDX_TERM].percentage = 25;
     break;
+  case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_MAX_VALUE:
+    abort();
   }
 
   ui_mode_info_set();
@@ -2770,10 +3471,36 @@ static void refresh_screen(Terminal *term, buf_T *buf)
     return;
   }
 
-  for (int r = term->invalid_start, linenr = row_to_linenr(term, r);
-       r < term->invalid_end; r++, linenr++) {
-    fetch_row(term, r, width);
+  assert_ok(ghostty_render_state_get(term->ghostty_render_state,
+                                     GHOSTTY_RENDER_STATE_DATA_ROW_ITERATOR,
+                                     &term->ghostty_render_row_iterator));
 
+  bool has_row = true;
+  for (int r = 0; r < term->invalid_end; r++) {
+    if (has_row) {
+      has_row = ghostty_render_state_row_iterator_next(term->ghostty_render_row_iterator);
+    }
+    if (r < term->invalid_start) {
+      continue;
+    }
+
+    if (terminal_mixed_screen_use_vterm(term)) {
+      fetch_vterm_row(term, r, width);
+    } else if (has_row) {
+      GhosttyRenderStateRowCells cells = term->ghostty_render_row_cells;
+      assert_ok(ghostty_render_state_row_get(term->ghostty_render_row_iterator,
+                                             GHOSTTY_RENDER_STATE_ROW_DATA_CELLS,
+                                             &cells));
+      (void)fetch_row_cells(term, cells, width);
+    } else {
+      term->textbuf[0] = NUL;
+    }
+
+    int linenr = row_to_linenr(term, r);
+    while (buf->b_ml.ml_line_count < linenr - 1) {
+      ml_append_buf(buf, buf->b_ml.ml_line_count, "", 0, false);
+      added++;
+    }
     if (linenr <= buf->b_ml.ml_line_count) {
       ml_replace_buf(buf, linenr, term->textbuf, true, false);
       changed++;

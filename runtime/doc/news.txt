@@ -148,7 +148,9 @@ CHANGED FEATURES                                                 *news-changed*
 
 These existing features changed their behavior.
 
-• todo
+• |:terminal| uses Ghostty's default palette for the 16 ANSI colors, and
+  colors 16–255 now match xterm's. This only affects RGB UIs
+  ('termguicolors'); set `g:terminal_color_x` to choose your own colors.
 
 ==============================================================================
 REMOVED FEATURES                                                 *news-removed*

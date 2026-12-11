@@ -615,7 +615,7 @@ describe(':terminal buffer', function()
         rows: 6, cols: 25       │rows: 6, cols: 25        |
         mouse enabled           │mouse enabled            |
                                 │                         |*3
-           #!!                  │   #!!^                   |
+        #!!                     │#!!^                      |
         {5:-- TERMINAL --}                                    |
       ]])
       -- Mouse is forwarded after process is resumed.
@@ -662,6 +662,7 @@ describe(':terminal buffer', function()
 
     local screen = Screen.new(50, 7)
     screen:add_extra_attr_ids({
+      Blank = { background = Screen.colors.NvimLightGrey2 },
       [100] = {
         foreground = Screen.colors.NvimDarkGrey2,
         background = Screen.colors.NvimLightGrey2,
@@ -678,14 +679,13 @@ describe(':terminal buffer', function()
     command('set shell=fish termguicolors')
     command(('terminal %s -u NONE -i NONE'):format(fn.shellescape(nvim_prog)))
     command('startinsert')
-    local s0 = [[
-      {100:^                                                  }|
-      {101:~                                                 }|*3
+    screen:expect([[
+      {Blank:^                                                  }|
+      {101:~}{Blank:                                                 }|*3
       {102:[No Name]                       0,0-1          All}|
-      {100:                                                  }|
+      {Blank:                                                  }|
       {5:-- TERMINAL --}                                    |
-    ]]
-    screen:expect(s0)
+    ]])
     feed('<C-Z>')
     screen:expect([[
                                                         |*5
@@ -693,7 +693,13 @@ describe(':terminal buffer', function()
       {5:-- TERMINAL --}                                    |
     ]])
     feed('<Space>')
-    screen:expect(s0)
+    screen:expect([[
+      {Blank:^                                                  }|
+      {101:~}{Blank:                                                 }|*3
+      {102:[No Name]                       0,0-1          All}|
+      {100:                                                  }|
+      {5:-- TERMINAL --}                                    |
+    ]])
   end)
 
   it('term_close() use-after-free #4393', function()
@@ -718,6 +724,23 @@ describe(':terminal buffer', function()
       api.nvim_chan_send(term, string.format('%s\027\\', expected))
       eq(expected, eval('v:termrequest'))
       eq(termbuf, eval('g:termbuf'))
+    end)
+
+    it('emits event if autocommand is created before sequence terminates', function()
+      command('autocmd! nvim.terminal TermRequest')
+      local term = api.nvim_open_term(0, {})
+      api.nvim_chan_send(term, '\027]777;part')
+
+      exec_lua([[
+        vim.api.nvim_create_autocmd('TermRequest', {
+          callback = function(ev)
+            _G.termrequest_sequence = ev.data.sequence
+          end,
+        })
+      ]])
+      api.nvim_chan_send(term, 'ial\027\\')
+
+      eq('\027]777;partial', exec_lua('return _G.termrequest_sequence'))
     end)
 
     it('emits events for APC', function()
@@ -980,7 +1003,7 @@ describe(':terminal buffer', function()
     local composing = ('a̳'):sub(2)
     api.nvim_chan_send(chan, 'a' .. composing:rep(20))
     retry(nil, nil, function()
-      eq('a' .. composing:rep(14), api.nvim_get_current_line())
+      eq('a' .. composing:rep(15), api.nvim_get_current_line())
     end)
   end)
 
@@ -989,6 +1012,19 @@ describe(':terminal buffer', function()
     feed 'i'
     local chan = api.nvim_open_term(0, {})
     api.nvim_chan_send(chan, '🏴‍☠️ yarrr')
+    screen:expect([[
+      🏴‍☠️ yarrr^                                          |
+                                                        |*5
+      {5:-- TERMINAL --}                                    |
+    ]])
+    eq('🏴‍☠️ yarrr', api.nvim_get_current_line())
+  end)
+
+  it('keeps grapheme clustering after a full reset (RIS)', function()
+    local screen = Screen.new(50, 7)
+    feed 'i'
+    local chan = api.nvim_open_term(0, {})
+    api.nvim_chan_send(chan, '\027c🏴‍☠️ yarrr')
     screen:expect([[
       🏴‍☠️ yarrr^                                          |
                                                         |*5
@@ -1131,13 +1167,13 @@ describe(':terminal buffer', function()
     local screen = Screen.new(50, 7)
     feed 'i'
     local chan = api.nvim_open_term(0, {})
-    api.nvim_chan_send(chan, '\239\187\191') -- '\xef\xbb\xbf'
+    api.nvim_chan_send(chan, '\239\191\191') -- '\xef\xbf\xbf'
     screen:expect([[
-      {18:<feff>}^                                            |
+      {18:<ffff>}^                                            |
                                                         |*5
       {5:-- TERMINAL --}                                    |
     ]])
-    eq('\239\187\191', api.nvim_get_current_line())
+    eq('\239\191\191', api.nvim_get_current_line())
   end)
 
   it("handles bell respecting 'belloff' and 'visualbell'", function()
@@ -1646,7 +1682,7 @@ describe('terminal input', function()
     })
     screen:expect([[
       ^                                                  |
-      {100:~                                                 }|*3
+      {100:~}                                                 |*3
       {3:[No Name]                       0,0-1          All}|
                                                         |
       {5:-- TERMINAL --}                                    |
@@ -1744,7 +1780,7 @@ describe('terminal input', function()
       feed(key)
       screen:expect(([[
                                                           |
-        {100:~                                                 }|*3
+        {100:~}                                                 |*3
         {3:[No Name]                       0,0-1          All}|
         %s^ {MATCH: *}|
         {5:-- TERMINAL --}                                    |
