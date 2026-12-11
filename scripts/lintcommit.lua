@@ -16,6 +16,32 @@ local _trace = false
 local allowed_types =
   { 'build', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'test', 'vim-patch' }
 
+-- Vim regex patterns matching AI "advertisements".
+-- AGENTS.md: disclose AI with an `AI-assisted` trailer, don't mention the model/service.
+local ai_patterns = (function()
+  local tools =
+    [[aider|anthropic|chatgpt|claude|cline|codex|copilot|cursor|devin|gemini|openai|opencode|windsurf|<amp>|<ai>|<llm>|<gpt>]]
+  local by =
+    [[(co-authored|signed-off|assisted|helped|generated|written|created|reviewed|suggested|reported|tested|debugged)[ -]?by]]
+  local hosts =
+    [[claude\.ai|anthropic\.com|openai\.com|chatgpt\.com|copilot\.microsoft\.com|cursor\.(com|sh)|ampcode\.com|codeium\.com|windsurf\.com|(gemini|aistudio)\.google\.com]]
+  -- Very magic (`\v`), so `@` is special: `\@` is a literal `@`.
+  local pats = {
+    -- "Co-authored-by: Claude", "Generated-by: Copilot", etc.
+    ([[\v\c^%s:.*(%s)]]):format(by, tools),
+    ([[\v\c(generated|written|assisted|supported|powered|created|helped)[ -](by|with)[: ]+.*(%s)]]):format(
+      tools
+    ),
+    -- "Claude-session:", service URLs and emails.
+    ([[\v\c^(%s)[a-z0-9-]*-(session|thread|chat|conversation|link|url|id):]]):format(tools),
+    ([[\v\chttps?://[^ ]*(%s)]]):format(hosts),
+    [[\v\c\@(anthropic|openai)\.com]],
+    -- The allowed `AI-assisted` trailer must not name a tool (have a value).
+    [[\v\c^AI-assisted:.*\S]],
+  }
+  return vim.tbl_map(vim.regex, pats)
+end)()
+
 -- Print message
 local function p(s)
   vim.cmd('set verbose=1')
@@ -154,6 +180,20 @@ local function validate_commit(commit_message)
   return nil
 end
 
+-- Returns nil if `commit_message` has no AI advertisement, else a failure msg.
+local function validate_ai(commit_message)
+  for _, line in ipairs(vim.split(commit_message, '\n', { plain = true })) do
+    local found = line:find('🤖', 1, true) ~= nil
+    for _, re in ipairs(ai_patterns) do
+      found = found or re:match_str(line) ~= nil
+    end
+    if found then
+      return ('Remove AI advertisement (see AGENTS.md): "%s"'):format(line)
+    end
+  end
+  return nil
+end
+
 --- @param opt? LintcommitOptions
 function M.main(opt)
   _trace = not opt or not not opt.trace
@@ -175,10 +215,11 @@ function M.main(opt)
   local failed = 0
   for _, commit_id in ipairs(commits) do
     local msg = run({ 'git', 'show', '-s', '--format=%s', commit_id })
+    local body = run({ 'git', 'show', '-s', '--format=%B', commit_id })
     if vim.v.shell_error ~= 0 then
       p('Invalid commit-id: ' .. commit_id .. '"')
     else
-      local invalid_msg = validate_commit(msg)
+      local invalid_msg = validate_commit(msg) or (body and validate_ai(body)) or nil
       if invalid_msg then
         failed = failed + 1
 
@@ -279,6 +320,36 @@ function M._test()
       failed = failed + 1
       p(
         string.format('[ FAIL ]: expected=%s, got=%s\n    input: "%s"', expected, is_valid, message)
+      )
+    end
+  end
+
+  -- message:expected_result (true == no AI advertisement)
+  local ai_cases = {
+    ['fix: normal message\n\nAI-assisted'] = true,
+    ['fix: add claude integration'] = true,
+    ['fix: m\n\nSigned-off-by: A. Dev <a@example.com>'] = true,
+    ['fix: m\n\nCo-authored-by: Claude <noreply@anthropic.com>'] = false,
+    ['fix: m\n\nCo-authored-by: Cline'] = false,
+    ['fix: m\n\nGenerated-by: Copilot'] = false,
+    ['fix: m\n\nGenerated with ChatGPT'] = false,
+    ['fix: m\n\nClaude-session: foo'] = false,
+    ['fix: m\n\nsee https://claude.ai/code/session_1'] = false,
+    ['fix: m\n\nreported by foo@openai.com'] = false,
+    ['fix: m\n\nAI-assisted: Claude Opus'] = false,
+    ['fix: m\n\n🤖 Generated with Claude Code'] = false,
+  }
+  for message, expected in pairs(ai_cases) do
+    local is_valid = (nil == validate_ai(message))
+    if is_valid ~= expected then
+      failed = failed + 1
+      p(
+        string.format(
+          '[ FAIL ai ]: expected=%s, got=%s\n    input: "%s"',
+          expected,
+          is_valid,
+          message
+        )
       )
     end
   end
