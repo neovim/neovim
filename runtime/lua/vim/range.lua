@@ -180,7 +180,11 @@ end
 ---@param r1 vim.Range
 ---@param r2 vim.Range
 function M.__lt(r1, r2)
-  if r1:is_empty() or r2:is_empty() then
+  local r1_empty, r2_empty = r1:is_empty(), r2:is_empty()
+  if r1_empty and r2_empty then
+    -- Two empty ranges at the same position are not before each other.
+    return util.cmp_pos.lt(r1[3], r1[4], r2[1], r2[2])
+  elseif r1_empty or r2_empty then
     return util.cmp_pos.le(r1[3], r1[4], r2[1], r2[2])
   end
 

@@ -259,6 +259,19 @@ describe('vim.range', function()
         return vim.range(0, 1, 1, 1, 1) > vim.range(0, 1, 0, 1, 1)
       end)
     )
+
+    eq(
+      { false, false, true },
+      exec_lua(function()
+        local r = vim.range(0, 1, 1, 1, 1)
+        local ranges = { r, r, r, vim.range(0, 0, 0, 0, 0), r, r }
+        return {
+          r < vim.range(0, 1, 1, 1, 1),
+          r > vim.range(0, 1, 1, 1, 1),
+          pcall(table.sort, ranges),
+        }
+      end)
+    )
   end)
 
   it('1 byte wide range is not empty', function()
