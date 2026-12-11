@@ -6,9 +6,7 @@
 // and feed VTerm instances, which will invoke user callbacks with screen
 // update instructions that must be mirrored to the real display.
 //
-// Keys are sent to VTerm instances by calling
-// vterm_keyboard_key/vterm_keyboard_unichar, which generates byte streams that
-// must be fed back to the master fd.
+// Keys are encoded into byte streams that must be fed back to the master fd.
 //
 // Nvim buffers are used as the display mechanism for both the visible screen
 // and the scrollback buffer.
@@ -98,8 +96,6 @@
 #include "nvim/types_defs.h"
 #include "nvim/ui.h"
 #include "nvim/vim_defs.h"
-#include "nvim/vterm/keyboard.h"
-#include "nvim/vterm/mouse.h"
 #include "nvim/vterm/parser.h"
 #include "nvim/vterm/pen.h"
 #include "nvim/vterm/screen.h"
@@ -150,6 +146,12 @@ struct terminal {
   VTerm *vt;
   VTermScreen *vts;
   GhosttyTerminal ghostty;
+  GhosttyKeyEncoder ghostty_key_encoder;
+  GhosttyKeyEvent ghostty_key_event;
+  GhosttyMouseEncoder ghostty_mouse_encoder;
+  GhosttyMouseEvent ghostty_mouse_event;
+  unsigned ghostty_mouse_buttons;  ///< Held buttons, with bit N set for GhosttyMouseButton N.
+  unsigned ghostty_mouse_modes;  ///< Mouse modes last applied to the mouse encoder.
   // buffer used to:
   //  - convert VTermScreen cell arrays into utf8 strings
   //  - receive data from libvterm as a result of key presses.
@@ -184,7 +186,6 @@ struct terminal {
   bool destroy;
 
   // some vterm properties
-  bool forward_mouse;
   int invalid_start, invalid_end;   // invalid rows in libvterm screen
   struct {
     int row, col;
@@ -499,6 +500,73 @@ static void assert_ok(GhosttyResult res)
   assert(res == GHOSTTY_SUCCESS);
 }
 
+static bool mode_enabled(Terminal *term, GhosttyMode mode)
+  FUNC_ATTR_NONNULL_ALL
+{
+  GhosttyTerminalModeConfig config = { .mode = mode };
+  assert_ok(ghostty_terminal_get(term->ghostty, GHOSTTY_TERMINAL_DATA_MODE, &config));
+  return config.value;
+}
+
+/// Sets the screen size of the mouse encoder. Mouse events are already in cell coordinates, so each
+/// cell is 1x1.
+static void set_mouse_encoder_size(Terminal *term, uint16_t width, uint16_t height)
+  FUNC_ATTR_NONNULL_ALL
+{
+  GhosttyMouseEncoderSize size = {
+    .size = sizeof(GhosttyMouseEncoderSize),
+    .screen_width = MAX((uint32_t)width, 1U),
+    .screen_height = MAX((uint32_t)height, 1U),
+    .cell_width = 1,
+    .cell_height = 1,
+    .padding_top = 0,
+    .padding_bottom = 0,
+    .padding_right = 0,
+    .padding_left = 0,
+  };
+  ghostty_mouse_encoder_setopt(term->ghostty_mouse_encoder, GHOSTTY_MOUSE_ENCODER_OPT_SIZE,
+                               &size);
+}
+
+static void sync_mouse_encoder(Terminal *term)
+  FUNC_ATTR_NONNULL_ALL
+{
+  const GhosttyMode mouse_modes[] = {
+    GHOSTTY_MODE_X10_MOUSE, GHOSTTY_MODE_NORMAL_MOUSE, GHOSTTY_MODE_BUTTON_MOUSE,
+    GHOSTTY_MODE_ANY_MOUSE, GHOSTTY_MODE_UTF8_MOUSE, GHOSTTY_MODE_SGR_MOUSE,
+    GHOSTTY_MODE_URXVT_MOUSE, GHOSTTY_MODE_SGR_PIXELS_MOUSE,
+  };
+  unsigned modes = 0;
+  for (size_t i = 0; i < ARRAY_SIZE(mouse_modes); i++) {
+    modes |= (unsigned)mode_enabled(term, mouse_modes[i]) << i;
+  }
+  if (modes == term->ghostty_mouse_modes) {
+    return;
+  }
+  term->ghostty_mouse_modes = modes;
+
+  // This resets motion deduplication, so call it only when mouse modes changed.
+  ghostty_mouse_encoder_setopt_from_terminal(term->ghostty_mouse_encoder, term->ghostty);
+}
+
+/// Returns the held button to report in motion events, or GHOSTTY_MOUSE_BUTTON_UNKNOWN if none is.
+static GhosttyMouseButton held_mouse_button(Terminal *term)
+  FUNC_ATTR_NONNULL_ALL
+{
+  // Like xterm, report the held button with the lowest X11 button number.
+  static const GhosttyMouseButton buttons[] = {
+    GHOSTTY_MOUSE_BUTTON_LEFT, GHOSTTY_MOUSE_BUTTON_MIDDLE, GHOSTTY_MOUSE_BUTTON_RIGHT,
+    GHOSTTY_MOUSE_BUTTON_EIGHT, GHOSTTY_MOUSE_BUTTON_NINE, GHOSTTY_MOUSE_BUTTON_TEN,
+    GHOSTTY_MOUSE_BUTTON_ELEVEN,
+  };
+  for (size_t i = 0; i < ARRAY_SIZE(buttons); i++) {
+    if (term->ghostty_mouse_buttons & (1U << buttons[i])) {
+      return buttons[i];
+    }
+  }
+  return GHOSTTY_MOUSE_BUTTON_UNKNOWN;
+}
+
 // public API {{{
 
 /// Allocates a terminal instance and initializes terminal properties.
@@ -533,6 +601,15 @@ Terminal *terminal_alloc(buf_T *buf, TerminalOptions opts)
                                  NULL));
   assert_ok(ghostty_terminal_set(term->ghostty, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_LINES,
                                  &(size_t){ SB_MAX }));
+  assert_ok(ghostty_key_encoder_new(NULL, &term->ghostty_key_encoder));
+  assert_ok(ghostty_key_event_new(NULL, &term->ghostty_key_event));
+  assert_ok(ghostty_mouse_encoder_new(NULL, &term->ghostty_mouse_encoder));
+  assert_ok(ghostty_mouse_event_new(NULL, &term->ghostty_mouse_event));
+  set_mouse_encoder_size(term, opts.width, opts.height);
+  bool track_last_cell = true;
+  ghostty_mouse_encoder_setopt(term->ghostty_mouse_encoder,
+                               GHOSTTY_MOUSE_ENCODER_OPT_TRACK_LAST_CELL,
+                               &track_last_cell);
   // Setup state
   VTermState *state = vterm_obtain_state(term->vt);
   // Set up screen
@@ -837,7 +914,8 @@ void terminal_check_size(Terminal *term)
 
   vterm_set_size(term->vt, height, width);
   vterm_screen_flush_damage(term->vts);
-  ghostty_terminal_resize(term->ghostty, width, height, 0, 0);
+  assert_ok(ghostty_terminal_resize(term->ghostty, width, height, 0, 0));
+  set_mouse_encoder_size(term, width, height);
   term->pending.resize = true;
   invalidate_terminal(term, -1, -1);
 }
@@ -1141,6 +1219,7 @@ static int terminal_execute(VimState *state, int key)
 
   // Check for certain control keys like Ctrl-C and Ctrl-\. We still send the
   // unmerged key and modifiers to the terminal.
+  const int key_modifiers = mod_mask;
   int tmp_mod_mask = mod_mask;
   int mod_key = merge_modifiers(key, &tmp_mod_mask);
 
@@ -1165,7 +1244,7 @@ static int terminal_execute(VimState *state, int key)
   case K_MOUSELEFT:
   case K_MOUSERIGHT:
   case K_MOUSEMOVE:
-    if (send_mouse_event(s->term, key)) {
+    if (send_mouse_event(s->term, mod_key, tmp_mod_mask)) {
       return 0;
     }
     break;
@@ -1229,7 +1308,7 @@ static int terminal_execute(VimState *state, int key)
     }
 
     s->got_bsl = false;
-    terminal_send_key(s->term, key);
+    terminal_send_key(s->term, key, key_modifiers);
   }
 
   return 1;
@@ -1265,6 +1344,10 @@ void terminal_destroy(Terminal **termpp)
     kv_destroy(term->termrequest_buffer);
     vterm_free(term->vt);
     multiqueue_free(term->pending.events);
+    ghostty_mouse_event_free(term->ghostty_mouse_event);
+    ghostty_mouse_encoder_free(term->ghostty_mouse_encoder);
+    ghostty_key_event_free(term->ghostty_key_event);
+    ghostty_key_encoder_free(term->ghostty_key_encoder);
     ghostty_terminal_free(term->ghostty);
     xfree(term);
     *termpp = NULL;  // coverity[dead-store]
@@ -1315,15 +1398,19 @@ static bool is_filter_char(int c)
   return !!(tpf_flags & flag);
 }
 
+static void send_paste_bracket(Terminal *term, bool start)
+  FUNC_ATTR_NONNULL_ALL
+{
+  if (mode_enabled(term, GHOSTTY_MODE_BRACKETED_PASTE)) {
+    terminal_send(term, start ? "\x1b[200~" : "\x1b[201~", 6);
+  }
+}
+
 void terminal_set_streamed_paste(Terminal *term, bool streamed)
   FUNC_ATTR_NONNULL_ALL
 {
   if (term->streamed_paste != streamed) {
-    if (streamed) {
-      vterm_keyboard_start_paste(curbuf->terminal->vt);
-    } else {
-      vterm_keyboard_end_paste(curbuf->terminal->vt);
-    }
+    send_paste_bracket(term, streamed);
   }
   term->streamed_paste = streamed;
 }
@@ -1334,7 +1421,7 @@ void terminal_paste(int count, String *y_array, size_t y_size)
     return;
   }
   if (!curbuf->terminal->streamed_paste) {
-    vterm_keyboard_start_paste(curbuf->terminal->vt);
+    send_paste_bracket(curbuf->terminal, true);
   }
   size_t buff_len = y_array[0].size;
   char *buff = xmalloc(buff_len);
@@ -1370,26 +1457,130 @@ void terminal_paste(int count, String *y_array, size_t y_size)
   }
   xfree(buff);
   if (!curbuf->terminal->streamed_paste) {
-    vterm_keyboard_end_paste(curbuf->terminal->vt);
+    send_paste_bracket(curbuf->terminal, false);
   }
 }
 
-static void terminal_send_key(Terminal *term, int c)
+static void sync_key_encoder(Terminal *term)
+  FUNC_ATTR_NONNULL_ALL
 {
-  VTermModifier mod = VTERM_MOD_NONE;
+  ghostty_key_encoder_setopt_from_terminal(term->ghostty_key_encoder, term->ghostty);
 
+  // MOD_MASK_ALT is already terminal Alt, so always encode option as Alt.
+  GhosttyOptionAsAlt option_as_alt = GHOSTTY_OPTION_AS_ALT_TRUE;
+  ghostty_key_encoder_setopt(term->ghostty_key_encoder,
+                             GHOSTTY_KEY_ENCODER_OPT_MACOS_OPTION_AS_ALT,
+                             &option_as_alt);
+}
+
+/// Returns a known unshifted codepoint for a key event.
+///
+/// @param utf8 Produced UTF-8 text for the key event.
+/// @param utf8_len Length of `utf8` in bytes.
+/// @return Unshifted codepoint, or 0 if unknown.
+static uint32_t get_unshifted_codepoint(const char *utf8, size_t utf8_len)
+{
+  if (utf8_len != 1) {
+    return 0;
+  }
+
+  uint8_t c = (uint8_t)utf8[0];
+  if (c >= 'A' && c <= 'Z') {
+    return (uint32_t)(c + ('a' - 'A'));
+  }
+  if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '[' || c == ']'
+      || c == '\\' || c == '/') {
+    return c;
+  }
+  return 0;
+}
+
+/// Returns the one-character text a numpad key produces, or NULL if it produces none.
+static const char *numpad_text(GhosttyKey key)
+{
+  switch (key) {
+  case GHOSTTY_KEY_NUMPAD_DECIMAL:
+    return ".";
+  case GHOSTTY_KEY_NUMPAD_ADD:
+    return "+";
+  case GHOSTTY_KEY_NUMPAD_SUBTRACT:
+    return "-";
+  case GHOSTTY_KEY_NUMPAD_MULTIPLY:
+    return "*";
+  case GHOSTTY_KEY_NUMPAD_DIVIDE:
+    return "/";
+  case GHOSTTY_KEY_NUMPAD_COMMA:
+    return ",";
+  case GHOSTTY_KEY_NUMPAD_EQUAL:
+    return "=";
+  default:
+    if (key >= GHOSTTY_KEY_NUMPAD_0 && key <= GHOSTTY_KEY_NUMPAD_9) {
+      return &"0123456789"[key - GHOSTTY_KEY_NUMPAD_0];
+    }
+    return NULL;
+  }
+}
+
+static void send_key_event(Terminal *term, GhosttyKey key, GhosttyMods mods, const char *utf8,
+                           size_t utf8_len)
+  FUNC_ATTR_NONNULL_ARG(1)
+{
+  sync_key_encoder(term);
+
+  ghostty_key_event_set_action(term->ghostty_key_event, GHOSTTY_KEY_ACTION_PRESS);
+  ghostty_key_event_set_key(term->ghostty_key_event, key);
+  ghostty_key_event_set_mods(term->ghostty_key_event, mods);
+  ghostty_key_event_set_utf8(term->ghostty_key_event, utf8, utf8_len);
+  uint32_t unshifted_codepoint = get_unshifted_codepoint(utf8, utf8_len);
+  ghostty_key_event_set_unshifted_codepoint(term->ghostty_key_event, unshifted_codepoint);
+
+  // An escape sequence with the text of at most one character.
+  char buf[128];
+  size_t len = 0;
+  GhosttyResult res = ghostty_key_encoder_encode(term->ghostty_key_encoder,
+                                                 term->ghostty_key_event,
+                                                 buf,
+                                                 sizeof(buf),
+                                                 &len);
+  assert_ok(res);
+  if (res == GHOSTTY_SUCCESS && len > 0) {
+    terminal_send(term, buf, len);
+  }
+}
+
+static void terminal_send_key(Terminal *term, int c, int modifiers)
+{
   // Convert K_ZERO back to ASCII
   if (c == K_ZERO) {
     c = Ctrl_AT;
   }
 
-  VTermKey key = convert_key(&c, mod_mask, &mod);
-
-  if (key != VTERM_KEY_NONE) {
-    vterm_keyboard_key(term->vt, key, mod);
-  } else if (!IS_SPECIAL(c)) {
-    vterm_keyboard_unichar(term->vt, (uint32_t)c, mod);
+  c = unsimplify_key(c, &modifiers);
+  GhosttyMods mods = convert_modifiers(modifiers);
+  if ((mods & GHOSTTY_MODS_CTRL) && !(mods & GHOSTTY_MODS_SHIFT) && c >= 'A' && c <= 'Z') {
+    c += ('a' - 'A');
   }
+
+  GhosttyKey key = convert_key(c);
+  if (key != GHOSTTY_KEY_UNIDENTIFIED) {
+    const char *utf8 = numpad_text(key);
+    send_key_event(term, key, mods, utf8, utf8 != NULL ? 1 : 0);
+    return;
+  }
+
+  if (IS_SPECIAL(c)) {
+    return;
+  }
+
+  if (c < 0x20 || c == DEL) {
+    char ctrl = (char)c;
+    terminal_send(term, &ctrl, 1);
+    return;
+  }
+
+  char utf8[MB_MAXBYTES];
+  int utf8_len = utf_char2bytes(c, utf8);
+  send_key_event(term, GHOSTTY_KEY_UNIDENTIFIED, mods, utf8, (size_t)utf8_len);
 }
 
 /// Callback scheduled on the main loop when a synchronized update ends.
@@ -1574,15 +1765,23 @@ void terminal_notify_theme(Terminal *term, bool dark)
   terminal_send(term, buf, (size_t)ret);
 }
 
-static void terminal_focus(const Terminal *term, bool focus)
+static void terminal_focus(Terminal *term, bool focus)
   FUNC_ATTR_NONNULL_ALL
 {
-  VTermState *state = vterm_obtain_state(term->vt);
-  if (focus) {
-    vterm_state_focus_in(state);
-  } else {
-    vterm_state_focus_out(state);
+  // Return early if focus reporting is not enabled.
+  if (!mode_enabled(term, GHOSTTY_MODE_FOCUS_EVENT)) {
+    return;
   }
+
+  enum { FOCUS_BUF_SIZE = 3, };
+  char buf[FOCUS_BUF_SIZE];
+  size_t len = 0;
+  assert_ok(ghostty_focus_encode(focus ? GHOSTTY_FOCUS_GAINED : GHOSTTY_FOCUS_LOST,
+                                 buf,
+                                 FOCUS_BUF_SIZE,
+                                 &len));
+
+  terminal_send(term, buf, len);
 }
 
 // }}}
@@ -1674,7 +1873,6 @@ static int term_settermprop(VTermProp prop, VTermValue *val, void *data)
   }
 
   case VTERM_PROP_MOUSE:
-    term->forward_mouse = (bool)val->number;
     break;
 
   case VTERM_PROP_CURSORBLINK:
@@ -1903,250 +2101,234 @@ static int term_selection_set(VTermSelectionMask mask, VTermStringFragment frag,
 // }}}
 // input handling {{{
 
-static void convert_modifiers(int *key, int modifiers, VTermModifier *statep)
+static GhosttyMods convert_modifiers(int modifiers)
 {
+  GhosttyMods mods = 0;
   if (modifiers & MOD_MASK_SHIFT) {
-    *statep |= VTERM_MOD_SHIFT;
+    mods |= GHOSTTY_MODS_SHIFT;
   }
   if (modifiers & MOD_MASK_CTRL) {
-    *statep |= VTERM_MOD_CTRL;
-    if (!(modifiers & MOD_MASK_SHIFT) && *key >= 'A' && *key <= 'Z') {
-      // vterm interprets CTRL+A as SHIFT+CTRL, change to CTRL+a
-      *key += ('a' - 'A');
-    }
+    mods |= GHOSTTY_MODS_CTRL;
   }
   if (modifiers & MOD_MASK_ALT) {
-    *statep |= VTERM_MOD_ALT;
+    mods |= GHOSTTY_MODS_ALT;
   }
+  if (modifiers & MOD_MASK_CMD) {
+    mods |= GHOSTTY_MODS_SUPER;
+  }
+  return mods;
 }
 
-static VTermKey convert_key(int *key, int modifiers, VTermModifier *statep)
+static GhosttyKey convert_key(int key)
 {
-  *key = unsimplify_key(*key, &modifiers);
-  convert_modifiers(key, modifiers, statep);
-
-  switch (*key) {
+  switch (key) {
   case K_BS:
-    return VTERM_KEY_BACKSPACE;
+    return GHOSTTY_KEY_BACKSPACE;
   case K_TAB:
   case TAB:
-    return VTERM_KEY_TAB;
+    return GHOSTTY_KEY_TAB;
   case Ctrl_M:
-    return VTERM_KEY_ENTER;
+    return GHOSTTY_KEY_ENTER;
   case ESC:
-    return VTERM_KEY_ESCAPE;
+    return GHOSTTY_KEY_ESCAPE;
 
   case K_UP:
-    return VTERM_KEY_UP;
+    return GHOSTTY_KEY_ARROW_UP;
   case K_DOWN:
-    return VTERM_KEY_DOWN;
+    return GHOSTTY_KEY_ARROW_DOWN;
   case K_LEFT:
-    return VTERM_KEY_LEFT;
+    return GHOSTTY_KEY_ARROW_LEFT;
   case K_RIGHT:
-    return VTERM_KEY_RIGHT;
+    return GHOSTTY_KEY_ARROW_RIGHT;
 
   case K_INS:
-    return VTERM_KEY_INS;
+    return GHOSTTY_KEY_INSERT;
   case K_DEL:
-    return VTERM_KEY_DEL;
+    return GHOSTTY_KEY_DELETE;
   case K_HOME:
-    return VTERM_KEY_HOME;
+    return GHOSTTY_KEY_HOME;
   case K_END:
-    return VTERM_KEY_END;
+    return GHOSTTY_KEY_END;
   case K_PAGEUP:
-    return VTERM_KEY_PAGEUP;
+    return GHOSTTY_KEY_PAGE_UP;
   case K_PAGEDOWN:
-    return VTERM_KEY_PAGEDOWN;
+    return GHOSTTY_KEY_PAGE_DOWN;
 
   case K_K0:
   case K_KINS:
-    return VTERM_KEY_KP_0;
+    return GHOSTTY_KEY_NUMPAD_0;
   case K_K1:
   case K_KEND:
-    return VTERM_KEY_KP_1;
+    return GHOSTTY_KEY_NUMPAD_1;
   case K_K2:
   case K_KDOWN:
-    return VTERM_KEY_KP_2;
+    return GHOSTTY_KEY_NUMPAD_2;
   case K_K3:
   case K_KPAGEDOWN:
-    return VTERM_KEY_KP_3;
+    return GHOSTTY_KEY_NUMPAD_3;
   case K_K4:
   case K_KLEFT:
-    return VTERM_KEY_KP_4;
+    return GHOSTTY_KEY_NUMPAD_4;
   case K_K5:
   case K_KORIGIN:
-    return VTERM_KEY_KP_5;
+    return GHOSTTY_KEY_NUMPAD_5;
   case K_K6:
   case K_KRIGHT:
-    return VTERM_KEY_KP_6;
+    return GHOSTTY_KEY_NUMPAD_6;
   case K_K7:
   case K_KHOME:
-    return VTERM_KEY_KP_7;
+    return GHOSTTY_KEY_NUMPAD_7;
   case K_K8:
   case K_KUP:
-    return VTERM_KEY_KP_8;
+    return GHOSTTY_KEY_NUMPAD_8;
   case K_K9:
   case K_KPAGEUP:
-    return VTERM_KEY_KP_9;
+    return GHOSTTY_KEY_NUMPAD_9;
   case K_KDEL:
   case K_KPOINT:
-    return VTERM_KEY_KP_PERIOD;
+    return GHOSTTY_KEY_NUMPAD_DECIMAL;
   case K_KENTER:
-    return VTERM_KEY_KP_ENTER;
+    return GHOSTTY_KEY_NUMPAD_ENTER;
   case K_KPLUS:
-    return VTERM_KEY_KP_PLUS;
+    return GHOSTTY_KEY_NUMPAD_ADD;
   case K_KMINUS:
-    return VTERM_KEY_KP_MINUS;
+    return GHOSTTY_KEY_NUMPAD_SUBTRACT;
   case K_KMULTIPLY:
-    return VTERM_KEY_KP_MULT;
+    return GHOSTTY_KEY_NUMPAD_MULTIPLY;
   case K_KDIVIDE:
-    return VTERM_KEY_KP_DIVIDE;
+    return GHOSTTY_KEY_NUMPAD_DIVIDE;
+  case K_KCOMMA:
+    return GHOSTTY_KEY_NUMPAD_COMMA;
+  case K_KEQUAL:
+    return GHOSTTY_KEY_NUMPAD_EQUAL;
 
   case K_F1:
-    return VTERM_KEY_FUNCTION(1);
+    return GHOSTTY_KEY_F1;
   case K_F2:
-    return VTERM_KEY_FUNCTION(2);
+    return GHOSTTY_KEY_F2;
   case K_F3:
-    return VTERM_KEY_FUNCTION(3);
+    return GHOSTTY_KEY_F3;
   case K_F4:
-    return VTERM_KEY_FUNCTION(4);
+    return GHOSTTY_KEY_F4;
   case K_F5:
-    return VTERM_KEY_FUNCTION(5);
+    return GHOSTTY_KEY_F5;
   case K_F6:
-    return VTERM_KEY_FUNCTION(6);
+    return GHOSTTY_KEY_F6;
   case K_F7:
-    return VTERM_KEY_FUNCTION(7);
+    return GHOSTTY_KEY_F7;
   case K_F8:
-    return VTERM_KEY_FUNCTION(8);
+    return GHOSTTY_KEY_F8;
   case K_F9:
-    return VTERM_KEY_FUNCTION(9);
+    return GHOSTTY_KEY_F9;
   case K_F10:
-    return VTERM_KEY_FUNCTION(10);
+    return GHOSTTY_KEY_F10;
   case K_F11:
-    return VTERM_KEY_FUNCTION(11);
+    return GHOSTTY_KEY_F11;
   case K_F12:
-    return VTERM_KEY_FUNCTION(12);
-
+    return GHOSTTY_KEY_F12;
   case K_F13:
-    return VTERM_KEY_FUNCTION(13);
+    return GHOSTTY_KEY_F13;
   case K_F14:
-    return VTERM_KEY_FUNCTION(14);
+    return GHOSTTY_KEY_F14;
   case K_F15:
-    return VTERM_KEY_FUNCTION(15);
+    return GHOSTTY_KEY_F15;
   case K_F16:
-    return VTERM_KEY_FUNCTION(16);
+    return GHOSTTY_KEY_F16;
   case K_F17:
-    return VTERM_KEY_FUNCTION(17);
+    return GHOSTTY_KEY_F17;
   case K_F18:
-    return VTERM_KEY_FUNCTION(18);
+    return GHOSTTY_KEY_F18;
   case K_F19:
-    return VTERM_KEY_FUNCTION(19);
+    return GHOSTTY_KEY_F19;
   case K_F20:
-    return VTERM_KEY_FUNCTION(20);
+    return GHOSTTY_KEY_F20;
   case K_F21:
-    return VTERM_KEY_FUNCTION(21);
+    return GHOSTTY_KEY_F21;
   case K_F22:
-    return VTERM_KEY_FUNCTION(22);
+    return GHOSTTY_KEY_F22;
   case K_F23:
-    return VTERM_KEY_FUNCTION(23);
+    return GHOSTTY_KEY_F23;
   case K_F24:
-    return VTERM_KEY_FUNCTION(24);
+    return GHOSTTY_KEY_F24;
   case K_F25:
-    return VTERM_KEY_FUNCTION(25);
-  case K_F26:
-    return VTERM_KEY_FUNCTION(26);
-  case K_F27:
-    return VTERM_KEY_FUNCTION(27);
-  case K_F28:
-    return VTERM_KEY_FUNCTION(28);
-  case K_F29:
-    return VTERM_KEY_FUNCTION(29);
-  case K_F30:
-    return VTERM_KEY_FUNCTION(30);
-  case K_F31:
-    return VTERM_KEY_FUNCTION(31);
-  case K_F32:
-    return VTERM_KEY_FUNCTION(32);
-  case K_F33:
-    return VTERM_KEY_FUNCTION(33);
-  case K_F34:
-    return VTERM_KEY_FUNCTION(34);
-  case K_F35:
-    return VTERM_KEY_FUNCTION(35);
-  case K_F36:
-    return VTERM_KEY_FUNCTION(36);
-  case K_F37:
-    return VTERM_KEY_FUNCTION(37);
-  case K_F38:
-    return VTERM_KEY_FUNCTION(38);
-  case K_F39:
-    return VTERM_KEY_FUNCTION(39);
-  case K_F40:
-    return VTERM_KEY_FUNCTION(40);
-  case K_F41:
-    return VTERM_KEY_FUNCTION(41);
-  case K_F42:
-    return VTERM_KEY_FUNCTION(42);
-  case K_F43:
-    return VTERM_KEY_FUNCTION(43);
-  case K_F44:
-    return VTERM_KEY_FUNCTION(44);
-  case K_F45:
-    return VTERM_KEY_FUNCTION(45);
-  case K_F46:
-    return VTERM_KEY_FUNCTION(46);
-  case K_F47:
-    return VTERM_KEY_FUNCTION(47);
-  case K_F48:
-    return VTERM_KEY_FUNCTION(48);
-  case K_F49:
-    return VTERM_KEY_FUNCTION(49);
-  case K_F50:
-    return VTERM_KEY_FUNCTION(50);
-  case K_F51:
-    return VTERM_KEY_FUNCTION(51);
-  case K_F52:
-    return VTERM_KEY_FUNCTION(52);
-  case K_F53:
-    return VTERM_KEY_FUNCTION(53);
-  case K_F54:
-    return VTERM_KEY_FUNCTION(54);
-  case K_F55:
-    return VTERM_KEY_FUNCTION(55);
-  case K_F56:
-    return VTERM_KEY_FUNCTION(56);
-  case K_F57:
-    return VTERM_KEY_FUNCTION(57);
-  case K_F58:
-    return VTERM_KEY_FUNCTION(58);
-  case K_F59:
-    return VTERM_KEY_FUNCTION(59);
-  case K_F60:
-    return VTERM_KEY_FUNCTION(60);
-  case K_F61:
-    return VTERM_KEY_FUNCTION(61);
-  case K_F62:
-    return VTERM_KEY_FUNCTION(62);
-  case K_F63:
-    return VTERM_KEY_FUNCTION(63);
+    return GHOSTTY_KEY_F25;
 
   default:
-    return VTERM_KEY_NONE;
+    return GHOSTTY_KEY_UNIDENTIFIED;
   }
 }
 
-static void mouse_action(Terminal *term, int button, int row, int col, bool pressed,
-                         VTermModifier mod)
+/// Encodes a mouse event and sends it to the terminal.
+///
+/// @param button  GHOSTTY_MOUSE_BUTTON_UNKNOWN for motion without a held button.
+static void send_mouse_report(Terminal *term, GhosttyMouseAction action, GhosttyMouseButton button,
+                              int row, int col, GhosttyMods mods)
+  FUNC_ATTR_NONNULL_ALL
 {
-  vterm_mouse_move(term->vt, row, col, mod);
-  if (button) {
-    vterm_mouse_button(term->vt, button, pressed, mod);
+  // Wheel buttons are never held, so a wheel press is only in "action".
+  bool any_button_pressed = term->ghostty_mouse_buttons != 0
+                            || action == GHOSTTY_MOUSE_ACTION_PRESS;
+  ghostty_mouse_encoder_setopt(term->ghostty_mouse_encoder,
+                               GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED,
+                               &any_button_pressed);
+  ghostty_mouse_event_set_action(term->ghostty_mouse_event, action);
+  ghostty_mouse_event_set_mods(term->ghostty_mouse_event, mods);
+  ghostty_mouse_event_set_position(term->ghostty_mouse_event, (GhosttyMousePosition) {
+    .x = (float)col,
+    .y = (float)row,
+  });
+
+  if (button != GHOSTTY_MOUSE_BUTTON_UNKNOWN) {
+    ghostty_mouse_event_set_button(term->ghostty_mouse_event, button);
+  } else {
+    ghostty_mouse_event_clear_button(term->ghostty_mouse_event);
   }
+
+  // Mouse reports are short escape sequences.
+  char buf[128];
+  size_t len = 0;
+  GhosttyResult res = ghostty_mouse_encoder_encode(term->ghostty_mouse_encoder,
+                                                   term->ghostty_mouse_event,
+                                                   buf,
+                                                   sizeof(buf),
+                                                   &len);
+  assert_ok(res);
+  if (res == GHOSTTY_SUCCESS && len > 0) {
+    terminal_send(term, buf, len);
+  }
+}
+
+/// @param button  GHOSTTY_MOUSE_BUTTON_UNKNOWN for motion only.
+static void mouse_action(Terminal *term, GhosttyMouseButton button, int row, int col, bool pressed,
+                         GhosttyMods mods)
+{
+  sync_mouse_encoder(term);
+
+  send_mouse_report(term, GHOSTTY_MOUSE_ACTION_MOTION,
+                    held_mouse_button(term), row, col, mods);
+
+  if (button == GHOSTTY_MOUSE_BUTTON_UNKNOWN) {
+    return;
+  }
+
+  // Wheel buttons (4-7) are only pressed, the others are held until released.
+  if (button < GHOSTTY_MOUSE_BUTTON_FOUR || button > GHOSTTY_MOUSE_BUTTON_SEVEN) {
+    unsigned old_buttons = term->ghostty_mouse_buttons;
+    unsigned mask = 1U << button;
+    term->ghostty_mouse_buttons = pressed ? old_buttons | mask : old_buttons & ~mask;
+    if (term->ghostty_mouse_buttons == old_buttons) {
+      return;  // A drag, or a release of a button that wasn't pressed.
+    }
+  }
+
+  send_mouse_report(term,
+                    pressed ? GHOSTTY_MOUSE_ACTION_PRESS : GHOSTTY_MOUSE_ACTION_RELEASE,
+                    button, row, col, mods);
 }
 
 // process a mouse event while the terminal is focused. return true if the
 // terminal should lose focus
-static bool send_mouse_event(Terminal *term, int c)
+static bool send_mouse_event(Terminal *term, int c, int modifiers)
 {
   int row = mouse_row;
   int col = mouse_col;
@@ -2156,15 +2338,17 @@ static bool send_mouse_event(Terminal *term, int c)
     goto end;
   }
 
+  bool tracking = false;
+  assert_ok(ghostty_terminal_get(term->ghostty, GHOSTTY_TERMINAL_DATA_MOUSE_TRACKING, &tracking));
   int offset;
   if (!term->suspended && !term->closed
-      && term->forward_mouse && mouse_win->w_buffer->terminal == term && row >= 0
+      && tracking && mouse_win->w_buffer->terminal == term && row >= 0
       && (grid > 1 || row + mouse_win->w_winbar_height < mouse_win->w_height)
       && col >= (offset = win_col_off(mouse_win))
       && (grid > 1 || col < mouse_win->w_width)) {
     // event in the terminal window and mouse events was enabled by the
     // program. translate and forward the event
-    int button;
+    GhosttyMouseButton button = GHOSTTY_MOUSE_BUTTON_UNKNOWN;
     bool pressed = false;
 
     switch (c) {
@@ -2172,44 +2356,56 @@ static bool send_mouse_event(Terminal *term, int c)
     case K_LEFTMOUSE:
       pressed = true; FALLTHROUGH;
     case K_LEFTRELEASE:
-      button = 1; break;
+      button = GHOSTTY_MOUSE_BUTTON_LEFT;
+      break;
     case K_MIDDLEDRAG:
     case K_MIDDLEMOUSE:
       pressed = true; FALLTHROUGH;
     case K_MIDDLERELEASE:
-      button = 2; break;
+      button = GHOSTTY_MOUSE_BUTTON_MIDDLE;
+      break;
     case K_RIGHTDRAG:
     case K_RIGHTMOUSE:
       pressed = true; FALLTHROUGH;
     case K_RIGHTRELEASE:
-      button = 3; break;
+      button = GHOSTTY_MOUSE_BUTTON_RIGHT;
+      break;
     case K_X1DRAG:
     case K_X1MOUSE:
       pressed = true; FALLTHROUGH;
     case K_X1RELEASE:
-      button = 8; break;
+      button = GHOSTTY_MOUSE_BUTTON_EIGHT;
+      break;
     case K_X2DRAG:
     case K_X2MOUSE:
       pressed = true; FALLTHROUGH;
     case K_X2RELEASE:
-      button = 9; break;
+      button = GHOSTTY_MOUSE_BUTTON_NINE;
+      break;
     case K_MOUSEDOWN:
-      pressed = true; button = 4; break;
+      pressed = true;
+      button = GHOSTTY_MOUSE_BUTTON_FOUR;
+      break;
     case K_MOUSEUP:
-      pressed = true; button = 5; break;
-    case K_MOUSELEFT:
-      pressed = true; button = 7; break;
+      pressed = true;
+      button = GHOSTTY_MOUSE_BUTTON_FIVE;
+      break;
     case K_MOUSERIGHT:
-      pressed = true; button = 6; break;
+      pressed = true;
+      button = GHOSTTY_MOUSE_BUTTON_SIX;
+      break;
+    case K_MOUSELEFT:
+      pressed = true;
+      button = GHOSTTY_MOUSE_BUTTON_SEVEN;
+      break;
     case K_MOUSEMOVE:
-      button = 0; break;
+      break;
     default:
       return false;
     }
 
-    VTermModifier mod = VTERM_MOD_NONE;
-    convert_modifiers(&c, mod_mask, &mod);
-    mouse_action(term, button, row, col - offset, pressed, mod);
+    GhosttyMods mods = convert_modifiers(modifiers);
+    mouse_action(term, button, row, col - offset, pressed, mods);
     return false;
   }
 
