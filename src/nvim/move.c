@@ -1673,6 +1673,21 @@ bool scrollup(win_T *wp, linenr_T line_count, bool byfold)
       }
     }
 
+    // Don't leave w_topline on concealed lines when the next line doesn't fit
+    // in the window below its filler lines: it couldn't be displayed. Move
+    // to that line so that check_topfill() keeps it in view.
+    linenr_T lnum = wp->w_topline;
+    while (lnum < wp->w_buffer->b_ml.ml_line_count && decor_conceal_line(wp, lnum - 1, false)) {
+      hasFolding(wp, lnum, NULL, &lnum);
+      lnum++;
+    }
+    if (lnum > wp->w_topline && lnum <= wp->w_buffer->b_ml.ml_line_count
+        && win_get_fill(wp, lnum) + plines_win_nofill(wp, lnum, true) > wp->w_view_height) {
+      wp->w_botline += lnum - wp->w_topline;  // approximate w_botline
+      wp->w_topline = lnum;
+      wp->w_topfill = win_get_fill(wp, lnum);
+    }
+
     if (prev_skipcol > 0 || wp->w_skipcol > 0) {
       // need to redraw more, because wl_size of the (new) topline may
       // now be invalid
