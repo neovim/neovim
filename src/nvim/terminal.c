@@ -78,6 +78,7 @@
 #include "nvim/option_defs.h"
 #include "nvim/option_vars.h"
 #include "nvim/optionstr.h"
+#include "nvim/plines.h"
 #include "nvim/pos_defs.h"
 #include "nvim/state.h"
 #include "nvim/state_defs.h"
@@ -86,12 +87,6 @@
 #include "nvim/types_defs.h"
 #include "nvim/ui.h"
 #include "nvim/vim_defs.h"
-#include "nvim/vterm/parser.h"
-#include "nvim/vterm/pen.h"
-#include "nvim/vterm/screen.h"
-#include "nvim/vterm/state.h"
-#include "nvim/vterm/vterm.h"
-#include "nvim/vterm/vterm_keycodes_defs.h"
 #include "nvim/window.h"
 
 typedef struct {
@@ -119,25 +114,19 @@ typedef struct {
   int rgb;      ///< RGB value, or -1 for the default color.
 } TerminalColorAttrs;
 
-// TODO(noib3): drop these types and use ghostty_terminal_vt_write_until() once we pin to a version
-// of Ghostty that includes https://github.com/ghostty-org/ghostty/pull/14802.
-typedef enum {
-  kTermRequestParserNormal = 0,
-  kTermRequestParserEsc,
-  kTermRequestParserString,     ///< Inside an OSC, DCS or APC string.
-  kTermRequestParserStringEsc,  ///< After an ESC inside a string.
-} TermRequestParserState;
-
-typedef enum {
-  kTermRequestKindOsc = 0,
-  kTermRequestKindDcs,
-  kTermRequestKindApc,
-} TermRequestKind;
-
 typedef enum {
   kTermRequestTerminatorBel = 0,
   kTermRequestTerminatorSt,
 } TermRequestTerminator;
+
+/// The Ghostty cells at the start of a window's top line and under its cursor.
+typedef struct {
+  handle_T win;
+  GhosttyTrackedGridRef topline;
+  GhosttyTrackedGridRef cursor;
+} TerminalViewAnchor;
+
+typedef kvec_t(TerminalViewAnchor) TerminalViewAnchors;
 
 #include "terminal.c.generated.h"
 
@@ -146,6 +135,12 @@ typedef enum {
 #define REFRESH_DELAY 10
 
 #define TEXTBUF_SIZE 0x1fff
+
+// Boundaries of the OSC, DCS and APC strings reported to TermRequest.
+#define TERMREQUEST_START (GHOSTTY_TERMINAL_BOUNDARY_OSC_START | GHOSTTY_TERMINAL_BOUNDARY_DCS_START \
+                           | GHOSTTY_TERMINAL_BOUNDARY_APC_START)
+#define TERMREQUEST_END (GHOSTTY_TERMINAL_BOUNDARY_OSC_END | GHOSTTY_TERMINAL_BOUNDARY_DCS_END \
+                         | GHOSTTY_TERMINAL_BOUNDARY_APC_END)
 
 // Whether to include OSC 52/clipboard support in Ghostty's DA1 response. Functional tests
 // toggle this to force the runtime OSC 52 detection path to fall back to XTGETTCAP.
@@ -156,8 +151,6 @@ static bool refresh_pending = false;
 
 struct terminal {
   TerminalOptions opts;  // options passed to terminal_alloc()
-  VTerm *vt;
-  VTermScreen *vts;
   GhosttyTerminal ghostty;
   int width, height;  ///< Size of the Ghostty terminal.
   GhosttyRenderState ghostty_render_state;
@@ -180,8 +173,6 @@ struct terminal {
   } scrollback_anchors[2];
   size_t scrollback_rows;          ///< Ghostty history rows mirrored in the nvim buffer.
   size_t scrollback_deleted;       ///< Mirrored history rows deleted from the buffer top.
-  bool scrollback_clear_pending;   ///< Ghostty processed CSI 3 J since the last refresh.
-  size_t scrollback_clear_rows;    ///< Buffer rows that became history before CSI 3 J.
 
   // buf_T instance that acts as a "drawing surface" for the terminal.
   // we can't store a direct reference to the buffer because the
@@ -200,7 +191,7 @@ struct terminal {
   int invalid_start, invalid_end;   // invalid rows in Ghostty screen
   struct {
     int row, col;
-    GhosttyRenderStateCursorVisualStyle shape;
+    GhosttyCursorStyle shape;
     bool visible;  ///< Terminal wants to show cursor.
                    ///< `TerminalState.cursor_visible` indicates whether it is actually shown.
     bool blink;
@@ -208,22 +199,20 @@ struct terminal {
 
   struct {
     bool resize;          ///< pending width/height
+    uint16_t width, height;  ///< Size to resize the Ghostty terminal to.
     bool cursor;          ///< pending cursor shape or blink change
     StringBuilder *send;  ///< When there is a pending TermRequest autocommand, block and store input.
     MultiQueue *events;   ///< Events waiting for refresh.
   } pending;
 
   bool streamed_paste;  ///< Streamed pasting
-  bool theme_updates;  ///< Send a theme update notification when 'bg' changes
   bool synchronized_output;  ///< Mode 2026: suppress redraws until end of synchronized update
   bool sync_flush_pending;   ///< Set when mode 2026 ends; triggers immediate buffer refresh
 
   bool color_set[16];
 
   StringBuilder termrequest_buffer;  ///< Growable array containing unfinished request sequence
-  TermRequestParserState termrequest_state;  ///< Current OSC/DCS/APC TermRequest or CSI parser state.
-  TermRequestKind termrequest_kind;  ///< Current OSC/DCS/APC sequence kind.
-  TermRequestTerminator termrequest_terminator;  ///< Terminator (BEL or ST) used in request.
+  bool termrequest_active;  ///< Inside an OSC, DCS or APC string collected in termrequest_buffer.
 
   size_t refcount;                  // reference count
 };
@@ -291,98 +280,67 @@ static void emit_termrequest(void **argv)
   }
 }
 
-static void schedule_termrequest(Terminal *term)
+static void schedule_termrequest(Terminal *term, TermRequestTerminator terminator)
 {
   term->pending.send = xmalloc(sizeof(StringBuilder));
   kv_init(*term->pending.send);
 
-  terminal_ghostty_cursor_position_update(term);
-  int line = term->cursor.row + (int)get_history_rows(term) + 1;
+  int row, col;
+  get_cursor_pos(term, &row, &col);
+  int line = row + (int)get_history_rows(term) + 1;
   multiqueue_put(main_loop.events, emit_termrequest, (void *)(intptr_t)term->buf_handle,
                  xmemdup(term->termrequest_buffer.items, term->termrequest_buffer.size),
                  (void *)(intptr_t)term->termrequest_buffer.size, term->pending.send,
-                 (void *)(intptr_t)line, (void *)(intptr_t)term->cursor.col,
+                 (void *)(intptr_t)line, (void *)(intptr_t)col,
                  (void *)(intptr_t)term->scrollback_deleted,
-                 (void *)(intptr_t)term->termrequest_terminator);
+                 (void *)(intptr_t)terminator);
 }
 
-static void termrequest_finish(Terminal *term, TermRequestTerminator terminator)
+/// Appends string content from Ghostty's output to the pending TermRequest, if any.
+static void termrequest_append(Terminal *term, const uint8_t *data, size_t len)
   FUNC_ATTR_NONNULL_ALL
 {
-  term->termrequest_terminator = terminator;
-  term->termrequest_state = kTermRequestParserNormal;
+  if (term->termrequest_active) {
+    kv_concat_len(term->termrequest_buffer, (const char *)data, len);
+  }
 }
 
-/// Feeds one byte of terminal output to the TermRequest parser.
+/// Handles a boundary reached by ghostty_terminal_vt_write_until().
 ///
-/// @return true if "c" terminated an OSC, DCS or APC request, which is then in
-///         "term->termrequest_buffer" without its terminator.
-static bool termrequest_parse_byte(Terminal *term, uint8_t c)
+/// @param data  The bytes Ghostty consumed, ending with the byte that reached the boundary.
+static void termrequest_handle_stop(Terminal *term, const uint8_t *data,
+                                    const GhosttyTerminalWriteStop *stop)
   FUNC_ATTR_NONNULL_ALL
 {
-  switch (term->termrequest_state) {
-  case kTermRequestParserNormal:
-    // In UTF-8, single bytes in 0x80-0x9f are continuation bytes, not C1 introducers.
-    if (c == ESC) {
-      term->termrequest_state = kTermRequestParserEsc;
+  if ((stop->reached & TERMREQUEST_END) && term->termrequest_active) {
+    // The byte that ended the string isn't part of it.
+    termrequest_append(term, data, stop->consumed - 1);
+    term->termrequest_active = false;
+    // Ghostty discards cancelled and aborted strings, so only report the terminated ones.
+    if (stop->end != GHOSTTY_TERMINAL_STRING_END_CANCELLED
+        && stop->end != GHOSTTY_TERMINAL_STRING_END_ABORTED && has_event(EVENT_TERMREQUEST)) {
+      schedule_termrequest(term, stop->end == GHOSTTY_TERMINAL_STRING_END_BEL
+                           ? kTermRequestTerminatorBel : kTermRequestTerminatorSt);
     }
-    return false;
+  }
 
-  case kTermRequestParserEsc:
-    switch (c) {
-    case ']':
-      term->termrequest_kind = kTermRequestKindOsc;
-      break;
-    case 'P':
-      term->termrequest_kind = kTermRequestKindDcs;
-      break;
-    case '_':
-      term->termrequest_kind = kTermRequestKindApc;
-      break;
-    case ESC:
-      return false;
-    default:
-      term->termrequest_state = kTermRequestParserNormal;
-      return false;
-    }
-    term->termrequest_state = kTermRequestParserString;
+  // An 8-bit introducer can end one string and start another, so check for a start too.
+  char introducer = NUL;
+  if (stop->reached & GHOSTTY_TERMINAL_BOUNDARY_OSC_START) {
+    introducer = ']';
+  } else if (stop->reached & GHOSTTY_TERMINAL_BOUNDARY_DCS_START) {
+    introducer = 'P';
+  } else if ((stop->reached & GHOSTTY_TERMINAL_BOUNDARY_APC_START)
+             && (stop->byte == '_' || stop->byte == 0x9f)) {
+    // SOS and PM strings also reach this boundary, but aren't requests.
+    introducer = '_';
+  }
+  if (introducer != NUL) {
+    term->termrequest_active = true;
     kv_size(term->termrequest_buffer) = 0;
     kv_push(term->termrequest_buffer, ESC);
-    kv_push(term->termrequest_buffer, (char)c);
-    return false;
-
-  case kTermRequestParserStringEsc:
-    if (c == '\\') {
-      termrequest_finish(term, kTermRequestTerminatorSt);
-      return true;
-    }
-    // Not an ST, so the ESC is part of the string, and so is "c" if it's another ESC.
-    kv_push(term->termrequest_buffer, ESC);
-    term->termrequest_state = kTermRequestParserString;
-    if (c == ESC) {
-      kv_push(term->termrequest_buffer, ESC);
-      return false;
-    }
-    FALLTHROUGH;
-
-  case kTermRequestParserString:
-    // Like Ghostty, treat a single 0x9c as ST only in an APC. In OSC and DCS it's UTF-8 content.
-    if (c == 0x9c && term->termrequest_kind == kTermRequestKindApc) {
-      termrequest_finish(term, kTermRequestTerminatorSt);
-      return true;
-    }
-    if (term->termrequest_kind == kTermRequestKindOsc && c == BELL) {
-      termrequest_finish(term, kTermRequestTerminatorBel);
-      return true;
-    }
-    if (c == ESC) {
-      term->termrequest_state = kTermRequestParserStringEsc;
-      return false;
-    }
-    kv_push(term->termrequest_buffer, (char)c);
-    return false;
+    kv_push(term->termrequest_buffer, introducer);
   }
-  return false;
 }
 
 void terminal_init(void)
@@ -416,19 +374,17 @@ static bool mode_enabled(Terminal *term, GhosttyMode mode)
   return config.value;
 }
 
-static void terminal_ghostty_cursor_position_update(Terminal *term)
+/// Gets the current cursor position on Ghostty's active screen. Unlike "term->cursor", which is
+/// updated with the buffer on refresh, this includes output that wasn't refreshed yet.
+static void get_cursor_pos(Terminal *term, int *row, int *col)
   FUNC_ATTR_NONNULL_ALL
 {
-  uint16_t col = 0;
-  uint16_t row = 0;
-  assert_ok(ghostty_terminal_get(term->ghostty,
-                                 GHOSTTY_TERMINAL_DATA_CURSOR_X,
-                                 &col));
-  assert_ok(ghostty_terminal_get(term->ghostty,
-                                 GHOSTTY_TERMINAL_DATA_CURSOR_Y,
-                                 &row));
-  term->cursor.col = (int)col;
-  term->cursor.row = (int)row;
+  uint16_t x = 0;
+  uint16_t y = 0;
+  assert_ok(ghostty_terminal_get(term->ghostty, GHOSTTY_TERMINAL_DATA_CURSOR_X, &x));
+  assert_ok(ghostty_terminal_get(term->ghostty, GHOSTTY_TERMINAL_DATA_CURSOR_Y, &y));
+  *row = (int)y;
+  *col = (int)x;
 }
 
 /// Updates term->cursor from the render state. Falls back to the cursor position on the active
@@ -441,52 +397,29 @@ static void fetch_cursor(Terminal *term)
                                      GHOSTTY_RENDER_STATE_DATA_CURSOR,
                                      &cursor));
 
-  int old_row = term->cursor.row;
-  int old_col = term->cursor.col;
   if (cursor.viewport_has_value) {
     term->cursor.col = cursor.viewport_x;
     term->cursor.row = cursor.viewport_y;
   } else {
-    terminal_ghostty_cursor_position_update(term);
+    get_cursor_pos(term, &term->cursor.row, &term->cursor.col);
   }
-  bool position_changed = term->cursor.row != old_row || term->cursor.col != old_col;
-  bool visibility_changed = term->cursor.visible != cursor.visible;
-  bool style_changed = term->cursor.blink != cursor.blinking
-                       || term->cursor.shape != cursor.visual_style;
+  if (term->cursor.blink != cursor.blinking || term->cursor.shape != cursor.visual_style) {
+    term->pending.cursor = true;
+  }
   term->cursor.visible = cursor.visible;
   term->cursor.blink = cursor.blinking;
   term->cursor.shape = cursor.visual_style;
-
-  if (style_changed) {
-    term->pending.cursor = true;
-  }
-  if (position_changed || visibility_changed || style_changed) {
-    invalidate_terminal(term, -1, -1);
-  }
 }
 
-static void terminal_ghostty_termprops_update(Terminal *term)
-  FUNC_ATTR_NONNULL_ALL
-{
-  GhosttyTerminalScreen screen = GHOSTTY_TERMINAL_SCREEN_PRIMARY;
-  assert_ok(ghostty_terminal_get(term->ghostty,
-                                 GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN,
-                                 &screen));
-  // Switching screens makes all rows dirty, so they're invalidated after this.
-  term->in_altscreen = screen == GHOSTTY_TERMINAL_SCREEN_ALTERNATE;
-
-  term->theme_updates = mode_enabled(term, GHOSTTY_MODE_COLOR_SCHEME_REPORT);
-}
-
-static GhosttyTerminalCursorStyle default_cursor_style(void)
+static GhosttyCursorStyle default_cursor_style(void)
 {
   switch (shape_table[SHAPE_IDX_TERM].shape) {
   case SHAPE_BLOCK:
-    return GHOSTTY_TERMINAL_CURSOR_STYLE_BLOCK;
+    return GHOSTTY_CURSOR_STYLE_BLOCK;
   case SHAPE_HOR:
-    return GHOSTTY_TERMINAL_CURSOR_STYLE_UNDERLINE;
+    return GHOSTTY_CURSOR_STYLE_UNDERLINE;
   case SHAPE_VER:
-    return GHOSTTY_TERMINAL_CURSOR_STYLE_BAR;
+    return GHOSTTY_CURSOR_STYLE_BAR;
   }
   UNREACHABLE;
 }
@@ -496,7 +429,7 @@ static GhosttyTerminalCursorStyle default_cursor_style(void)
 static void update_default_cursor(Terminal *term)
   FUNC_ATTR_NONNULL_ALL
 {
-  GhosttyTerminalCursorStyle style = default_cursor_style();
+  GhosttyCursorStyle style = default_cursor_style();
   assert_ok(ghostty_terminal_set(term->ghostty,
                                  GHOSTTY_TERMINAL_OPT_DEFAULT_CURSOR_STYLE,
                                  &style));
@@ -514,7 +447,7 @@ void terminal_update_default_cursor_all(void)
   FOR_ALL_BUFFERS(buf) {
     if (buf->terminal) {
       update_default_cursor(buf->terminal);
-      update_render_state(buf->terminal);
+      invalidate_terminal(buf->terminal, -1, -1);
     }
   }
 }
@@ -527,31 +460,6 @@ static size_t get_history_rows(Terminal *term)
                                  GHOSTTY_TERMINAL_DATA_SCROLLBACK_ROWS,
                                  &rows));
   return rows;
-}
-
-// TODO(noib3): drop this detection once we pin to a version of Ghostty that includes
-// https://github.com/ghostty-org/ghostty/pull/14838.
-static size_t clear_scrollback_seq_len(const char *data, size_t len, size_t offset)
-  FUNC_ATTR_NONNULL_ALL
-{
-  if (data[offset] == ESC && offset + 3 < len && data[offset + 1] == '['
-      && data[offset + 2] == '3' && data[offset + 3] == 'J') {
-    return 4;
-  }
-  return 0;
-}
-
-static void record_scrollback_clear(Terminal *term)
-  FUNC_ATTR_NONNULL_ALL
-{
-  size_t history_rows = get_history_rows(term);
-  size_t clear_rows = history_rows;
-  if (!term->scrollback_clear_pending) {
-    clear_rows = MAX(term->scrollback_rows, history_rows);
-  }
-
-  term->scrollback_clear_pending = true;
-  term->scrollback_clear_rows += clear_rows;
 }
 
 /// Sets the screen size of the mouse encoder. Mouse events are already in cell coordinates, so each
@@ -570,17 +478,17 @@ static void set_mouse_encoder_size(Terminal *term, uint16_t width, uint16_t heig
     .padding_right = 0,
     .padding_left = 0,
   };
-  ghostty_mouse_encoder_setopt(term->ghostty_mouse_encoder, GHOSTTY_MOUSE_ENCODER_OPT_SIZE,
-                               &size);
+  assert_ok(ghostty_mouse_encoder_set(term->ghostty_mouse_encoder, GHOSTTY_MOUSE_ENCODER_OPT_SIZE,
+                                      &size));
 }
 
 static void sync_mouse_encoder(Terminal *term)
   FUNC_ATTR_NONNULL_ALL
 {
   const GhosttyMode mouse_modes[] = {
-    GHOSTTY_MODE_X10_MOUSE, GHOSTTY_MODE_NORMAL_MOUSE, GHOSTTY_MODE_BUTTON_MOUSE,
-    GHOSTTY_MODE_ANY_MOUSE, GHOSTTY_MODE_UTF8_MOUSE, GHOSTTY_MODE_SGR_MOUSE,
-    GHOSTTY_MODE_URXVT_MOUSE, GHOSTTY_MODE_SGR_PIXELS_MOUSE,
+    GHOSTTY_MODE_MOUSE_EVENT_X10, GHOSTTY_MODE_MOUSE_EVENT_NORMAL, GHOSTTY_MODE_MOUSE_EVENT_BUTTON,
+    GHOSTTY_MODE_MOUSE_EVENT_ANY, GHOSTTY_MODE_MOUSE_FORMAT_UTF8, GHOSTTY_MODE_MOUSE_FORMAT_SGR,
+    GHOSTTY_MODE_MOUSE_FORMAT_URXVT, GHOSTTY_MODE_MOUSE_FORMAT_SGR_PIXELS,
   };
   unsigned modes = 0;
   for (size_t i = 0; i < ARRAY_SIZE(mouse_modes); i++) {
@@ -592,7 +500,7 @@ static void sync_mouse_encoder(Terminal *term)
   term->ghostty_mouse_modes = modes;
 
   // This resets motion deduplication, so call it only when mouse modes changed.
-  ghostty_mouse_encoder_setopt_from_terminal(term->ghostty_mouse_encoder, term->ghostty);
+  assert_ok(ghostty_mouse_encoder_set_from_terminal(term->ghostty_mouse_encoder, term->ghostty));
 }
 
 /// Returns the held button to report in motion events, or GHOSTTY_MOUSE_BUTTON_UNKNOWN if none is.
@@ -638,16 +546,15 @@ Terminal *terminal_alloc(buf_T *buf, TerminalOptions opts)
   // Associate the terminal instance with the new buffer
   term->buf_handle = buf->handle;
   buf->terminal = term;
-  term->vt = vterm_new(opts.height, opts.width);
-  vterm_set_utf8(term->vt, 1);
   // Create Ghostty
   assert_ok(ghostty_terminal_new(NULL, &term->ghostty, opts.width, opts.height));
   term->width = opts.width;
   term->height = opts.height;
-  // Ghostty has a default scrollback byte limit of 10k bytes, so we set it to NULL to disable it.
+  // Ghostty has a default scrollback byte limit of 10k bytes, so we set it to SIZE_MAX to disable
+  // it.
   assert_ok(ghostty_terminal_set(term->ghostty,
                                  GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_BYTES,
-                                 NULL));
+                                 &(size_t){ SIZE_MAX }));
   // Ghostty has no scrollback line limit by default, so we initially set it to the max value of the
   // 'scrollback' option. The real value will be set when processing TermOpen.
   assert_ok(ghostty_terminal_set(term->ghostty,
@@ -705,17 +612,11 @@ Terminal *terminal_alloc(buf_T *buf, TerminalOptions opts)
   assert_ok(ghostty_mouse_event_new(NULL, &term->ghostty_mouse_event));
   set_mouse_encoder_size(term, opts.width, opts.height);
   bool track_last_cell = true;
-  ghostty_mouse_encoder_setopt(term->ghostty_mouse_encoder,
-                               GHOSTTY_MOUSE_ENCODER_OPT_TRACK_LAST_CELL,
-                               &track_last_cell);
+  assert_ok(ghostty_mouse_encoder_set(term->ghostty_mouse_encoder,
+                                      GHOSTTY_MOUSE_ENCODER_OPT_TRACK_LAST_CELL,
+                                      &track_last_cell));
   update_default_cursor(term);
   update_render_state(term);
-
-  term->vts = vterm_obtain_screen(term->vt);
-  vterm_screen_enable_altscreen(term->vts, true);
-  vterm_screen_enable_reflow(term->vts, true);
-  vterm_screen_set_damage_merge(term->vts, VTERM_DAMAGE_SCROLL);
-  vterm_screen_reset(term->vts, 1);
 
   // Force an initial refresh so the buffer starts with one line per screen row.
   term->invalid_start = 0;
@@ -789,7 +690,7 @@ void terminal_open(Terminal **termpp, buf_T *buf)
   //
   // - b:terminal_color_{NUM}
   // - g:terminal_color_{NUM}
-  // - the VTerm instance
+  // - Ghostty's default palette
   Arena arena = ARENA_EMPTY;
   for (int i = 0; i < 16; i++) {
     char var[64];
@@ -847,6 +748,7 @@ void terminal_close(Terminal **termpp, int status)
   } else {
     // flush any pending changes to the buffer
     if (!exiting) {
+      update_render_state(term);
       GhosttyRenderStateRowCells cells = NULL;
       if (status != -1 && term->cursor.row == term->height - 1
           && get_row_cells(term, (uint32_t)term->cursor.row, &cells)
@@ -968,17 +870,16 @@ void terminal_check_size(Terminal *term)
 
   // if no window displays the terminal, or such all windows are zero-height,
   // don't resize the terminal.
-  if ((term->height == height && term->width == width) || height == 0 || width == 0) {
+  uint16_t old_width = term->pending.resize ? term->pending.width : (uint16_t)term->width;
+  uint16_t old_height = term->pending.resize ? term->pending.height : (uint16_t)term->height;
+  if ((old_height == height && old_width == width) || height == 0 || width == 0) {
     return;
   }
 
-  vterm_set_size(term->vt, height, width);
-  vterm_screen_flush_damage(term->vts);
-  assert_ok(ghostty_terminal_resize(term->ghostty, width, height, 0, 0));
-  term->width = width;
-  term->height = height;
-  update_render_state(term);
-  set_mouse_encoder_size(term, width, height);
+  // The Ghostty terminal is resized when refreshing the buffer, after all windows got their new
+  // sizes.
+  term->pending.width = width;
+  term->pending.height = height;
   term->pending.resize = true;
   invalidate_terminal(term, -1, -1);
 }
@@ -1140,6 +1041,9 @@ bool terminal_enter(void)
   curbuf->b_last_changedtick = buf_get_changedtick(curbuf);
 
   if (curbuf->terminal == s->term && !s->close) {
+    // Place the cursor after output that is still waiting for the refresh timer, e.g. the response
+    // to the focus report above.
+    flush_refresh(s->term);
     terminal_check_cursor();
   }
   if (restart_edit) {
@@ -1390,13 +1294,7 @@ void terminal_destroy(Terminal **termpp)
   }
 
   if (!term->refcount) {
-    if (set_has(ptr_t, &invalidated_terminals, term)) {
-      // flush any pending changes to the buffer
-      block_autocmds();
-      refresh_terminal(term);
-      unblock_autocmds();
-      set_del(ptr_t, &invalidated_terminals, term);
-    }
+    flush_refresh(term);
     kv_destroy(term->termrequest_buffer);
     multiqueue_free(term->pending.events);
     ghostty_mouse_event_free(term->ghostty_mouse_event);
@@ -1409,7 +1307,6 @@ void terminal_destroy(Terminal **termpp)
     for (size_t i = 0; i < ARRAY_SIZE(term->scrollback_anchors); i++) {
       ghostty_tracked_grid_ref_free(term->scrollback_anchors[i].ref);
     }
-    vterm_free(term->vt);
     ghostty_terminal_free(term->ghostty);
     xfree(term);
     *termpp = NULL;  // coverity[dead-store]
@@ -1526,13 +1423,13 @@ void terminal_paste(int count, String *y_array, size_t y_size)
 static void sync_key_encoder(Terminal *term)
   FUNC_ATTR_NONNULL_ALL
 {
-  ghostty_key_encoder_setopt_from_terminal(term->ghostty_key_encoder, term->ghostty);
+  assert_ok(ghostty_key_encoder_set_from_terminal(term->ghostty_key_encoder, term->ghostty));
 
   // MOD_MASK_ALT is already terminal Alt, so always encode option as Alt.
   GhosttyOptionAsAlt option_as_alt = GHOSTTY_OPTION_AS_ALT_TRUE;
-  ghostty_key_encoder_setopt(term->ghostty_key_encoder,
-                             GHOSTTY_KEY_ENCODER_OPT_MACOS_OPTION_AS_ALT,
-                             &option_as_alt);
+  assert_ok(ghostty_key_encoder_set(term->ghostty_key_encoder,
+                                    GHOSTTY_KEY_ENCODER_OPT_MACOS_OPTION_AS_ALT,
+                                    &option_as_alt));
 }
 
 /// Returns a known unshifted codepoint for a key event.
@@ -1589,15 +1486,19 @@ static void send_key_event(Terminal *term, GhosttyKey key, GhosttyMods mods, con
 {
   sync_key_encoder(term);
 
-  ghostty_key_event_set_action(term->ghostty_key_event, GHOSTTY_KEY_ACTION_PRESS);
-  ghostty_key_event_set_key(term->ghostty_key_event, key);
-  ghostty_key_event_set_mods(term->ghostty_key_event, mods);
-  ghostty_key_event_set_utf8(term->ghostty_key_event, utf8, utf8_len);
+  assert_ok(ghostty_key_event_set_action(term->ghostty_key_event, GHOSTTY_KEY_ACTION_PRESS));
+  assert_ok(ghostty_key_event_set_key(term->ghostty_key_event, key));
+  assert_ok(ghostty_key_event_set_mods(term->ghostty_key_event, mods));
+  assert_ok(ghostty_key_event_set_utf8(term->ghostty_key_event, (GhosttyString) {
+    .ptr = (const uint8_t *)utf8,
+    .len = utf8_len,
+  }));
   uint32_t unshifted_codepoint = get_unshifted_codepoint(utf8, utf8_len);
-  ghostty_key_event_set_unshifted_codepoint(term->ghostty_key_event, unshifted_codepoint);
+  assert_ok(ghostty_key_event_set_unshifted_codepoint(term->ghostty_key_event,
+                                                      unshifted_codepoint));
 
   // An escape sequence with the text of at most one character.
-  char buf[128];
+  uint8_t buf[128];
   size_t len = 0;
   GhosttyResult res = ghostty_key_encoder_encode(term->ghostty_key_encoder,
                                                  term->ghostty_key_event,
@@ -1606,7 +1507,7 @@ static void send_key_event(Terminal *term, GhosttyKey key, GhosttyMods mods, con
                                                  &len);
   assert_ok(res);
   if (res == GHOSTTY_SUCCESS && len > 0) {
-    terminal_send(term, buf, len);
+    terminal_send(term, (const char *)buf, len);
   }
 }
 
@@ -1663,49 +1564,27 @@ static void on_sync_flush(void **argv)
 }
 
 /// Writes child output to Ghostty. Stops at the end of each TermRequest so Ghostty has processed
-/// the output before it when the request is scheduled, and records each scrollback clear (CSI 3 J).
+/// the output before it when the request is scheduled.
 static void vt_write(Terminal *term, const char *data, size_t len)
   FUNC_ATTR_NONNULL_ALL
 {
-  size_t chunk_start = 0;
-  for (size_t i = 0; i < len; i++) {
-    if (term->termrequest_state == kTermRequestParserNormal) {
-      // Only ESC starts a sequence handled below, so skip to the next one.
-      const char *esc = memchr(data + i, ESC, len - i);
-      if (esc == NULL) {
-        break;
-      }
-      i = (size_t)(esc - data);
-      size_t clear_sequence_len = clear_scrollback_seq_len(data, len, i);
-      if (clear_sequence_len > 0) {
-        if (i > chunk_start) {
-          ghostty_terminal_vt_write(term->ghostty, (const uint8_t *)(data + chunk_start),
-                                    i - chunk_start);
-          update_render_state(term);
-        }
-        record_scrollback_clear(term);
-        ghostty_terminal_vt_write(term->ghostty, (const uint8_t *)(data + i),
-                                  clear_sequence_len);
-        i += clear_sequence_len - 1;
-        chunk_start = i + 1;
-        continue;
-      }
+  const uint8_t *bytes = (const uint8_t *)data;
+  while (len > 0) {
+    GhosttyTerminalWriteStop stop = GHOSTTY_INIT_SIZED(GhosttyTerminalWriteStop);
+    GhosttyResult result = ghostty_terminal_vt_write_until(term->ghostty, bytes, len,
+                                                           TERMREQUEST_START | TERMREQUEST_END,
+                                                           &stop);
+    if (result != GHOSTTY_SUCCESS) {
+      // Ghostty consumed all of "bytes" without reaching a boundary.
+      assert(result == GHOSTTY_NO_VALUE);
+      termrequest_append(term, bytes, len);
+      break;
     }
-
-    if (termrequest_parse_byte(term, (uint8_t)data[i])) {
-      // Ghostty must process the output up to here before schedule_termrequest() reads the
-      // cursor and starts holding back responses to later queries.
-      ghostty_terminal_vt_write(term->ghostty, (const uint8_t *)(data + chunk_start),
-                                i + 1 - chunk_start);
-      if (has_event(EVENT_TERMREQUEST)) {
-        schedule_termrequest(term);
-      }
-      chunk_start = i + 1;
-    }
+    termrequest_handle_stop(term, bytes, &stop);
+    bytes += stop.consumed;
+    len -= stop.consumed;
   }
-  ghostty_terminal_vt_write(term->ghostty, (const uint8_t *)(data + chunk_start),
-                            len - chunk_start);
-  update_render_state(term);
+  invalidate_terminal(term, -1, -1);
 }
 
 void terminal_receive(Terminal *term, const char *data, size_t len)
@@ -1755,7 +1634,7 @@ static bool get_grid_ref(Terminal *term, GhosttyPointTag tag, uint32_t row, int 
     return false;
   }
 
-  *ref = GHOSTTY_INIT_SIZED(GhosttyGridRef);
+  *ref = (GhosttyGridRef){ 0 };
   GhosttyPoint point = {
     .tag = tag,
     .value = {
@@ -1898,18 +1777,18 @@ static int cell_attr(Terminal *term, GhosttyCell cell, GhosttyStyle style,
   TerminalColorAttrs fg = convert_color(palette, style.fg_color);
   GhosttyStyleColor bg_color = cell_bg_color(cell, style.bg_color);
   TerminalColorAttrs bg = convert_color(palette, bg_color);
-  int underline = get_underline_hl_flag(style.underline);
+  int underline = get_underline_hl_flag(GHOSTTY_STYLE_UNDERLINE(style));
   int sp = underline ? convert_color(palette, style.underline_color).rgb : -1;
 
-  int hl_attrs = (style.bold ? HL_BOLD : 0)
-                 | (style.faint ? HL_DIM : 0)
-                 | (style.blink ? HL_BLINK : 0)
-                 | (style.invisible ? HL_CONCEALED : 0)
-                 | (style.overline ? HL_OVERLINE : 0)
-                 | (style.italic ? HL_ITALIC : 0)
-                 | (style.inverse ? HL_INVERSE : 0)
+  int hl_attrs = ((style.flags & GHOSTTY_STYLE_FLAG_BOLD) ? HL_BOLD : 0)
+                 | ((style.flags & GHOSTTY_STYLE_FLAG_FAINT) ? HL_DIM : 0)
+                 | ((style.flags & GHOSTTY_STYLE_FLAG_BLINK) ? HL_BLINK : 0)
+                 | ((style.flags & GHOSTTY_STYLE_FLAG_INVISIBLE) ? HL_CONCEALED : 0)
+                 | ((style.flags & GHOSTTY_STYLE_FLAG_OVERLINE) ? HL_OVERLINE : 0)
+                 | ((style.flags & GHOSTTY_STYLE_FLAG_ITALIC) ? HL_ITALIC : 0)
+                 | ((style.flags & GHOSTTY_STYLE_FLAG_INVERSE) ? HL_INVERSE : 0)
                  | underline
-                 | (style.strikethrough ? HL_STRIKETHROUGH : 0);
+                 | ((style.flags & GHOSTTY_STYLE_FLAG_STRIKETHROUGH) ? HL_STRIKETHROUGH : 0);
 
   bool fg_set = fg.idx && fg.idx <= 16 && term->color_set[fg.idx - 1];
   bool bg_set = bg.idx && bg.idx <= 16 && term->color_set[bg.idx - 1];
@@ -1950,7 +1829,7 @@ static int grid_ref_cell_attr(Terminal *term, const GhosttyGridRef *ref,
   GhosttyCell cell = 0;
   assert_ok(ghostty_grid_ref_cell(ref, &cell));
 
-  GhosttyStyle style = GHOSTTY_INIT_SIZED(GhosttyStyle);
+  GhosttyStyle style = { 0 };
   assert_ok(ghostty_grid_ref_style(ref, &style));
 
   int url_attr = cell_has_hyperlink(cell) ? cell_url_attr(ref) : 0;
@@ -2089,7 +1968,7 @@ void terminal_get_line_attributes(Terminal *term, win_T *wp, int linenr, int *te
                                                  GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_RAW,
                                                  &cell));
 
-    GhosttyStyle style = GHOSTTY_INIT_SIZED(GhosttyStyle);
+    GhosttyStyle style = { 0 };
     assert_ok(ghostty_render_state_row_cells_get(cells,
                                                  GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_STYLE,
                                                  &style));
@@ -2125,7 +2004,7 @@ bool terminal_suspended(const Terminal *term)
 void terminal_notify_theme(Terminal *term, bool dark)
   FUNC_ATTR_NONNULL_ALL
 {
-  if (!term->theme_updates) {
+  if (!mode_enabled(term, GHOSTTY_MODE_REPORT_COLOR_SCHEME)) {
     return;
   }
 
@@ -2188,14 +2067,14 @@ static void terminal_focus(Terminal *term, bool focus)
   }
 
   enum { FOCUS_BUF_SIZE = 3, };
-  char buf[FOCUS_BUF_SIZE];
+  uint8_t buf[FOCUS_BUF_SIZE];
   size_t len = 0;
   assert_ok(ghostty_focus_encode(focus ? GHOSTTY_FOCUS_GAINED : GHOSTTY_FOCUS_LOST,
                                  buf,
                                  FOCUS_BUF_SIZE,
                                  &len));
 
-  terminal_send(term, buf, len);
+  terminal_send(term, (const char *)buf, len);
 }
 
 // }}}
@@ -2513,24 +2392,24 @@ static void send_mouse_report(Terminal *term, GhosttyMouseAction action, Ghostty
   // Wheel buttons are never held, so a wheel press is only in "action".
   bool any_button_pressed = term->ghostty_mouse_buttons != 0
                             || action == GHOSTTY_MOUSE_ACTION_PRESS;
-  ghostty_mouse_encoder_setopt(term->ghostty_mouse_encoder,
-                               GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED,
-                               &any_button_pressed);
-  ghostty_mouse_event_set_action(term->ghostty_mouse_event, action);
-  ghostty_mouse_event_set_mods(term->ghostty_mouse_event, mods);
-  ghostty_mouse_event_set_position(term->ghostty_mouse_event, (GhosttyMousePosition) {
+  assert_ok(ghostty_mouse_encoder_set(term->ghostty_mouse_encoder,
+                                      GHOSTTY_MOUSE_ENCODER_OPT_ANY_BUTTON_PRESSED,
+                                      &any_button_pressed));
+  assert_ok(ghostty_mouse_event_set_action(term->ghostty_mouse_event, action));
+  assert_ok(ghostty_mouse_event_set_mods(term->ghostty_mouse_event, mods));
+  assert_ok(ghostty_mouse_event_set_position(term->ghostty_mouse_event, (GhosttyMousePosition) {
     .x = (float)col,
     .y = (float)row,
-  });
+  }));
 
   if (button != GHOSTTY_MOUSE_BUTTON_UNKNOWN) {
-    ghostty_mouse_event_set_button(term->ghostty_mouse_event, button);
+    assert_ok(ghostty_mouse_event_set_button(term->ghostty_mouse_event, button));
   } else {
-    ghostty_mouse_event_clear_button(term->ghostty_mouse_event);
+    assert_ok(ghostty_mouse_event_clear_button(term->ghostty_mouse_event));
   }
 
   // Mouse reports are short escape sequences.
-  char buf[128];
+  uint8_t buf[128];
   size_t len = 0;
   GhosttyResult res = ghostty_mouse_encoder_encode(term->ghostty_mouse_encoder,
                                                    term->ghostty_mouse_event,
@@ -2539,7 +2418,7 @@ static void send_mouse_report(Terminal *term, GhosttyMouseAction action, Ghostty
                                                    &len);
   assert_ok(res);
   if (res == GHOSTTY_SUCCESS && len > 0) {
-    terminal_send(term, buf, len);
+    terminal_send(term, (const char *)buf, len);
   }
 }
 
@@ -2764,10 +2643,10 @@ static void mirror_scrollback_rows(Terminal *term, buf_T *buf, size_t row, size_
 {
   while (row < end) {
     GhosttyTerminalScrollViewport viewport = {
-      .tag = GHOSTTY_SCROLL_VIEWPORT_ROW,
+      .tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_ROW,
       .value.row = row,
     };
-    ghostty_terminal_scroll_viewport(term->ghostty, viewport);
+    assert_ok(ghostty_terminal_scroll_viewport(term->ghostty, viewport));
     assert_ok(ghostty_render_state_update(term->ghostty_render_state, term->ghostty));
     assert_ok(ghostty_render_state_get(term->ghostty_render_state,
                                        GHOSTTY_RENDER_STATE_DATA_ROW_ITERATOR,
@@ -2799,12 +2678,14 @@ static void mirror_scrollback_rows(Terminal *term, buf_T *buf, size_t row, size_
       break;
     }
   }
-  ghostty_terminal_scroll_viewport(term->ghostty,
-                                   (GhosttyTerminalScrollViewport) {
-    .tag = GHOSTTY_SCROLL_VIEWPORT_BOTTOM,
-  });
-  // Restore the render state before refresh_screen() reads it.
+  assert_ok(ghostty_terminal_scroll_viewport(term->ghostty,
+                                             (GhosttyTerminalScrollViewport) {
+    .tag = GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM,
+  }));
+  // Restore the render state before refresh_screen() reads it. Damage was already collected when
+  // the refresh started, so the dirty state from moving the viewport can be dropped.
   assert_ok(ghostty_render_state_update(term->ghostty_render_state, term->ghostty));
+  assert_ok(ghostty_render_state_clean(term->ghostty_render_state));
 }
 
 // queue a terminal instance for refresh
@@ -2816,8 +2697,8 @@ static void invalidate_terminal(Terminal *term, int start_row, int end_row)
   }
 
   // During synchronized output (mode 2026), accumulate damage but defer
-  // the actual refresh until the synchronized update ends.
-  if (term->synchronized_output) {
+  // the actual refresh until the synchronized update ends. A resize ends it.
+  if (term->synchronized_output && !term->pending.resize) {
     return;
   }
 
@@ -2828,7 +2709,10 @@ static void invalidate_terminal(Terminal *term, int start_row, int end_row)
   }
 }
 
-/// Invalidates the terminal rows Ghostty reports as dirty.
+/// Updates the render state from Ghostty and adds the rows it reports as dirty to the invalid range.
+///
+/// Called when refreshing the buffer, so the buffer text, attributes and cursor all come from the
+/// same snapshot, and output received between refreshes is only processed once.
 ///
 /// We're currently handling invalid terminal rows as a single range, so partial Ghostty damage is
 /// collapsed to the smallest range covering every dirty row. After this returns, Ghostty's render
@@ -2839,7 +2723,11 @@ static void update_render_state(Terminal *term)
   assert_ok(ghostty_render_state_update(term->ghostty_render_state,
                                         term->ghostty));
   fetch_cursor(term);
-  terminal_ghostty_termprops_update(term);
+
+  // Switching screens makes all rows dirty, so they're invalidated below.
+  GhosttyTerminalScreen screen = GHOSTTY_TERMINAL_SCREEN_PRIMARY;
+  assert_ok(ghostty_terminal_get(term->ghostty, GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, &screen));
+  term->in_altscreen = screen == GHOSTTY_TERMINAL_SCREEN_ALTERNATE;
 
   assert_ok(ghostty_render_state_get(term->ghostty_render_state,
                                      GHOSTTY_RENDER_STATE_DATA_ROW_ITERATOR,
@@ -2851,10 +2739,20 @@ static void update_render_state(Terminal *term)
     dirty_start = MIN(dirty_start, row);
     dirty_end = row + 1;
   }
-  if (dirty_end != -1) {
-    invalidate_terminal(term, dirty_start, dirty_end);
-  }
+  term->invalid_start = MIN(term->invalid_start, dirty_start);
+  term->invalid_end = MAX(term->invalid_end, dirty_end);
   assert_ok(ghostty_render_state_clean(term->ghostty_render_state));
+}
+
+/// Refreshes "term" now if it is waiting for the refresh timer.
+static void flush_refresh(Terminal *term)
+{
+  if (set_has(ptr_t, &invalidated_terminals, term)) {
+    block_autocmds();
+    refresh_terminal(term);
+    unblock_autocmds();
+    set_del(ptr_t, &invalidated_terminals, term);
+  }
 }
 
 /// Normally refresh_timer_cb() is called when processing main_loop.events, but with
@@ -2874,12 +2772,15 @@ static void refresh_terminal(Terminal *term)
   }
   linenr_T ml_before = buf->b_ml.ml_line_count;
 
-  bool resized = refresh_size(term, buf);
+  TerminalViewAnchors anchors = KV_INITIAL_VALUE;
+  bool resized = refresh_size(term, buf, &anchors);
+  update_render_state(term);
   refresh_scrollback(term, buf, resized);
   refresh_screen(term, buf);
 
   int ml_added = buf->b_ml.ml_line_count - ml_before;
   adjust_topline_cursor(term, buf, ml_added);
+  restore_window_views(buf, &anchors);
 
   // Resized window may have scrolled horizontally to keep its cursor in-view using the old terminal
   // size. Reset the scroll, and let curs_columns correct it if that sends the cursor out-of-view.
@@ -2928,19 +2829,19 @@ static void refresh_cursor(Terminal *term, bool *cursor_visible)
   }
 
   switch (term->cursor.shape) {
-  case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_BLOCK:
-  case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_BLOCK_HOLLOW:
+  case GHOSTTY_CURSOR_STYLE_BLOCK:
+  case GHOSTTY_CURSOR_STYLE_BLOCK_HOLLOW:
     shape_table[SHAPE_IDX_TERM].shape = SHAPE_BLOCK;
     break;
-  case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_UNDERLINE:
+  case GHOSTTY_CURSOR_STYLE_UNDERLINE:
     shape_table[SHAPE_IDX_TERM].shape = SHAPE_HOR;
     shape_table[SHAPE_IDX_TERM].percentage = 20;
     break;
-  case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_BAR:
+  case GHOSTTY_CURSOR_STYLE_BAR:
     shape_table[SHAPE_IDX_TERM].shape = SHAPE_VER;
     shape_table[SHAPE_IDX_TERM].percentage = 25;
     break;
-  case GHOSTTY_RENDER_STATE_CURSOR_VISUAL_STYLE_MAX_VALUE:
+  case GHOSTTY_CURSOR_STYLE_MAX_VALUE:
     abort();
   }
 
@@ -2965,8 +2866,8 @@ static void refresh_timer_cb(TimeWatcher *watcher, void *data)
   Terminal *term;
   set_foreach(&to_refresh, term, {
     // Skip terminals in synchronized output — they will be refreshed
-    // when the synchronized update ends (mode 2026 reset).
-    if (!term->synchronized_output) {
+    // when the synchronized update ends (mode 2026 reset), or resized.
+    if (!term->synchronized_output || term->pending.resize) {
       refresh_terminal(term);
     }
   });
@@ -2975,14 +2876,27 @@ static void refresh_timer_cb(TimeWatcher *watcher, void *data)
   unblock_autocmds();
 }
 
-static bool refresh_size(Terminal *term, buf_T *buf)
+/// Resizes the Ghostty terminal to its pending size, adding the views of the windows that show it
+/// to "anchors" beforehand. Returns whether the size changed.
+static bool refresh_size(Terminal *term, buf_T *buf, TerminalViewAnchors *anchors)
+  FUNC_ATTR_NONNULL_ALL
 {
-  (void)buf;
   if (!term->pending.resize || term->closed) {
     return false;
   }
 
   term->pending.resize = false;
+  uint16_t width = term->pending.width;
+  uint16_t height = term->pending.height;
+  if (width == term->width && height == term->height) {
+    return false;
+  }
+
+  anchor_window_views(term, buf, anchors);
+  assert_ok(ghostty_terminal_resize(term->ghostty, width, height, 0, 0));
+  term->width = width;
+  term->height = height;
+  set_mouse_encoder_size(term, width, height);
   term->invalid_start = 0;
   term->invalid_end = term->height;
   term->opts.resize_cb((uint16_t)term->width, (uint16_t)term->height, term->opts.data);
@@ -3048,16 +2962,11 @@ static void refresh_scrollback(Terminal *term, buf_T *buf, bool resized)
 
   size_t scrollback_rows = get_history_rows(term);
   size_t old_scrollback_rows = term->scrollback_rows;
-  bool scrollback_cleared = term->scrollback_clear_pending;
-  size_t scrollback_clear_rows = term->scrollback_clear_rows;
-  term->scrollback_clear_pending = false;
-  term->scrollback_clear_rows = 0;
   term->scrollback_rows = scrollback_rows;
 
   if (!resized) {
-    // Delete the rows Ghostty removed from the top. A CSI 3 J removes at least all mirrored rows.
-    size_t dropped = scrollback_cleared ? scrollback_clear_rows
-                                        : count_dropped_rows(term);
+    // Delete the rows Ghostty removed from the top.
+    size_t dropped = count_dropped_rows(term);
     delete_scrollback_lines(term, buf, dropped);
     old_scrollback_rows -= MIN(dropped, old_scrollback_rows);
 
@@ -3233,6 +3142,82 @@ static void adjust_topline_cursor(Terminal *term, buf_T *buf, int added)
       wip->wi_mark.mark.lnum = ml_end;
     }
   }
+}
+
+/// Adds to "anchors" the cells at the start of the top line and under the cursor of each window that
+/// shows the terminal without following its output.
+static void anchor_window_views(Terminal *term, buf_T *buf, TerminalViewAnchors *anchors)
+  FUNC_ATTR_NONNULL_ALL
+{
+  if (term->in_altscreen) {
+    return;
+  }
+
+  size_t dropped = count_dropped_rows(term);
+  FOR_ALL_TAB_WINDOWS(tp, wp) {
+    if (wp->w_buffer != buf || is_ctx_win(wp) || (wp == curwin && is_focused(term))
+        || wp->w_cursor.lnum == buf->b_ml.ml_line_count) {
+      continue;
+    }
+    colnr_T cursor_vcol = 0;
+    getvcol(wp, &wp->w_cursor, &cursor_vcol, NULL, NULL, 0);
+    TerminalViewAnchor anchor = { .win = wp->handle };
+    if (track_buffer_cell(term, wp->w_topline, 0, dropped, &anchor.topline)
+        && track_buffer_cell(term, wp->w_cursor.lnum, cursor_vcol, dropped, &anchor.cursor)) {
+      kv_push(*anchors, anchor);
+    } else {
+      ghostty_tracked_grid_ref_free(anchor.topline);
+    }
+  }
+}
+
+/// Tracks the Ghostty cell mirrored in buffer line "lnum" at virtual column "vcol", where "dropped"
+/// is the number of rows Ghostty pruned from the top of its screen since the last refresh. Returns
+/// false if the cell's row was pruned.
+static bool track_buffer_cell(Terminal *term, linenr_T lnum, colnr_T vcol, size_t dropped,
+                              GhosttyTrackedGridRef *ref)
+  FUNC_ATTR_NONNULL_ALL
+{
+  if (dropped == SIZE_MAX || (size_t)lnum <= dropped) {
+    return false;
+  }
+  GhosttyPoint point = {
+    .tag = GHOSTTY_POINT_TAG_SCREEN,
+    .value.coordinate = {
+      .x = (uint16_t)MIN(vcol, term->width - 1),
+      .y = (uint32_t)((size_t)lnum - 1 - dropped),
+    },
+  };
+  return ghostty_terminal_grid_ref_track(term->ghostty, point, ref) == GHOSTTY_SUCCESS;
+}
+
+/// Moves the top line and cursor of each window in "anchors" to the buffer positions that mirror
+/// their tracked cells, then frees "anchors".
+static void restore_window_views(buf_T *buf, TerminalViewAnchors *anchors)
+  FUNC_ATTR_NONNULL_ALL
+{
+  for (size_t i = 0; i < kv_size(*anchors); i++) {
+    TerminalViewAnchor anchor = kv_A(*anchors, i);
+    win_T *wp = handle_get_window(anchor.win);
+    GhosttyPointCoordinate top = { 0 };
+    GhosttyPointCoordinate cursor = { 0 };
+    if (wp && wp->w_buffer == buf
+        && ghostty_tracked_grid_ref_point(anchor.topline, GHOSTTY_POINT_TAG_SCREEN,
+                                          &top) == GHOSTTY_SUCCESS
+        && ghostty_tracked_grid_ref_point(anchor.cursor, GHOSTTY_POINT_TAG_SCREEN,
+                                          &cursor) == GHOSTTY_SUCCESS) {
+      linenr_T line_count = buf->b_ml.ml_line_count;
+      set_topline(wp, MIN((linenr_T)top.y + 1, line_count));
+      wp->w_cursor.lnum = MIN((linenr_T)cursor.y + 1, line_count);
+      wp->w_cursor.col = vcol2col(wp, wp->w_cursor.lnum, cursor.x, NULL);
+      wp->w_cursor.coladd = 0;
+      wp->w_set_curswant = true;
+      mb_check_adjust_col(wp);
+    }
+    ghostty_tracked_grid_ref_free(anchor.topline);
+    ghostty_tracked_grid_ref_free(anchor.cursor);
+  }
+  kv_destroy(*anchors);
 }
 
 static int row_to_linenr(Terminal *term, int row)

@@ -10,8 +10,8 @@
             .hash = "zlua-0.1.0-hGRpC1yrBQD9E43yOh9oeuNDrmg2hQwCD_3GmJdI1bCn",
         },
         .ghostty = .{
-            .url = "https://github.com/ghostty-org/ghostty/archive/b58ef1d678be2747c830bc1b1e6c0a086afecf9a.tar.gz",
-            .hash = "ghostty-1.3.2-dev-5UdBCxFpfAWYAzbzLBh2XerT5JLrXxuv1Q0h1bSjJrqj",
+            .url = "https://release.files.ghostty.org/libghostty-vt/1.1.0/libghostty-vt-1.1.0.tar.gz",
+            .hash = "ghostty-1.4.1-dev-5UdBC6pyWwE3CxH7xzVwS5nlqRIJPdlJDMjbbByB7orq",
         },
         .luv = .{
             .url = "git+https://github.com/luvit/luv?ref=1.53.0-1#61e08e7b6911b43e4b8d9d16c0fee35f76729354",
