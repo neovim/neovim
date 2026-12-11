@@ -1897,7 +1897,7 @@ void do_autocmd_dirchanged(char *new_dir, CdScope scope, CdCause cause, bool pre
 /// Caller must call shorten_fnames()!
 ///
 /// @return  OK or FAIL
-int vim_chdirfile(char *fname, CdCause cause)
+int vim_chdirfile(char *fname)
 {
   char dir[MAXPATHL];
 
@@ -1913,19 +1913,7 @@ int vim_chdirfile(char *fname, CdCause cause)
     return OK;
   }
 
-  if (cause != kCdCauseOther) {
-    do_autocmd_dirchanged(dir, kCdScopeWindow, cause, true);
-  }
-
-  if (os_chdir(dir) != 0) {
-    return FAIL;
-  }
-
-  if (cause != kCdCauseOther) {
-    do_autocmd_dirchanged(dir, kCdScopeWindow, cause, false);
-  }
-
-  return OK;
+  return os_chdir(dir) == 0 ? OK : FAIL;
 }
 
 /// Change directory to "new_dir". Search 'cdpath' for relative directory names.

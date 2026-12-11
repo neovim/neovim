@@ -3490,6 +3490,8 @@ void qf_list(exarg_T *eap)
   }
 
   // Shorten all the file names, so that it is easy to read.
+  char cwd[MAXPATHL];
+  refresh_cwd(cwd);
   shorten_fnames(false);
 
   // Get the attributes for the different quickfix highlight items.  Note

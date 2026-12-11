@@ -206,6 +206,12 @@ describe('autocmd DirChanged and DirChangedPre', function()
     eq('auto', eval('g:amatch'))
     eq(2, eval('g:cdprecount'))
     eq(2, eval('g:cdcount'))
+
+    -- A handler does not mistake the change for a raw chdir (see refresh_cwd()).
+    command('autocmd DirChanged * let g:globalcwd = getcwd(-1, -1)')
+    command('tcd ' .. dirs[3])
+    command('split ' .. dirs[4] .. '/baz')
+    eq({ dirs[4], dirs[2] }, { eval('g:getcwd'), t.fix_slashes(eval('g:globalcwd')) })
   end)
 
   it('not triggered if directory has not changed', function()
@@ -243,6 +249,7 @@ describe('autocmd DirChanged and DirChangedPre', function()
   end)
 
   it('triggered by switching to win/tab with different CWD #6054', function()
+    command('autocmd DirChanged * let g:globalcwd = getcwd(-1, -1)')
     command('lcd ' .. dirs[3]) -- window 3
     command('split ' .. dirs[2] .. '/foo') -- window 2
     command('lcd ' .. dirs[2])
@@ -250,6 +257,7 @@ describe('autocmd DirChanged and DirChangedPre', function()
     command('lcd ' .. dirs[1])
 
     command('2wincmd w') -- window 2
+    eq(curdir, t.fix_slashes(eval('g:globalcwd'))) -- Not mistaken for a raw chdir.
     eq({ directory = dirs[2], scope = 'window', changed_window = true }, eval('g:evpre'))
     eq({ cwd = dirs[2], scope = 'window', changed_window = true }, eval('g:ev'))
     eq('window', eval('g:amatchpre'))

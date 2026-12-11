@@ -801,13 +801,16 @@ void f_getcwd(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
     FALLTHROUGH;
   case kCdScopeBuffer:
     // Only a buffer target reaches this with `scope` unchanged: a buffer belongs to no particular
-    // window or tabpage, so it skips those and falls back to global dir.
+    // window or tabpage, so it skips those and falls back to `globaldir`.
     from = scope == kCdScopeBuffer ? buf->b_localdir : NULL;
     if (from) {
       break;
     }
     FALLTHROUGH;
   case kCdScopeGlobal:
+    if (os_dirname(cwd, MAXPATHL) == OK && !fnames_relative_to(cwd)) {
+      break;  // A raw chdir is the new `globaldir` (see refresh_cwd()).
+    }
     if (globaldir) {        // `globaldir` is not always set.
       from = globaldir;
       break;
