@@ -2879,6 +2879,11 @@ static WinInfo *find_wininfo(buf_T *buf, bool need_options, bool skip_diff_buffe
   if (skip_diff_buffer) {
     for (size_t i = 0; i < kv_size(buf->b_wininfo); i++) {
       WinInfo *wip = kv_A(buf->b_wininfo, i);
+      // Minimal floats can restore their own options but must not supply them to other windows.
+      if (need_options && wip->wi_win != NULL && wip->wi_win != curwin
+          && wip->wi_win->w_config.style == kWinStyleMinimal) {
+        continue;
+      }
       if (!wininfo_other_tab_diff(wip)
           && (!need_options
               || wip->wi_optset
@@ -2904,16 +2909,13 @@ void get_winopts(buf_T *buf)
 
   WinInfo *const wip = find_wininfo(buf, true, true);
   if (wip != NULL && wip->wi_win != curwin && wip->wi_win != NULL
-      && wip->wi_win->w_buffer == buf
-      && wip->wi_win->w_config.style != kWinStyleMinimal) {
+      && wip->wi_win->w_buffer == buf) {
     win_T *wp = wip->wi_win;
     copy_winopt(&wp->w_onebuf_opt, &curwin->w_onebuf_opt);
     curwin->w_fold_manual = wp->w_fold_manual;
     curwin->w_foldinvalid = true;
     cloneFoldGrowArray(&wp->w_folds, &curwin->w_folds);
-  } else if (wip != NULL && wip->wi_optset
-             && (wip->wi_win == NULL || wip->wi_win == curwin
-                 || wip->wi_win->w_config.style != kWinStyleMinimal)) {
+  } else if (wip != NULL && wip->wi_optset) {
     copy_winopt(&wip->wi_opt, &curwin->w_onebuf_opt);
     curwin->w_fold_manual = wip->wi_fold_manual;
     curwin->w_foldinvalid = true;
