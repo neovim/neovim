@@ -124,12 +124,26 @@ describe(':terminal', function()
       })
     ]])
 
-    local term = api.nvim_open_term(0, {})
+    local term = exec_lua(function()
+      _G.input_data = ''
+      return vim.api.nvim_open_term(0, {
+        on_input = function(_, _, _, data)
+          _G.input_data = _G.input_data .. data
+        end,
+      })
+    end)
     api.nvim_chan_send(term, string.format('%s\027\\', expected))
 
     retry(nil, 1000, function()
       eq(text, exec_lua([[ return vim.g.clipboard_data ]]))
       eq(expected, eval('g:termrequest_sequence'))
     end)
+
+    -- Clipboard query is forwarded to TermRequest, but Nvim doesn't answer it by default (for security).
+    api.nvim_chan_send(term, '\027]52;c;?\027\\')
+    retry(nil, 1000, function()
+      eq('\027]52;c;?', eval('g:termrequest_sequence'))
+    end)
+    eq('', exec_lua('return _G.input_data'))
   end)
 end)

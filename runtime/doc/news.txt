@@ -88,7 +88,8 @@ EDITOR
 
 EVENTS
 
-• todo
+• |TermRequest| also fires for OSC 52 (clipboard) sequences. Handlers should
+  not answer clipboard queries (for security). |terminal-osc52|
 
 HIGHLIGHTS
 
@@ -125,9 +126,10 @@ STARTUP
 
 TERMINAL
 
-• The terminal emulator now uses libghostty-vt instead of libvterm. Lines in
-  the terminal scrollback region are now reflowed on resize like lines in the
-  visible area.
+• |:terminal| is now built on libghostty-vt instead of libvterm. Scrollback
+  lines reflow/wrap to the window dimensions.
+• |:terminal| forwards the Super modifier (|<D-|) to child processes.
+• |:terminal| supports in-band resize notifications (mode 2048).
 
 TREESITTER
 
@@ -150,9 +152,11 @@ CHANGED FEATURES                                                 *news-changed*
 
 These existing features changed their behavior.
 
-• |:terminal| uses Ghostty's default palette for the 16 ANSI colors, and
-  colors 16–255 now match xterm's. This only affects RGB UIs
-  ('termguicolors'); set `g:terminal_color_x` to choose your own colors.
+• |:terminal| uses libghostty's default palette (ANSI colors), and colors
+  16–255 now match xterm's. This affects RGB UIs ('termguicolors'); set
+  `g:terminal_color_x` to override. |terminal-colors|
+• |:terminal| programs that reset the cursor style (DECSCUSR 0) get the "t:"
+  cursor specified by 'guicursor' instead of a blinking block.
 
 ==============================================================================
 REMOVED FEATURES                                                 *news-removed*

@@ -904,7 +904,7 @@ describe("'scrollback' option", function()
     end)
   end)
 
-  it('treats the line limit as best-effort', function()
+  it('treats the scrollback limit as best-effort', function()
     local screen
     if is_os('win') then
       command([[let $PROMPT='$$']])
@@ -969,7 +969,7 @@ describe("'scrollback' option", function()
     eq((is_os('win') and '27: line' or '26: line'), eval("getline(line('w0') - 10)->trim(' ', 2)"))
   end)
 
-  it("increases Ghostty's best-effort scrollback line limit", function()
+  it("increases Ghostty's best-effort scrollback limit", function()
     Screen.new(80, 24)
 
     local buf = api.nvim_get_current_buf()
@@ -993,6 +993,34 @@ describe("'scrollback' option", function()
     api.nvim_set_option_value('scrollback', 2000, { buf = buf })
     send_lines('new')
     eq(true, api.nvim_buf_line_count(buf) > low_count + 250)
+  end)
+
+  it('DWIM in a narrow window', function()
+    Screen.new(80, 24)
+    local buf = api.nvim_get_current_buf()
+    local chan = api.nvim_open_term(buf, {})
+    api.nvim_set_option_value('scrollback', 2000, { buf = buf })
+    local lines = {}
+    for i = 1, 1500 do
+      lines[i] = ('line%05d'):format(i):rep(3)
+    end
+    api.nvim_chan_send(chan, ('%s\r\n'):format(table.concat(lines, '\r\n')))
+    local function expect_history()
+      retry(nil, 3000, function()
+        eq({ lines[1500], '' }, api.nvim_buf_get_lines(buf, -3, -1, true))
+        eq(lines[1], api.nvim_buf_get_lines(buf, 0, 1, true)[1])
+      end)
+    end
+    expect_history()
+
+    -- Reflowed at 20 columns, each line takes 2 rows: 3000 rows, over 'scrollback' and over
+    -- Ghostty's one-page minimum.
+    command('vnew | wincmd p | vertical resize 20')
+    retry(nil, 3000, function()
+      eq(3001, api.nvim_buf_line_count(buf))
+    end)
+    command('only')
+    expect_history()
   end)
 
   it(':setglobal does not change the current terminal limit', function()

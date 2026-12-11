@@ -137,7 +137,7 @@ Some can be auto-bumped by `scripts/bump_deps.lua`.
     * Requires a PR to update the [Zig package](https://github.com/allyourcodebase/libiconv) first.
 * [libghostty-vt](https://github.com/ghostty-org/ghostty) ([docs](https://lib.ghostty.org/vt/), [installing](https://lib.ghostty.org/vt/installing.html))
     * Use the [release tarball](https://lib.ghostty.org/vt/installing.html), not a GitHub archive (which builds the Ghostty app): `https://release.files.ghostty.org/libghostty-vt/VERSION/libghostty-vt-VERSION.tar.gz`. Update both `cmake.deps/deps.txt` and `build.zig.zon` (`zig fetch --save=ghostty <url>`).
-    * A bump may require a newer Zig (Ghostty's `minimum_zig_version`), which affects every Zig-based build.
+    * A bump may require a newer Zig (libghostty-vt's `minimum_zig_version`), which affects every Zig-based build.
     * The C API entry point is [`include/ghostty/vt.h`](https://github.com/ghostty-org/ghostty/blob/main/include/ghostty/vt.h).
 * [lua-compat](https://github.com/keplerproject/lua-compat-5.3)
 * [tree-sitter](https://github.com/tree-sitter/tree-sitter)

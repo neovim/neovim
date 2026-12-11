@@ -550,16 +550,8 @@ Terminal *terminal_alloc(buf_T *buf, TerminalOptions opts)
   assert_ok(ghostty_terminal_new(NULL, &term->ghostty, opts.width, opts.height));
   term->width = opts.width;
   term->height = opts.height;
-  // Ghostty has a default scrollback byte limit of 10k bytes, so we set it to SIZE_MAX to disable
-  // it.
-  assert_ok(ghostty_terminal_set(term->ghostty,
-                                 GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_BYTES,
-                                 &(size_t){ SIZE_MAX }));
-  // Ghostty has no scrollback line limit by default, so we initially set it to the max value of the
-  // 'scrollback' option. The real value will be set when processing TermOpen.
-  assert_ok(ghostty_terminal_set(term->ghostty,
-                                 GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_LINES,
-                                 &(size_t){ SB_MAX }));
+  // The real limit is set after TermOpen, which may change 'scrollback'.
+  set_scrollback_limit(term, SB_MAX);
   for (size_t i = 0; i < ARRAY_SIZE(term->scrollback_anchors); i++) {
     GhosttyPoint point = { .tag = GHOSTTY_POINT_TAG_ACTIVE };
     assert_ok(ghostty_terminal_grid_ref_track(term->ghostty, point,
@@ -676,10 +668,7 @@ void terminal_open(Terminal **termpp, buf_T *buf)
   if (buf->b_p_scbk < 1) {  // Local 'scrollback' was set to -1.
     buf->b_p_scbk = SB_MAX;
   }
-  size_t scrollback_limit = (size_t)buf->b_p_scbk;
-  assert_ok(ghostty_terminal_set(term->ghostty,
-                                 GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_LINES,
-                                 &scrollback_limit));
+  set_scrollback_limit(term, (size_t)buf->b_p_scbk);
 
   GhosttyColorRgb palette[256];
   assert_ok(ghostty_terminal_get(term->ghostty,
@@ -2893,9 +2882,13 @@ static bool refresh_size(Terminal *term, buf_T *buf, TerminalViewAnchors *anchor
   }
 
   anchor_window_views(term, buf, anchors);
+  // Reflow changes the "size" of each row! Don't prune until the new size is in place.
+  assert_ok(ghostty_terminal_set(term->ghostty, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_BYTES,
+                                 &(size_t){ SIZE_MAX }));
   assert_ok(ghostty_terminal_resize(term->ghostty, width, height, 0, 0));
   term->width = width;
   term->height = height;
+  set_scrollback_limit(term, (size_t)buf->b_p_scbk);
   set_mouse_encoder_size(term, width, height);
   term->invalid_start = 0;
   term->invalid_end = term->height;
@@ -2903,11 +2896,26 @@ static bool refresh_size(Terminal *term, buf_T *buf, TerminalViewAnchors *anchor
   return true;
 }
 
+/// Sets Ghostty's scrollback byte limit to fit `lines` rows of history plus the screen, at the
+/// widest possible window width: 'columns' (minimum 80). Narrower rows cost less (see `fitRows()`
+/// in Ghostty's page.zig), so unlike a line limit, _narrowing_ the terminal doesn't prune history.
+static void set_scrollback_limit(Terminal *term, size_t lines)
+  FUNC_ATTR_NONNULL_ALL
+{
+  GhosttyTerminalMemoryUsage mem = GHOSTTY_INIT_SIZED(GhosttyTerminalMemoryUsage);
+  assert_ok(ghostty_terminal_get(term->ghostty, GHOSTTY_TERMINAL_DATA_MEMORY_USAGE, &mem));
+  uint64_t page_bytes = mem.primary_resident_bytes / mem.primary_pages;
+  // Row header + cells, +12.5% for per-page tables (styles, graphemes, …): measured +7.5%.
+  uint64_t row_bytes = (8 + 8 * (uint64_t)MAX(Columns, 80)) * 9 / 8;
+  // +2 pages: the limit rounds down to whole pages, and the newest page may be nearly empty.
+  uint64_t max_bytes = (lines + (uint64_t)term->height) * row_bytes + 2 * page_bytes;
+  assert_ok(ghostty_terminal_set(term->ghostty, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_BYTES,
+                                 &(size_t){ (size_t)MIN(max_bytes, SIZE_MAX) }));
+}
+
 void on_scrollback_option_changed(Terminal *term, size_t limit, bool force_refresh)
 {
-  assert_ok(ghostty_terminal_set(term->ghostty,
-                                 GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_LINES,
-                                 &limit));
+  set_scrollback_limit(term, limit);
   if (force_refresh) {
     refresh_terminal(term);
   }
