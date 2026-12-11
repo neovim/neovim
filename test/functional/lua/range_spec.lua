@@ -261,6 +261,17 @@ describe('vim.range', function()
     )
   end)
 
+  it('identical empty ranges are not strictly ordered', function()
+    eq(
+      { false, false, true },
+      exec_lua(function()
+        local a = vim.range(0, 1, 1, 1, 1)
+        local b = vim.range(0, 1, 1, 1, 1)
+        return { a < b, a > b, a <= b }
+      end)
+    )
+  end)
+
   it('1 byte wide range is not empty', function()
     eq(
       false,
