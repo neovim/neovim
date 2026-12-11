@@ -1689,14 +1689,16 @@ function M.open_floating_preview(contents, syntax, opts)
     api.nvim_create_augroup('nvim.closing_floating_preview', { clear = true }),
     function(args)
       local winid = vim._assert_integer(args.match)
-      local preview_bufnr = vim.w[winid].lsp_floating_bufnr --- @type integer?
-      if
-        preview_bufnr
-        and api.nvim_buf_is_valid(preview_bufnr)
-        and winid == vim.b[preview_bufnr].lsp_floating_preview
-      then
-        vim.b[bufnr].lsp_floating_preview = nil
-        return true
+      if api.nvim_win_is_valid(winid) then
+        local preview_bufnr = vim.w[winid].lsp_floating_bufnr --- @type integer?
+        if
+          preview_bufnr
+          and api.nvim_buf_is_valid(preview_bufnr)
+          and winid == vim.b[preview_bufnr].lsp_floating_preview
+        then
+          vim.b[bufnr].lsp_floating_preview = nil
+          return true
+        end
       end
     end
   )
