@@ -49,23 +49,41 @@ jobs:
           configuration-path: .github/scripts/labeler_configuration.yml
           pr-number: ${{ steps.find.outputs.prs }}
 
-      # Scope GITHUB_TOKEN to this step only, avoid exposing to 3P `actions/labeler`.
       - name: "guess type/scope from title; target:release"
         if: steps.find.outputs.count != '0'
+        uses: actions/github-script@v9
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
           PRS: ${{ steps.find.outputs.prs }}
-        run: |
-          set -euo pipefail
-          for pr in $PRS; do
-            title=$(gh pr view "$pr" --json title --jq '.title') || continue
-            base=$(gh pr view "$pr" --json baseRefName --jq '.baseRefName') || continue
-            echo "#$pr ($base): $title"
-            gh pr edit "$pr" --add-label "$(printf '%s' "$title" | sed -E 's|([[:alpha:]]+)(\(.*\))?!?:.*|\1|')" || true
-            gh pr edit "$pr" --add-label "$(printf '%s' "$title" | sed -E 's|[[:alpha:]]+\((.+)\)!?:.*|\1|')" || true
-            gh pr edit "$pr" --add-label "$(printf '%s' "$title" | sed -E 's|[[:alpha:]]+(\(.*\))?!:.*|breaking-change|')" || true
-            case "$base" in
-              release*) gh pr edit "$pr" --add-label target:release || true ;;
-            esac
-          done
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const repoLabels = new Set(
+              (await github.paginate(github.rest.issues.listLabelsForRepo, { owner, repo })).map(
+                (l) => l.name,
+              ),
+            );
+            const typeLabels = new Map([
+              ['docs', 'documentation'],
+              ['perf', 'performance'],
+            ]);
+            for (const pr of process.env.PRS.split(/\s+/).filter(Boolean).map(Number)) {
+              const { data } = await github.rest.pulls.get({ owner, repo, pull_number: pr });
+              const guesses = [];
+              // "type(scope1,scope2)!: …" => type, scope1, scope2, breaking-change.
+              const m = data.title.match(/^([a-z-]+)(?:\(([^)]*)\))?(!)?:/);
+              if (m) {
+                guesses.push(typeLabels.get(m[1]) ?? m[1]);
+                guesses.push(...(m[2] ?? '').split(',').map((s) => s.trim()));
+                if (m[3]) {
+                  guesses.push('breaking-change');
+                }
+              }
+              if (data.base.ref.startsWith('release')) {
+                guesses.push('target:release');
+              }
+              const labels = guesses.filter((l) => repoLabels.has(l));
+              core.info(`#${pr}: ${labels.join(' ') || 'none'}`);
+              if (labels.length > 0) {
+                await github.rest.issues.addLabels({ owner, repo, issue_number: pr, labels });
+              }
+            }
