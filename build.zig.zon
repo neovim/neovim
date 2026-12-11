@@ -9,6 +9,10 @@
             .url = "git+https://github.com/natecraddock/ziglua#89b445c92113170c4ca2ff16b256cd24f300c743",
             .hash = "zlua-0.1.0-hGRpC1yrBQD9E43yOh9oeuNDrmg2hQwCD_3GmJdI1bCn",
         },
+        .ghostty = .{
+            .url = "https://github.com/ghostty-org/ghostty/archive/b58ef1d678be2747c830bc1b1e6c0a086afecf9a.tar.gz",
+            .hash = "ghostty-1.3.2-dev-5UdBCxFpfAWYAzbzLBh2XerT5JLrXxuv1Q0h1bSjJrqj",
+        },
         .luv = .{
             .url = "git+https://github.com/luvit/luv?ref=1.53.0-1#61e08e7b6911b43e4b8d9d16c0fee35f76729354",
             .hash = "N-V-__8AADAJEADXgMzg26dqh2khfJZw1mUAwA2KmtTywT4m",
