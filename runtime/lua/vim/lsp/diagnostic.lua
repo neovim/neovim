@@ -195,6 +195,17 @@ function M.from(diagnostics)
   end, diagnostics)
 end
 
+--- The buffers each client has diagnostics or pull state on, keyed by client id.
+---@type table<integer, table<integer, true>>
+local client_bufnrs = {}
+
+---@param client_id integer
+---@param bufnr integer
+local function add_to_client_bufnrs(client_id, bufnr)
+  client_bufnrs[client_id] = client_bufnrs[client_id] or {}
+  client_bufnrs[client_id][bufnr] = true
+end
+
 ---@type table<integer, integer>
 local client_push_namespaces = {}
 
@@ -260,7 +271,43 @@ local function handle_diagnostics(uri, client_id, diagnostics, is_pull, pull_id)
 
   local namespace = M.get_namespace(client_id, is_pull, pull_id)
 
+  add_to_client_bufnrs(client_id, bufnr)
+
   vim.diagnostic.set(namespace, bufnr, diagnostic_lsp_to_vim(diagnostics, bufnr, client_id))
+end
+
+--- Clears a client's diagnostics and pull state on `bufnr`, or on every buffer if it's nil.
+---@param client_id integer
+---@param bufnr? integer
+function M._clear_client_diagnostics(client_id, bufnr)
+  local bufnrs = client_bufnrs[client_id]
+  if not bufnrs then
+    return
+  end
+
+  local namespace = client_push_namespaces[client_id]
+  for iter_bufnr in pairs(bufnr and { [bufnr] = bufnrs[bufnr] } or bufnrs) do
+    local provider = Diagnostics.active[iter_bufnr]
+    if api.nvim_buf_is_valid(iter_bufnr) then
+      if namespace then
+        vim.diagnostic.reset(namespace, iter_bufnr)
+      end
+      if provider then
+        provider:on_detach(client_id)
+      end
+    elseif provider then
+      -- A wiped buffer's diagnostics are already gone, only its pull state is left.
+      provider.client_state[client_id] = nil
+    end
+    if provider and next(provider.client_state) == nil then
+      provider:destroy()
+    end
+    bufnrs[iter_bufnr] = nil
+  end
+
+  if next(bufnrs) == nil then
+    client_bufnrs[client_id] = nil
+  end
 end
 
 --- |lsp-handler| for the method "textDocument/publishDiagnostics"
@@ -333,6 +380,7 @@ function M.on_diagnostic(error, result, ctx)
     if not related_state then
       related_state = { pull_kind = 'document', result_id = {} }
       related_diagnostics.client_state[client_id] = related_state
+      add_to_client_bufnrs(client_id, related_bufnr)
     end
     related_state.result_id[key] = related_result.resultId
   end
@@ -466,7 +514,7 @@ local function previous_result_ids(client_id, identifier)
 
   for bufnr, provider in pairs(Diagnostics.active) do
     local state = provider.client_state[client_id]
-    if state then
+    if state and api.nvim_buf_is_valid(bufnr) then
       local result_id = state.result_id[key]
       if result_id then
         results[#results + 1] = {
@@ -511,6 +559,7 @@ function M._workspace_diagnostics(opts)
         if not state then
           state = { pull_kind = 'workspace', result_id = {} }
           provider.client_state[ctx.client_id] = state
+          add_to_client_bufnrs(ctx.client_id, bufnr)
         end
 
         -- We favor document pull requests over workspace results, so only update the buffer
