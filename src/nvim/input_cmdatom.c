@@ -1589,6 +1589,9 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
       CmdAtom atom = atom_from_redo(kAOperator);
       // The payload ('operatorfunc' getchar()) is not in the captured redo, append it.
       atom_payload_append(&atom, old);
+      if (ca->searchbuf != NULL && (ca->cmdchar == '/' || ca->cmdchar == '?')) {
+        atom.text = xstrdup(ca->searchbuf);  // "d/pat<CR>"
+      }
 
       // Cascade only an observable, non-global-op "effect": edit, register-write, or cursor-move
       // (only during follow-mode).
