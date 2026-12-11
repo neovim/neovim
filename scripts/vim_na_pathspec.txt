@@ -159,6 +159,7 @@
 :^/src/configure*
 :^/src/crypt*
 :^/src/dlldata.c
+:^/src/dosinst.*
 :^/src/glbl_ime.*
 :^/src/gui[_.]*
 :^/src/gvim*
