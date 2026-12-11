@@ -19,6 +19,20 @@ describe('vim.lsp.on_type_formatting', function()
     int hi
   }]])
 
+  local function count()
+    return exec_lua(function()
+      return #vim.tbl_filter(function(message)
+        return message.method == 'textDocument/onTypeFormatting'
+      end, _G.server.messages)
+    end)
+  end
+
+  local function lines()
+    return exec_lua(function()
+      return vim.api.nvim_buf_get_lines(0, 0, -1, false)
+    end)
+  end
+
   before_each(function()
     clear_notrace()
 
@@ -92,14 +106,49 @@ describe('vim.lsp.on_type_formatting', function()
         return vim.api.nvim_buf_get_lines(0, 0, -1, false)
       end)
     )
-    eq(
-      1,
-      exec_lua(function()
-        return #vim.tbl_filter(function(message)
-          return message.method == 'textDocument/onTypeFormatting'
-        end, _G.server.messages)
-      end)
-    )
+    eq(1, count())
+  end)
+
+  it('ignores keys consumed by mappings #43100', function()
+    exec_lua(function()
+      vim.lsp.on_type_formatting.enable()
+      vim.cmd('iabbrev xx x=')
+      vim.keymap.set('i', '=', function() end)
+      vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    end)
+    feed('A =') -- Consumed.
+    exec_lua('vim.wait(50)')
+    eq(0, count())
+    exec_lua(function()
+      vim.keymap.del('i', '=')
+    end)
+    feed('<Esc>Axx ') -- Abbreviation.
+    exec_lua('vim.wait(50)')
+    eq(0, count())
+    feed('<Esc>o<C-a>') -- Repeat insert.
+    exec_lua('vim.wait(50)')
+    eq(0, count())
+    exec_lua(function()
+      vim.keymap.set('i', '=', '=<Esc>')
+    end)
+    feed('<Esc>o=') -- Insert mode ends before the request.
+    exec_lua('vim.wait(50)')
+    eq(0, count())
+    exec_lua(function()
+      vim.keymap.set('i', '=', '<C-g>u=')
+    end)
+    feed('<Esc>o=') -- Mapping inserts the trigger character.
+    retry(nil, nil, function()
+      eq({ 'int main() {', '  int hi x= ', 'x= ', '=', '=;', '}' }, lines())
+    end)
+    exec_lua(function()
+      vim.keymap.set('i', '=', '<Cmd>lua vim.api.nvim_feedkeys("=", "ni", false)<CR>')
+    end)
+    feed('<Esc>o=') -- Mapping feeds the trigger character.
+    retry(nil, nil, function()
+      eq({ 'int main() {', '  int hi x= ', 'x= ', '=', '=;', '=;', '}' }, lines())
+    end)
+    eq(2, count())
   end)
 
   it('works with multiple clients', function()
