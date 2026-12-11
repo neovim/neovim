@@ -68,9 +68,6 @@ static int _ctx_switch_depth = 0;
 /// curwin saved by the outermost curwin-changing ctx_switch() (0: none).
 static handle_T _ctx_saved_curwin = 0;
 
-/// Whether an explicit :cd/:tcd/:lcd/:bcd/chdir() happened since the innermost ctx_switch().
-static bool _ctx_did_chdir = false;
-
 /// Namespace for the extmarks tracking a Context's kCtxVisual/kCtxMarks positions.
 static uint32_t ctx_marks_ns(void)
 {
@@ -380,193 +377,95 @@ CtxStateFlags ctx_from_dict(Dict dict, Context *ctx, Error *err)
   return types;
 }
 
-/// Stashes CWD state, so the temporary "autocmd window" starts clean.
-/// Undone by ctx_localdirs_restore().
-static void ctx_win_dirs_save(CtxSwitch *cs, win_T *cw_win, buf_T *buf)
-{
-  // A pooled tmp-window must not carry a stale w_localdir.
-  XFREE_CLEAR(cw_win->w_localdir);
-  // Copy (don't stash) the :bcd, so kCtxKeepDirs can undo a :bcd made in the temp context.
-  if ((cs->cs_flags & kCtxKeepDirs) && buf->b_localdir != NULL) {
-    cs->cs_b_localdir = xstrdup(buf->b_localdir);
-  }
-  cs->cs_tp_localdir = curtab->tp_localdir;
-  curtab->tp_localdir = NULL;
-  cs->cs_globaldir = globaldir;
-  globaldir = NULL;
-}
-
-/// Restores the dir scopes saved in `cs`. With `persist`, a scope explicitly changed
-/// (user :bcd/:tcd/:cd) keeps its new value instead.
+/// Saves what ctx_dirs_restore() needs:
+/// - `cwd_win`
+/// - `cs_acd` ('autochdir')
+/// - `globaldir`, if 'autochdir' may change it in another window (see do_autochdir()).
+/// - kCtxKeepDirs: copies of the dir scopes of the target context.
 ///
-/// @param cwp  The discarded temp win of a hidden buf, or NULL. If given, also fix the process CWD.
-/// @param tp   Tabpage that owns cs_tp_localdir, or NULL if it no longer exists.
-static void ctx_localdirs_restore(CtxSwitch *cs, win_T *cwp, tabpage_T *tp, bool persist)
-{
-  const bool did_chdir = _ctx_did_chdir;
-  _ctx_did_chdir = persist && did_chdir;
-
-  win_T *dirs_win = handle_get_window(cs->cs_new_curwin);
-  if (dirs_win != NULL) {
-    xfree(dirs_win->w_localdir);
-    dirs_win->w_localdir = cs->cs_w_localdir;
-  } else {
-    xfree(cs->cs_w_localdir);
-  }
-
-  buf_T *b = bufref_valid(&cs->cs_new_curbuf) ? cs->cs_new_curbuf.br_buf : NULL;
-  if (b != NULL && !(persist && b->b_localdir != NULL)) {
-    xfree(b->b_localdir);
-    b->b_localdir = cs->cs_b_localdir;
-  } else {
-    xfree(cs->cs_b_localdir);
-  }
-
-  if (tp != NULL && !(persist && tp->tp_localdir != NULL)) {
-    xfree(tp->tp_localdir);
-    tp->tp_localdir = cs->cs_tp_localdir;
-  } else {
-    xfree(cs->cs_tp_localdir);
-  }
-
-  if (cwp != NULL) {
-    if (cs->cs_cwd != NULL && (!did_chdir || ctx_in_entered_dir(cs))) {
-      os_chdir(cs->cs_cwd);  // Leave the entered dir.
-      shorten_fnames(true);
-    }
-    XFREE_CLEAR(cs->cs_cwd);
-    XFREE_CLEAR(cs->cs_entered_dir);
-    // Correct the directory before restoring globaldir: the first chdir during the switch saved
-    // the pre-switch cwd in `globaldir` (see `post_chdir`), which update_cwd() uses as fallback.
-    if (did_chdir || cwp->w_localdir != NULL) {
-      update_cwd(kCdCauseWindow);
-    }
-  }
-
-  // Keep-case: the globaldir set during the switch (pre-switch cwd, see `post_chdir`).
-  if (!(persist && did_chdir && cs->cs_globaldir == NULL && globaldir != NULL)) {
-    xfree(globaldir);
-    globaldir = cs->cs_globaldir;
-    cs->cs_globaldir = NULL;
-  }
-}
-
-/// Saves the dir state to be restored by ctx_dirs_restore():
-/// - kCtxKeepCwd or kCtxKeepDirs: the CWD and `globaldir`, so any directory change caused by
-///   switching to `wp` ('autochdir', win/tab-local directories) can be undone.
-/// - kCtxKeepDirs: also copies of the target context's dir scopes (w/b/tp-local).
+/// @param wp  Target window, or NULL for a hidden buffer (temp window, which has no :lcd).
 static void ctx_dirs_save(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf)
-  FUNC_ATTR_NONNULL_ARG(1, 2, 3)
+  FUNC_ATTR_NONNULL_ARG(1, 3)
 {
-  if (!(cs->cs_flags & (kCtxKeepCwd | kCtxKeepDirs))) {
-    return;
+  cs->cs_cwd_win = cwd_win;
+  // Restored `globaldir` undoes a raw chdir while switched, but not one before.
+  char cwd[MAXPATHL];
+  bool known = (p_acd || (cs->cs_flags & kCtxKeepDirs)) && refresh_cwd(cwd) == OK;
+  if (known && globaldir != NULL && ((p_acd && wp != curwin) || (cs->cs_flags & kCtxKeepDirs))) {
+    cs->cs_globaldir = xstrdup(globaldir);
   }
-
-  // `globaldir` is where to return when no local dir applies (NULL: the CWD is already there).
-  cs->cs_globaldir = globaldir == NULL ? NULL : xstrdup(globaldir);
-
-  // kCtxKeepDirs: also save copies of the target context's dir scopes.
+  if (known && is_autochdir()) {
+    char dir[MAXPATHL];
+    xstrlcpy(dir, curbuf->b_ffname, MAXPATHL);
+    *path_tail_with_sep(dir) = NUL;
+    cs->cs_acd = path_equal(dir, cwd, kPathCmpLiteral);
+  }
+  cs->cs_fnames_gen = fnames_dir_gen();
   if (cs->cs_flags & kCtxKeepDirs) {
     buf_T *target_buf = buf != NULL ? buf : wp->w_buffer;
     cs->cs_dirs_tab = tp->handle;
-    cs->cs_w_localdir = wp->w_localdir == NULL ? NULL : xstrdup(wp->w_localdir);
+    cs->cs_w_localdir = wp == NULL || wp->w_localdir == NULL ? NULL : xstrdup(wp->w_localdir);
     cs->cs_b_localdir = target_buf->b_localdir == NULL ? NULL : xstrdup(target_buf->b_localdir);
     cs->cs_tp_localdir = tp->tp_localdir == NULL ? NULL : xstrdup(tp->tp_localdir);
   }
-
-  char cwd[MAXPATHL];
-  if ((cs->cs_flags & kCtxKeepDirs) || curwin != wp) {
-    if (os_dirname(cwd, MAXPATHL) == OK) {
-      cs->cs_cwd = xstrdup(cwd);  // allocated on demand: keeps CtxSwitch small
-    }
-  }
-
-  // If 'acd' is set, check we are using that directory.  If yes, then
-  // apply 'acd' afterwards, otherwise restore the current directory.
-  if (cs->cs_cwd != NULL && p_acd) {
-    do_autochdir();
-    char autocwd[MAXPATHL];
-    if (os_dirname(autocwd, MAXPATHL) == OK) {
-      cs->cs_apply_acd = strcmp(cs->cs_cwd, autocwd) == 0;
-    }
-  }
 }
 
-/// Restores the dir state saved by ctx_dirs_save(), undoing any chdir made while switched. The
-/// target window/buffer/tab may have been closed meanwhile.
+/// Restores the dir state saved by ctx_dirs_save(), then updates CWD for the restored context if it
+/// changed while switched. An explicit :cd/:tcd/:lcd/:bcd thus persists in its scope, except with
+/// kCtxKeepDirs (and `globaldir` set by `:cd` with 'autochdir').
 static void ctx_dirs_restore(CtxSwitch *cs)
 {
-  if (cs->cs_ctxwin_idx >= 0) {
-    return;  // Hidden-buffer target: ctx_localdirs_restore() already restored dirs.
-  }
-
-  // kCtxKeepDirs: restore the saved dir scopes.
-  if (cs->cs_flags & kCtxKeepDirs) {
-    tabpage_T *dirs_tab = NULL;
-    FOR_ALL_TABS(tp) {
-      if (tp->handle == cs->cs_dirs_tab) {
-        dirs_tab = tp;
-        break;
-      }
-    }
-    ctx_localdirs_restore(cs, NULL, dirs_tab, false);
-  } else if (cs->cs_cwd != NULL && !_ctx_did_chdir) {
-    // Pairs with the CWD restore below.
+  cwd_win = cs->cs_cwd_win;
+  if (cs->cs_globaldir != NULL) {
+    char cwd[MAXPATHL];
+    refresh_cwd(cwd);  // A raw chdir sets `globaldir`: undo that too.
     xfree(globaldir);
     globaldir = cs->cs_globaldir;
     cs->cs_globaldir = NULL;
   }
-  XFREE_CLEAR(cs->cs_globaldir);
-
-  // Restore the CWD itself, unless 'autochdir' applies (not to an unnamed buffer). After an
-  // explicit chdir, ctx_restore() re-derives it instead.
-  bool did_acd = cs->cs_apply_acd && do_autochdir();
-  if (!did_acd && cs->cs_cwd != NULL
-      && ((cs->cs_flags & kCtxKeepDirs) || !_ctx_did_chdir || ctx_in_entered_dir(cs))) {
-    char cwd[MAXPATHL];
-    // Skip if the CWD did not change: names already follow it. Unless a :bcd dir was entered:
-    // then names follow that dir, even if a raw chdir returned to the CWD.
-    if (cs->cs_entered_dir != NULL || os_dirname(cwd, MAXPATHL) != OK
-        || strcmp(cwd, cs->cs_cwd) != 0) {  // 'fileignorecase' must not match another dir.
-      os_chdir(cs->cs_cwd);
-      shorten_fnames(true);  // Buffer names are relative to the CWD, must update. #41424
+  if (cs->cs_flags & kCtxKeepDirs) {
+    // Restore the saved scope-local dirs, unless their owner is gone.
+    win_T *wp = handle_get_window(cs->cs_new_curwin);
+    if (wp != NULL) {
+      xfree(wp->w_localdir);
+      wp->w_localdir = cs->cs_w_localdir;
+    } else {
+      xfree(cs->cs_w_localdir);
     }
+    buf_T *buf = bufref_valid(&cs->cs_new_curbuf) ? cs->cs_new_curbuf.br_buf : NULL;
+    if (buf != NULL) {
+      xfree(buf->b_localdir);
+      buf->b_localdir = cs->cs_b_localdir;
+    } else {
+      xfree(cs->cs_b_localdir);
+    }
+    tabpage_T *tp = NULL;
+    FOR_ALL_TABS(tp2) {
+      if (tp2->handle == cs->cs_dirs_tab) {
+        tp = tp2;
+      }
+    }
+    if (tp != NULL) {
+      xfree(tp->tp_localdir);
+      tp->tp_localdir = cs->cs_tp_localdir;
+    } else {
+      xfree(cs->cs_tp_localdir);
+    }
+    cs->cs_w_localdir = cs->cs_b_localdir = cs->cs_tp_localdir = NULL;
   }
-  XFREE_CLEAR(cs->cs_cwd);
-  XFREE_CLEAR(cs->cs_entered_dir);
+  if (!(cs->cs_flags & (kCtxKeepCwd | kCtxKeepDirs)) && cs->cs_fnames_gen == fnames_dir_gen()) {
+    return;  // Nvim did not change CWD.
+  }
+  if (!(cs->cs_acd && do_autochdir())) {
+    update_cwd(kCdCauseOther);
+  }
 }
 
-/// Enters the buf-local CWD (:bcd) of curbuf temporarily, without triggering DirChanged.
-static void ctx_bufcwd_enter(CtxSwitch *cs)
+/// true if Nvim changed CWD since ctx_switch(), e.g. it entered a :bcd dir. Then any relative
+/// filenames are "stale".
+bool ctx_cwd_changed(const CtxSwitch *cs)
 {
-  char cwd[MAXPATHL];
-  if (curbuf->b_localdir == NULL || os_dirname(cwd, MAXPATHL) != OK
-      || path_equal(curbuf->b_localdir, cwd, kPathCmpLiteral)) {
-    return;  // E.g. `:write` of the current buffer: already there.
-  }
-  if (cs->cs_ctxwin_idx < 0 && !(cs->cs_flags & (kCtxKeepCwd | kCtxKeepDirs))) {
-    cs->cs_globaldir = globaldir == NULL ? NULL : xstrdup(globaldir);  // Else already saved.
-  }
-  if (cs->cs_cwd == NULL) {
-    cs->cs_cwd = xstrdup(cwd);
-  }
-  cs->cs_entered_dir = xstrdup(curbuf->b_localdir);
-  block_autocmds();
-  update_cwd(kCdCauseBuffer);  // Apply :bcd to the temp context.
-  unblock_autocmds();
-}
-
-/// Whether CWD is the same dir initially entered by ctx_bufcwd_enter().
-static bool ctx_in_entered_dir(const CtxSwitch *cs)
-{
-  char cwd[MAXPATHL];
-  return cs->cs_entered_dir != NULL && os_dirname(cwd, MAXPATHL) == OK
-         && path_equal(cs->cs_entered_dir, cwd, kPathCmpLiteral);
-}
-
-void ctx_did_chdir(void)
-{
-  _ctx_did_chdir = true;
+  return cs->cs_fnames_gen != fnames_dir_gen();
 }
 
 /// Return true if `win` is an active entry in ctx_win[] (the pool of temporary scratch windows).
@@ -616,7 +515,7 @@ static win_T *ctx_win_prep(CtxSwitch *cs, buf_T *buf)
   buf->b_nwindows++;
   win_init_empty(cw_win);  // set cursor and topline to safe values
 
-  ctx_win_dirs_save(cs, cw_win, buf);
+  XFREE_CLEAR(cw_win->w_localdir);  // A pooled temp window must not carry a stale :lcd.
 
   if (need_append) {
     win_append(lastwin, cw_win, NULL);
@@ -686,6 +585,8 @@ win_T *ctx_saved_curwin(void)
 ///   - (Legacy: aucmd_prepbuf().)
 /// - Passing neither: only CWD state is saved; flags must include `kCtxKeepDirs`.
 ///
+/// Vim compat (see `cwd_win`): the caller's CWD is used, except when targeting a :bcd `buf`.
+///
 /// The switch itself never triggers autocommands; whether autocommands can fire _while_ switched
 /// (until ctx_restore()) is the caller's choice via kCtxNoEvents.
 ///
@@ -704,8 +605,6 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
   cs->cs_flags = flags;
   cs->cs_mode = buf != NULL ? kCtxSwitchBuf : wp != NULL ? kCtxSwitchWin : kCtxSwitchDirs;
   cs->cs_ctxwin_idx = -1;
-  cs->cs_did_chdir = _ctx_did_chdir;
-  _ctx_did_chdir = false;
   if (cs->cs_mode == kCtxSwitchDirs) {
     wp = curwin;  // No target: "switch" to curwin, i.e. stay put.
   }
@@ -729,11 +628,7 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
     cs->cs_target_win = wp->handle;
     cs->cs_target_old_pos = wp->w_cursor;
   }
-  // The CWD-state snapshot is only for a real window target; hidden-buffer target is handled by the
-  // ctx_win machinery (ctx_win_prep).
-  if (wp != NULL) {
-    ctx_dirs_save(cs, wp, tp == NULL ? curtab : tp, buf);
-  }
+  ctx_dirs_save(cs, wp, tp == NULL ? curtab : tp, buf);
 
   // Save the current state.
   cs->cs_curwin = curwin->handle;
@@ -781,8 +676,11 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
   curbuf = curwin->w_buffer;
   cs->cs_new_curwin = curwin->handle;
   set_bufref(&cs->cs_new_curbuf, curbuf);
-  if (buf != NULL && !p_acd) {  // 'autochdir' overrides :bcd (see enter_buffer()).
-    ctx_bufcwd_enter(cs);
+  if (buf != NULL && curbuf->b_localdir != NULL && !is_autochdir()) {  // 'acd' overrides :bcd.
+    cwd_win = 0;
+    update_cwd(kCdCauseOther);
+  } else if (cwd_win == 0) {
+    cwd_win = cs->cs_curwin;
   }
 
   if (cs->cs_mode == kCtxSwitchBuf && cs->cs_new_curwin != cs->cs_curwin) {
@@ -858,8 +756,6 @@ void ctx_restore(CtxSwitch *cs)
     vars_clear(&cwp->w_vars->dv_hashtab);         // free all w: variables
     hash_init(&cwp->w_vars->dv_hashtab);          // re-use the hashtab
 
-    ctx_localdirs_restore(cs, cwp, curtab, !(cs->cs_flags & kCtxKeepDirs));
-
     // Buffer contents may have changed; cursor is checked below, AFTER restoring Visual state.
     if (curwin->w_topline > curbuf->b_ml.ml_line_count) {
       curwin->w_topline = curbuf->b_ml.ml_line_count;
@@ -897,12 +793,7 @@ void ctx_restore(CtxSwitch *cs)
   if (cs->cs_flags & kCtxNoEvents) {
     unblock_autocmds();
   }
-  ctx_dirs_restore(cs);  // No-op if nothing was saved.
-  // Re-apply the restored context's effective directory.
-  if (cs->cs_ctxwin_idx < 0 && _ctx_did_chdir) {
-    update_cwd(kCdCauseWindow);
-  }
-  _ctx_did_chdir = _ctx_did_chdir || cs->cs_did_chdir;
+  ctx_dirs_restore(cs);
   if (cs->cs_flags & kCtxValidate) {
     // Update the status line if the cursor moved in the target window.
     win_T *const wp = win_find_by_handle(cs->cs_target_win);

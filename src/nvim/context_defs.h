@@ -89,10 +89,11 @@ typedef struct {
 
 /// Flags for ctx_switch().
 typedef enum {
-  /// Restore process CWD: undo incidental chdir ('autochdir', "leaked" win/tab-local CWD).
+  /// Update CWD on ctx_restore() also after a raw chdir (see refresh_cwd()), which fnames_dir_gen()
+  /// does not count: the restored window gets back its scope-local dir, if any.
   ///
-  /// Note: this flag only exists for performance. Semantically every ctx-switch wants this, but the
-  /// getcwd() bookkeeping is costly for internal switches that don't run user code.
+  /// Note: this flag only exists for performance. Semantically every ctx-switch wants this, but
+  /// getcwd() is costly for frequent switches, e.g. for autocommands.
   kCtxKeepCwd = 1,
   /// Restore the target's full CWD state: undo all "chdir" operations on ctx_restore(), including
   /// explicit :cd/:tcd/:bcd (which otherwise persist).
@@ -134,19 +135,13 @@ typedef struct {
   // Target tracking (kCtxValidate):
   handle_T cs_target_win;     ///< the window switched to
   pos_T cs_target_old_pos;    ///< its cursor before the switch
-  // State kept across the switch:
-  bool cs_did_chdir;          ///< saved `ctx_did_chdir` of the enclosing context
+  // State kept across the switch (see ctx_dirs_save()):
+  handle_T cs_cwd_win;        ///< Saved `cwd_win`.
+  unsigned cs_fnames_gen;     ///< fnames_dir_gen(): ctx_restore() updates CWD if it changed.
+  bool cs_acd;                ///< 'autochdir' decides CWD of the restored context.
+  char *cs_globaldir;         ///< Saved globaldir (kCtxKeepDirs or 'autochdir').
   handle_T cs_dirs_tab;       ///< kCtxKeepDirs: tabpage that owns cs_tp_localdir.
-  // Saved dir state. Four consumers:
-  // 1. hidden-buffer target always stashes tp/globaldir (so temp context starts dir-neutral).
-  // 2. kCtxKeepCwd saves globaldir.
-  // 3. kCtxKeepDirs also saves w/b/tp-localdir.
-  // 4. entering the :bcd of a buffer target saves globaldir.
-  char *cs_w_localdir;        ///< Saved w_localdir of the target window
-  char *cs_b_localdir;        ///< Saved b_localdir of the target buffer
-  char *cs_tp_localdir;       ///< Saved tp_localdir
-  char *cs_globaldir;         ///< Saved globaldir
-  char *cs_cwd;               ///< Saved CWD (kCtxKeepCwd/kCtxKeepDirs, or cs_entered_dir).
-  char *cs_entered_dir;       ///< Dir entered by ctx_switch (:bcd), or NULL if CWD did not change.
-  bool cs_apply_acd;          ///< Re-apply 'autochdir' on ctx_restore().
+  char *cs_w_localdir;        ///< kCtxKeepDirs: saved w_localdir of the target window.
+  char *cs_b_localdir;        ///< kCtxKeepDirs: saved b_localdir of the target buffer.
+  char *cs_tp_localdir;       ///< kCtxKeepDirs: saved tp_localdir.
 } CtxSwitch;

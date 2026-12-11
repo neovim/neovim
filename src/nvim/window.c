@@ -5305,70 +5305,74 @@ static void win_enter_ext(win_T *const wp, const int flags)
   do_autochdir();
 }
 
-/// Applies the effective current-directory of the current window (its window-local, buffer-local,
-/// tab-local or the global directory). Called after setting curbuf/curwin.
+/// Gets CWD, and repairs `globaldir` and buffer names (shorten_fnames()) in case the
+/// process-global CWD changed without Nvim's knowledge (e.g. "raw" vim.uv.chdir()).
 ///
-/// @param cause What caused the switch, reported by the DirChanged event.
+/// @param[out] cwd  Gets the CWD. Error message on FAIL.
+/// @return  OK, or FAIL if CWD is unknown (e.g. deleted).
+int refresh_cwd(char cwd[MAXPATHL])
+{
+  if (os_dirname(cwd, MAXPATHL) != OK) {
+    return FAIL;
+  }
+  if (!fnames_relative_to(cwd)) {
+    xfree(globaldir);
+    globaldir = xstrdup(cwd);
+    shorten_fnames(true);
+  }
+  return OK;
+}
+
+/// Changes CWD to the effective dir of curwin (or `cwd_win`). Reformats buffer names
+/// (shorten_fnames).
+///
+/// @param cause  What caused the change, reported by DirChanged. kCdCauseOther: no DirChanged,
+///               `cwd_win` decides CWD. If entering a win/buf, 'autochdir' decides instead (see do_autochdir()).
 void update_cwd(CdCause cause)
 {
-  // New directory is either the local directory of the window, buffer, tab or NULL.
-  char *new_dir;
-  CdScope scope;
-
-  if (curbuf->b_localdir) {
-    new_dir = curbuf->b_localdir;
-    scope = kCdScopeBuffer;
-  } else if (curwin->w_localdir) {
-    new_dir = curwin->w_localdir;
-    scope = kCdScopeWindow;
-  } else if (curtab->tp_localdir) {
-    new_dir = curtab->tp_localdir;
-    scope = kCdScopeTabpage;
-  } else {
-    new_dir = NULL;
-    scope = kCdScopeGlobal;
+  if (cause != kCdCauseOther) {
+    cwd_win = 0;  // Entered a window or changed its dirs: CWD follows it.
+  }
+  if ((cause == kCdCauseWindow || cause == kCdCauseBuffer) && is_autochdir()) {
+    return;
   }
 
   char cwd[MAXPATHL];
-  if (os_dirname(cwd, MAXPATHL) != OK) {
-    cwd[0] = NUL;
+  bool known = refresh_cwd(cwd) == OK;  // Before reading `globaldir`, which it may replace.
+
+  win_T *wp = cwd_win == 0 ? NULL : handle_get_window(cwd_win);
+  wp = wp != NULL ? wp : curwin;
+  buf_T *buf = wp == curwin ? curbuf : wp->w_buffer;
+  tabpage_T *tp = wp == curwin ? curtab : win_find_tabpage(wp);
+  char *new_dir = globaldir;
+  CdScope scope = kCdScopeGlobal;
+  if (buf->b_localdir) {
+    new_dir = buf->b_localdir;
+    scope = kCdScopeBuffer;
+  } else if (wp->w_localdir) {
+    new_dir = wp->w_localdir;
+    scope = kCdScopeWindow;
+  } else if (tp != NULL && tp->tp_localdir) {
+    new_dir = tp->tp_localdir;
+    scope = kCdScopeTabpage;
   }
 
-  if (new_dir) {
-    // Window/buffer/tab has a local directory: Save current directory as global
-    // (unless that was done already) and change to the local directory.
-    if (globaldir == NULL) {
-      if (cwd[0] != NUL) {
-        globaldir = xstrdup(cwd);
-      }
-    }
-    bool dir_differs = !path_equal(new_dir, cwd, kPathCmpLiteral);
-    if (!p_acd && dir_differs) {
+  if (new_dir != NULL && (!known || strcmp(new_dir, cwd) != 0)) {
+    new_dir = xstrdup(new_dir);  // DirChangedPre may free it (e.g. `:cd` replaces `globaldir`).
+    bool events = !p_acd && cause != kCdCauseOther;
+    if (events) {
       do_autocmd_dirchanged(new_dir, scope, cause, true);
     }
-    if (os_chdir(new_dir) == 0) {
-      if (!p_acd && dir_differs) {
-        do_autocmd_dirchanged(new_dir, scope, cause, false);
-      }
-    }
-    last_chdir_reason = NULL;
+    bool ok = os_chdir(new_dir) == 0;
+    // Buffer names are relative to CWD, so must follow it. #41424
+    // Before DirChanged, else its handlers mistake this for a raw chdir (see refresh_cwd()).
     shorten_fnames(true);
-  } else if (globaldir != NULL) {
-    // Window nor buffer have a local directory and we are not in the global
-    // directory: Change to the global directory.
-    bool dir_differs = !path_equal(globaldir, cwd, kPathCmpLiteral);
-    if (!p_acd && dir_differs) {
-      do_autocmd_dirchanged(globaldir, kCdScopeGlobal, cause, true);
+    if (ok && events) {
+      do_autocmd_dirchanged(new_dir, scope, cause, false);
     }
-    if (os_chdir(globaldir) == 0) {
-      if (!p_acd && dir_differs) {
-        do_autocmd_dirchanged(globaldir, kCdScopeGlobal, cause, false);
-      }
-    }
-    XFREE_CLEAR(globaldir);
-    last_chdir_reason = NULL;
-    shorten_fnames(true);
+    xfree(new_dir);
   }
+  last_chdir_reason = NULL;
 }
 
 /// Jump to the first open window that contains buffer "buf", if one exists.
