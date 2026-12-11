@@ -105,6 +105,11 @@
 
 static const char *e_auchangedbuf = N_("E812: Autocommands changed buffer or buffer name");
 
+/// CWD at the last shorten_fnames(): the parent dir of relative buffer names. Empty if unknown.
+static char fnames_dir[MAXPATHL] = "";
+/// PERF: Incremented when `fnames_dir` changes, i.e. Nvim changed CWD. Avoids slow getcwd() check.
+static unsigned fnames_gen = 0;
+
 // Bitmask with 0x80 set in each byte of a uint64_t word, used to detect
 // non-ASCII bytes (high bit set) in multiple bytes at once.
 #define NONASCII_MASK (((uint64_t)(-1) / 0xFF) * 0x80)
@@ -2495,24 +2500,77 @@ bool shorten_buf_fname(buf_T *buf, char *dirname, int force)
   return changed;
 }
 
-/// Shortens filenames for all(!) buffers. Schedules a statusline redraw if any name changed.
+/// Rebases a relative filename, kept "as-typed" (e.g. a symlink path, |cpo-~|), from `old_dir` onto
+/// `dirname`: "f" in "/a" => "a/f" in "/".
+///
+/// @return  True if `b_fname` changed.
+static bool rebase_buf_fname(buf_T *buf, const char *old_dir, char *dirname)
+{
+  if (buf->b_sfname == NULL || buf->b_fname != buf->b_sfname || bt_nofilename(buf)
+      || path_with_url(buf->b_sfname) || path_is_absolute(buf->b_sfname)) {
+    return false;
+  }
+  char *full = concat_fnames_realloc(xstrdup(old_dir), buf->b_sfname, true);
+  simplify_filename(full);
+  char *p = path_shorten_fname(full, dirname);
+  char *new_fname = xstrdup(p != NULL && *p != NUL ? p : full);
+  xfree(full);
+  if (strcmp(new_fname, buf->b_sfname) == 0) {
+    xfree(new_fname);  // Keep the allocation (see shorten_buf_fname()).
+    return false;
+  }
+  xfree(buf->b_sfname);
+  buf->b_sfname = new_fname;
+  buf->b_fname = new_fname;
+  return true;
+}
+
+/// Shortens filenames for all(!) buffers: formats absolute filenames as relative to CWD, rebases
+/// "as-typed" names from the previous CWD (unless `force`).
+///
+/// Call refresh_cwd() first, unless Nvim just changed CWD, else `globaldir` misses a "raw" chdir.
+/// Schedules a statusline redraw if any name changed.
+///
+/// @param force  Also recompute names kept as typed from their full name (see shorten_buf_fname()).
 void shorten_fnames(int force)
 {
   char dirname[MAXPATHL];
   bool changed = false;
 
-  os_dirname(dirname, MAXPATHL);
+  bool known = os_dirname(dirname, MAXPATHL) == OK;  // Else names become absolute.
+  bool dir_changed = !known || strcmp(dirname, fnames_dir) != 0;
+  // Names kept "as-typed" are relative to the previous CWD.
+  bool rebase = !force && dir_changed && *fnames_dir != NUL;
   FOR_ALL_BUFFERS(buf) {
+    if (rebase) {
+      changed |= rebase_buf_fname(buf, fnames_dir, dirname);
+    }
     changed |= shorten_buf_fname(buf, dirname, force);
 
     // Always make the swap file name a full path, a "nofile" buffer may
     // also have a swap file.
     mf_fullname(buf->b_ml.ml_mfp);
   }
+  if (dir_changed) {
+    xstrlcpy(fnames_dir, known ? dirname : "", MAXPATHL);
+    fnames_gen++;
+  }
   if (changed) {
     status_redraw_all();
     redraw_tabline = true;
   }
+}
+
+/// Whether buffer names are relative to `cwd`: false after a raw chdir (see refresh_cwd()).
+bool fnames_relative_to(const char *cwd)
+{
+  return strcmp(cwd, fnames_dir) == 0;
+}
+
+/// Changes whenever Nvim changes CWD (see shorten_fnames()).
+unsigned fnames_dir_gen(void)
+{
+  return fnames_gen;
 }
 
 /// Get new filename ended by given extension.

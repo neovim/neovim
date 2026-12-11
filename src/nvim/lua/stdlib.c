@@ -618,8 +618,8 @@ static int nlua_with(lua_State *L)
         buf = handle_get_buffer((int)luaL_checkinteger(L, -1));
       } else if (strequal("win", k)) {
         win = handle_get_window((int)luaL_checkinteger(L, -1));
-      } else if (strequal("keepcwd", k)) {
-        keepcwd = v;
+      } else if (strequal("keepcwd", k) || strequal("cwd", k)) {
+        keepcwd = keepcwd || v;  // `cwd` is set by chdir(), in any scope: restore all.
       } else if (strequal("log_level", k)) {
         log_level = (int)luaL_checkinteger(L, -1);
       } else {
