@@ -882,6 +882,22 @@ t2]])
     ]])
   end)
 
+  it('creates a fold beginning before the edited lines', function()
+    insert('# Title')
+    command('set filetype=markdown foldmethod=expr foldexpr=v:lua.vim.treesitter.foldexpr()')
+    eq({ '0' }, get_fold_levels())
+
+    feed('o<CR>')
+    wait_folds()
+    feed('foo')
+    wait_folds()
+    feed('<CR>bar<Esc>')
+    wait_folds()
+
+    eq({ '>1', '1', '1', '1' }, get_fold_levels())
+    eq(1, n.eval('foldlevel(1)'))
+  end)
+
   it('no error setting foldminlines after a buffer is wiped in an autocmd #40290', function()
     insert('foo')
     command('set foldmethod=expr foldexpr=v:lua.vim.treesitter.foldexpr()')
