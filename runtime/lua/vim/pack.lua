@@ -1128,8 +1128,19 @@ local function lock_sync(confirm, specs)
     git_ensure_exec()
     local plugin_lock_before = vim.deepcopy(plugin_lock)
     install_list(to_install, confirm)
+
     if not vim.deep_equal(plugin_lock_before, plugin_lock) then
       lock_write()
+    end
+
+    local errors = {} --- @type string[]
+    for _, p in ipairs(to_install) do
+      if p.info.err ~= '' then
+        errors[#errors + 1] = ('`%s`:\n%s'):format(p.spec.name, p.info.err)
+      end
+    end
+    if #errors > 0 then
+      notify('\n\n' .. table.concat(errors, '\n\n'), 'WARN')
     end
   end
 
