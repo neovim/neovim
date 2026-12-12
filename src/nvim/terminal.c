@@ -2093,12 +2093,11 @@ static void terminal_focus(Terminal *term, bool focus)
     return;
   }
 
-  enum { FOCUS_BUF_SIZE = 3, };
-  uint8_t buf[FOCUS_BUF_SIZE];
+  uint8_t buf[3];
   size_t len = 0;
   assert_ok(ghostty_focus_encode(focus ? GHOSTTY_FOCUS_GAINED : GHOSTTY_FOCUS_LOST,
                                  buf,
-                                 FOCUS_BUF_SIZE,
+                                 sizeof(buf),
                                  &len));
 
   terminal_send(term, (const char *)buf, len);
