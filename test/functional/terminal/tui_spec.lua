@@ -39,6 +39,38 @@ local testlog = 'Xtest-tui-log'
 local env_notermguicolors = { COLORTERM = 'xterm-256color' }
 
 describe('TUI', function()
+  it('preserves the startup cursor when VimEnter shows the tabline', function()
+    local file = t.tmpname()
+    local init = t.tmpname() .. '.lua'
+    local result = t.tmpname()
+    write_file(file, ('line\n'):rep(500))
+    write_file(
+      init,
+      ([[
+        vim.o.splitkeep = 'screen'
+        vim.o.cmdheight = 2
+        vim.api.nvim_create_autocmd('VimEnter', {
+          callback = function()
+            vim.o.showtabline = 2
+            vim.fn.writefile({ tostring(vim.fn.line('.')) }, %q)
+            vim.schedule(function()
+              vim.cmd('quit')
+            end)
+          end,
+        })
+      ]]):format(result)
+    )
+    finally(function()
+      os.remove(file)
+      os.remove(init)
+      os.remove(result)
+    end)
+    clear()
+    local screen = tt.setup_child_nvim({ '--clean', '-u', init, '+400', file }, { extra_rows = 17 })
+    screen:expect({ any = vim.pesc('[Process exited 0]') })
+    eq('400\n', read_file(result))
+  end)
+
   -- FLAKY: the server writes to the inherited tty, which may happen before TUI enters the alternate
   -- screen. #40557
   it('exit status 1 and error message with --listen error #34365', { retries = 2 }, function()

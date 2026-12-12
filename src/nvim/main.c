@@ -626,6 +626,12 @@ int main(int argc, char **argv)
   // 'autochdir' has been postponed.
   do_autochdir();
 
+  if (use_remote_ui) {
+    // Startup commands can move the cursor before the first redraw.
+    update_topline(curwin);
+    validate_botline_win(curwin);
+  }
+
   set_vim_var_nr(VV_VIM_DID_ENTER, 1);
   apply_autocmds(EVENT_VIMENTER, NULL, NULL, false, curbuf);
   TIME_MSG("VimEnter autocommands");
