@@ -2937,6 +2937,7 @@ static bool refresh_size(Terminal *term, buf_T *buf, TerminalViewAnchors *anchor
 static void set_scrollback_limit(Terminal *term, size_t lines, bool keep_history)
   FUNC_ATTR_NONNULL_ALL
 {
+  lines = MIN(lines, SB_MAX);  // 'scrollback' is -1 until TermOpen: (size_t)-1 => SB_MAX.
   GhosttyTerminalMemoryUsage mem = GHOSTTY_INIT_SIZED(GhosttyTerminalMemoryUsage);
   assert_ok(ghostty_terminal_get(term->ghostty, GHOSTTY_TERMINAL_DATA_MEMORY_USAGE, &mem));
   uint64_t page_bytes = mem.primary_resident_bytes / mem.primary_pages;
