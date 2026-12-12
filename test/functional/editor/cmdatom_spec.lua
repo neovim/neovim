@@ -1479,7 +1479,7 @@ describe('CmdAtom', function()
     feed('d/END<CR>')
     eq({ 'END bb' }, get_lines())
     eq({ k('d/END<NL>') }, atoms_tail(1))
-    eq_partial({ operator = 'd', cmd = '/', changed = true }, atom_last())
+    eq_partial({ operator = 'd', cmd = '/', text = 'END', changed = true }, atom_last())
 
     -- An operand (mark or register name, target char) is its own field; the second char of a
     -- two-char command NAME ("gJ") composes into `cmd`.
