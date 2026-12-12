@@ -528,7 +528,7 @@ static win_T *ctx_win_prep(CtxSwitch *cs, buf_T *buf)
 
 /// Removes the temp win (FKA "autocmd win") prepared by ctx_win_prep() from the window list
 /// (entering it if needed), and releases its pool slot. Caller must restore curwin (the removed
-/// window is curwin) and the directory state saved in "cs".
+/// window may be curwin) and the directory state saved in "cs".
 ///
 /// @return  the removed autocmd window.
 static win_T *ctx_win_rest(CtxSwitch *cs)
@@ -550,10 +550,11 @@ static win_T *ctx_win_rest(CtxSwitch *cs)
     }
   }
 win_found:
-  curbuf->b_nwindows--;
-  // Remove the window.
-  win_remove(curwin, NULL);
-  pmap_del(int)(&window_handles, curwin->handle, NULL);
+  // win_goto() does nothing while an error aborts script processing, so remove `cwp`, which may
+  // not be curwin.
+  cwp->w_buffer->b_nwindows--;
+  win_remove(cwp, NULL);
+  pmap_del(int)(&window_handles, cwp->handle, NULL);
 
   // Mark window as "not used", but don't free, it can be used again.
   ctx_win[cs->cs_ctxwin_idx].cw_used = false;
