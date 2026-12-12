@@ -1126,7 +1126,11 @@ local function lock_sync(confirm, specs)
       return a.spec.name < b.spec.name
     end)
     git_ensure_exec()
+    local plugin_lock_before = vim.deepcopy(plugin_lock)
     install_list(to_install, confirm)
+    if not vim.deep_equal(plugin_lock_before, plugin_lock) then
+      lock_write()
+    end
   end
 
   if #to_repair > 0 then

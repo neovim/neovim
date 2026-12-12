@@ -754,7 +754,7 @@ describe('vim.pack', function()
       eq(lockfile_fs_stat.mtime, vim.uv.fs_stat(get_lock_path()).mtime)
     end)
 
-    it('handles lockfile during install errors', function()
+    it('handles lockfile during regular install errors', function()
       local repo_not_exist = 'file://' .. repo_get_path('does-not-exist')
       pcall_err(exec_lua, function()
         vim.pack.add({
@@ -774,6 +774,18 @@ describe('vim.pack', function()
         },
       }
       eq(ref_lockfile, get_lock_tbl())
+    end)
+
+    it('handles lockfile during lockfile sync errors', function()
+      local bad_lockfile = { plugins = { basic = { rev = '1234', src = 'does-not-exist' } } }
+      local lockfile_text = vim.json.encode(bad_lockfile, { indent = '  ', sort_keys = true })
+      fn.writefile(vim.split(lockfile_text, '\n'), get_lock_path())
+
+      vim_pack_add({})
+      -- Should update lockfile content to be aligned with what's on the disk
+      eq(get_lock_tbl(), { plugins = {} })
+      eq(false, pack_exists('basic'))
+      eq(exec_lua('return vim.pack.get()'), {})
     end)
 
     it('regenerates manually deleted lockfile', function()
