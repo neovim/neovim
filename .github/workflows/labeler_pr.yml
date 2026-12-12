@@ -1,47 +1,71 @@
 name: "label-pr"
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
+  # Do a "scheduled sweep". Can't use a normal PR trigger because:
+  # - pull_request_target is blocked. #43091
+  # - pull_request provides only a readonly token to fork PRs.
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
 
 permissions: {}
 
 jobs:
   label:
-    if: github.event.action == 'opened'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: write
     steps:
-    - uses: actions/checkout@v7.0.1
-      with:
-        persist-credentials: false
+      # Label PRs opened in the last 90min (like the old on-open trigger), plus any still
+      # unlabeled (one-time catch-up). The 90min window (3 sweeps) tolerates delayed/skipped
+      # scheduled runs. Older labeled PRs are left alone, so a removed label is not re-added.
+      - name: "find PRs to label"
+        id: find
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          prs=$(gh pr list --state open --limit 200 --json number,createdAt,labels \
+            --jq '[.[] | select((.createdAt | fromdateiso8601) > (now - 5400) or (.labels | length == 0)) | .number] | .[]')
+          count=$(printf '%s' "$prs" | grep -c . || true)
+          echo "found $count PR(s) to label: ${prs//$'\n'/ }"
+          {
+            echo 'prs<<EOF'
+            echo "$prs"
+            echo 'EOF'
+            echo "count=$count"
+          } >> "$GITHUB_OUTPUT"
 
-    - name: "changed-files"
-      uses: actions/labeler@v7.0.0
-      with:
-        configuration-path: .github/scripts/labeler_configuration.yml
+      - uses: actions/checkout@v7.0.1
+        if: steps.find.outputs.count != '0'
+        with:
+          persist-credentials: false
 
-    # Scope GITHUB_TOKEN to this step only, avoid exposing to 3P `actions/labeler`.
-    - name: "guess type/scope from title"
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        GH_REPO: ${{ github.repository }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
-        PR_TITLE: ${{ github.event.pull_request.title }}
-      run: |
-        gh pr edit "$PR_NUMBER" --add-label "$(echo "$PR_TITLE" | sed -E 's|([[:alpha:]]+)(\(.*\))?!?:.*|\1|')" || true
-        gh pr edit "$PR_NUMBER" --add-label "$(echo "$PR_TITLE" | sed -E 's|[[:alpha:]]+\((.+)\)!?:.*|\1|')" || true
-        gh pr edit "$PR_NUMBER" --add-label "$(echo "$PR_TITLE" | sed -E 's|[[:alpha:]]+(\(.*\))?!:.*|breaking-change|')" || true
+      - name: "changed-files"
+        if: steps.find.outputs.count != '0'
+        uses: actions/labeler@v7.0.0
+        with:
+          configuration-path: .github/scripts/labeler_configuration.yml
+          pr-number: ${{ steps.find.outputs.prs }}
 
-    - name: "target:release"
-      if: startsWith(github.base_ref, 'release')
-      uses: actions/github-script@v9
-      with:
-        script: |
-          github.rest.issues.addLabels({
-            issue_number: context.issue.number,
-            owner: context.repo.owner,
-            repo: context.repo.repo,
-            labels: ['target:release']
-          })
+      # Scope GITHUB_TOKEN to this step only, avoid exposing to 3P `actions/labeler`.
+      - name: "guess type/scope from title; target:release"
+        if: steps.find.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PRS: ${{ steps.find.outputs.prs }}
+        run: |
+          set -euo pipefail
+          for pr in $PRS; do
+            title=$(gh pr view "$pr" --json title --jq '.title') || continue
+            base=$(gh pr view "$pr" --json baseRefName --jq '.baseRefName') || continue
+            echo "#$pr ($base): $title"
+            gh pr edit "$pr" --add-label "$(printf '%s' "$title" | sed -E 's|([[:alpha:]]+)(\(.*\))?!?:.*|\1|')" || true
+            gh pr edit "$pr" --add-label "$(printf '%s' "$title" | sed -E 's|[[:alpha:]]+\((.+)\)!?:.*|\1|')" || true
+            gh pr edit "$pr" --add-label "$(printf '%s' "$title" | sed -E 's|[[:alpha:]]+(\(.*\))?!:.*|breaking-change|')" || true
+            case "$base" in
+              release*) gh pr edit "$pr" --add-label target:release || true ;;
+            esac
+          done
