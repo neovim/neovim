@@ -108,10 +108,14 @@ function M.serverlist(opts, addrs)
   -- Discover peer servers in stdpath("run").
   -- TODO: track TCP servers, somehow.
   -- TODO: support Windows named pipes.
+  -- Sockets are in "<root>/<run dir>/". Don't search deeper: subdirs may be slow mounts. #43164
   local root = vim.fs.normalize(vim.fn.stdpath('run') .. '/..')
-  local socket_paths = vim.fs.find(function(name, _)
-    return name:match('nvim.*')
-  end, { path = root, type = 'socket', limit = math.huge })
+  local socket_paths = {} ---@type string[]
+  for name, type_ in vim.fs.dir(root, { depth = 2 }) do
+    if type_ == 'socket' and vim.fs.basename(name):match('nvim.*') then
+      table.insert(socket_paths, vim.fs.joinpath(root, name))
+    end
+  end
 
   socket_paths = vim.tbl_filter(function(sock)
     return not seen[sock]

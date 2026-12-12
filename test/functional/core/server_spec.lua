@@ -211,12 +211,17 @@ describe('server', function()
     })
     n.set_session(client)
     eq(peer_addr, fn.serverlist()[1])
+    -- Not found: discovery does not search below the run dirs (may be slow mounts). #43164
+    local deep_addr = ('%s/sub/%s'):format(tmp_dir2, peer_name)
+    mkdir(tmp_dir2 .. '/sub')
+    eq(deep_addr, fn.serverstart(deep_addr))
 
     n.set_session(current_server)
 
     local new_servs = fn.serverlist({ peer = true })
     local servers_without_peer = fn.serverlist()
     eq(true, vim.list_contains(new_servs, peer_addr))
+    eq(false, vim.list_contains(new_servs, deep_addr))
     eq(true, #servers_without_peer < #new_servs)
     eq(true, old_servs_num < #new_servs)
 
