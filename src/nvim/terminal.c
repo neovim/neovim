@@ -172,7 +172,6 @@ struct terminal {
     size_t row;  ///< Screen row when it was set.
   } scrollback_anchors[2];
   size_t scrollback_rows;          ///< Ghostty history rows mirrored in the nvim buffer.
-  size_t scrollback_deleted;       ///< Mirrored history rows deleted from the buffer top.
 
   // buf_T instance that acts as a "drawing surface" for the terminal.
   // we can't store a direct reference to the buffer because the
@@ -225,27 +224,45 @@ static void emit_termrequest(void **argv)
   char *sequence = argv[1];
   size_t sequence_length = (size_t)argv[2];
   StringBuilder *pending_send = argv[3];
-  int row = (int)(intptr_t)argv[4];
-  int col = (int)(intptr_t)argv[5];
-  size_t scrollback_deleted = (size_t)(intptr_t)argv[6];
-  TermRequestTerminator terminator = (TermRequestTerminator)(intptr_t)argv[7];
+  GhosttyTrackedGridRef cursor_ref = argv[4];
+  bool altscreen = (bool)(intptr_t)argv[5];
+  TermRequestTerminator terminator = (TermRequestTerminator)(intptr_t)argv[6];
 
   buf_T *buf = handle_get_buffer(buf_handle);
   if (!buf || buf->terminal == NULL) {  // Terminal already closed.
     xfree(sequence);
+    ghostty_tracked_grid_ref_free(cursor_ref);
     kv_destroy(*pending_send);
     xfree(pending_send);
     return;
   }
   Terminal *term = buf->terminal;
 
+  if (term->synchronized_output) {
+    // Wait for the synchronized update to end: refreshing now would show a partial frame.
+    multiqueue_put(term->pending.events, emit_termrequest, argv[0], argv[1], argv[2], argv[3],
+                   argv[4], argv[5], argv[6]);
+    return;
+  }
+
   refresh_terminal(term);
+
+  // Buffer lines mirror the primary screen, with the alternate screen below the primary history.
+  // Line 0 if the cell is no longer in the buffer: pruned, or its screen isn't shown.
+  int64_t row = 0;
+  GhosttyPointCoordinate pos = { 0 };
+  if (altscreen == term->in_altscreen
+      && ghostty_tracked_grid_ref_point(cursor_ref, GHOSTTY_POINT_TAG_SCREEN,
+                                        &pos) == GHOSTTY_SUCCESS) {
+    row = (int64_t)pos.y + 1 + (altscreen ? (int64_t)term->scrollback_rows : 0);
+  }
+  ghostty_tracked_grid_ref_free(cursor_ref);
 
   set_vim_var_string(VV_TERMREQUEST, sequence, (ptrdiff_t)sequence_length);
 
   MAXSIZE_TEMP_ARRAY(cursor, 2);
-  ADD_C(cursor, INTEGER_OBJ(row - (int64_t)(term->scrollback_deleted - scrollback_deleted)));
-  ADD_C(cursor, INTEGER_OBJ(col));
+  ADD_C(cursor, INTEGER_OBJ(row));
+  ADD_C(cursor, INTEGER_OBJ(pos.x));
 
   MAXSIZE_TEMP_DICT(data, 3);
   String termrequest = { .data = sequence, .size = sequence_length };
@@ -285,14 +302,22 @@ static void schedule_termrequest(Terminal *term, TermRequestTerminator terminato
   term->pending.send = xmalloc(sizeof(StringBuilder));
   kv_init(*term->pending.send);
 
+  // Track the cursor cell, so emit_termrequest() finds its buffer line after rows were pruned.
   int row, col;
   get_cursor_pos(term, &row, &col);
-  int line = row + (int)get_history_rows(term) + 1;
+  GhosttyPoint point = {
+    .tag = GHOSTTY_POINT_TAG_ACTIVE,
+    .value.coordinate = { .x = (uint16_t)col, .y = (uint32_t)row },
+  };
+  GhosttyTrackedGridRef cursor_ref = NULL;
+  assert_ok(ghostty_terminal_grid_ref_track(term->ghostty, point, &cursor_ref));
+  GhosttyTerminalScreen screen = GHOSTTY_TERMINAL_SCREEN_PRIMARY;
+  assert_ok(ghostty_terminal_get(term->ghostty, GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, &screen));
+
   multiqueue_put(main_loop.events, emit_termrequest, (void *)(intptr_t)term->buf_handle,
                  xmemdup(term->termrequest_buffer.items, term->termrequest_buffer.size),
                  (void *)(intptr_t)term->termrequest_buffer.size, term->pending.send,
-                 (void *)(intptr_t)line, (void *)(intptr_t)col,
-                 (void *)(intptr_t)term->scrollback_deleted,
+                 cursor_ref, (void *)(intptr_t)(screen == GHOSTTY_TERMINAL_SCREEN_ALTERNATE),
                  (void *)(intptr_t)terminator);
 }
 
@@ -551,7 +576,7 @@ Terminal *terminal_alloc(buf_T *buf, TerminalOptions opts)
   term->width = opts.width;
   term->height = opts.height;
   // The real limit is set after TermOpen, which may change 'scrollback'.
-  set_scrollback_limit(term, SB_MAX);
+  set_scrollback_limit(term, SB_MAX, false);
   for (size_t i = 0; i < ARRAY_SIZE(term->scrollback_anchors); i++) {
     GhosttyPoint point = { .tag = GHOSTTY_POINT_TAG_ACTIVE };
     assert_ok(ghostty_terminal_grid_ref_track(term->ghostty, point,
@@ -594,6 +619,8 @@ Terminal *terminal_alloc(buf_T *buf, TerminalOptions opts)
                                  (const void *)on_render_hold));
   assert_ok(ghostty_terminal_set(term->ghostty, GHOSTTY_TERMINAL_OPT_CLIPBOARD_WRITE,
                                  (const void *)on_clipboard_write));
+  assert_ok(ghostty_terminal_set(term->ghostty, GHOSTTY_TERMINAL_OPT_CLIPBOARD_READ,
+                                 (const void *)on_clipboard_read));
 #if defined(__GNUC__)
 # pragma GCC diagnostic pop
 #endif
@@ -668,7 +695,7 @@ void terminal_open(Terminal **termpp, buf_T *buf)
   if (buf->b_p_scbk < 1) {  // Local 'scrollback' was set to -1.
     buf->b_p_scbk = SB_MAX;
   }
-  set_scrollback_limit(term, (size_t)buf->b_p_scbk);
+  set_scrollback_limit(term, (size_t)buf->b_p_scbk, false);
 
   GhosttyColorRgb palette[256];
   assert_ok(ghostty_terminal_get(term->ghostty,
@@ -1285,6 +1312,8 @@ void terminal_destroy(Terminal **termpp)
   if (!term->refcount) {
     flush_refresh(term);
     kv_destroy(term->termrequest_buffer);
+    // Deferred events free their data when they see the terminal is gone.
+    multiqueue_move_events(main_loop.events, term->pending.events);
     multiqueue_free(term->pending.events);
     ghostty_mouse_event_free(term->ghostty_mouse_event);
     ghostty_mouse_encoder_free(term->ghostty_mouse_encoder);
@@ -1525,8 +1554,10 @@ static void terminal_send_key(Terminal *term, int c, int modifiers)
   }
 
   if (c < 0x20 || c == DEL) {
-    char ctrl = (char)c;
-    terminal_send(term, &ctrl, 1);
+    // Simplified control key: Alt is an ESC prefix, e.g. <M-C-a> (from a mapping) => "\x1b\x01".
+    char seq[2] = { ESC, (char)c };
+    bool alt = mods & GHOSTTY_MODS_ALT;
+    terminal_send(term, alt ? seq : seq + 1, alt ? 2 : 1);
     return;
   }
 
@@ -2127,6 +2158,14 @@ static void on_clipboard_write(GhosttyTerminal ghostty FUNC_ATTR_UNUSED,
     .size = sizeof(GhosttyClipboardWriteReply),
     .result = GHOSTTY_CLIPBOARD_WRITE_RESULT_SUCCESS,
   });
+}
+
+/// Called when the terminal program READS the clipboard (OSC 52 "?").
+/// For security, this returns with (empty clipboard).
+static void on_clipboard_read(GhosttyTerminal ghostty FUNC_ATTR_UNUSED,
+                              void *user_data FUNC_ATTR_UNUSED,
+                              const GhosttyClipboardRead *read FUNC_ATTR_UNUSED)
+{
 }
 
 /// Called when the terminal program wants to know the terminal device attributes.
@@ -2888,7 +2927,7 @@ static bool refresh_size(Terminal *term, buf_T *buf, TerminalViewAnchors *anchor
   assert_ok(ghostty_terminal_resize(term->ghostty, width, height, 0, 0));
   term->width = width;
   term->height = height;
-  set_scrollback_limit(term, (size_t)buf->b_p_scbk);
+  set_scrollback_limit(term, (size_t)buf->b_p_scbk, true);
   set_mouse_encoder_size(term, width, height);
   term->invalid_start = 0;
   term->invalid_end = term->height;
@@ -2899,7 +2938,10 @@ static bool refresh_size(Terminal *term, buf_T *buf, TerminalViewAnchors *anchor
 /// Sets Ghostty's scrollback byte limit to fit `lines` rows of history plus the screen, at the
 /// widest possible window width: 'columns' (minimum 80). Narrower rows cost less (see `fitRows()`
 /// in Ghostty's page.zig), so unlike a line limit, _narrowing_ the terminal doesn't prune history.
-static void set_scrollback_limit(Terminal *term, size_t lines)
+///
+/// @param keep_history Don't prune the current history (after a reflow): a line wrapped into
+///                     narrower rows can cost more than the estimate, e.g. 80 chars at 79 columns.
+static void set_scrollback_limit(Terminal *term, size_t lines, bool keep_history)
   FUNC_ATTR_NONNULL_ALL
 {
   GhosttyTerminalMemoryUsage mem = GHOSTTY_INIT_SIZED(GhosttyTerminalMemoryUsage);
@@ -2909,13 +2951,16 @@ static void set_scrollback_limit(Terminal *term, size_t lines)
   uint64_t row_bytes = (8 + 8 * (uint64_t)MAX(Columns, 80)) * 9 / 8;
   // +2 pages: the limit rounds down to whole pages, and the newest page may be nearly empty.
   uint64_t max_bytes = (lines + (uint64_t)term->height) * row_bytes + 2 * page_bytes;
+  if (keep_history) {
+    max_bytes = MAX(max_bytes, mem.primary_resident_bytes);
+  }
   assert_ok(ghostty_terminal_set(term->ghostty, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_BYTES,
                                  &(size_t){ (size_t)MIN(max_bytes, SIZE_MAX) }));
 }
 
 void on_scrollback_option_changed(Terminal *term, size_t limit, bool force_refresh)
 {
-  set_scrollback_limit(term, limit);
+  set_scrollback_limit(term, limit, false);
   if (force_refresh) {
     refresh_terminal(term);
   }
@@ -2923,7 +2968,7 @@ void on_scrollback_option_changed(Terminal *term, size_t limit, bool force_refre
 
 /// Deletes up to "count" lines from the top of the buffer, for rows that Ghostty removed from the
 /// scrollback. Always keeps at least one line.
-static void delete_scrollback_lines(Terminal *term, buf_T *buf, size_t count)
+static void delete_scrollback_lines(buf_T *buf, size_t count)
   FUNC_ATTR_NONNULL_ALL
 {
   count = MIN(count, (size_t)buf->b_ml.ml_line_count - 1);
@@ -2932,7 +2977,6 @@ static void delete_scrollback_lines(Terminal *term, buf_T *buf, size_t count)
   }
   mark_adjust_buf(buf, 1, (linenr_T)count, MAXLNUM, -(linenr_T)count, true, kMarkAdjustTerm,
                   kExtmarkUndo);
-  term->scrollback_deleted += count;
   for (size_t i = 0; i < count; i++) {
     ml_delete_buf(buf, 1, false);
   }
@@ -2975,13 +3019,13 @@ static void refresh_scrollback(Terminal *term, buf_T *buf, bool resized)
   if (!resized) {
     // Delete the rows Ghostty removed from the top.
     size_t dropped = count_dropped_rows(term);
-    delete_scrollback_lines(term, buf, dropped);
+    delete_scrollback_lines(buf, dropped);
     old_scrollback_rows -= MIN(dropped, old_scrollback_rows);
 
     if (old_scrollback_rows < scrollback_rows) {
       mirror_scrollback_rows(term, buf, old_scrollback_rows, scrollback_rows, true);
     } else {
-      delete_scrollback_lines(term, buf, old_scrollback_rows - scrollback_rows);
+      delete_scrollback_lines(buf, old_scrollback_rows - scrollback_rows);
     }
   }
 
@@ -2998,7 +3042,7 @@ static void refresh_scrollback(Terminal *term, buf_T *buf, bool resized)
       deleted_lines_buf(buf, buf->b_ml.ml_line_count, 1);
     }
   } else if (buf->b_ml.ml_line_count > target_line_count) {
-    delete_scrollback_lines(term, buf, (size_t)(buf->b_ml.ml_line_count - target_line_count));
+    delete_scrollback_lines(buf, (size_t)(buf->b_ml.ml_line_count - target_line_count));
   }
 
   if (resized) {

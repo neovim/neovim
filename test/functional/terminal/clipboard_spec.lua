@@ -139,11 +139,12 @@ describe(':terminal', function()
       eq(expected, eval('g:termrequest_sequence'))
     end)
 
-    -- Clipboard query is forwarded to TermRequest, but Nvim doesn't answer it by default (for security).
+    -- Clipboard query is forwarded to TermRequest, and Nvim answers it with an empty clipboard (for
+    -- security).
     api.nvim_chan_send(term, '\027]52;c;?\027\\')
     retry(nil, 1000, function()
       eq('\027]52;c;?', eval('g:termrequest_sequence'))
+      eq('\027]52;c;\027\\', exec_lua('return _G.input_data'))
     end)
-    eq('', exec_lua('return _G.input_data'))
   end)
 end)

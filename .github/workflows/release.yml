@@ -63,6 +63,11 @@ jobs:
           # Perform a full checkout #13471
           fetch-depth: 0
           persist-credentials: false
+      - name: Set up Zig
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.17.1
+          use-cache: false
       - run: ./.github/scripts/install_deps.sh
       - run: sudo apt-get install -y libfuse2
 
@@ -118,6 +123,11 @@ jobs:
           # Perform a full checkout #13471
           fetch-depth: 0
           persist-credentials: false
+      - name: Set up Zig
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.17.1
+          use-cache: false
       - name: Install dependencies
         run: ./.github/scripts/install_deps.sh
 
@@ -163,6 +173,11 @@ jobs:
           # Perform a full checkout #13471
           fetch-depth: 0
           persist-credentials: false
+      - name: Set up Zig
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.17.1
+          use-cache: false
       - run: .github/scripts/env.ps1
         env:
           BUILD_ARCH: ${{ matrix.arch }}

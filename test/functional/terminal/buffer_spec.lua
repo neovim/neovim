@@ -832,6 +832,20 @@ describe(':terminal buffer', function()
         {5:-- TERMINAL --}                                    |
       ]])
       eq({ 10, 0 }, exec_lua('return _G.cursor'))
+
+      local function expect_cursor_line(text)
+        retry(nil, nil, function()
+          local row = exec_lua('return _G.cursor[1]')
+          eq(text, api.nvim_buf_get_lines(0, row - 1, row, true)[1])
+        end)
+      end
+      -- Rows that Ghostty pruned before the request don't shift the cursor line.
+      api.nvim_set_option_value('scrollback', 10, {})
+      api.nvim_chan_send(term, string.rep('>\n', 5000) .. 'pruned\027]133;D\027\\')
+      expect_cursor_line('pruned')
+      -- The alternate screen is below the primary scrollback.
+      api.nvim_chan_send(term, '\027[?1049h\027[2;1Halt\027]133;D\027\\')
+      expect_cursor_line('alt')
     end)
 
     it('includes cursor position #31609', function()
@@ -1663,6 +1677,10 @@ describe('terminal input', function()
   it('<C-Space> is sent as NUL byte', function()
     feed('aaa<C-Space>bbb')
     eq('aaa\0bbb', exec_lua([[return _G.input_data]]))
+    -- Alt is an ESC prefix for a simplified control key.
+    command('tnoremap <F2> <M-C-a>')
+    feed('<F2>')
+    eq('aaa\0bbb\027\001', exec_lua([[return _G.input_data]]))
   end)
 
   it('sends normal-mode keypad keys as generated text', function()

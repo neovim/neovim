@@ -204,11 +204,10 @@ emitting an OSC 52 sequence. Example: >
 
 Nvim uses the configured |clipboard| provider to write to the system
 clipboard. For security, READING the system clipboard with OSC 52 is not
-supported.
+supported: Nvim answers clipboard queries (payload "?", e.g.
+`OSC 52 ; c ; ? ST`) with an empty clipboard.
 
-OSC 52 sequences also trigger |TermRequest|, including clipboard queries
-(payload "?", e.g. `OSC 52 ; c ; ? ST`). For security, handlers should ignore
-clipboard READ queries unless the user opted in.
+OSC 52 sequences also trigger |TermRequest|.
 
 OSC 133: shell integration                    *terminal-osc133* *shell-prompt*
 

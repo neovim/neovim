@@ -88,8 +88,7 @@ EDITOR
 
 EVENTS
 
-• |TermRequest| also fires for OSC 52 (clipboard) sequences. Handlers should
-  not answer clipboard queries (for security). |terminal-osc52|
+• |TermRequest| also fires for OSC 52 (clipboard) sequences. |terminal-osc52|
 
 HIGHLIGHTS
 

@@ -1001,23 +1001,23 @@ describe("'scrollback' option", function()
     local chan = api.nvim_open_term(buf, {})
     api.nvim_set_option_value('scrollback', 2000, { buf = buf })
     local lines = {}
-    for i = 1, 1500 do
-      lines[i] = ('line%05d'):format(i):rep(3)
+    for i = 1, 2500 do
+      lines[i] = ('line%05d'):format(i):rep(9):sub(1, 80)
     end
     api.nvim_chan_send(chan, ('%s\r\n'):format(table.concat(lines, '\r\n')))
     local function expect_history()
       retry(nil, 3000, function()
-        eq({ lines[1500], '' }, api.nvim_buf_get_lines(buf, -3, -1, true))
+        eq({ lines[2500], '' }, api.nvim_buf_get_lines(buf, -3, -1, true))
         eq(lines[1], api.nvim_buf_get_lines(buf, 0, 1, true)[1])
       end)
     end
     expect_history()
 
-    -- Reflowed at 20 columns, each line takes 2 rows: 3000 rows, over 'scrollback' and over
-    -- Ghostty's one-page minimum.
-    command('vnew | wincmd p | vertical resize 20')
+    -- Reflowed at 78 columns, each line takes 2 rows and twice the bytes: 5000 rows, over
+    -- 'scrollback' and over the byte limit for 2000 lines at 80 columns.
+    command('vnew | wincmd p | vertical resize 78')
     retry(nil, 3000, function()
-      eq(3001, api.nvim_buf_line_count(buf))
+      eq(5001, api.nvim_buf_line_count(buf))
     end)
     command('only')
     expect_history()
