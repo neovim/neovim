@@ -903,6 +903,14 @@ is_na_patch() {
           test "$HUNK_NUM_FINAL" -ne 0 && return 1
         fi
         ;;
+      runtime/optwin.vim)
+        HUNKS=$(git -C "${VIM_SOURCE_DIR}" diff-tree --no-commit-id -r -b -U0 \
+          '-I^\s+$' \
+          '-I^" Last Change:\s' \
+          '-Itabpanel' \
+          "$patch" -- "${file}")
+        test -n "$HUNKS" && return 1
+        ;;
       runtime/syntax/vim.vim)
         HUNKS=$(git -C "${VIM_SOURCE_DIR}" diff-tree --no-commit-id -r -b -U0 \
           '-I^\s+$' \
