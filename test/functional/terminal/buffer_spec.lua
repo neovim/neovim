@@ -1030,10 +1030,16 @@ describe(':terminal buffer', function()
 
       api.nvim_chan_send(term, '\027[?996n')
       eq(response, exec_lua('return _G.input_data'))
+      return term
     end
 
     assert_color_scheme('dark', '\027[?997;1n')
-    assert_color_scheme('light', '\027[?997;2n')
+    local term = assert_color_scheme('light', '\027[?997;2n')
+
+    -- Kitty graphics not supported. No reply to the "support query", only to the DA1. #32189
+    exec_lua('_G.input_data = ""')
+    api.nvim_chan_send(term, '\027_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\027\\\027[c')
+    matches('^\027%[%?[%d;]+c$', exec_lua('return _G.input_data'))
   end)
 
   it('no heap-buffer-overflow when using jobstart("echo",{term=true}) #3161', function()
