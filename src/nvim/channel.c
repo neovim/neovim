@@ -932,11 +932,24 @@ static void term_resume(void *data)
   pty_proc_resume(&chan->stream.pty);
 }
 
+static void term_write_cb(Stream *stream, void *data, int status)
+{
+  if (stream->pending_reqs == 1) {
+    stream->write_cb = NULL;
+    Channel *chan = data;
+    multiqueue_put(chan->events, term_delayed_free, chan);
+  }
+}
+
 static inline void term_delayed_free(void **argv)
 {
   Channel *chan = argv[0];
-  if (chan->stream.proc.in.pending_reqs || chan->stream.proc.out.s.pending_reqs) {
-    multiqueue_put(chan->events, term_delayed_free, chan);
+  if (chan->stream.proc.in.pending_reqs) {
+    wstream_set_write_cb(&chan->stream.proc.in, term_write_cb, chan);
+    return;
+  }
+  if (chan->stream.proc.out.s.pending_reqs) {
+    loop_schedule_deferred(&main_loop, event_create(term_delayed_free, chan));
     return;
   }
 
