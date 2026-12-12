@@ -87,7 +87,7 @@ EDITOR
 
 EVENTS
 
-• todo
+• New events for replaying macros: |MacroEnter| and |MacroLeave|.
 
 HIGHLIGHTS
 
