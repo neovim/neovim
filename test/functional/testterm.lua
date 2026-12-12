@@ -50,7 +50,7 @@ function M.make_lua_executor(session)
 end
 
 -- some helpers for controlling the terminal. the codes were taken from
--- infocmp xterm-256color which is less what libvterm understands
+-- infocmp xterm-256color.
 -- civis/cnorm
 function M.hide_cursor()
   M.feed_termcode('[?25l')
@@ -134,8 +134,8 @@ function M.setup_screen(extra_rows, cmd, cols, env, screen_opts)
     [107] = { underline = true },
     [108] = { background = 248, foreground = Screen.colors.Black },
     [109] = { bold = true, background = 121, foreground = Screen.colors.Grey0 },
-    [110] = { fg_indexed = true, foreground = tonumber('0xe0e000') },
-    [111] = { fg_indexed = true, foreground = tonumber('0x4040ff') },
+    [110] = { fg_indexed = true, foreground = tonumber('0xf0c674') },
+    [111] = { fg_indexed = true, foreground = tonumber('0x7aa6da') },
     [112] = { foreground = 4 },
     [113] = { foreground = Screen.colors.SeaGreen4 },
     [114] = { undercurl = true },
@@ -191,6 +191,65 @@ function M.setup_screen(extra_rows, cmd, cols, env, screen_opts)
   return screen
 end
 
+--- Moves blank cells and the cursor marker at the edges of attribute groups out of the group:
+--- `'{1: ^foo }{2:  }'` => `' ^{1:foo}   '`
+---
+--- @param line string
+--- @return string
+local function strip_blank_attrs(line)
+  return (
+    line:gsub('%b{}', function(group)
+      local id, pre, text, post = group:match('^{(%d+):([ ^]*)(.-)([ ^]*)}$')
+      if not id then
+        return nil -- Not an attribute group, e.g. {MATCH:…}.
+      end
+      return text == '' and ('%s%s'):format(pre, post)
+        or ('%s{%s:%s}%s'):format(pre, id, text, post)
+    end)
+  )
+end
+
+--- FIXME: On Windows, ConPTY may redraw blank cells with the wrong attributes. Remove this
+--- function when that's fixed.
+---
+--- Applies `strip_blank_attrs()` on both sides of `screen:expect()`.
+---
+--- @param screen test.functional.ui.screen
+local function override_screen_expect_for_conpty(screen)
+  local orig_row_repr = screen._row_repr
+  function screen._row_repr(...)
+    return strip_blank_attrs(orig_row_repr(...))
+  end
+
+  local function strip_grid(grid)
+    -- Dedent first, and keep screen:expect() from dedenting blank cells moved out of a group.
+    return (
+      t.dedent(grid, 0):gsub('[^\n]+', function(row)
+        return (strip_blank_attrs(row):gsub('^ ', '{MATCH: }'))
+      end)
+    )
+  end
+  local function strip_patterns(patterns)
+    if type(patterns) == 'string' then
+      return strip_blank_attrs(patterns)
+    end
+    return patterns and vim.tbl_map(strip_blank_attrs, patterns)
+  end
+
+  local orig_screen_expect = screen.expect
+  function screen.expect(self, expected, attr_ids, ...)
+    if type(expected) == 'string' then
+      expected = strip_grid(expected)
+    elseif type(expected) == 'table' then
+      expected = t.shallowcopy(expected)
+      expected.grid = expected.grid and strip_grid(expected.grid)
+      expected.any = strip_patterns(expected.any)
+      expected.none = strip_patterns(expected.none)
+    end
+    orig_screen_expect(self, expected, attr_ids, ...)
+  end
+end
+
 --- Spawns Nvim with `args` in a :terminal, and returns a `Screen` object.
 ---
 --- @note Only use this if you actually need the full lifecycle/capabilities of the builtin Nvim
@@ -209,30 +268,11 @@ function M.setup_child_nvim(args, opts)
   -- Child servers need the socket dir set by runner.lua.
   env.XDG_RUNTIME_DIR = env.XDG_RUNTIME_DIR or os.getenv('XDG_RUNTIME_DIR')
 
-  return M.setup_screen(opts.extra_rows, argv, opts.cols, env)
-end
-
---- FIXME: On Windows spaces at the end of a screen line may have wrong attrs.
---- Remove this function when that's fixed.
----
---- @param screen test.functional.ui.screen
-function M.override_screen_expect_for_conpty(screen)
-  if not t.is_os('win') then
-    return
+  local screen = M.setup_screen(opts.extra_rows, argv, opts.cols, env)
+  if t.is_os('win') then
+    override_screen_expect_for_conpty(screen)
   end
-  local function relax_prompt_attrs(grid)
-    grid = grid:gsub(' *%} +%|\n', '{MATCH: *}}{MATCH: *}|\n')
-    return (grid:gsub('%}%^ +%|\n', '{MATCH:[ ^]*}}{MATCH:[ ^]*}|\n'))
-  end
-  local orig_screen_expect = screen.expect
-  function screen.expect(self, expected, attr_ids, ...)
-    if type(expected) == 'string' then
-      expected = relax_prompt_attrs(expected)
-    elseif type(expected) == 'table' and type(expected.grid) == 'string' then
-      expected.grid = relax_prompt_attrs(expected.grid)
-    end
-    orig_screen_expect(self, expected, attr_ids, ...)
-  end
+  return screen
 end
 
 --- Asserts that the exit code of chan eventually matches the expected exit code

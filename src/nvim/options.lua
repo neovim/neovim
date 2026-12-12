@@ -7541,13 +7541,20 @@ local options = {
         doc = '10000',
       },
       desc = [=[
-        Maximum number of lines kept beyond the visible screen. Lines at the
-        top are deleted if new lines exceed this limit.
+        Maximum (approximate) lines kept beyond the viewport.
+
+        The "line" size is based on the 'columns' value (minimum 80), not
+        terminal rows, because terminal contents fluctuate based on window
+        size. E.g. if you (temporarily) resize the window to width 1, each
+        terminal row is 1 char, and if those were treated as lines it would
+        truncate a lot of data.
+
+        To clear the scrollback, send CSI 3 J to the terminal: run `clear` or
+        `printf '\e[3J'` in the shell, or for an |nvim_open_term()| buffer call
+        `nvim_chan_send(chan, "\27[3J")`.
+
         Minimum is 1, maximum is 1000000.
         Only in |terminal| and |prompt-buffer| buffers.
-
-        Note: Lines that are not visible and kept in terminal scrollback are not
-        reflown when the terminal buffer is resized horizontally.
       ]=],
       full_name = 'scrollback',
       redraw = { 'current_buffer' },
@@ -9923,6 +9930,7 @@ local options = {
     },
     {
       abbreviation = 'tgc',
+      cb = 'did_set_termguicolors',
       defaults = false,
       desc = [=[
         Enables 24-bit RGB color in the |TUI|.  Uses "gui" |:highlight|

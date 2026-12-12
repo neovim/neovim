@@ -5,6 +5,7 @@ local Screen = require('test.functional.ui.screen')
 local describe, it, before_each = t.describe, t.it, t.before_each
 local clear = n.clear
 local api = n.api
+local exec_lua = n.exec_lua
 local eq = t.eq
 local poke_eventloop = n.poke_eventloop
 local assert_alive = n.assert_alive
@@ -127,10 +128,20 @@ describe(':terminal synchronized output (mode 2026)', function()
                                                         |*5
                                                         |
     ]])
+    exec_lua(function()
+      vim.api.nvim_create_autocmd('TermRequest', {
+        callback = function(ev)
+          _G.cursor = ev.data.cursor
+        end,
+      })
+    end)
     -- Begin sync and send more content — screen should not change.
     api.nvim_chan_send(chan, CSI .. '?2026h')
     api.nvim_chan_send(chan, 'deferred\r\n')
+    -- TermRequest waits for the end of the synchronized update.
+    api.nvim_chan_send(chan, '\027]133;D\027\\')
     screen:expect_unchanged()
+    eq(vim.NIL, exec_lua('return _G.cursor'))
     -- End sync — now the deferred content should appear.
     api.nvim_chan_send(chan, CSI .. '?2026l')
     screen:expect([[
@@ -139,6 +150,7 @@ describe(':terminal synchronized output (mode 2026)', function()
                                                         |*4
                                                         |
     ]])
+    eq({ 3, 0 }, exec_lua('return _G.cursor'))
   end)
 
   it('handles rapid sync on/off toggling', function()
@@ -156,5 +168,25 @@ describe(':terminal synchronized output (mode 2026)', function()
                                                         |
                                                         |
     ]])
+  end)
+
+  it('flushes a synchronized update completed in one write', function()
+    api.nvim_chan_send(chan, 'before\r\n')
+    screen:expect([[
+      ^before                                            |
+                                                        |*5
+                                                        |
+    ]])
+
+    exec_lua(function(chan_, buf_, input)
+      vim.api.nvim_chan_send(chan_, input)
+      vim.schedule(function()
+        vim.g.sync_output_line = vim.api.nvim_buf_get_lines(buf_, 1, 2, true)[1]
+      end)
+    end, chan, buf, CSI .. '?2026hcoalesced' .. CSI .. '?2026l')
+    t.retry(nil, nil, function()
+      eq(true, exec_lua('return vim.g.sync_output_line ~= nil'))
+    end)
+    eq('coalesced', exec_lua('return vim.g.sync_output_line'))
   end)
 end)
