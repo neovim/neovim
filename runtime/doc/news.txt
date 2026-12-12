@@ -104,7 +104,7 @@ LSP
 
 LUA
 
-• todo
+• |vim.defer_fn()| allows more execution conditions.
 
 OPTIONS
 
