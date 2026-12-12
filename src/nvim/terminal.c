@@ -238,13 +238,6 @@ static void emit_termrequest(void **argv)
   }
   Terminal *term = buf->terminal;
 
-  if (term->synchronized_output) {
-    // Wait for the synchronized update to end: refreshing now would show a partial frame.
-    multiqueue_put(term->pending.events, emit_termrequest, argv[0], argv[1], argv[2], argv[3],
-                   argv[4], argv[5], argv[6]);
-    return;
-  }
-
   refresh_terminal(term);
 
   // Buffer lines mirror the primary screen, with the alternate screen below the primary history.
