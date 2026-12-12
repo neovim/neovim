@@ -83,7 +83,8 @@ DIAGNOSTICS
 
 EDITOR
 
-• todo
+• Completion for |:find| and |:cd| now handles the "**N" depth limiter in
+  'path' and 'cdpath'.
 
 EVENTS
 
