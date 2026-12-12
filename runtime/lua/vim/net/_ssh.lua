@@ -14,7 +14,7 @@ local ssh_dir = '~/.ssh'
 --- Command that runs ssh. Tests replace it with a fake.
 M.ssh_cmd = { 'ssh' }
 
-local sock_maxlen = 103 -- Max lenth of Unix socket path. sun_path=104 on macOS, 108 on Linux.
+local sock_maxlen = 103 -- Max length of Unix socket path. sun_path=104 on macOS, 108 on Linux.
 local _log --- @type vim.Log?
 
 -- Exit the local "orphan" Nvim of a detached session if user doesn't reconnect after some time.

@@ -439,7 +439,7 @@ gdb:
 <
 - *:Clear* delete the breakpoint at the cursor position
 - *:ToggleBreak* set a breakpoint at the cursor position or delete all
-               breakpoints at the cursor positoin
+               breakpoints at the cursor position
 
 - *:Step*       execute the gdb "step" command
 - *:Over*       execute the gdb "next" command (`:Next` is a Vim command)
