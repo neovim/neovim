@@ -145,3 +145,4 @@
 \*v:none\*
 \*v:sizeof[a-z]\+\*
 \*win32-compiling\*
+\*xdg-[-a-z]\+\*
