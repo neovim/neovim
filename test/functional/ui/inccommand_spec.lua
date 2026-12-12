@@ -334,6 +334,73 @@ describe(":substitute, 'inccommand' preserves", function()
   end
 end)
 
+describe(":substitute, previous flags with 'inccommand'", function()
+  before_each(clear)
+
+  for _, icm in ipairs({ 'split', 'nosplit' }) do
+    for _, ma in ipairs({ true, false }) do
+      local opt = 'inccommand=' .. icm .. ',' .. (ma and 'modifiable' or 'nomodifiable')
+      it('remain intact until the final submission (' .. opt .. ')', function()
+        local screen = Screen.new(30, 10)
+        command('set noignorecase')
+
+        -- These should not clobber the previous flags on cancellation.
+        local cmds = {
+          ':.s/f',
+          ':.s/\\(',
+          ':.s/foo/bar/ 0',
+          ':.s/foo/bar/ 2147483647',
+          ':.s/foo/bar/ garbage',
+        }
+        for _, cmd in ipairs(cmds) do
+          feed(':s/foo/bar/cgi<CR>') -- Preset flags to [cgi].
+          common_setup(screen, icm, 'foo FOO')
+
+          if not ma then
+            command('set nomodifiable')
+          end
+
+          feed(cmd)
+          poke_eventloop()
+          feed([[<C-\><C-N>]]) -- Cancel the command.
+
+          if not ma then
+            command('set modifiable')
+          end
+
+          feed(':&&<CR>')
+          feed('n')
+          feed('y')
+          expect('foo bar')
+
+          feed('ggVGd') -- Clear buffer contents.
+        end
+      end)
+    end
+  end
+
+  for _, case in ipairs({ 'split', 'nosplit' }) do
+    it('carry over to preview with & (inccommand=' .. case .. ')', function()
+      local screen = Screen.new(30, 10)
+      command('set noignorecase')
+
+      feed(':s/nomatch//gi<CR>') -- Preset flags to [gi].
+      common_setup(screen, case, 'foo FOO')
+
+      feed(':.s/foo/bar/')
+      poke_eventloop()
+      feed('&')
+      screen:expect([[
+        {20:bar} {20:bar}                       |
+        {1:~                             }|*8
+        :.s/foo/bar/&^                 |
+      ]])
+      feed('<CR>')
+      expect('bar bar')
+    end)
+  end
+end)
+
 describe(":substitute, 'inccommand' preserves undo", function()
   local cases = { '', 'split', 'nosplit' }
 
