@@ -191,99 +191,31 @@ function M.setup_screen(extra_rows, cmd, cols, env, screen_opts)
   return screen
 end
 
---- Spawns Nvim with `args` in a :terminal, and returns a `Screen` object.
----
---- @note Only use this if you actually need the full lifecycle/capabilities of the builtin Nvim
---- TUI. Most tests should just use `Screen.new()` directly, or plain old API calls.
----
----@param args? string[] Args passed to child Nvim.
----@param opts? table Options
----@return test.functional.ui.screen # Screen attached to the global (not child) Nvim session.
-function M.setup_child_nvim(args, opts)
-  opts = opts or {}
-  local argv = { nvim_prog, unpack(args or {}) }
-
-  local env = t.shallowcopy(opts.env) or {}
-  env.VIMRUNTIME = env.VIMRUNTIME or os.getenv('VIMRUNTIME')
-  env.NVIM_TEST = env.NVIM_TEST or os.getenv('NVIM_TEST')
-  -- Child servers need the socket dir set by runner.lua.
-  env.XDG_RUNTIME_DIR = env.XDG_RUNTIME_DIR or os.getenv('XDG_RUNTIME_DIR')
-
-  local screen = M.setup_screen(opts.extra_rows, argv, opts.cols, env)
-  if t.is_os('win') then
-    M.override_screen_expect_for_conpty(screen)
-  end
-  return screen
-end
-
---- Moves the blank cells and cursor marker at the edges of each attribute group of a screen line out
---- of the group, leaving `{MATCH:…}` patterns as they are.
+--- Moves blank cells and the cursor marker at the edges of attribute groups out of the group:
+--- `'{1: ^foo }{2:  }'` => `' ^{1:foo}   '`
 ---
 --- @param line string
 --- @return string
 local function strip_blank_attrs(line)
-  -- Split the line into groups of chunks, where a chunk is a character or a {MATCH:…} pattern, and
-  -- text outside attribute groups is a group without an id.
-  local groups = {} --- @type { id: string?, [integer]: string }[]
-  local group = { id = nil } --- @type { id: string?, [integer]: string }
-  local i = 1
-  while i <= #line do
-    local _, match_end = line:find('^{MATCH:.-}', i)
-    local id, text_start = line:match('^{(%d+):()', i)
-    if match_end then
-      group[#group + 1] = line:sub(i, match_end)
-      i = match_end + 1
-    elseif not group.id and id then
-      groups[#groups + 1] = group
-      group = { id = id }
-      i = text_start
-    elseif group.id and line:sub(i, i) == '}' then
-      groups[#groups + 1] = group
-      group = { id = nil }
-      i = i + 1
-    else
-      group[#group + 1] = line:sub(i, i)
-      i = i + 1
-    end
-  end
-  groups[#groups + 1] = group
-
-  local out = {} --- @type string[]
-  local out_id --- @type string? Attribute group open in `out`.
-  local function emit(s, id)
-    if out_id ~= id then
-      out[#out + 1] = (out_id and '}' or '') .. (id and '{' .. id .. ':' or '')
-      out_id = id
-    end
-    out[#out + 1] = s
-  end
-  for _, g in ipairs(groups) do
-    local first, last = #g + 1, 0
-    for j, chunk in ipairs(g) do
-      if chunk ~= ' ' and chunk ~= '^' then
-        first = math.min(first, j)
-        last = j
+  return (
+    line:gsub('%b{}', function(group)
+      local id, pre, text, post = group:match('^{(%d+):([ ^]*)(.-)([ ^]*)}$')
+      if not id then
+        return nil -- Not an attribute group, e.g. {MATCH:…}.
       end
-    end
-    for j, chunk in ipairs(g) do
-      emit(chunk, (j >= first and j <= last) and g.id or nil)
-    end
-  end
-  emit('', nil)
-  return table.concat(out)
+      return text == '' and ('%s%s'):format(pre, post)
+        or ('%s{%s:%s}%s'):format(pre, id, text, post)
+    end)
+  )
 end
 
 --- FIXME: On Windows, ConPTY may redraw blank cells with the wrong attributes. Remove this
 --- function when that's fixed.
 ---
---- Ignores the attributes of blank cells at the edges of attribute groups, on both sides of
---- `screen:expect()`.
+--- Applies `strip_blank_attrs()` on both sides of `screen:expect()`.
 ---
 --- @param screen test.functional.ui.screen
-function M.override_screen_expect_for_conpty(screen)
-  if not t.is_os('win') then
-    return
-  end
+local function override_screen_expect_for_conpty(screen)
   local orig_row_repr = screen._row_repr
   function screen._row_repr(...)
     return strip_blank_attrs(orig_row_repr(...))
@@ -292,9 +224,8 @@ function M.override_screen_expect_for_conpty(screen)
   local function strip_grid(grid)
     -- Dedent first, and keep screen:expect() from dedenting blank cells moved out of a group.
     return (
-      t.dedent(grid, 0):gsub('[^\n]+', function(line)
-        local row, suffix = line:match('^(.*)(|%**%d*)$')
-        return row and strip_blank_attrs(row):gsub('^ ', '{MATCH: }') .. suffix or line
+      t.dedent(grid, 0):gsub('[^\n]+', function(row)
+        return (strip_blank_attrs(row):gsub('^ ', '{MATCH: }'))
       end)
     )
   end
@@ -317,6 +248,31 @@ function M.override_screen_expect_for_conpty(screen)
     end
     orig_screen_expect(self, expected, attr_ids, ...)
   end
+end
+
+--- Spawns Nvim with `args` in a :terminal, and returns a `Screen` object.
+---
+--- @note Only use this if you actually need the full lifecycle/capabilities of the builtin Nvim
+--- TUI. Most tests should just use `Screen.new()` directly, or plain old API calls.
+---
+---@param args? string[] Args passed to child Nvim.
+---@param opts? table Options
+---@return test.functional.ui.screen # Screen attached to the global (not child) Nvim session.
+function M.setup_child_nvim(args, opts)
+  opts = opts or {}
+  local argv = { nvim_prog, unpack(args or {}) }
+
+  local env = t.shallowcopy(opts.env) or {}
+  env.VIMRUNTIME = env.VIMRUNTIME or os.getenv('VIMRUNTIME')
+  env.NVIM_TEST = env.NVIM_TEST or os.getenv('NVIM_TEST')
+  -- Child servers need the socket dir set by runner.lua.
+  env.XDG_RUNTIME_DIR = env.XDG_RUNTIME_DIR or os.getenv('XDG_RUNTIME_DIR')
+
+  local screen = M.setup_screen(opts.extra_rows, argv, opts.cols, env)
+  if t.is_os('win') then
+    override_screen_expect_for_conpty(screen)
+  end
+  return screen
 end
 
 --- Asserts that the exit code of chan eventually matches the expected exit code
