@@ -96,10 +96,11 @@
     memcpy((v1).items, (v0).items, sizeof((v1).items[0]) * (v0).size); \
   } while (0)
 
-/// fit at least "len" more items
 #define kv_ensure_space(v, len) \
   do { \
-    assert((len) <= SIZE_MAX - (v).size); \
+    if ((len) > SIZE_MAX - (v).size) { \
+      abort(); \
+    } \
     if ((v).capacity < (v).size + (len)) { \
       (v).capacity = (v).size + (len); \
       kv_roundup32((v).capacity); \
