@@ -121,6 +121,7 @@
 \*\(job\|sound\|term\|test_gui\)_[_a-zA-Z0-9]\+()\*
 \*autocommand-events\*
 \*blowfish2\?\*
+\*bug-reports\*
 \*builtin-function-list\*
 \*channel-functions\*
 \*editorconfig-install\*
@@ -129,6 +130,7 @@
 \*gui-\(fullscreen\|start\)\*
 \*help-toc-install\*
 \*hl-TabPanel[a-zA-Z]\+\*
+\*mbyte-terminal\*
 \*multibyte-ime-compatibility\*
 \*multibyte-ime\*
 \*os-support\*
@@ -144,3 +146,4 @@
 \*v:none\*
 \*v:sizeof[a-z]\+\*
 \*win32-compiling\*
+\*xdg-[-a-z]\+\*

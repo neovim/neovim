@@ -903,6 +903,14 @@ is_na_patch() {
           test "$HUNK_NUM_FINAL" -ne 0 && return 1
         fi
         ;;
+      runtime/optwin.vim)
+        HUNKS=$(git -C "${VIM_SOURCE_DIR}" diff-tree --no-commit-id -r -b -U0 \
+          '-I^\s+$' \
+          '-I^" Last Change:\s' \
+          '-Itabpanel' \
+          "$patch" -- "${file}")
+        test -n "$HUNKS" && return 1
+        ;;
       runtime/syntax/vim.vim)
         HUNKS=$(git -C "${VIM_SOURCE_DIR}" diff-tree --no-commit-id -r -b -U0 \
           '-I^\s+$' \
@@ -985,12 +993,14 @@ is_na_patch() {
           '-I^EXTERN char e_gethostbyname_in_channel_' \
           '-I^EXTERN char e_import_nesting_too_deep' \
           '-I^EXTERN char e_invalid_identifier_in_defineannotype' \
+          '-I^EXTERN char e_sorry_this_command_is_disabled(_the)?_(python|ruby|tcl|mzscheme)' \
           '-I^EXTERN int\s+redraw_tabpanel\s' \
           '-I\sINIT\(= .+"E[0-9]+: (Abstract|Const|Class|Enum|Final|Interface|Public|Static|Type) ' \
           '-I\sINIT\(= .+"E[0-9]+: .*:def ' \
           '-I\sINIT\(= .+"E[0-9]+: .*enddef"' \
           '-I\sINIT\(= .+"E[0-9]+: .*([vV]im9|interface)' \
           '-I\sINIT\(= .+"E[0-9]+: .* (ch|channel)_[_a-z]+\(\)' \
+          '-I\sINIT\(= .+"E[0-9]+: Sorry, this command is disabled[,:] the (Python|Ruby|Tcl|MzScheme)' \
           '-I\sINIT\(= .+"E599: Value of '\''imactivatekey'\'' is invalid' \
           '-I\sINIT\(= .+"E649: Invalid identifier name in defineAnnoType' \
           '-I\sINIT\(= .+"E1016: Cannot declare .* variable: ' \
