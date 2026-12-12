@@ -130,6 +130,7 @@
 \*gui-\(fullscreen\|start\)\*
 \*help-toc-install\*
 \*hl-TabPanel[a-zA-Z]\+\*
+\*mbyte-terminal\*
 \*multibyte-ime-compatibility\*
 \*multibyte-ime\*
 \*os-support\*
