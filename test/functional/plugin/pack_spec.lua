@@ -782,6 +782,7 @@ describe('vim.pack', function()
       fn.writefile(vim.split(lockfile_text, '\n'), get_lock_path())
 
       vim_pack_add({})
+      matches('`basic`.*fatal', n.exec_capture('messages'))
       -- Should update lockfile content to be aligned with what's on the disk
       eq(get_lock_tbl(), { plugins = {} })
       eq(false, pack_exists('basic'))
@@ -2206,6 +2207,7 @@ describe('vim.pack', function()
       eq(1, exec_lua('return #_G.confirm_log'))
       -- - Should checkout `version='main'` as it says in the lockfile
       pack_assert_content('fetch', 'return "fetch new 2"')
+      matches('`fetch`.*fatal', n.exec_capture('messages'))
 
       -- Should regenerate absent lockfile (from present plugins)
       vim.fs.rm(get_lock_path())
