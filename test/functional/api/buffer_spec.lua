@@ -2456,6 +2456,18 @@ describe('api/buf', function()
       eq('test://example/', api.nvim_buf_get_name(trailing_slash))
     end)
 
+    it('removes the autocmd window when an autocmd fails after :split #43200', function()
+      local buf = api.nvim_create_buf(false, true)
+      command('autocmd BufFilePost * ++once split | call nvim_buf_set_lines(0, 0, -1, false, [])')
+      t.matches('E121: Undefined variable: false', pcall_err(api.nvim_buf_set_name, buf, 'b.txt'))
+      local wins = api.nvim_list_wins()
+      eq(2, #wins)
+      eq(buf, api.nvim_win_get_buf(wins[1]))
+      eq('', api.nvim_win_get_config(wins[1]).relative)
+      api.nvim_buf_delete(buf, { force = true })
+      assert_alive()
+    end)
+
     describe("with 'autochdir'", function()
       local topdir
       local oldbuf
