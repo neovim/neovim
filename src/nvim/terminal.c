@@ -1782,9 +1782,10 @@ static int cell_url_attr(const GhosttyGridRef *ref)
 }
 
 /// Returns the highlight attribute for a cell with "style", combined with "url_attr" if it's
-/// nonzero.
+/// nonzero. `palette` is the active palette, `default_palette` the one without OSC 4 changes.
 static int cell_attr(Terminal *term, GhosttyCell cell, GhosttyStyle style,
-                     const GhosttyColorRgb palette[256], int url_attr)
+                     const GhosttyColorRgb palette[256], const GhosttyColorRgb default_palette[256],
+                     int url_attr)
   FUNC_ATTR_NONNULL_ALL
 {
   TerminalColorAttrs fg = convert_color(palette, style.fg_color);
@@ -1803,8 +1804,14 @@ static int cell_attr(Terminal *term, GhosttyCell cell, GhosttyStyle style,
                  | underline
                  | ((style.flags & GHOSTTY_STYLE_FLAG_STRIKETHROUGH) ? HL_STRIKETHROUGH : 0);
 
-  bool fg_set = fg.idx && fg.idx <= 16 && term->color_set[fg.idx - 1];
-  bool bg_set = bg.idx && bg.idx <= 16 && term->color_set[bg.idx - 1];
+  // The UI may draw a palette color from its own palette, unless the user (g:terminal_color_N) or
+  // the program (OSC 4) changed it.
+  bool fg_set = fg.idx && ((fg.idx <= 16 && term->color_set[fg.idx - 1])
+                           || memcmp(&palette[fg.idx - 1], &default_palette[fg.idx - 1],
+                                     sizeof(*palette)) != 0);
+  bool bg_set = bg.idx && ((bg.idx <= 16 && term->color_set[bg.idx - 1])
+                           || memcmp(&palette[bg.idx - 1], &default_palette[bg.idx - 1],
+                                     sizeof(*palette)) != 0);
   hl_attrs |= ((fg.idx && !fg_set) ? HL_FG_INDEXED : 0)
               | ((bg.idx && !bg_set) ? HL_BG_INDEXED : 0);
 
@@ -1836,7 +1843,8 @@ static bool cell_has_hyperlink(GhosttyCell cell)
 /// Returns the highlight attribute of the cell at "ref". Used for scrollback rows, which aren't in
 /// the render state.
 static int grid_ref_cell_attr(Terminal *term, const GhosttyGridRef *ref,
-                              const GhosttyColorRgb palette[256])
+                              const GhosttyColorRgb palette[256],
+                              const GhosttyColorRgb default_palette[256])
   FUNC_ATTR_NONNULL_ALL
 {
   GhosttyCell cell = 0;
@@ -1846,7 +1854,7 @@ static int grid_ref_cell_attr(Terminal *term, const GhosttyGridRef *ref,
   assert_ok(ghostty_grid_ref_style(ref, &style));
 
   int url_attr = cell_has_hyperlink(cell) ? cell_url_attr(ref) : 0;
-  return cell_attr(term, cell, style, palette, url_attr);
+  return cell_attr(term, cell, style, palette, default_palette, url_attr);
 }
 
 /// Copies the UTF-8 text of the current cell to "buf" and returns its length, or 0 if the cell has
@@ -1950,6 +1958,9 @@ void terminal_get_line_attributes(Terminal *term, win_T *wp, int linenr, int *te
   assert_ok(ghostty_render_state_get(term->ghostty_render_state,
                                      GHOSTTY_RENDER_STATE_DATA_COLORS,
                                      &colors));
+  GhosttyColorRgb default_palette[256];
+  assert_ok(ghostty_terminal_get(term->ghostty, GHOSTTY_TERMINAL_DATA_COLOR_PALETTE_DEFAULT,
+                                 default_palette));
 
   if (screen_row < term->scrollback_rows) {
     // Grid refs aren't meant for rendering: each lookup walks the scrollback pages. Look up the row
@@ -1964,7 +1975,7 @@ void terminal_get_line_attributes(Terminal *term, win_T *wp, int linenr, int *te
                                (uint32_t)screen_row, col, &ref)) {
         break;
       }
-      term_attrs[col] = grid_ref_cell_attr(term, &ref, colors.palette);
+      term_attrs[col] = grid_ref_cell_attr(term, &ref, colors.palette, default_palette);
     }
     return;
   }
@@ -1992,7 +2003,7 @@ void terminal_get_line_attributes(Terminal *term, win_T *wp, int linenr, int *te
         && get_grid_ref(term, GHOSTTY_POINT_TAG_ACTIVE, row, col, &ref)) {
       url_attr = cell_url_attr(&ref);
     }
-    term_attrs[col] = cell_attr(term, cell, style, colors.palette, url_attr);
+    term_attrs[col] = cell_attr(term, cell, style, colors.palette, default_palette, url_attr);
   }
 }
 

@@ -314,6 +314,7 @@ describe(':terminal highlight forwarding', function()
       [3] = { { foreground = tonumber('0xff8000') }, {} },
       [4] = { { undercurl = true, special = tonumber('0xf08f68') }, { undercurl = true } },
       [5] = { { undercurl = true }, { undercurl = true } },
+      [6] = { { foreground = tonumber('0x123456') }, { foreground = 3 } },
     })
     command(("enew | call jobstart(['%s'], {'term':v:true})"):format(testprg('tty-test')))
     feed('i')
@@ -351,6 +352,17 @@ describe(':terminal highlight forwarding', function()
     screen:expect([[
       tty ready                                         |
       {2:text}{3:color}text^                                     |
+                                                        |*4
+      {1:-- TERMINAL --}                                    |
+    ]])
+    -- A palette color changed by the program (OSC 4) isn't drawn from the UI palette.
+    tt.feed_termcode(']4;3;rgb:12/34/56\027\\')
+    tt.set_fg(3)
+    tt.feed_data('new')
+    tt.clear_attrs()
+    screen:expect([[
+      tty ready                                         |
+      {6:text}{3:color}text{6:new}^                                  |
                                                         |*4
       {1:-- TERMINAL --}                                    |
     ]])
