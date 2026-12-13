@@ -526,181 +526,36 @@ describe('XDG defaults', function()
 
     it('are escaped properly', function()
       local vimruntime, libdir = vimruntime_and_libdir()
-      local path_sep = '/'
-      eq(
-        (
-          '\\, \\, \\,'
-          .. path_sep
-          .. 'nvim'
-          .. ',\\,-\\,-\\,'
-          .. path_sep
-          .. 'nvim'
-          .. ',-\\,-\\,-'
-          .. path_sep
-          .. 'nvim'
-          .. ',\\,=\\,=\\,'
-          .. path_sep
-          .. data_dir
-          .. path_sep
-          .. 'site'
-          .. ',\\,≡\\,≡\\,'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'site'
-          .. ',≡\\,≡\\,≡'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'site'
-          .. ','
-          .. vimruntime
-          .. ','
-          .. libdir
-          .. ',≡\\,≡\\,≡'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'site'
-          .. path_sep
-          .. 'after'
-          .. ',\\,≡\\,≡\\,'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'site'
-          .. path_sep
-          .. 'after'
-          .. ',\\,=\\,=\\,'
-          .. path_sep
-          .. data_dir
-          .. path_sep
-          .. 'site'
-          .. path_sep
-          .. 'after'
-          .. ',-\\,-\\,-'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'after'
-          .. ',\\,-\\,-\\,'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'after'
-          .. ',\\, \\, \\,'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'after'
-        ),
-        api.nvim_get_option_value('runtimepath', {})
-      )
+      local expected_paths = table.concat({
+        '\\, \\, \\,/nvim',
+        '\\,-\\,-\\,/nvim',
+        '-\\,-\\,-/nvim',
+        ('\\,=\\,=\\,/%s/site'):format(data_dir),
+        '\\,≡\\,≡\\,/nvim/site',
+        '≡\\,≡\\,≡/nvim/site',
+        vimruntime,
+        libdir,
+        '≡\\,≡\\,≡/nvim/site/after',
+        '\\,≡\\,≡\\,/nvim/site/after',
+        ('\\,=\\,=\\,/%s/site/after'):format(data_dir),
+        '-\\,-\\,-/nvim/after',
+        '\\,-\\,-\\,/nvim/after',
+        '\\, \\, \\,/nvim/after',
+      }, ',')
+      eq(expected_paths, api.nvim_get_option_value('runtimepath', {}))
       command('set runtimepath&')
       command('set backupdir&')
       command('set directory&')
       command('set undodir&')
       command('set viewdir&')
+      eq(expected_paths, api.nvim_get_option_value('runtimepath', {}))
       eq(
-        (
-          '\\, \\, \\,'
-          .. path_sep
-          .. 'nvim'
-          .. ',\\,-\\,-\\,'
-          .. path_sep
-          .. 'nvim'
-          .. ',-\\,-\\,-'
-          .. path_sep
-          .. 'nvim'
-          .. ',\\,=\\,=\\,'
-          .. path_sep
-          .. ''
-          .. data_dir
-          .. ''
-          .. path_sep
-          .. 'site'
-          .. ',\\,≡\\,≡\\,'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'site'
-          .. ',≡\\,≡\\,≡'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'site'
-          .. ','
-          .. vimruntime
-          .. ','
-          .. libdir
-          .. ',≡\\,≡\\,≡'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'site'
-          .. path_sep
-          .. 'after'
-          .. ',\\,≡\\,≡\\,'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'site'
-          .. path_sep
-          .. 'after'
-          .. ',\\,=\\,=\\,'
-          .. path_sep
-          .. ''
-          .. data_dir
-          .. ''
-          .. path_sep
-          .. 'site'
-          .. path_sep
-          .. 'after'
-          .. ',-\\,-\\,-'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'after'
-          .. ',\\,-\\,-\\,'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'after'
-          .. ',\\, \\, \\,'
-          .. path_sep
-          .. 'nvim'
-          .. path_sep
-          .. 'after'
-        ),
-        api.nvim_get_option_value('runtimepath', {})
-      )
-      eq(
-        '.,\\,=\\,=\\,' .. path_sep .. state_dir .. '' .. path_sep .. 'backup' .. (path_sep):rep(2),
+        ('.,\\,=\\,=\\,/%s/backup//'):format(state_dir),
         api.nvim_get_option_value('backupdir', {})
       )
-      eq(
-        '\\,=\\,=\\,'
-          .. path_sep
-          .. ''
-          .. state_dir
-          .. ''
-          .. path_sep
-          .. 'swap'
-          .. (path_sep):rep(2),
-        api.nvim_get_option_value('directory', {})
-      )
-      eq(
-        '\\,=\\,=\\,'
-          .. path_sep
-          .. ''
-          .. state_dir
-          .. ''
-          .. path_sep
-          .. 'undo'
-          .. (path_sep):rep(2),
-        api.nvim_get_option_value('undodir', {})
-      )
-      eq(',=,=,/' .. state_dir .. '/view//', api.nvim_get_option_value('viewdir', {}))
+      eq(('\\,=\\,=\\,/%s/swap//'):format(state_dir), api.nvim_get_option_value('directory', {}))
+      eq(('\\,=\\,=\\,/%s/undo//'):format(state_dir), api.nvim_get_option_value('undodir', {}))
+      eq((',=,=,/%s/view//'):format(state_dir), api.nvim_get_option_value('viewdir', {}))
     end)
   end)
 end)
