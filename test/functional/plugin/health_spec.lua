@@ -76,6 +76,7 @@ describe(':checkhealth', function()
       'test_plug.submodule_empty',
       'test_plug.success1',
       'test_plug.success2',
+      'test_plug.trycatch',
     }, getcompletion('test_plug', 'checkhealth'))
   end)
 
@@ -444,6 +445,32 @@ describe('vim.health', function()
       healthy pack ~
       - ✅ OK healthy ok
       ]])
+    end)
+
+    it(':try/:catch works properly in healthcheck and statusline #43211', function()
+      n.exec([[
+        function! TestStl() abort
+          if !exists('b:src')
+            try
+              lua require("does.not.exist")
+              let b:src = 'found'
+            catch
+              let b:src = 'missing'
+            endtry
+          endif
+          return 'src=' . b:src
+        endfunction
+        set laststatus=2 statusline=%!TestStl()
+      ]])
+      command('checkhealth test_plug.trycatch')
+      n.expect([[
+      ==============================================================================
+      test_plug.trycatch:                                                         ✅
+
+      try-catch ~
+      - ✅ OK caught
+      ]])
+      eq('missing', api.nvim_buf_get_var(0, 'src'))
     end)
   end)
 end)
