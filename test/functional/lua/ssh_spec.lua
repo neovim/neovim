@@ -277,7 +277,7 @@ describe('remote-ssh', function()
     )
   end)
 
-  it('get_system_info() hides known hosts warning upon connection failure', function()
+  it('get_system_info() logs known hosts warning and preserves connection error', function()
     setup_fake_ssh({
       uname = {
         stderr = "Warning: Permanently added '[localhost]:2222' (ED25519) to the list of known hosts.\n"
