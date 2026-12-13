@@ -13,6 +13,14 @@ set(GHOSTTY_ZIG_BUILD_FLAGS -Dcpu=baseline)
 if(APPLE)
   list(APPEND GHOSTTY_ZIG_BUILD_FLAGS -Demit-xcframework=false)
 endif()
+
+cmake_host_system_information(RESULT GHOSTTY_HOST_MEMORY QUERY TOTAL_PHYSICAL_MEMORY)  # MiB
+if(GHOSTTY_HOST_MEMORY LESS 4096)
+  # Zig parallelizes shared + static builds. To avoid OOM on a low-memory system,
+  # skip debug info and serialize the builds. Peak RSS: 1.3 GB => 0.8 GB.
+  list(APPEND GHOSTTY_ZIG_BUILD_FLAGS -j1 -Dstrip=true)
+endif()
+
 string(REPLACE ";" "|" GHOSTTY_ZIG_BUILD_FLAGS "${GHOSTTY_ZIG_BUILD_FLAGS}")
 list(APPEND GHOSTTY_CMAKE_ARGS -DGHOSTTY_ZIG_BUILD_FLAGS=${GHOSTTY_ZIG_BUILD_FLAGS})
 
