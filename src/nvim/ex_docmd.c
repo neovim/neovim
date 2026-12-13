@@ -6257,15 +6257,21 @@ static void ex_syncbind(exarg_T *eap)
   // Set all scrollbind windows to the same topline.
   FOR_ALL_WINDOWS_IN_TAB(wp, curtab) {
     if (wp->w_p_scb) {
+      // 'decouplecursor' is global-local: each bound window decides.
+      const bool dcu = get_decouplecursor_value(wp);
       int y = vtopline - get_vtopline(wp);
       if (y > 0) {
-        scrollup(wp, y, true);
+        scrollup(wp, y, true, dcu);
       } else {
-        scrolldown(wp, -y, true);
+        scrolldown(wp, -y, true, dcu);
       }
       wp->w_scbind_pos = vtopline;
       redraw_later(wp, UPD_VALID);
-      cursor_correct(wp);
+      if (dcu) {
+        decouple_pin_view(wp);
+      } else {
+        cursor_correct(wp);
+      }
       wp->w_redr_status = true;
     }
   }

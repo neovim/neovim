@@ -467,6 +467,7 @@ static int insert_check(VimState *state)
                                                 curbuf->b_p_ts,
                                                 curbuf->b_p_vts_array,
                                                 false)
+        && !curwin->w_cursor_offscreen
         && curwin->w_wrow == curwin->w_view_height - 1 - get_scrolloff_value(curwin)
         && (curwin->w_cursor.lnum != curwin->w_topline
             || curwin->w_topfill > 0)) {
@@ -1535,16 +1536,24 @@ void edit_putchar(int c, bool highlight)
   int attr;
   update_topline(curwin);  // just in case w_topline isn't valid
   validate_cursor(curwin);
+  int wrow, wcol;
+  if (!cursor_screenpos(curwin, &wrow, &wcol)) {
+    // 'decouplecursor': these glyphs mark "here is what you are typing into",
+    // and edit_unputchar() restores what was underneath.  Off screen the only
+    // cell to hand holds the marker, so this would cover it then wipe it.
+    pc_status = PC_STATUS_UNSET;
+    return;
+  }
   if (highlight) {
     attr = HL_ATTR(HLF_8);
   } else {
     attr = 0;
   }
-  pc_row = curwin->w_wrow;
+  pc_row = wrow;
   pc_status = PC_STATUS_UNSET;
   grid_line_start(&curwin->w_grid, pc_row);
   if (curwin->w_p_rl) {
-    pc_col = curwin->w_view_width - 1 - curwin->w_wcol;
+    pc_col = curwin->w_view_width - 1 - wcol;
 
     if (grid_line_getchar(pc_col, NULL) == NUL) {
       grid_line_put_schar(pc_col - 1, schar_from_ascii(' '), attr);
@@ -1552,7 +1561,7 @@ void edit_putchar(int c, bool highlight)
       pc_status = PC_STATUS_RIGHT;
     }
   } else {
-    pc_col = curwin->w_wcol;
+    pc_col = wcol;
 
     if (grid_line_getchar(pc_col + 1, NULL) == NUL) {
       // pc_col is the left half of a double-width char
@@ -1704,7 +1713,9 @@ void display_dollar(colnr_T col_arg)
   char *p = get_cursor_line_ptr();
   curwin->w_cursor.col -= utf_head_off(p, p + col);
   curs_columns(curwin, false);              // Recompute w_wrow and w_wcol
-  if (curwin->w_wcol < curwin->w_view_width) {
+  // 'decouplecursor': w_wcol is -1 with no cursor line on screen, so test for
+  // a position before testing that it fits.
+  if (!curwin->w_cursor_offscreen && curwin->w_wcol < curwin->w_view_width) {
     edit_putchar('$', false);
     dollar_vcol = curwin->w_virtcol;
   }

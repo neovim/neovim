@@ -30,6 +30,7 @@
 #include "nvim/memory.h"
 #include "nvim/memory_defs.h"
 #include "nvim/message.h"
+#include "nvim/move.h"
 #include "nvim/option.h"
 #include "nvim/option_defs.h"
 #include "nvim/option_vars.h"
@@ -717,9 +718,13 @@ static bool ui_cursor_is_behind_floatwin(void)
     return false;
   }
 
-  int crow = curwin->w_winrow + curwin->w_winrow_off + curwin->w_wrow;
+  // Where the UI cursor is actually drawn, so the clamped position is the one
+  // to test when the cursor has none of its own.
+  int wrow, wcol;
+  cursor_screenpos(curwin, &wrow, &wcol);
+  int crow = curwin->w_winrow + curwin->w_winrow_off + wrow;
   int ccol = curwin->w_wincol + curwin->w_wincol_off
-             + (curwin->w_p_rl ? curwin->w_view_width - curwin->w_wcol - 1 : curwin->w_wcol);
+             + (curwin->w_p_rl ? curwin->w_view_width - wcol - 1 : wcol);
 
   ScreenGrid *top_grid = ui_comp_get_grid_at_coord(crow, ccol);
   return top_grid != &curwin->w_grid_alloc

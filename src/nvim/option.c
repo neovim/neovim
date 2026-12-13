@@ -2740,6 +2740,23 @@ static const char *did_set_showtabline(optset_T *args FUNC_ATTR_UNUSED)
 }
 
 /// Process the updated 'smoothscroll' option value.
+/// Process the updated 'decouplecursor' option value.
+static const char *did_set_decouplecursor(optset_T *args FUNC_ATTR_UNUSED)
+{
+  // The cursor's screen position is cached and this option decides what that
+  // cache should say, so every window's copy is now suspect: until
+  // curs_columns() runs again the live predicate and the cached flag disagree.
+  FOR_ALL_TAB_WINDOWS(tp, wp) {
+    wp->w_valid &= ~(VALID_WROW|VALID_WCOL);
+    if (!get_decouplecursor_value(wp) && wp->w_view_pinned) {
+      // Turned off with the cursor off-view: put the cursor back in the window.
+      decouple_release_view(wp);
+    }
+  }
+
+  return NULL;
+}
+
 static const char *did_set_smoothscroll(optset_T *args FUNC_ATTR_UNUSED)
 {
   win_T *win = args->os_win;
@@ -5134,6 +5151,8 @@ void *get_varp_scope_from(vimoption_T *p, int opt_flags, buf_T *buf, win_T *win)
       return &(win->w_p_so);
     case kOptScrolloffpad:
       return &(win->w_p_sop);
+    case kOptDecouplecursor:
+      return &(win->w_p_dcu);
     case kOptDefine:
       return &(buf->b_p_def);
     case kOptInclude:
@@ -5223,6 +5242,8 @@ void *get_varp_from(vimoption_T *p, buf_T *buf, win_T *win)
     return win->w_p_so >= 0 ? &(win->w_p_so) : p->var;
   case kOptScrolloffpad:
     return win->w_p_sop >= 0 ? &(win->w_p_sop) : p->var;
+  case kOptDecouplecursor:
+    return win->w_p_dcu >= 0 ? &(win->w_p_dcu) : p->var;
   case kOptBackupcopy:
     return *buf->b_p_bkc != NUL ? &(buf->b_p_bkc) : p->var;
   case kOptDefine:
@@ -5585,6 +5606,7 @@ void copy_winopt(winopt_T *from, winopt_T *to)
   to->wo_siso = from->wo_siso;
   to->wo_so = from->wo_so;
   to->wo_sop = from->wo_sop;
+  to->wo_dcu = from->wo_dcu;
   to->wo_spell = from->wo_spell;
   to->wo_cuc = from->wo_cuc;
   to->wo_cul = from->wo_cul;
@@ -7107,6 +7129,13 @@ int64_t get_scrolloffpad_value(win_T *wp)
 int64_t get_sidescrolloff_value(win_T *wp)
 {
   return wp->w_p_siso < 0 ? p_siso : wp->w_p_siso;
+}
+
+/// Return the effective 'decouplecursor' value for window "wp", using the
+/// global value when appropriate.
+bool get_decouplecursor_value(win_T *wp)
+{
+  return wp->w_p_dcu < 0 ? p_dcu : wp->w_p_dcu;
 }
 
 /// Metadata Dict for option `name`; errors if `name` is unknown.

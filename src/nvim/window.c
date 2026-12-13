@@ -1687,6 +1687,14 @@ void win_init(win_T *newp, win_T *oldp, int flags)
   newp->w_prev_pcmark = oldp->w_prev_pcmark;
   newp->w_alt_fnum = oldp->w_alt_fnum;
   newp->w_wrow = oldp->w_wrow;
+  // 'decouplecursor': the new window shows the view it was split from, so it
+  // inherits the view being off the cursor -- including w_topline_cursor_lnum,
+  // or update_topline() sees a mismatch, decides the cursor moved, and re-aims.
+  newp->w_topline_cursor_lnum = oldp->w_topline_cursor_lnum;
+  newp->w_cursor_offscreen = oldp->w_cursor_offscreen;
+  newp->w_cursor_edge_row = oldp->w_cursor_edge_row;
+  newp->w_cursor_edge_col = oldp->w_cursor_edge_col;
+  newp->w_view_pinned = oldp->w_view_pinned;
   newp->w_fraction = oldp->w_fraction;
   newp->w_prev_fraction_row = oldp->w_prev_fraction_row;
   copy_jumplist(oldp, newp);
@@ -5102,7 +5110,11 @@ win_T *win_neighbor(tabpage_T *tp, win_T *wp, int dir, int count)
   bool vert = dir == 'j' || dir == 'k';
   bool back = dir == 'k' || dir == 'h';
   int layout = vert ? FR_COL : FR_ROW;
-  int pos = vert ? wp->w_wincol + wp->w_wcol : wp->w_winrow + wp->w_wrow;
+  // Which neighbour CTRL-W lands on follows where the cursor appears to be, so
+  // the clamped position is the right one when it has none.
+  int wrow, wcol;
+  cursor_screenpos(wp, &wrow, &wcol);
+  int pos = vert ? wp->w_wincol + wcol : wp->w_winrow + wrow;
   frame_T *foundfr = wp->w_frame;
 
   if (wp->w_floating) {
@@ -5487,6 +5499,7 @@ win_T *win_alloc(win_T *after, bool hidden)
   new_wp->w_allbuf_opt.wo_so = new_wp->w_p_so = -1;
   new_wp->w_allbuf_opt.wo_sop = new_wp->w_p_sop = -1;
   new_wp->w_allbuf_opt.wo_siso = new_wp->w_p_siso = -1;
+  new_wp->w_allbuf_opt.wo_dcu = new_wp->w_p_dcu = kNone;
 
   // We won't calculate w_fraction until resizing the window
   new_wp->w_fraction = 0;
@@ -6751,6 +6764,12 @@ void win_drag_vsep_line(win_T *dragwin, int offset)
 // Has no effect when the window is less than two lines.
 void set_fraction(win_T *wp)
 {
+  if (wp->w_cursor_offscreen) {
+    // 'decouplecursor': the fraction is where in the window the cursor sits so
+    // a resize can keep it there.  Off screen there is no such place; keep the
+    // last fraction rather than derive one from a row that does not exist.
+    return;
+  }
   if (wp->w_view_height > 1) {
     // When cursor is in the first line the percentage is computed as if
     // it's halfway that line.  Thus with two lines it is 25%, with three
@@ -6831,7 +6850,11 @@ static void win_fix_cursor(bool normal)
   if (!wp->w_do_win_fix_cursor
       || wp->w_buffer->b_ml.ml_line_count < wp->w_view_height
       // In cmdline: defer until next resize, so temp 'cmdheight' does not move cursor. #42386
-      || (get_real_state() & MODE_CMDLINE)) {
+      || (get_real_state() & MODE_CMDLINE)
+      // 'decouplecursor': with 'splitkeep' other than "cursor" this keeps the
+      // cursor inside a resized view by moving the cursor -- the one thing
+      // this option promises not to do.
+      || wp->w_view_pinned) {
     return;
   }
 
@@ -6896,7 +6919,11 @@ void scroll_to_fraction(win_T *wp, int prev_height)
   // - 'scrollbind' is set and this isn't the current window
   // - window height is sufficient to display the whole buffer and first line
   //   is visible.
+  // 'decouplecursor': the one path that re-aims the view without going through
+  // update_topline(), so the pin is honoured here too -- otherwise every
+  // resize puts the cursor back on screen, including :split and 'cmdheight'.
   if (height > 0
+      && !wp->w_view_pinned
       && (!wp->w_p_scb || wp == curwin)
       && (height < wp->w_buffer->b_ml.ml_line_count
           || wp->w_topline > 1)) {
@@ -7008,6 +7035,12 @@ void win_set_inner_size(win_T *wp, bool valid_cursor)
       }
     }
     wp->w_view_height = height;
+    // 'decouplecursor': a pinned window skips the scroll_to_fraction() below,
+    // which is what would otherwise clear VALID_WROW -- leaving w_wrow and
+    // w_cursor_edge_row describing the geometry the window just lost.
+    if (wp->w_view_pinned) {
+      wp->w_valid &= ~(VALID_WROW|VALID_WCOL);
+    }
     win_comp_scroll(wp);
 
     // There is no point in adjusting the scroll position when exiting.  Some

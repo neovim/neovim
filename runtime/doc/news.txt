@@ -439,6 +439,14 @@ OPTIONS
   • ...from Lua, gets the function itself.
   • ...from Vimscript/RPC, gets a human-readable `"<Lua …>"` hint string.
 • 'ttyfast' can be disabled during startup by setting |$NVIM_NOTTYFAST|.
+• 'decouplecursor' (experimental) stops view scrolling (CTRL-E, CTRL-Y, the
+  mouse wheel, 'scrollbind') from dragging the cursor along, letting it be
+  scrolled out of view; a motion scrolls the view back to it. While the
+  cursor is out of view an arrow marks the window edge it went off, and it
+  has no screen position, so |winline()| and |wincol()| return zero the way
+  |screenpos()| already does for a buffer position that is not displayed.
+  Off by default: this lifts a long-standing assumption that the cursor is
+  always on screen, so third-party UIs and plugins may not expect it yet.
 • 'scrolloffpad' allows vertically centering cursor at the end of file.
 • 'shortmess' flag |shm-u| silences undo/redo messages.
 • 'statusline' supports |stl-%0{| to insert the expression result verbatim.

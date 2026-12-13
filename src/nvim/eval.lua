@@ -9547,6 +9547,11 @@ M.funcs = {
       Returns the current screen column of the cursor.  The
       leftmost column has number 1.
       This function is mainly used for testing.
+      This is where the screen cursor is, which is not always where
+      the cursor in the buffer is: 'decouplecursor' can scroll the
+      latter out of view, and the screen cursor is then placed on
+      the window edge it went off.  Use |wincol()|, which returns
+      zero in that case, to tell the two apart.
 
       Note: Always returns the current screen column, thus if used
       in a command (e.g. ":echo screencol()") it will return the
@@ -9601,7 +9606,10 @@ M.funcs = {
       Returns the current screen row of the cursor.  The top line
       has number one.
       This function is mainly used for testing.
-      Alternatively you can use |winline()|.
+      Alternatively you can use |winline()|, except when the cursor
+      is scrolled out of view ('decouplecursor'): winline() then
+      returns zero, while this returns the window edge row the
+      screen cursor was placed on.
 
       Note: Same restrictions as with |screencol()|.
     ]=],
@@ -13932,6 +13940,9 @@ M.funcs = {
       Returns the virtual column of the cursor in the window.
       This is counting screen cells from the left side of the
       window.  The leftmost column is one.
+      Returns zero when the cursor is not displayed, which
+      'decouplecursor' allows; see |screenpos()| for the same
+      convention applied to an arbitrary position.
     ]=],
     name = 'wincol',
     params = {},
@@ -14022,6 +14033,9 @@ M.funcs = {
       line is one.
       If the cursor was moved the view on the file will be updated
       first, this may cause a scroll.
+      Returns zero when the cursor is not displayed, which
+      'decouplecursor' allows; see |screenpos()| for the same
+      convention applied to an arbitrary position.
     ]=],
     name = 'winline',
     params = {},

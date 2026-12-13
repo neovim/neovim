@@ -143,8 +143,11 @@ static void pum_compute_vertical_placement(int size, win_T *target_win, int pum_
       // For cmdline pum, no need for context lines unless target_win is set
       context_lines = 0;
     } else {
-      // Leave two lines of context if possible
-      context_lines = MIN(2, target_win->w_wrow - target_win->w_cline_row);
+      // Leave two lines of context if possible.  'decouplecursor': no cursor
+      // line on screen to leave context around, and no w_cline_row either.
+      context_lines = target_win->w_cursor_offscreen
+                      ? 0
+                      : MIN(2, target_win->w_wrow - target_win->w_cline_row);
     }
 
     if (pum_win_row >= size + context_lines) {
@@ -178,7 +181,7 @@ static void pum_compute_vertical_placement(int size, win_T *target_win, int pum_
       validate_cheight(target_win);
       int cline_visible_offset = target_win->w_cline_row +
                                  target_win->w_cline_height - target_win->w_wrow;
-      context_lines = MIN(3, cline_visible_offset);
+      context_lines = target_win->w_cursor_offscreen ? 0 : MIN(3, cline_visible_offset);
     }
 
     pum_row = pum_win_row + context_lines;
@@ -324,14 +327,21 @@ void pum_display(pumitem_T *array, int size, int selected, bool array_changed, i
 
     // wildoptions=pum
     if (State & MODE_CMDLINE) {
-      pum_win_row = cmdline_win ? cmdline_win->w_wrow : ui_has(kUICmdline) ? 0 : cmdline_row;
+      if (cmdline_win) {
+        int cwcol;  // 'decouplecursor': may have no position; anchor to the edge
+        cursor_screenpos(cmdline_win, &pum_win_row, &cwcol);
+      } else {
+        pum_win_row = ui_has(kUICmdline) ? 0 : cmdline_row;
+      }
       cursor_col = (cmdline_win ? cmdline_win->w_config._cmdline_offset : 0) + cmd_startcol;
       cursor_col %= cmdline_win ? cmdline_win->w_view_width : Columns;
       pum_anchor_grid = ui_has(kUICmdline) ? -1 : DEFAULT_GRID_HANDLE;
     } else {
-      // anchor position: the start of the completed word
-      pum_win_row = curwin->w_wrow;
-      int wcol = curwin->w_wcol;
+      // anchor position: the start of the completed word.  'decouplecursor':
+      // that word is off screen, so line the menu up with the window edge the
+      // cursor went off instead, where its marker is.
+      int wcol;
+      cursor_screenpos(curwin, &pum_win_row, &wcol);
       // w_wcol does not account for text concealed before the cursor;
       // shift by the offset win_line() recorded for the cursor line so the
       // menu lines up with the visible text.
@@ -1656,10 +1666,11 @@ void pum_make_popup(const char *path_name, int use_mouse_pos)
   if (!use_mouse_pos) {
     // Hack: set mouse position at the cursor so that the menu pops up
     // around there.
-    mouse_row = curwin->w_grid.row_offset + curwin->w_wrow;
+    int wrow, wcol;
+    cursor_screenpos(curwin, &wrow, &wcol);
+    mouse_row = curwin->w_grid.row_offset + wrow;
     mouse_col = curwin->w_grid.col_offset
-                + (curwin->w_p_rl ? curwin->w_view_width - curwin->w_wcol - 1
-                                  : curwin->w_wcol);
+                + (curwin->w_p_rl ? curwin->w_view_width - wcol - 1 : wcol);
     if (ui_has(kUIMultigrid)) {
       mouse_grid = curwin->w_grid.target->handle;
     } else if (curwin->w_grid.target != &default_grid) {

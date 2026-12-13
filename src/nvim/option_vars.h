@@ -206,6 +206,7 @@ EXTERN char *p_cmp;             ///< 'casemap'
 EXTERN unsigned cmp_flags;
 EXTERN char *p_enc;             ///< 'encoding'
 EXTERN int p_deco;              ///< 'delcombine'
+EXTERN int p_dcu;               ///< 'decouplecursor'
 EXTERN Callback p_ccv;          ///< 'charconvert'
 EXTERN char *p_cino;            ///< 'cinoptions'
 EXTERN char *p_cedit;           ///< 'cedit'

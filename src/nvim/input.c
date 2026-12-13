@@ -2863,7 +2863,10 @@ static int vgetorpeek(bool advance)
           int old_wrow = curwin->w_wrow;
 
           // move cursor left, if possible
-          if (curwin->w_cursor.col != 0) {
+          // 'decouplecursor': this presumes the cursor has a cell; without one
+          // the arithmetic below runs off a w_wcol of -1, and there is nothing
+          // to show anyway (setcursor() keeps the UI cursor on the edge).
+          if (!curwin->w_cursor_offscreen && curwin->w_cursor.col != 0) {
             colnr_T col = 0;
             char *ptr;
             if (curwin->w_wcol > 0) {

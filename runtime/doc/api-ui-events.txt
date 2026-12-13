@@ -704,7 +704,12 @@ tabs.
 	Indicates the range of buffer text displayed in the window, as well
 	as the cursor position in the buffer. All positions are zero-based.
 	`botline` is set to one more than the line count of the buffer, if
-	there are filler lines past the end. `scroll_delta` contains how much
+	there are filler lines past the end.
+	`curline` is a buffer position and is not necessarily within
+	[`topline`, `botline`): with 'decouplecursor' the cursor can be
+	scrolled out of view, in which case it has no position on the grid at
+	all and no `grid_cursor_goto` points at it. Compare `curline` against
+	`topline`/`botline` to detect this. `scroll_delta` contains how much
 	the top line of a window moved since `win_viewport` was last emitted.
 	It is intended to be used to implement smooth scrolling. For this
 	purpose it only counts "virtual" or "displayed" lines, so folds

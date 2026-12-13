@@ -337,6 +337,16 @@ void update_topline(win_T *wp)
   // the view separately, so those checks do not hide a pending view update.
   if (wp->w_cursor.lnum != wp->w_topline_cursor_lnum) {
     wp->w_valid &= ~VALID_TOPLINE;
+    wp->w_view_pinned = false;  // a real cursor motion re-aims the view
+  }
+  if (wp->w_view_pinned) {
+    // 'decouplecursor': the view was scrolled off the cursor on purpose.  The
+    // pin is consulted rather than VALID_TOPLINE because that flag is a cache,
+    // cleared by a resize or a buffer change -- neither means "put it back".
+    if (get_decouplecursor_value(wp)) {
+      return;
+    }
+    wp->w_view_pinned = false;
   }
   if (wp->w_valid & VALID_TOPLINE) {
     return;
@@ -778,7 +788,9 @@ void validate_cursor(win_T *wp)
 
 // Compute wp->w_cline_row and wp->w_cline_height, based on the current value
 // of wp->w_topline.
-static void curs_rows(win_T *wp)
+/// @param decoupled  'decouplecursor': the cursor has no row here.  Passed in
+///                   because curs_columns(), the only caller, already asked.
+static void curs_rows(win_T *wp, bool decoupled)
 {
   // Check if wp->w_lines[].wl_size is invalid
   bool all_invalid = (!redrawing()
@@ -786,7 +798,10 @@ static void curs_rows(win_T *wp)
                       || wp->w_lines[0].wl_lnum > wp->w_topline);
   int i = 0;
   wp->w_cline_row = 0;
-  for (linenr_T lnum = wp->w_topline; lnum < wp->w_cursor.lnum; i++) {
+  // 'decouplecursor': the walk only computes the cursor line's screen row,
+  // which an off-view cursor has none of, and costs one
+  // plines_correct_topline() per line between the view and the cursor.
+  for (linenr_T lnum = wp->w_topline; !decoupled && lnum < wp->w_cursor.lnum; i++) {
     bool valid = false;
     if (!all_invalid && i < wp->w_lines_valid) {
       if (wp->w_lines[i].wl_lnum < lnum || !wp->w_lines[i].wl_valid) {
@@ -844,7 +859,12 @@ static void curs_rows(win_T *wp)
   }
 
   redraw_for_cursorline(wp);
-  wp->w_valid |= VALID_CROW|VALID_CHEIGHT;
+  wp->w_valid |= VALID_CHEIGHT;
+  // A clear VALID_CROW is how "w_cline_row was not computed" is already
+  // spelled; comp_botline() consults it before counting from the cursor line.
+  if (!decoupled) {
+    wp->w_valid |= VALID_CROW;
+  }
 }
 
 // Validate wp->w_virtcol only.
@@ -949,9 +969,20 @@ void curs_columns(win_T *wp, int may_scroll)
   // First make sure that w_topline is valid (after moving the cursor).
   update_topline(wp);
 
+  // 'decouplecursor': cursor_is_decoupled() tests against w_botline, which is
+  // a leftover from the previous layout until something recomputes it.  Read
+  // stale it calls a plainly visible cursor off screen ("zt" onto a far line
+  // is enough); only queries between redraws ever saw that.
+  if (get_decouplecursor_value(wp)) {
+    validate_botline_win(wp);
+  }
+  // Decided once: the places below must agree, and nothing in between moves
+  // w_topline or w_botline (the branch that moves w_skipcol is skipped here).
+  bool const decoupled = cursor_is_decoupled(wp);
+
   // Next make sure that w_cline_row is valid.
   if (!(wp->w_valid & VALID_CROW)) {
-    curs_rows(wp);
+    curs_rows(wp, decoupled);
   }
 
   // Compute the number of virtual columns.
@@ -1014,7 +1045,10 @@ void curs_columns(win_T *wp, int may_scroll)
       wp->w_wrow += n;
     }
   } else if (may_scroll
-             && !wp->w_cline_folded) {
+             && !wp->w_cline_folded
+             // 'decouplecursor': nothing to keep on screen, and scrolling
+             // sideways would slide the view off the text being looked at.
+             && !decoupled) {
     // No line wrapping: compute wp->w_leftcol if scrolling is on and line
     // is not folded.
     // If scrolling is off, wp->w_leftcol is assumed to be 0
@@ -1078,7 +1112,10 @@ void curs_columns(win_T *wp, int may_scroll)
       && wp->w_view_height != 0
       && wp->w_cursor.lnum == wp->w_topline
       && width2 > 0
-      && wp->w_view_width != 0) {
+      && wp->w_view_width != 0
+      // 'decouplecursor': moving w_skipcol to fit the cursor on screen is the
+      // same chase as scrolling sideways after it.
+      && !decoupled) {
     // Cursor past end of screen.  Happens with a single line that does
     // not fit on screen.  Find a skipcol to show the text around the
     // cursor.  Avoid scrolling all the time. compute value of "extra":
@@ -1177,7 +1214,56 @@ void curs_columns(win_T *wp, int may_scroll)
   wp->w_valid_leftcol = wp->w_leftcol;
   wp->w_valid_skipcol = wp->w_skipcol;
 
+  wp->w_cursor_offscreen = decoupled;
+  if (decoupled) {
+    // 'decouplecursor': the cursor line is not displayed, so the row counted
+    // above names no row of this window.  Say so instead of inventing one.
+    // The edge it went off is kept separately, for what must draw regardless.
+    wp->w_cursor_edge_row = cursor_is_above_view(wp)
+                            ? 0
+                            : MAX(wp->w_view_height - 1 - wp->w_empty_rows, 0);
+    wp->w_cursor_edge_col = MIN(MAX(wp->w_wcol, 0), MAX(wp->w_view_width - 1, 0));
+    wp->w_wrow = -1;
+    wp->w_wcol = -1;
+  }
+
+  // 'decouplecursor': the marker lives on the grid, so moving the cursor does
+  // not take it off.  Ask for a redraw whenever it must appear, move or go --
+  // a cursor move schedules none.  Edge-triggered: a still marker costs one
+  // comparison.
+  if (decoupled
+      ? (wp->w_dcu_lnum == 0
+         || wp->w_cursor_edge_row != wp->w_dcu_row
+         || wp->w_cursor_edge_col != wp->w_dcu_col)
+      : wp->w_dcu_lnum != 0) {
+    redraw_later(wp, UPD_VALID);
+  }
+
   wp->w_valid |= VALID_WCOL|VALID_WROW|VALID_VIRTCOL;
+}
+
+/// Screen position of the cursor within window "wp", zero-based.  With
+/// 'decouplecursor' it may have none; same contract as textpos2screenpos().
+/// Reads the cache without validating, so replacing a raw w_wrow/w_wcol read
+/// with this cannot introduce a scroll where there was none.
+///
+/// @param[out] rowp  window row, or the edge row the cursor went off
+/// @param[out] colp  window column, clamped likewise
+/// @return  true when the cursor really is there.  The UI cursor and the
+///          marker may ignore it; the rest must not.
+bool cursor_screenpos(win_T *wp, int *rowp, int *colp)
+  FUNC_ATTR_NONNULL_ALL
+{
+  bool const visible = !wp->w_cursor_offscreen;
+  int const row = visible ? wp->w_wrow : wp->w_cursor_edge_row;
+  int const col = visible ? wp->w_wcol : wp->w_cursor_edge_col;
+
+  // Always inside the window: either value may describe geometry the window
+  // has already lost, and neither grid_adjust() nor ui_grid_cursor_goto()
+  // bounds-checks what it is handed.
+  *rowp = MIN(MAX(row, 0), MAX(wp->w_view_height - 1, 0));
+  *colp = MIN(MAX(col, 0), MAX(wp->w_view_width - 1, 0));
+  return visible;
 }
 
 /// Compute the screen position of text character at "pos" in window "wp"
@@ -1423,6 +1509,70 @@ static void cursor_correct_sms(win_T *wp)
   }
 }
 
+/// 'decouplecursor': true when the cursor is parked outside "wp"'s visible
+/// lines.  Uses "wp"'s effective (global-local) value, so a window can be
+/// decoupled while its neighbours are not; callers that mean the UI cursor
+/// must check "wp == curwin" themselves.
+bool cursor_is_decoupled(win_T *wp)
+{
+  if (!get_decouplecursor_value(wp)) {
+    return false;
+  }
+  if (wp->w_cursor.lnum < wp->w_topline || wp->w_cursor.lnum >= wp->w_botline) {
+    return true;
+  }
+  // With 'smoothscroll' the view can scroll past the start of the cursor line
+  // itself, hiding it just as whole lines scrolling by would; otherwise
+  // CTRL-E's effect would depend on whether that line wraps.
+  if (wp->w_skipcol > 0 && wp->w_cursor.lnum == wp->w_topline) {
+    colnr_T vcol;
+    getvvcol(wp, &wp->w_cursor, &vcol, NULL, NULL, GETVCOL_DISP);
+    if (wp->w_skipcol + sms_marker_overlap(wp, -1) > vcol) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// 'decouplecursor': of an off-view cursor, true when it is before the first
+/// displayed cell -- which edge to clamp to and which way the marker points.
+/// Not simply "above w_topline": 'smoothscroll' can hide a cursor that is on
+/// the topline itself, because w_skipcol scrolled past it.
+bool cursor_is_above_view(win_T *wp)
+  FUNC_ATTR_PURE
+{
+  return wp->w_cursor.lnum < wp->w_topline
+         || (wp->w_skipcol > 0 && wp->w_cursor.lnum == wp->w_topline);
+}
+
+/// 'decouplecursor': declare that "wp"'s view was deliberately scrolled away
+/// from the cursor and must stay put until the cursor moves for real.
+/// update_topline() honours the pin directly, so the many unrelated reasons to
+/// invalidate the view cache no longer drag the view back as a side effect.
+void decouple_pin_view(win_T *wp)
+{
+  set_topline_valid(wp);
+  wp->w_view_pinned = true;
+}
+
+/// 'decouplecursor': the option was turned off while the cursor was parked
+/// off-view.  Warp the cursor to the edge its marker was on rather than haul
+/// the view back: the user is looking at the view, and leaving the two
+/// disagreeing is what made every position query lie.  cursor_correct() and
+/// cursor_correct_sms() both work off "wp", so a non-current window is fine.
+void decouple_release_view(win_T *wp)
+{
+  linenr_T const prev_lnum = wp->w_cursor.lnum;
+
+  wp->w_view_pinned = false;
+  wp->w_valid &= ~(VALID_WROW|VALID_WCOL);
+  cursor_correct(wp);
+  cursor_correct_sms(wp);
+  if (wp->w_cursor.lnum != prev_lnum) {
+    coladvance(wp, wp->w_curswant);
+  }
+}
+
 /// Scroll "count" lines up or down, and redraw.
 void scroll_redraw(int up, linenr_T count)
 {
@@ -1430,12 +1580,17 @@ void scroll_redraw(int up, linenr_T count)
   int prev_skipcol = curwin->w_skipcol;
   int prev_topfill = curwin->w_topfill;
   linenr_T prev_lnum = curwin->w_cursor.lnum;
+  const bool dcu = get_decouplecursor_value(curwin);
 
   bool moved = up
-               ? scrollup(curwin, count, true)
-               : scrolldown(curwin, count, true);
+               ? scrollup(curwin, count, true, dcu)
+               : scrolldown(curwin, count, true, dcu);
 
-  if (get_scrolloff_value(curwin) > 0) {
+  if (dcu) {
+    // 'decouplecursor': the cursor was left alone, so there is nothing to
+    // correct -- just keep the view we chose.
+    decouple_pin_view(curwin);
+  } else if (get_scrolloff_value(curwin) > 0) {
     // Adjust the cursor position for 'scrolloff'.  Mark w_topline as
     // valid, otherwise the screen jumps back at the end of the file.
     cursor_correct(curwin);
@@ -1471,7 +1626,11 @@ void scroll_redraw(int up, linenr_T count)
     curwin->w_viewport_invalid = true;
   }
 
-  cursor_correct_sms(curwin);
+  if (!dcu) {
+    // 'decouplecursor': hauling the cursor into the visible part of a
+    // 'smoothscroll' topline is exactly the drag this option stops.
+    cursor_correct_sms(curwin);
+  }
   if (curwin->w_cursor.lnum != prev_lnum) {
     coladvance(curwin, curwin->w_curswant);
   }
@@ -1482,12 +1641,18 @@ void scroll_redraw(int up, linenr_T count)
 ///
 /// @param line_count number of lines to scroll
 /// @param byfold if true, count a closed fold as one line
-bool scrolldown(win_T *wp, linenr_T line_count, int byfold)
+/// @param keep_cursor 'decouplecursor': leave the cursor below the last visible line instead of
+///                    dragging it up into the view.  The caller pins the view afterwards.
+/// @return  true when the view moved (with "keep_cursor"), or the cursor moved (otherwise)
+bool scrolldown(win_T *wp, linenr_T line_count, int byfold, bool keep_cursor)
 {
   int done = 0;                // total # of physical lines done
   int width1 = 0;
   int width2 = 0;
   bool do_sms = wp->w_p_wrap && wp->w_p_sms;
+  linenr_T entry_topline = wp->w_topline;
+  int entry_topfill = wp->w_topfill;
+  colnr_T entry_skipcol = wp->w_skipcol;
 
   if (do_sms) {
     width1 = wp->w_view_width - win_col_off(wp);
@@ -1573,6 +1738,16 @@ bool scrolldown(win_T *wp, linenr_T line_count, int byfold)
   }
   check_topfill(wp, true);
 
+  if (keep_cursor) {
+    // 'decouplecursor': skip moving the cursor into the view below.  w_wrow
+    // was advanced by "done" above and no longer names a row, so drop it;
+    // curs_columns() recomputes it.
+    wp->w_valid &= ~(VALID_WROW|VALID_WCOL|VALID_CHEIGHT|VALID_CROW|VALID_VIRTCOL);
+    return wp->w_topline != entry_topline
+           || wp->w_topfill != entry_topfill
+           || wp->w_skipcol != entry_skipcol;
+  }
+
   // Compute the row number of the last row of the cursor line
   // and move the cursor onto the displayed part of the window.
   int wrow = wp->w_wrow;
@@ -1610,7 +1785,10 @@ bool scrolldown(win_T *wp, linenr_T line_count, int byfold)
 ///
 /// @param line_count number of lines to scroll
 /// @param byfold if true, count a closed fold as one line
-bool scrollup(win_T *wp, linenr_T line_count, bool byfold)
+/// @param keep_cursor 'decouplecursor': leave the cursor above the first visible line instead of
+///                    dragging it down into the view.  The caller pins the view afterwards.
+/// @return  true when the view moved
+bool scrollup(win_T *wp, linenr_T line_count, bool byfold, bool keep_cursor)
 {
   linenr_T topline = wp->w_topline;
   linenr_T botline = wp->w_botline;
@@ -1692,7 +1870,7 @@ bool scrollup(win_T *wp, linenr_T line_count, bool byfold)
   hasFolding(wp, wp->w_topline, &wp->w_topline, NULL);
 
   wp->w_valid &= ~(VALID_WROW|VALID_CROW|VALID_BOTLINE);
-  if (wp->w_cursor.lnum < wp->w_topline) {
+  if (!keep_cursor && wp->w_cursor.lnum < wp->w_topline) {
     wp->w_cursor.lnum = wp->w_topline;
     wp->w_valid &=
       ~(VALID_WROW|VALID_WCOL|VALID_CHEIGHT|VALID_CROW|VALID_VIRTCOL);
@@ -1814,6 +1992,15 @@ void scrolldown_clamp(void)
 
   validate_cursor(curwin);        // w_wrow needs to be valid
 
+  // 'decouplecursor': the clamp exists to refuse a scroll that would push the
+  // cursor off screen; once it is already off there is nothing left to refuse,
+  // and the arithmetic below would decide by accident off a w_wrow of -1.
+  if (curwin->w_cursor_offscreen) {
+    scrolldown(curwin, 1, false, true);
+    decouple_pin_view(curwin);
+    return;
+  }
+
   // Compute the row number of the last row of the cursor line
   // and make sure it doesn't go off the screen. Make sure the cursor
   // doesn't go past 'scrolloff' lines from the screen end.
@@ -1855,9 +2042,15 @@ void scrollup_clamp(void)
 
   validate_cursor(curwin);        // w_wrow needs to be valid
 
+  // 'decouplecursor': see scrolldown_clamp(); nothing left to clamp against.
+  if (curwin->w_cursor_offscreen) {
+    scrollup(curwin, 1, false, true);
+    decouple_pin_view(curwin);
+    return;
+  }
+
   // Compute the row number of the first row of the cursor line
-  // and make sure it doesn't go off the screen. Make sure the cursor
-  // doesn't go before 'scrolloff' lines from the screen start.
+  // and make sure it doesn't go before 'scrolloff' lines from the screen start.
   int start_row = (curwin->w_wrow
                    - plines_win_nofill(curwin, curwin->w_topline, true)
                    - curwin->w_topfill);
@@ -2283,9 +2476,9 @@ void scroll_cursor_bot(win_T *wp, int min_scroll, bool set_topbot)
     scroll_cursor_halfway(wp, eof_pressure, true);
   } else if (line_count > 0) {
     if (do_sms) {
-      scrollup(wp, scrolled, true);  // TODO(vim):
+      scrollup(wp, scrolled, true, false);  // TODO(vim):
     } else {
-      scrollup(wp, line_count, true);
+      scrollup(wp, line_count, true, false);
     }
   }
 
@@ -2753,6 +2946,8 @@ void do_check_cursorbind(void)
     curbuf = curwin->w_buffer;
     // skip original window and windows with 'nocursorbind'
     if (curwin != old_curwin && curwin->w_p_crb) {
+      // 'decouplecursor' is global-local: the bound window decides.
+      const bool dcu = get_decouplecursor_value(curwin);
       if (curwin->w_p_diff) {
         curwin->w_cursor.lnum =
           diff_get_corresponding_line(old_curbuf, line);
@@ -2772,8 +2967,8 @@ void do_check_cursorbind(void)
         check_cursor(curwin);
 
         // Avoid a scroll here for the cursor position, 'scrollbind' is
-        // more important.
-        if (!curwin->w_p_scb) {
+        // more important, and so is a 'decouplecursor' view left behind.
+        if (!curwin->w_p_scb && !dcu) {
           validate_cursor(curwin);
         }
 
@@ -2783,9 +2978,13 @@ void do_check_cursorbind(void)
       mb_adjust_cursor();
       redraw_later(curwin, UPD_VALID);
 
-      // Only scroll when 'scrollbind' hasn't done this.
-      if (!curwin->w_p_scb) {
+      // Only scroll when 'scrollbind' hasn't done this, and not under
+      // 'decouplecursor': 'cursorbind' still keeps the bound cursors in exact
+      // correspondence, it just doesn't drag this window's view along too.
+      if (!curwin->w_p_scb && !dcu) {
         update_topline(curwin);
+      } else if (dcu) {
+        decouple_pin_view(curwin);
       } else {
         // A later view query must not scroll an already bound view.
         set_topline_valid(curwin);

@@ -740,8 +740,11 @@ void f_winbufnr(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 /// "wincol()" function
 void f_wincol(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 {
+  int row, col;
   validate_cursor(curwin);
-  rettv->vval.v_number = curwin->w_wcol + 1;
+  // Zero when the cursor is not on screen ('decouplecursor'), the answer
+  // screenpos() gives for a position that is not displayed.
+  rettv->vval.v_number = cursor_screenpos(curwin, &row, &col) ? col + 1 : 0;
 }
 
 /// "winheight(nr)" function
@@ -777,8 +780,11 @@ void f_winlayout(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 /// "winline()" function
 void f_winline(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 {
+  int row, col;
   validate_cursor(curwin);
-  rettv->vval.v_number = curwin->w_wrow + 1;
+  // Zero when the cursor is not on screen ('decouplecursor'), the answer
+  // screenpos() gives for a position that is not displayed.
+  rettv->vval.v_number = cursor_screenpos(curwin, &row, &col) ? row + 1 : 0;
 }
 
 /// "winnr()" function
@@ -869,6 +875,13 @@ void f_winrestview(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
     curwin->w_topline = curbuf->b_ml.ml_line_count;
   }
   check_topfill(curwin, true);
+
+  // 'decouplecursor': the restored view may be deliberately off the cursor.
+  // Nothing else re-establishes the pin, so the next update_topline() would
+  // undo the restore -- breaking the save/restore pattern plugins rely on.
+  if (cursor_is_decoupled(curwin)) {
+    decouple_pin_view(curwin);
+  }
 }
 
 /// "winsaveview()" function

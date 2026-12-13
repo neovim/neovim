@@ -87,6 +87,7 @@ EXTERN const char *hlf_names[] INIT( = {
   [HLF_TSNC] = "StatusLineTermNC",
   [HLF_PRE] = "PreInsert",
   [HLF_PBR] = "PmenuBorder",
+  [HLF_DCU] = "DecoupledCursor",
 });
 
 EXTERN int highlight_attr[HLF_COUNT];     // Highl. attr for each context.

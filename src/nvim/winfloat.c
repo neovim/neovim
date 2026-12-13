@@ -217,10 +217,15 @@ void win_config_float(win_T *wp, WinConfig fconfig)
   wp->w_height = MAX(fconfig.height, 1);
 
   if (fconfig.relative == kFloatRelativeCursor) {
+    // 'decouplecursor': "relative to the cursor" has no answer off screen.
+    // Anchor to the edge it went off, where its marker is -- a hover popup
+    // next to the visible marker beats one on a row that is not there.
     validate_cursor(curwin);
+    int wrow, wcol;
+    cursor_screenpos(curwin, &wrow, &wcol);
     fconfig.relative = kFloatRelativeWindow;
-    fconfig.row += curwin->w_wrow;
-    fconfig.col += curwin->w_wcol;
+    fconfig.row += wrow;
+    fconfig.col += wcol;
     fconfig.window = curwin->handle;
   } else if (fconfig.relative == kFloatRelativeMouse) {
     int row = mouse_row;
@@ -445,8 +450,10 @@ static inline win_T *win_float_special_fail(win_T *wp, Error *err)
 void win_float_anchor_preview(win_T *wp)
   FUNC_ATTR_NONNULL_ALL
 {
-  wp->w_wantline = curwin->w_winrow + curwin->w_wrow;
-  wp->w_wantcol = curwin->w_wincol + curwin->w_wcol;
+  int wrow, wcol;
+  cursor_screenpos(curwin, &wrow, &wcol);
+  wp->w_wantline = curwin->w_winrow + wrow;
+  wp->w_wantcol = curwin->w_wincol + wcol;
 }
 
 /// Creates a special floatwin: a 'previewpopup' preview or a pum-info popup.
@@ -457,8 +464,10 @@ void win_float_anchor_preview(win_T *wp)
 win_T *win_float_special(bool enter, bool new_buf, WinKind kind)
 {
   WinConfig config = WIN_CONFIG_INIT;
-  config.col = curwin->w_wcol;
-  config.row = curwin->w_wrow;
+  int wrow, wcol;
+  cursor_screenpos(curwin, &wrow, &wcol);
+  config.col = wcol;
+  config.row = wrow;
   config.relative = kFloatRelativeEditor;
   config.focusable = false;
   config.mouse = true;

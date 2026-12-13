@@ -153,6 +153,7 @@ static const char *highlight_init_both[] = {
   "RedrawDebugNormal gui=reverse   cterm=reverse",
   "TabLineSel        guifg=fg      guibg=bg                gui=bold cterm=nocombine",
   "TermCursor        gui=reverse   cterm=reverse",
+  "DecoupledCursor   gui=reverse   cterm=reverse",
   "Underlined        gui=underline cterm=underline",
   "Bold              gui=bold        cterm=bold",
   "Italic            gui=italic      cterm=italic",

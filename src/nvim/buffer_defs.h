@@ -207,6 +207,8 @@ typedef struct {
 #define w_p_so w_onebuf_opt.wo_so      // 'scrolloff' local value
   OptInt wo_sop;
 #define w_p_sop w_onebuf_opt.wo_sop    // 'scrolloffpad' local value
+  int wo_dcu;
+#define w_p_dcu w_onebuf_opt.wo_dcu    // 'decouplecursor' local value
   char *wo_winhl;
 #define w_p_winhl w_onebuf_opt.wo_winhl    // 'winhighlight'
   char *wo_lcs;
@@ -1103,6 +1105,8 @@ typedef struct {
   schar_T lastline;
   schar_T trunc;
   schar_T truncrl;
+  schar_T dcup;
+  schar_T dcdown;
 } fcs_chars_T;
 
 /// Structure which contains all information that belongs to a window.
@@ -1150,6 +1154,13 @@ struct window_S {
                                     ///< for closed folds.
   linenr_T w_last_cursorline;       ///< where last 'cursorline' was drawn
 
+  /// 'decouplecursor': the arrow marking an off-view cursor goes straight to
+  /// the grid, so line drawing does not know the cell is taken.  Remember
+  /// where, to repaint that line once the arrow moves or goes.
+  linenr_T w_dcu_lnum;              ///< line drawn over, 0 for no arrow
+  int w_dcu_row;                    ///< window row it was drawn at
+  int w_dcu_col;                    ///< window column it was drawn at
+
   // the next seven are used to update the visual part
   char w_old_visual_mode;           ///< last known Visual.mode
   linenr_T w_old_cursor_lnum;       ///< last known end of visual part
@@ -1173,6 +1184,10 @@ struct window_S {
                                     // top of the window
   bool w_topline_was_set;           // flag set to true when topline is set,
                                     // e.g. by winrestview()
+  /// 'decouplecursor': the view was deliberately scrolled away from the cursor
+  /// and must stay put; without it the only thing holding it is the
+  /// VALID_TOPLINE cache flag.  Released by a real cursor motion.
+  bool w_view_pinned;
   int w_topfill;                    // number of filler lines above w_topline
   int w_old_topfill;                // w_topfill at last redraw
   bool w_botfill;                   // true when filler lines are actually
@@ -1269,7 +1284,18 @@ struct window_S {
   // w_wrow and w_wcol specify the cursor position in the window.
   // This is related to positions in the window, not in the display or
   // buffer, thus w_wrow is relative to w_winrow.
-  int w_wrow, w_wcol;               // cursor position in window
+  //
+  // It does not always have one: with 'decouplecursor' the cursor can be
+  // parked outside the visible lines, and then w_wrow/w_wcol are -1.  Ask
+  // cursor_screenpos() rather than reading them raw.  These fields are the
+  // cached result of the last curs_columns(); the live answer is
+  // cursor_is_decoupled().
+  int w_wrow, w_wcol;               // cursor position in window, -1 when none
+  bool w_cursor_offscreen;          // cursor has no position in this window
+  // The edge the cursor went off, so the UI cursor and the marker have a cell.
+  // Only meaningful while w_cursor_offscreen, and named apart from
+  // w_wrow/w_wcol on purpose: a substitute for the position, not the position.
+  int w_cursor_edge_row, w_cursor_edge_col;
   int w_wcol_conceal_off;           // Screen cells concealed before w_wcol on
                                     // the cursor's screen line, set by win_line()
 

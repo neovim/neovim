@@ -2372,6 +2372,60 @@ local options = {
       varname = 'p_def',
     },
     {
+      abbreviation = 'dcu',
+      cb = 'did_set_decouplecursor',
+      defaults = false,
+      desc = [=[
+        EXPERIMENTAL.  This option lifts an assumption Vim and Nvim have
+        always held -- that the cursor is somewhere on the screen -- so
+        third-party UIs, and plugins that compute screen positions, may not
+        expect what it allows.  It is off by default and its details may
+        change.
+
+        When on, scrolling the view (with CTRL-E, CTRL-Y, the mouse wheel, or
+        'scrollbind') no longer forces the cursor to stay within the visible
+        lines.  The cursor keeps its buffer position; moving it for real
+        (with any motion command) will scroll the view to show it again,
+        same as always.
+
+        Turning the option off while the cursor is out of view moves the
+        cursor to the window edge it went off -- where its marker is -- and
+        leaves the view where it is, rather than scrolling the view back.
+
+        While the cursor is scrolled out of view it cannot be drawn at the
+        line it is really on, so it is drawn clamped to the window edge it
+        went off, and an arrow ("↑" or "↓", see the "dcup" and "dcdown" items
+        of 'fillchars') is drawn into that same cell to show which way it
+        went.  Because the cursor is on that cell, the terminal draws the
+        arrow inverted.  The arrow uses the |hl-DecoupledCursor| group.
+
+        While the cursor is out of view it has no position in the window, so
+        |winline()| and |wincol()| return zero, the way |screenpos()| already
+        does for a buffer position that is not displayed.  A float opened
+        with `relative='cursor'` and the popup menu are anchored to the
+        window edge the cursor went off, where its marker is.  The view does
+        not scroll sideways to follow a cursor that cannot be seen.
+
+        Only affects vertical scrolling; 'sidescrolloff' is unaffected, and
+        CTRL-F, CTRL-B, CTRL-D and CTRL-U are unaffected since they
+        intentionally reposition the cursor as part of the command.
+
+        The window-local value decides for the window being scrolled.  For
+        'scrollbind' and 'cursorbind' windows that is the window that follows
+        along, not the one that was scrolled directly, so a window can opt out
+        of being decoupled by a window it is bound to.
+
+        After using the local value, go back to the global value with: >vim
+        	setlocal decouplecursor<
+        <
+      ]=],
+      full_name = 'decouplecursor',
+      scope = { 'global', 'win' },
+      short_desc = N_("don't force the cursor to follow view scrolling"),
+      type = 'boolean',
+      varname = 'p_dcu',
+    },
+    {
       abbreviation = 'deco',
       defaults = false,
       desc = [=[
@@ -3380,6 +3434,8 @@ local options = {
           { 'lastline', 'char', { def = '@' } },
           { 'trunc', 'char', { def = '>' } },
           { 'truncrl', 'char', { def = '<' } },
+          { 'dcup', 'char', { def = '↑', fallback = '^' } },
+          { 'dcdown', 'char', { def = '↓', fallback = 'v' } },
         },
       },
       desc = [=[
@@ -3455,6 +3511,10 @@ local options = {
           trunc		one of the many Popup menu highlighting groups like
         		|hl-PmenuSel|
           truncrl	same as "trunc"
+          dcup		'↑' or '^'	cursor scrolled off the top of the
+          				window ('decouplecursor')
+          dcdown	'↓' or 'v'	cursor scrolled off the bottom of the
+          				window ('decouplecursor')
       ]=],
       expand_cb = 'expand_set_chars_option',
       full_name = 'fillchars',

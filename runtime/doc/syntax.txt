@@ -5388,6 +5388,9 @@ EndOfBuffer	Filler lines (~) after the last line in the buffer.
 		By default, this is highlighted like |hl-NonText|.
 							*hl-TermCursor*
 TermCursor	Cursor in a focused terminal.
+							*hl-DecoupledCursor*
+DecoupledCursor	The arrow drawn at the window edge for a cursor scrolled out
+		of view with 'decouplecursor'.
 							*hl-OkMsg*
 OkMsg		Success messages.
 							*hl-WarningMsg*

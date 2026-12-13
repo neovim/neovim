@@ -830,14 +830,17 @@ void setcursor_mayforce(win_T *wp, bool force)
   if (force || redrawing()) {
     validate_cursor(wp);
 
-    int row = wp->w_wrow;
-    int col = wp->w_wcol;
+    // The one UI cursor has to be somewhere, so this is one of the two
+    // callers entitled to cursor_screenpos()'s clamped answer.
+    int row, col;
+    cursor_screenpos(wp, &row, &col);
+
     if (wp->w_p_rl) {
       // With 'rightleft' set and the cursor on a double-wide character,
       // position it on the leftmost column.
       char *cursor = ml_get_buf(wp->w_buffer, wp->w_cursor.lnum) + wp->w_cursor.col;
-      col = wp->w_view_width - wp->w_wcol - ((utf_ptr2cells(cursor) == 2
-                                              && vim_isprintc(utf_ptr2char(cursor))) ? 2 : 1);
+      col = wp->w_view_width - col - ((utf_ptr2cells(cursor) == 2
+                                       && vim_isprintc(utf_ptr2char(cursor))) ? 2 : 1);
     }
 
     ScreenGrid *grid = grid_adjust(&wp->w_grid, &row, &col);
@@ -2110,7 +2113,10 @@ static void win_update(win_T *wp)
                         || (wp->w_match_head != NULL
                             && buf->b_mod_set && buf->b_mod_xlines != 0)))))
         || lnum == wp->w_cursorline
-        || lnum == wp->w_last_cursorline) {
+        || lnum == wp->w_last_cursorline
+        // 'decouplecursor': carries a leftover arrow glyph, which only
+        // redrawing the line itself takes back off the grid.
+        || lnum == wp->w_dcu_lnum) {
       if (lnum == mod_top) {
         top_to_mod = false;
       }
@@ -2520,7 +2526,11 @@ redr_statuscol:
     // changes are relevant).
     wp->w_valid |= VALID_BOTLINE;
     wp->w_viewport_invalid = true;
-    if (wp == curwin && wp->w_botline != old_botline && !recursive) {
+    // 'decouplecursor': the correction below would scroll the view straight
+    // back to the cursor.  It fires whenever the approximated w_botline turns
+    // out wrong -- which treesitter does on nearly every frame.
+    if (wp == curwin && wp->w_botline != old_botline && !recursive
+        && !cursor_is_decoupled(wp)) {
       recursive = true;
       curwin->w_valid &= ~VALID_TOPLINE;
       update_topline(curwin);  // may invalidate w_botline again
@@ -2540,6 +2550,38 @@ redr_statuscol:
 
   if (nrwidth_before != wp->w_nrwidth && buf->terminal) {
     terminal_check_size(buf->terminal);
+  }
+
+  // 'decouplecursor': clamped to an edge the cursor looks like one really on
+  // that line, so draw an arrow into the same cell to say which way it went.
+  // The UI cursor shares the cell, so the terminal inverts it for free.
+  wp->w_dcu_lnum = 0;
+  if (cursor_is_decoupled(wp)) {
+    // The other caller entitled to the clamped position: it marks the edge.
+    // Validate inside the branch -- validate_cursor() may scroll the window
+    // sideways, which must not happen for every window on every redraw.
+    validate_cursor(wp);
+    int dcu_row, dcu_col;
+    cursor_screenpos(wp, &dcu_row, &dcu_col);
+    bool const above = cursor_is_above_view(wp);
+    grid_line_start(&wp->w_grid, dcu_row);
+    grid_line_put_schar(dcu_col,
+                        above ? wp->w_p_fcs_chars.dcup : wp->w_p_fcs_chars.dcdown,
+                        win_hl_attr(wp, HLF_DCU));
+    grid_line_flush();
+
+    // The glyph went straight to the grid, so w_lines[] still believes the row
+    // holds unmodified text; without dropping that entry a later redraw reuses
+    // the row and scrolls a stale arrow to a new position.  That stops the row
+    // being *reused* but does not ask for it to be drawn again -- w_dcu_lnum
+    // is what the line loop above tests, and curs_columns() schedules it.
+    if (wp->w_lines_valid > 0) {
+      int const dcu_idx = above ? 0 : wp->w_lines_valid - 1;
+      wp->w_lines[dcu_idx].wl_valid = false;
+      wp->w_dcu_lnum = wp->w_lines[dcu_idx].wl_lnum;
+    }
+    wp->w_dcu_row = dcu_row;
+    wp->w_dcu_col = dcu_col;
   }
 
   // restore got_int, unless CTRL-C was hit while redrawing

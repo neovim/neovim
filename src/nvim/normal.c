@@ -2163,7 +2163,11 @@ void check_scrollbind(linenr_T vtopline_diff, int leftcol_diff)
 
     // do the vertical scroll
     if (want_ver) {
+      // 'decouplecursor' is global-local: the window that follows decides.
+      const bool dcu = get_decouplecursor_value(curwin);
       if (old_curwin->w_p_diff && curwin->w_p_diff) {
+        // 'decouplecursor' needs nothing here: diff_set_topline() only moves
+        // the topline, and the pin is taken below with the other branch's.
         diff_set_topline(old_curwin, curwin);
       } else {
         curwin->w_scbind_pos += vtopline_diff;
@@ -2180,14 +2184,18 @@ void check_scrollbind(linenr_T vtopline_diff, int leftcol_diff)
 
         int y = new_vtopline - curr_vtopline;
         if (y > 0) {
-          scrollup(curwin, y, false);
+          scrollup(curwin, y, false, dcu);
         } else {
-          scrolldown(curwin, -y, false);
+          scrolldown(curwin, -y, false, dcu);
         }
       }
 
       redraw_later(curwin, UPD_VALID);
-      cursor_correct(curwin);
+      if (dcu) {
+        decouple_pin_view(curwin);
+      } else {
+        cursor_correct(curwin);
+      }
       curwin->w_redr_status = true;
     }
 
