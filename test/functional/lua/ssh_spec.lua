@@ -177,9 +177,12 @@ describe('remote-ssh', function()
   ---
   --- @param behavior? table Optional fields:
   ---   - `confirm`: Result of `confirm()`.
-  ---   - `ssh_config`, `uname`: Output of `ssh -G`, of `uname -s && uname -m`.
+  ---   - `ssh_config`: Output of `ssh -G`.
   ---   - `digest`: Digest of the release archive (any platform) per the GitHub API (a file), by
   ---     default `sha256:aaa…`. `false`: The API fails.
+  ---   - `uname`: output of `uname -s && uname -m`, by default `{ stdout = 'Linux\nx86_64\n' }`.
+  ---     - `stdout`, `stderr`: Printed
+  ---     - `exit`: Exit code.
   ---   - `tunnel`: The tunnel (`-L`) command, by default `{ serve = true }`:
   ---     - `serve`: Serves a headless Nvim at the `-L` socket, then prints NVIM_READY.
   ---     - `stdout`, `stderr`: Printed.
