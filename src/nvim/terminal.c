@@ -2953,6 +2953,7 @@ static void set_scrollback_limit(Terminal *term, size_t lines, bool keep_history
   lines = MIN(lines, SB_MAX);  // 'scrollback' is -1 until TermOpen: (size_t)-1 => SB_MAX.
   GhosttyTerminalMemoryUsage mem = GHOSTTY_INIT_SIZED(GhosttyTerminalMemoryUsage);
   assert_ok(ghostty_terminal_get(term->ghostty, GHOSTTY_TERMINAL_DATA_MEMORY_USAGE, &mem));
+  assert(mem.primary_pages > 0);  // The primary screen always has a page.
   uint64_t page_bytes = mem.primary_resident_bytes / mem.primary_pages;
   // Row header + cells, +12.5% for per-page tables (styles, graphemes, …): measured +7.5%.
   uint64_t row_bytes = (8 + 8 * (uint64_t)MAX(Columns, 80)) * 9 / 8;

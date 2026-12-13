@@ -3488,9 +3488,12 @@ describe('TUI', function()
     child_exec_lua([[
       _G.termresponse = nil
       vim.api.nvim_create_autocmd('TermResponse', {
-        once = true,
         callback = function(ev)
-          _G.termresponse = ev.data.sequence
+          -- Ignore other responses, e.g. a late DA1 response to the startup query.
+          if ev.data.sequence:find(' q$') then
+            _G.termresponse = ev.data.sequence
+            return true
+          end
         end,
       })
     ]])
