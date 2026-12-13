@@ -102,7 +102,10 @@ void win_redr_status(win_T *wp)
   if (wp->w_status_height == 0 && !(is_stl_global && is_stl_curwin)) {
     // no status line, either global statusline is enabled or the window is a last window
     redraw_cmdline = true;
-  } else if (!redrawing()) {
+  } else if (!redrawing()
+             || (wp->w_floating && wp->w_status_height != 0
+                 && (wp->w_grid_alloc.rows != wp->w_height_outer
+                     || wp->w_grid_alloc.cols != wp->w_width_outer))) {
     // Don't redraw right now, do it later. Don't update status line when
     // popup menu is visible and may be drawn over it
     wp->w_redr_status = true;
