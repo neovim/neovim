@@ -1,7 +1,7 @@
 .{
     .name = .neovim,
     .fingerprint = 0x66eb090879307a38,
-    .version = "0.13.0",
+    .version = "0.14.0",
     .minimum_zig_version = "0.17.0",
 
     .dependencies = .{
@@ -12,6 +12,7 @@
         .ghostty = .{
             .url = "https://release.files.ghostty.org/libghostty-vt/1.1.0/libghostty-vt-1.1.0.tar.gz",
             .hash = "ghostty-1.4.1-dev-5UdBC6pyWwE3CxH7xzVwS5nlqRIJPdlJDMjbbByB7orq",
+            .lazy = true,
         },
         .luv = .{
             .url = "git+https://github.com/luvit/luv?ref=1.53.0-1#61e08e7b6911b43e4b8d9d16c0fee35f76729354",

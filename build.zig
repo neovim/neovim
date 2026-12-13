@@ -9,13 +9,13 @@ const lint = @import("src/lint.zig");
 
 const version = struct {
     const major = 0;
-    const minor = 13;
+    const minor = 14;
     const patch = 0;
     const prerelease = "-dev";
 
     const api_level = 15;
     const api_level_compat = 0;
-    const api_prerelease = true;
+    const api_prerelease = false;
 };
 
 pub const SystemIntegrationOptions = packed struct {
@@ -24,6 +24,7 @@ pub const SystemIntegrationOptions = packed struct {
     unibilium: bool,
     utf8proc: bool,
     uv: bool,
+    libghostty: bool,
 };
 
 // TODO(bfredl): this is for an upstream issue
@@ -103,16 +104,16 @@ pub fn build(b: *std.Build) !void {
         .unibilium = b.systemIntegrationOption("unibilium", .{}),
         .utf8proc = b.systemIntegrationOption("utf8proc", .{}),
         .uv = b.systemIntegrationOption("uv", .{}),
+        .libghostty = b.systemIntegrationOption("libghostty", .{}),
     };
     const ci_build = b.option(bool, "ci-build", "CI build") orelse false;
 
-    const ghostty = b.dependency("ghostty", .{
+    const ghostty = if (sys_opts.libghostty) null else b.lazyDependency("ghostty", .{
         .target = target,
         .optimize = optimize,
         .@"emit-lib-vt" = true,
         .@"emit-xcframework" = false,
     });
-    const ghostty_vt = ghostty.artifact("ghostty-vt-static");
 
     const ziglua = b.dependency("zlua", .{
         .target = target,
@@ -457,7 +458,11 @@ pub fn build(b: *std.Build) !void {
     if (iconv) |dep| {
         try unittest_include_path.append(b.allocator, dep.artifact("iconv").getEmittedIncludeTree());
     }
-    try unittest_include_path.append(b.allocator, ghostty_vt.getEmittedIncludeTree());
+    if (sys_opts.libghostty) {
+        try appendSystemIncludePath(b, &unittest_include_path, "libghostty-vt");
+    } else if (ghostty) |dep| {
+        try unittest_include_path.append(b.allocator, dep.artifact("ghostty-vt-static").getEmittedIncludeTree());
+    }
 
     const gen_headers, const funcs_data = try gen.nvim_gen_sources(
         b,
@@ -540,9 +545,13 @@ pub fn build(b: *std.Build) !void {
     if (is_windows) {
         nvim_mod.linkSystemLibrary("netapi32", .{});
     }
-    nvim_mod.linkLibrary(ghostty_vt);
+    if (sys_opts.libghostty) {
+        nvim_mod.linkSystemLibrary("libghostty-vt", .{});
+    } else if (ghostty) |dep| {
+        nvim_mod.linkLibrary(dep.artifact("ghostty-vt-static"));
+        nvim_mod.addIncludePath(dep.artifact("ghostty-vt-static").getEmittedIncludeTree());
+    }
     nvim_mod.addIncludePath(b.path("src"));
-    nvim_mod.addIncludePath(ghostty_vt.getEmittedIncludeTree());
     nvim_mod.addIncludePath(gen_config.getDirectory());
     nvim_mod.addIncludePath(gen_headers.getDirectory());
     try build_lua.add_lua_modules(nvim_mod, use_luajit, false);
@@ -624,8 +633,8 @@ pub fn build(b: *std.Build) !void {
         if (utf8proc) |dep| emcc.addFileArg(dep.artifact("utf8proc").getEmittedBin());
         if (unibilium) |dep| emcc.addFileArg(dep.artifact("unibilium").getEmittedBin());
         if (treesitter) |dep| emcc.addFileArg(dep.artifact("tree-sitter").getEmittedBin());
+        if (ghostty) |dep| emcc.addFileArg(dep.artifact("ghostty-vt-static").getEmittedBin());
         emcc.addArg("-Wl,--no-whole-archive");
-        emcc.addFileArg(ghostty_vt.getEmittedBin());
 
         const merged_subdir = "wasm-runtime-merged";
         const install_static_runtime = b.addInstallDirectory(.{
