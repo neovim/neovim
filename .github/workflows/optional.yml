@@ -67,4 +67,4 @@ jobs:
     uses: ./.github/workflows/test_windows.yml
     with:
       build_flags: "-D ENABLE_ASAN_UBSAN=ON"
-      timeout: 30
+      functionaltest_timeout: 40

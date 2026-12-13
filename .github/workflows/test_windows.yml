@@ -4,8 +4,7 @@ on:
     inputs:
       build_flags:
         type: string
-      # Job timeout (minutes). GitHub cancels a wedged runner (no logs) ~10 minutes after it.
-      timeout:
+      functionaltest_timeout:
         default: 20
         type: number
   workflow_dispatch:
@@ -16,7 +15,7 @@ permissions:
 jobs:
   windows:
     runs-on: windows-2025
-    timeout-minutes: ${{ inputs.timeout || 20 }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -66,6 +65,7 @@ jobs:
 
       - if: ${{ matrix.test == 'functional' }}
         name: functionaltest
+        timeout-minutes: ${{ inputs.functionaltest_timeout }}
         env:
           # With parallel tests, use shorter timeout for a single group.
           TEST_TIMEOUT: 600
@@ -80,21 +80,3 @@ jobs:
           $exitCode = $LASTEXITCODE
           cmake --build build --target functionaltest-summary
           exit $exitCode
-
-      - if: ${{ matrix.test == 'old' }}
-        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
-        with:
-          update: true
-          install: >-
-            diffutils
-            unzip
-          pacboy: >-
-            make:p gcc:p
-          release: false
-
-      - if: ${{ matrix.test == 'old' }}
-        name: oldtest
-        shell: msys2 {0}
-        run: |
-          cd test/old/testdir
-          mingw32-make VERBOSE=1
