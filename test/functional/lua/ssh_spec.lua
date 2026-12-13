@@ -280,8 +280,9 @@ describe('remote-ssh', function()
   it('get_system_info() hides known hosts warning upon connection failure', function()
     setup_fake_ssh({
       uname = {
-        stderr = "Warning: Permanently added '[localhost]:2222' (ED25519) to the list of known hosts.\nuser@localhost: Permission denied (publickey,password).\n",
-        exit = 255
+        stderr = "Warning: Permanently added '[localhost]:2222' (ED25519) to the list of known hosts.\n"
+          .. "user@localhost: Permission denied (publickey,password).\n",
+        exit = 255,
       }
     })
 
