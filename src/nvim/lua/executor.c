@@ -1781,7 +1781,7 @@ bool nlua_call_excmd(const char *module, const char *func, exarg_T *eap, const c
   lua_getglobal(lstate, "require");
   lua_pushstring(lstate, module);
   if (lua_pcall(lstate, 1, 1, 0) != 0) {
-    nlua_error(lstate, "E5108: %s");
+    nlua_error(lstate, "E5108: %.*s");
     return false;
   }
   lua_getfield(lstate, -1, func);

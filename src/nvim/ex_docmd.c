@@ -8179,9 +8179,9 @@ bool is_loclist_cmd(int cmdidx)
 static void ex_checkhealth(exarg_T *eap)
 {
   // Suppress the Lua error (E5108) so the VIMRUNTIME diagnostic is the primary error.
-  emsg_off++;
+  emsg_silent++;
   bool ok = nlua_call_excmd("vim.health", "_check", eap, &cmdmod, NULL);
-  emsg_off--;
+  emsg_silent--;
   if (ok) {
     return;
   }
