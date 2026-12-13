@@ -197,7 +197,7 @@ describe('remote-ssh', function()
       dir = fake_dir,
       nvim_prog = nvim_prog,
       ssh_config = behavior.ssh_config or 'stricthostkeychecking ask\nserveraliveinterval 0\n',
-      uname = behavior.uname or 'Linux\nx86_64\n',
+      uname = behavior.uname or { stdout = 'Linux\nx86_64\n' },
       tunnel = behavior.tunnel or { serve = true },
     })
     local fake_ssh = vim.fs.abspath('test/functional/fixtures/fake-ssh.lua')
@@ -251,7 +251,7 @@ describe('remote-ssh', function()
       { 'Linux\nx86_64\n', { 'linux', 'x86_64' } },
       { 'Darwin\narm64\n', { 'darwin', 'arm64' } },
     }) do
-      setup_fake_ssh({ uname = c[1] })
+      setup_fake_ssh({ uname = { stdout = c[1] } })
       eq(
         c[2],
         n.exec_lua(function()
@@ -260,7 +260,7 @@ describe('remote-ssh', function()
       )
     end
 
-    setup_fake_ssh({ uname = 'MSYS_NT-10.0-19045\nx86_64\n' })
+    setup_fake_ssh({ uname = { stdout = 'MSYS_NT-10.0-19045\nx86_64\n' } })
     t.matches(
       'Windows targets are not supported',
       t.pcall_err(n.exec_lua, function()
@@ -268,7 +268,7 @@ describe('remote-ssh', function()
       end)
     )
 
-    setup_fake_ssh({ uname = 'Linux\n\n' })
+    setup_fake_ssh({ uname = { stdout = 'Linux\n\n' } })
     eq(
       'Unexpected output from system info detection: Linux',
       t.pcall_err(n.exec_lua, function()
@@ -417,7 +417,7 @@ describe('remote-ssh', function()
     end
 
     -- No release for the platform: passes `-`, so the remote can only use a `$PATH` nvim.
-    setup_fake_ssh({ uname = 'FreeBSD\namd64\n' })
+    setup_fake_ssh({ uname = { stdout = 'FreeBSD\namd64\n' } })
     n.exec_lua(function()
       local _, teardown = require('vim.net._ssh').connect('ssh://user@test-server')
       teardown()
