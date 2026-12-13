@@ -2399,6 +2399,19 @@ local options = {
         went.  Because the cursor is on that cell, the terminal draws the
         arrow inverted.  The arrow uses the |hl-DecoupledCursor| group.
 
+        The same arrow is available to 'statusline' and 'rulerformat' as the
+        "%d" item, and the default 'rulerformat' puts it before the line
+        number.  Note "%l" itself stays a plain number.
+
+        The cursor itself can be styled with the "dc" mode of 'guicursor'.
+        This matters where a block cursor covers the arrow instead of
+        inverting it: give it a shape that leaves the cell readable. >vim
+        	set guicursor+=dc:hor20
+        <	Or hide the cursor and leave only the arrow, which needs
+        'termguicolors' because it relies on `blend`: >vim
+        	hi DecoupledCursorHidden blend=100
+        	set guicursor+=dc:DecoupledCursorHidden
+
         While the cursor is out of view it has no position in the window, so
         |winline()| and |wincol()| return zero, the way |screenpos()| already
         does for a buffer position that is not displayed.  A float opened
@@ -4210,6 +4223,7 @@ local options = {
         	cr	Command-line Replace mode
         	sm	showmatch in Insert mode
         	t	Terminal mode
+        	dc	cursor scrolled out of view ('decouplecursor')
         	a	all modes
         The argument-list is a dash separated list of these arguments:
         	hor{N}	horizontal bar, {N} percent of the character height
@@ -7443,7 +7457,7 @@ local options = {
       abbreviation = 'ruf',
       cb = 'did_set_rulerformat',
       validation_cb = 'validate_statustabline_rulerformat',
-      defaults = '%18(%l,%c%V%= %P%)%<',
+      defaults = '%18(%d%l,%c%V%= %P%)%<',
       desc = [=[
         This option determines the content of the ruler string, as displayed
         for the 'ruler' option.
@@ -9336,6 +9350,11 @@ local options = {
               Mnemonic: Offset from start of file (with one added)
         O N   As above, in hexadecimal.
         l N   Line number.
+        d S   Arrow showing which way the cursor is, when 'decouplecursor'
+              has left it scrolled out of view, and empty while it is
+              visible.  Uses the "dcup" and "dcdown" items of 'fillchars',
+              the same glyphs drawn in the window.  Separate from "l" so
+              that "l" stays a number.
         L N   Number of lines in buffer.
         c N   Column number (byte index).
         v N   Virtual column number (screen column).

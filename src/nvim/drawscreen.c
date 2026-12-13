@@ -833,7 +833,16 @@ void setcursor_mayforce(win_T *wp, bool force)
     // The one UI cursor has to be somewhere, so this is one of the two
     // callers entitled to cursor_screenpos()'s clamped answer.
     int row, col;
-    cursor_screenpos(wp, &row, &col);
+    bool const visible = cursor_screenpos(wp, &row, &col);
+
+    // 'decouplecursor': flag an off-view cursor so cursor_get_mode_idx() picks
+    // SHAPE_IDX_DCU, letting 'guicursor' give it a look of its own -- useful
+    // where an opaque cursor would cover the arrow instead of inverting it.
+    bool offscreen = wp == curwin && !visible;
+    if (offscreen != cursor_offscreen) {
+      cursor_offscreen = offscreen;
+      ui_cursor_shape();
+    }
 
     if (wp->w_p_rl) {
       // With 'rightleft' set and the cursor on a double-wide character,

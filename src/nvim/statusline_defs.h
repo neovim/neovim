@@ -15,6 +15,7 @@ typedef enum {
   STL_VIRTCOL         = 'v',  ///< Virtual column.
   STL_VIRTCOL_ALT     = 'V',  ///< - with 'if different' display.
   STL_LINE            = 'l',  ///< Line number of cursor.
+  STL_DECOUPLED       = 'd',  ///< Arrow when the cursor is scrolled out of view.
   STL_NUMLINES        = 'L',  ///< Number of lines in buffer.
   STL_BUFNO           = 'n',  ///< Current buffer number.
   STL_KEYMAP          = 'k',  ///< 'keymap' when active.

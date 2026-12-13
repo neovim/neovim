@@ -1457,7 +1457,7 @@ describe('default rulerformat', function()
                                                 hjkl              |
     ]])
 
-    local default_rulerformat = '%18(%l,%c%V%= %P%)%<'
+    local default_rulerformat = '%18(%d%l,%c%V%= %P%)%<'
 
     exec_lua("vim.o.rulerformat = ''")
     eq(default_rulerformat, eval('&rulerformat'))

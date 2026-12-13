@@ -131,10 +131,11 @@ describe("'decouplecursor'", function()
       command('set decouplecursor')
     end)
 
-    it('clamps the drawn cursor to the top edge and marks it', function()
+    it('signals the "decoupled" cursor mode while off-view and restores it after', function()
       -- The cursor is clamped to the edge it went off (so every consumer of
-      -- w_wrow stays in bounds) and an arrow is drawn into that same cell --
-      -- the UI cursor sits on it, so a terminal renders it inverted.
+      -- w_wrow stays in bounds), the "decoupled" mode is signalled, and an
+      -- arrow is drawn into that same cell -- the UI cursor sits on it, so a
+      -- terminal renders it inverted.
       feed('<C-e><C-e>')
       screen:expect({
         grid = [[
@@ -147,6 +148,7 @@ describe("'decouplecursor'", function()
         line 9                                  |
                                                 |
       ]],
+        mode = 'decoupled',
       })
       feed('<C-y><C-y>')
       screen:expect({
@@ -160,6 +162,7 @@ describe("'decouplecursor'", function()
         line 7                                  |
                                                 |
       ]],
+        mode = 'normal',
       })
     end)
 
@@ -180,6 +183,7 @@ describe("'decouplecursor'", function()
         {2:^↓}ine 47                                 |
                                                 |
       ]],
+        mode = 'decoupled',
       })
     end)
 
@@ -269,6 +273,9 @@ describe("'decouplecursor'", function()
       ]])
     end)
 
+    -- The decoupled state is tracked in a single module-global flag (there is
+    -- only ever one UI cursor), so moving between windows must not leave it
+    -- stuck on.
     it('recouples after switching windows while off-view', function()
       feed('<C-e><C-e>')
       command('split')
@@ -351,6 +358,95 @@ describe("'decouplecursor'", function()
         line 18                                 |
                                                 |
       ]])
+    end)
+  end)
+
+  describe('off-view indicator', function()
+    before_each(function()
+      fill(60)
+      command('set decouplecursor laststatus=2 statusline=[%d%l]')
+    end)
+
+    it('marks the line number with an arrow when the cursor is above', function()
+      api.nvim_win_set_cursor(0, { 30, 0 })
+      feed('zt')
+      feed('<C-e><C-e>')
+      eq(30, cursor())
+      screen:expect({ any = '%[↑30%]' })
+    end)
+
+    it('marks the line number with an arrow when the cursor is below', function()
+      api.nvim_win_set_cursor(0, { 30, 0 })
+      feed('zb')
+      feed('<C-y><C-y>')
+      screen:expect({ any = '%[↓30%]' })
+      eq(30, cursor())
+    end)
+
+    it('shows a plain line number while the cursor is in view', function()
+      screen:expect({ any = '%[1%]' })
+      feed('jj')
+      screen:expect({ any = '%[3%]' })
+    end)
+
+    it('shows a plain line number when the option is off', function()
+      command('set nodecouplecursor')
+      feed('<C-e><C-e>')
+      screen:expect({ any = '%[3%]' })
+    end)
+
+    it('shows 0 for an empty buffer', function()
+      command('enew!')
+      screen:expect({ any = '%[0%]' })
+    end)
+
+    it('leaves %l a plain number, with padding intact', function()
+      -- %l is documented as a number: callers pad it with %3l and parse it
+      -- back out of nvim_eval_statusline(), so the arrow lives in %d instead.
+      api.nvim_win_set_cursor(0, { 30, 0 })
+      feed('zt')
+      feed('<C-e><C-e>')
+      eq(30, cursor())
+      eq('30', api.nvim_eval_statusline('%l', {}).str)
+      eq('  30', api.nvim_eval_statusline('%4l', {}).str)
+      eq('↑', api.nvim_eval_statusline('%d', {}).str)
+    end)
+
+    it('%d is empty while the cursor is in view', function()
+      eq('', api.nvim_eval_statusline('%d', {}).str)
+      api.nvim_win_set_cursor(0, { 30, 0 })
+      feed('zz<C-e>')
+      eq(30, cursor())
+      eq('', api.nvim_eval_statusline('%d', {}).str)
+    end)
+
+    it("%d follows the 'fillchars' glyph the window draws", function()
+      command('set fillchars+=dcup:A,dcdown:V')
+      api.nvim_win_set_cursor(0, { 30, 0 })
+      feed('zt')
+      feed('<C-e><C-e>')
+      screen:expect({ any = '%[A30%]' })
+      feed('zb')
+      feed('<C-y><C-y>')
+      screen:expect({ any = '%[V30%]' })
+    end)
+
+    it('%d is empty when the option is off', function()
+      command('set nodecouplecursor')
+      feed('<C-e><C-e>')
+      eq('', api.nvim_eval_statusline('%d', {}).str)
+    end)
+
+    it("'ruler' shows the arrow too", function()
+      -- The test harness pins 'rulerformat' (see test/functional/testnvim.lua),
+      -- so set the format this is actually asserting on.
+      command('set laststatus=0 ruler statusline= rulerformat=%18(%d%l,%c%V%=%P%)')
+      feed('<C-e><C-e>')
+      screen:expect({ any = '↑1,1' })
+    end)
+
+    it("the shipped default 'rulerformat' includes %d", function()
+      eq('%18(%d%l,%c%V%= %P%)%<', api.nvim_get_option_info2('rulerformat', {}).default)
     end)
   end)
 
@@ -506,6 +602,19 @@ describe("'decouplecursor'", function()
       eq(true, effective())
       feed('<C-e><C-e>')
       eq(1, cursor())
+    end)
+
+    it('does not leave the cursor mode stuck when leaving a decoupled window', function()
+      command('setlocal decouplecursor')
+      feed('<C-e><C-e>')
+      screen:expect({ any = '{2:%^↑}ine 3', mode = 'decoupled' })
+      -- The split inherits the local value, so turn it off to land in a
+      -- window that is not decoupled.  Turning it off warps the cursor to the
+      -- edge its marker was on (the topline here), leaving the view alone.
+      command('belowright split')
+      command('setlocal nodecouplecursor')
+      eq(false, effective())
+      screen:expect({ any = '%^line 3', mode = 'normal' })
     end)
 
     describe("'scrollbind'", function()

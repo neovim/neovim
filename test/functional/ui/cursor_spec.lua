@@ -95,6 +95,7 @@ describe('ui/cursor', function()
         attr_lm = { reverse = true },
         short_name = 't',
       }),
+      [19] = cursor_mode({ name = 'decoupled', short_name = 'dc' }),
     }
 
     screen:expect(function()
@@ -154,7 +155,7 @@ describe('ui/cursor', function()
         m.attr = { background = Screen.colors.DarkGray }
       end
       if m.id_lm then
-        m.id_lm = 82
+        m.id_lm = 83
         m.attr_lm = {}
       end
     end

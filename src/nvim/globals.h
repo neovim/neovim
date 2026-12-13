@@ -123,6 +123,10 @@ EXTERN int vgetc_char INIT( = 0);
 // update_screen().
 EXTERN int cmdline_row;
 
+// 'decouplecursor': true while the UI cursor is drawn clamped to a window
+// edge rather than where the cursor is.  Set by setcursor_mayforce(), read by
+// cursor_get_mode_idx() to pick SHAPE_IDX_DCU.
+EXTERN bool cursor_offscreen INIT( = false);
 EXTERN bool redraw_cmdline INIT( = false);          // cmdline must be redrawn
 EXTERN bool redraw_mode INIT( = false);             // mode must be redrawn
 EXTERN bool clear_cmdline INIT( = false);           // cmdline must be cleared

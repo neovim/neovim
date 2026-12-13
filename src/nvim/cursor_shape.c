@@ -44,6 +44,7 @@ cursorentry_T shape_table[SHAPE_IDX_COUNT] = {
   { "more_lastline", 0, 0, 0,   0,   0,   0, 0, 0, "ml", SHAPE_MOUSE },
   { "showmatch", 0, 0, 0, 100, 100, 100, 0, 0, "sm", SHAPE_CURSOR },
   { "terminal", 0, 0, 0, 0, 0, 0, 0, 0, "t", SHAPE_CURSOR },
+  { "decoupled", 0, 0, 0, 0, 0, 0, 0, 0, "dc", SHAPE_CURSOR },
 };
 
 /// Converts cursor_shapes into an Array of Dictionaries
@@ -306,6 +307,11 @@ bool cursor_mode_uses_syn_id(int syn_id)
 int cursor_get_mode_idx(void)
   FUNC_ATTR_PURE
 {
+  if (cursor_offscreen) {
+    // 'decouplecursor': drawn at a window edge rather than where it is, so
+    // style it as its own thing rather than as the current mode.
+    return SHAPE_IDX_DCU;
+  }
   if (State == MODE_SHOWMATCH) {
     return SHAPE_IDX_SM;
   } else if (State == MODE_TERMINAL) {

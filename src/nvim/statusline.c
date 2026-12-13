@@ -35,6 +35,7 @@
 #include "nvim/memory.h"
 #include "nvim/memory_defs.h"
 #include "nvim/message.h"
+#include "nvim/move.h"
 #include "nvim/normal.h"
 #include "nvim/option.h"
 #include "nvim/option_vars.h"
@@ -1489,6 +1490,7 @@ int build_stl_str_hl(win_T *wp, CharBuf out, char *fmt, OptIndex opt_idx, int op
     bool fillable = true;
     int num = -1;
     char *str = NULL;
+    char dcu_buf[MAX_SCHAR_SIZE];  // backs "str" for STL_DECOUPLED
     switch (opt) {
     case STL_FILEPATH:
     case STL_FULLPATH:
@@ -1637,6 +1639,17 @@ int build_stl_str_hl(win_T *wp, CharBuf out, char *fmt, OptIndex opt_idx, int op
         }
       } else if (stcp == NULL) {
         num = (wp->w_buffer->b_ml.ml_flags & ML_EMPTY) ? 0 : wp->w_cursor.lnum;
+      }
+      break;
+
+    case STL_DECOUPLED:
+      // 'decouplecursor': which way the cursor went, empty while it is visible.
+      // Separate from %l so %l stays a number (callers pad it with %3l and
+      // parse it back).  Same 'fillchars' glyph the window draws.
+      if (cursor_is_decoupled(wp)) {
+        schar_get(dcu_buf, cursor_is_above_view(wp) ? wp->w_p_fcs_chars.dcup
+                                                    : wp->w_p_fcs_chars.dcdown);
+        str = dcu_buf;
       }
       break;
 
