@@ -284,9 +284,9 @@ describe('remote-ssh', function()
     setup_fake_ssh({
       uname = {
         stderr = "Warning: Permanently added '[localhost]:2222' (ED25519) to the list of known hosts.\n"
-          .. "user@localhost: Permission denied (publickey,password).\n",
+          .. 'user@localhost: Permission denied (publickey,password).\n',
         exit = 255,
-      }
+      },
     })
 
     local logfile = n.exec_lua([[
