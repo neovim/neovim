@@ -285,11 +285,21 @@ describe('remote-ssh', function()
       }
     })
 
+    local logfile = n.exec_lua([[
+      return vim.fs.joinpath(vim.fn.stdpath('log'), 'remote-ssh.log')
+    ]])
+    os.remove(logfile)
+
     eq(
       'Failed to detect remote system info: user@localhost: Permission denied (publickey,password).',
       t.pcall_err(n.exec_lua, function()
         require('vim.net._ssh').get_system_info({ host = 'server' })
       end)
+    )
+
+    t.matches(
+      "Permanently added '%[localhost%]:2222' %(ED25519%) to the list of known hosts",
+      t.read_file(logfile)
     )
   end)
 
