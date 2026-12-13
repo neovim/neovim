@@ -9,13 +9,13 @@ const lint = @import("src/lint.zig");
 
 const version = struct {
     const major = 0;
-    const minor = 13;
+    const minor = 14;
     const patch = 0;
     const prerelease = "-dev";
 
     const api_level = 15;
     const api_level_compat = 0;
-    const api_prerelease = true;
+    const api_prerelease = false;
 };
 
 pub const SystemIntegrationOptions = packed struct {

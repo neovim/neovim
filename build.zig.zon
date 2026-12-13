@@ -1,7 +1,7 @@
 .{
     .name = .neovim,
     .fingerprint = 0x66eb090879307a38,
-    .version = "0.13.0",
+    .version = "0.14.0",
     .minimum_zig_version = "0.17.0",
 
     .dependencies = .{
