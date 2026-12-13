@@ -513,6 +513,11 @@ function M.get_system_info(uri)
   local stdout = vim.trim(obj.stdout or '')
   if obj.code ~= 0 then
     local stderr = vim.trim(obj.stderr or '')
+
+    -- Strip benign ssh warning from stderr
+    -- TODO: instead of only swallowing the warning we could log it in log().info()
+    stderr = vim.trim(stderr:gsub('Warning: Permanently added (.+) to the list of known hosts.\n',''))
+
     error(('Failed to detect remote system info: %s'):format(stderr ~= '' and stderr or stdout), 0)
   end
 
