@@ -277,6 +277,22 @@ describe('remote-ssh', function()
     )
   end)
 
+  it('get_system_info() hides known hosts warning upon connection failure', function()
+    setup_fake_ssh({
+      uname = {
+        stderr = "Warning: Permanently added '[localhost]:2222' (ED25519) to the list of known hosts.\nuser@localhost: Permission denied (publickey,password).\n",
+        exit = 255
+      }
+    })
+
+    eq(
+      'Failed to detect remote system info: user@localhost: Permission denied (publickey,password).',
+      t.pcall_err(n.exec_lua, function()
+        require('vim.net._ssh').get_system_info({ host = 'server' })
+      end)
+    )
+  end)
+
   it('connect() returns the local socket of the tunnel', function()
     skip(is_os('win'), 'remote-ssh is POSIX-only')
     setup_fake_ssh()
