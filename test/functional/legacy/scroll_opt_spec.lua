@@ -1427,6 +1427,24 @@ describe('scrolloffpad', function()
     screen = Screen.new(78, 20)
   end)
 
+  it('scrolls one row at a time into the padding', function()
+    screen:try_resize(78, 52)
+    exec([[
+      set scrolloff=10 scrolloffpad=1
+      call setline(1, map(range(1, 200), 'printf("line %d", v:val)'))
+      normal! gg
+    ]])
+
+    for _ = 2, 190 do
+      exec('normal! j')
+    end
+    for lnum = 191, 200 do
+      exec('normal! j')
+      eq(lnum - 40, fn.line('w0'))
+    end
+    eq(10, fn.winheight(0) - fn.winline())
+  end)
+
   -- oldtest: Test_scrolloffpad_basic()
   it('works', function()
     exec([[

@@ -7627,9 +7627,9 @@ local options = {
       defaults = 0,
       desc = [=[
         When 'scrolloff' and 'scrolloffpad' are greater than zero, allow
-        the cursor to remain centered when at the end of the file.
-        Normally, 'scrolloff' will not keep the cursor centered at the
-        end of the file.
+        empty screen lines past the end of the file to count towards the
+        'scrolloff' margin below the cursor.  Large values of 'scrolloff'
+        keep the cursor centered even at the end of the file.
 
         A value of 0 disables this feature.  Any value above 0 enables it.
         For a window-local value, -1 means to use the global value.

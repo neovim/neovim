@@ -351,6 +351,8 @@ void update_topline(win_T *wp)
     *so_ptr = mouse_dragging - 1;
   }
   bool eof_pressure = scrolloffpad_eof_pressure(wp, wp->w_cursor.lnum, *so_ptr);
+  int eof_margin = eof_pressure && *so_ptr <= (wp->w_view_height - 1) / 2 ? (int)*so_ptr : 0;
+  bool center_at_eof = eof_pressure && eof_margin == 0;
 
   linenr_T old_topline = wp->w_topline;
   int old_topfill = wp->w_topfill;
@@ -423,10 +425,11 @@ void update_topline(win_T *wp)
       // cursor in the middle of the window.  Otherwise put the cursor
       // near the top of the window.
       int min_scroll = scrolljump_value(wp);
-      if (eof_pressure) {
+      if (center_at_eof) {
         scroll_cursor_halfway(wp, true, true);
       } else if (n >= halfheight && min_scroll < halfheight) {
         scroll_cursor_halfway(wp, false, false);
+        check_botline = eof_margin > 0;
       } else {
         scroll_cursor_top(wp, min_scroll, false);
         check_botline = true;
@@ -445,7 +448,7 @@ void update_topline(win_T *wp)
   // cases, but we don't want to spend (a lot of) time recomputing w_botline
   // for every small change.
   if (check_botline) {
-    if (!(wp->w_valid & VALID_BOTLINE_AP)) {
+    if (eof_margin > 0 || !(wp->w_valid & VALID_BOTLINE_AP)) {
       validate_botline_win(wp);
     }
 
@@ -457,7 +460,7 @@ void update_topline(win_T *wp)
 
           // Cursor is (a few lines) above botline, check if there are 'scrolloff'
           // window lines below the cursor.  If not, need to scroll.
-          int n = eof_pressure ? 0 : wp->w_empty_rows;
+          int n = center_at_eof ? 0 : wp->w_empty_rows;
           loff.lnum = wp->w_cursor.lnum;
           // In a fold go to its last line.
           hasFolding(wp, loff.lnum, NULL, &loff.lnum);
@@ -472,7 +475,7 @@ void update_topline(win_T *wp)
             }
             botline_forw(wp, &loff);
           }
-          if (n >= *so_ptr && !eof_pressure) {
+          if (n >= *so_ptr && !center_at_eof) {
             // sufficient context, no need to scroll
             check_botline = false;
           }
@@ -481,7 +484,9 @@ void update_topline(win_T *wp)
           check_botline = false;
         }
       }
-      if (check_botline) {
+      if (check_botline && eof_margin > 0) {
+        scroll_cursor_center(wp, true, true, eof_margin);
+      } else if (check_botline) {
         int64_t n = 0;
         if (win_lines_concealed(wp)) {
           // Count the number of logical lines between the cursor and
@@ -499,13 +504,13 @@ void update_topline(win_T *wp)
           n = wp->w_cursor.lnum - wp->w_botline + 1 + *so_ptr;
         }
         if (n <= wp->w_view_height + 1) {
-          if (eof_pressure) {
+          if (center_at_eof) {
             scroll_cursor_halfway(wp, true, true);
           } else {
             scroll_cursor_bot(wp, scrolljump_value(wp), false);
           }
         } else {
-          scroll_cursor_halfway(wp, eof_pressure, eof_pressure);
+          scroll_cursor_halfway(wp, center_at_eof, center_at_eof);
         }
       }
     }
@@ -2312,6 +2317,11 @@ void scroll_cursor_bot(win_T *wp, int min_scroll, bool set_topbot)
 ///
 void scroll_cursor_halfway(win_T *wp, bool atend, bool prefer_above)
 {
+  scroll_cursor_center(wp, atend, prefer_above, 0);
+}
+
+static void scroll_cursor_center(win_T *wp, bool atend, bool prefer_above, int eof_margin)
+{
   linenr_T old_topline = wp->w_topline;
   lineoff_T loff = { .lnum = wp->w_cursor.lnum };
   lineoff_T boff = { .lnum = wp->w_cursor.lnum };
@@ -2322,25 +2332,21 @@ void scroll_cursor_halfway(win_T *wp, bool atend, bool prefer_above)
   linenr_T topline = loff.lnum;
   colnr_T skipcol = 0;
 
-  int want_height;
+  int want_height = wp->w_view_height;
   bool do_sms = wp->w_p_wrap && wp->w_p_sms;
-  if (do_sms) {
-    // 'smoothscroll' and 'wrap' are set
-    if (atend) {
-      want_height = (wp->w_view_height - used) / 2;
-      used = 0;
-    } else {
-      want_height = wp->w_view_height;
-    }
+  if (eof_margin > 0) {
+    want_height = wp->w_view_height - used - eof_margin;
+    used = 0;
+  } else if (do_sms && atend) {
+    want_height = (wp->w_view_height - used) / 2;
+    used = 0;
   }
 
   int topfill = 0;
   int above = 0;
   int below = 0;
   while (topline > 1) {
-    // If using smoothscroll, we can precisely scroll to the
-    // exact point where the cursor is halfway down the screen.
-    if (do_sms) {
+    if (eof_margin > 0 || do_sms) {
       topline_back_winheight(wp, &loff, false);
       if (loff.height == MAXCOL) {
         break;
@@ -2351,7 +2357,7 @@ void scroll_cursor_halfway(win_T *wp, bool atend, bool prefer_above)
         used += boff.height;
       }
       if (used > want_height) {
-        if (used - loff.height < want_height) {
+        if (do_sms && used - loff.height < want_height) {
           topline = loff.lnum;
           topfill = loff.fill;
           skipcol = skipcol_from_plines(wp, used - want_height);
@@ -2458,7 +2464,7 @@ void cursor_correct(win_T *wp)
   if (wp->w_botline == wp->w_buffer->b_ml.ml_line_count + 1
       && mouse_dragging == 0) {
     // Missing context below EOF must not move the cursor up.  Automatic
-    // scrolling handles the centering for 'scrolloffpad'.
+    // scrolling handles the padding for 'scrolloffpad'.
     below_wanted = 0;
     int max_off = (wp->w_view_height - 1) / 2;
     above_wanted = MIN(above_wanted, max_off);
