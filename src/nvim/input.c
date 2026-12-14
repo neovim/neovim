@@ -3002,7 +3002,9 @@ static int vgetorpeek(bool advance)
             curwin->w_wcol = new_wcol;
             curwin->w_wrow = new_wrow;
             push_showcmd();
-            if (typebuf.tb_len > SHOWCMD_COLS) {
+            // Only ASCII can be sliced by byte before add_to_showcmd() counts cells.
+            if (typebuf.tb_len > SHOWCMD_COLS
+                && !has_non_ascii((char *)typebuf.tb_buf + typebuf.tb_off)) {
               showcmd_idx = typebuf.tb_len - SHOWCMD_COLS;
             }
             while (showcmd_idx < typebuf.tb_len) {

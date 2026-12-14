@@ -1947,14 +1947,18 @@ bool add_to_showcmd(int c)
     mbyte_buf[utf_char2bytes(c, mbyte_buf)] = NUL;
     p = mbyte_buf;
   }
-  size_t old_len = strlen(showcmd_buf);
-  size_t extra_len = strlen(p);
-  size_t limit = ui_has(kUIMessages) ? SHOWCMD_BUFLEN - 1 : SHOWCMD_COLS;
-  if (old_len + extra_len > limit) {
-    size_t overflow = old_len + extra_len - limit;
-    memmove(showcmd_buf, showcmd_buf + overflow, old_len - overflow + 1);
+  // Clip the rendered text by display cells, without splitting a multibyte character.
+  // External messages are only limited by the size of showcmd_buf.
+  char text[SHOWCMD_BUFLEN + SHOWCMD_COLS];
+  snprintf(text, sizeof(text), "%s%s", showcmd_buf, p);
+  int cells = ui_has(kUIMessages) ? 0 : mb_string2cells(text);
+  StrCharInfo start = utf_ptr2StrCharInfo(text);
+  while (cells > SHOWCMD_COLS || strlen(start.ptr) >= SHOWCMD_BUFLEN) {
+    ClusterInfo cluster = utf_ClusterInfo(start);
+    cells -= cluster.cells;
+    start = cluster.next;
   }
-  strcat(showcmd_buf, p);
+  STRCPY(showcmd_buf, start.ptr);
 
   if (char_avail()) {
     return false;
