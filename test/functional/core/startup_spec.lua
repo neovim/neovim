@@ -39,6 +39,14 @@ local check_close = n.check_close
 local testlog = 'Xtest-startupspec-log'
 
 describe('startup', function()
+  it('escapes whitespace in the test runtime path #43238', function()
+    local runtime = t.tmpname(false) .. ' with space'
+    clear({ args_rm = { 'runtimepath' }, args = { '--cmd', n.runtime_set_for(runtime) } })
+
+    local runtime_paths = vim.split(api.nvim_get_option_value('runtimepath', {}), ',')
+    eq(runtime .. '/lib/nvim', runtime_paths[1])
+  end)
+
   it('--clean', function()
     clear()
     matches(vim.pesc(fn.stdpath('config')), api.nvim_get_option_value('runtimepath', {}))

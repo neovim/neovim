@@ -19,7 +19,13 @@ local sleep = uv.sleep
 --- Functions executing in the current nvim session/process being tested.
 local M = {}
 
-M.runtime_set = 'set runtimepath^=' .. t.paths.test_build_dir .. '/lib/nvim'
+---@param build_dir string
+---@return string
+function M.runtime_set_for(build_dir)
+  return 'set runtimepath^=' .. vim.fn.fnameescape(build_dir .. '/lib/nvim')
+end
+
+M.runtime_set = M.runtime_set_for(t.paths.test_build_dir)
 
 M.nvim_prog = (os.getenv('NVIM_PRG') or t.paths.test_build_dir .. '/bin/nvim')
 -- Default settings for the test session.
