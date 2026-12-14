@@ -144,6 +144,23 @@ describe('nvim.zip', function()
       eq('zip', api.nvim_get_option_value('filetype', { buf = 0 }))
     end)
 
+    it('browses archives with a custom extension', function()
+      local archive = stage(fixtures, 'browser.zip', 'browser.myzip')
+      clear_zip()
+      exec_lua(function()
+        vim.api.nvim_create_autocmd('BufReadCmd', {
+          pattern = '*.myzip',
+          callback = function(ev)
+            require('nvim.zip').browse(ev.buf, ev.match)
+          end,
+        })
+      end)
+
+      edit(archive)
+      eq('folder/', lines()[1])
+      eq('zip', api.nvim_get_option_value('filetype', { buf = 0 }))
+    end)
+
     it('browses directories and opens entries', function()
       browse()
 

@@ -15,6 +15,16 @@ executable.
 Recognized extensions include zip, jar, apk, epub, Office and OpenDocument
 formats, whl, xpi, pkpass, and cbz. Remote archives are fetched by |vim.net|.
 
+To browse local zip archives with a custom extension, add a |BufReadCmd|
+autocommand to your config: >lua
+
+    vim.api.nvim_create_autocmd('BufReadCmd', {
+      pattern = '*.myzip',
+      callback = function(ev)
+        require('nvim.zip').browse(ev.buf, ev.match)
+      end,
+    })
+<
 Reading an entry from an encrypted archive prompts for its password.
 
                                                     *g:loaded_nvim_zip_plugin*
