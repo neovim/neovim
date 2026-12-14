@@ -31,6 +31,7 @@
 #include "nvim/errors.h"
 #include "nvim/eval.h"
 #include "nvim/eval/typval.h"
+#include "nvim/eval/userfunc.h"
 #include "nvim/eval/vars.h"
 #include "nvim/event/defs.h"
 #include "nvim/event/loop.h"
@@ -4585,12 +4586,12 @@ void get_user_input(const typval_T *const argvars, typval_T *const rettv, const 
   typval_T *cancelreturn = NULL;
   typval_T cancelreturn_strarg2 = TV_INITIAL_VALUE;
   const char *xp_name = NULL;
+  const char *xp_func = NULL;
   Callback input_callback = CALLBACK_INIT;
   char prompt_buf[NUMBUFLEN];
   char defstr_buf[NUMBUFLEN];
   char cancelreturn_buf[NUMBUFLEN];
   char xp_name_buf[NUMBUFLEN];
-  char def[1] = { 0 };
   if (argvars[0].v_type == VAR_DICT) {
     if (argvars[1].v_type != VAR_UNKNOWN) {
       emsg(_("E5050: {opts} must be the only argument"));
@@ -4609,13 +4610,17 @@ void get_user_input(const typval_T *const argvars, typval_T *const rettv, const 
     if (cancelreturn_di != NULL) {
       cancelreturn = &cancelreturn_di->di_tv;
     }
-    xp_name = tv_dict_get_string_buf_chk(dict, S_LEN("completion"),
-                                         xp_name_buf, def);
-    if (xp_name == NULL) {  // error
-      return;
-    }
-    if (xp_name == def) {  // default to NULL
-      xp_name = NULL;
+    const dictitem_T *const completion = tv_dict_find(dict, S_LEN("completion"));
+    if (completion != NULL) {
+      const typval_T *const value = &completion->di_tv;
+      if (value->v_type == VAR_FUNC && value->vval.v_string != NULL) {
+        xp_func = value->vval.v_string;
+      } else {
+        xp_name = tv_get_string_buf_chk(value, xp_name_buf);
+        if (xp_name == NULL) {
+          return;
+        }
+      }
     }
     if (!tv_dict_get_callback(dict, S_LEN("highlight"), &input_callback)) {
       return;
@@ -4648,7 +4653,13 @@ void get_user_input(const typval_T *const argvars, typval_T *const rettv, const 
 
   int xp_type = EXPAND_NOTHING;
   char *xp_arg = NULL;
-  if (xp_name != NULL) {
+  const bool has_completion_func = xp_func != NULL;
+  if (has_completion_func) {
+    xp_type = EXPAND_USER_LIST;
+    xp_arg = xstrdup(xp_func);
+    // Keep the function alive while the prompt can run callbacks.
+    func_ref(xp_arg);
+  } else if (xp_name != NULL) {
     // input() with a third argument: completion
     const int xp_namelen = (int)strlen(xp_name);
 
@@ -4690,6 +4701,9 @@ void get_user_input(const typval_T *const argvars, typval_T *const rettv, const 
     tv_copy(cancelreturn, rettv);
   }
 
+  if (has_completion_func) {
+    func_unref(xp_arg);
+  }
   xfree(xp_arg);
 
   // Since the user typed this, no need to wait for return.

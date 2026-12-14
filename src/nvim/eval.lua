@@ -5956,6 +5956,9 @@ M.funcs = {
                              cancelled.
       highlight     nothing  Highlight handler: |Funcref|.
 
+      Lua: The dictionary's `completion` key also accepts a function
+      with the signature and return value of |:command-completion-customlist|.
+
       The highlighting set with |:echohl| is used for the prompt.
       The input is entered just like a command-line, with the same
       editing commands and mappings.  There is a separate history

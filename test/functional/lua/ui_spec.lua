@@ -55,6 +55,25 @@ describe('vim.ui', function()
       eq('abcdefg', exec_lua('return result'))
     end)
 
+    it('accepts a function for completion', function()
+      exec_lua([[
+        function start_input()
+          vim.ui.input({
+            completion = function(arglead, cmdline, cursorpos)
+              completion_args = { arglead, cmdline, cursorpos }
+              return { 'candidate' }
+            end,
+          }, function(input)
+            result = input
+          end)
+        end
+      ]])
+
+      feed(':lua start_input()<CR>can<Tab><CR>')
+      eq({ 'can', 'can', 3 }, exec_lua('return completion_args'))
+      eq('candidate', exec_lua('return result'))
+    end)
+
     it('can input empty text #18144', function()
       feed(':lua vim.ui.input({}, function(input) result = input end)<cr>')
       feed('<cr>')

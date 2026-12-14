@@ -88,12 +88,9 @@ end
 ---Default reply to the input
 ---@field default? string
 ---
----Specifies type of completion supported
----for input. Supported types are the same
----that can be supplied to a user-defined
----command using the "-complete=" argument.
----See |:command-completion|
----@field completion? string
+---Completion type as in |:command-completion|, or a Lua function with
+---the arguments and return value described in |:command-completion-customlist|.
+---@field completion? string|fun(arglead: string, cmdline: string, cursorpos: integer): (string|table)[]
 ---
 ---Function that will be used for highlighting
 ---user inputs.
