@@ -1,0 +1,52 @@
+name: backport
+on:
+  pull_request_target:
+    types: [closed, labeled]
+
+permissions: {}
+
+jobs:
+  backport:
+    permissions:
+      contents: write
+      pull-requests: write
+    name: Backport Pull Request
+    if: github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: true
+          # Check out the merged-into base branch by name. Without an explicit
+          # ref, checkout resolves to the base tip SHA, which for a _merged_ PR
+          # equals pull_request.merge_commit_sha and trips the
+          # actions/checkout@v7.0.1 `allow-unsafe-pr-checkout` guard (false
+          # positive: this is trusted base code, not fork PR code).
+          ref: ${{ github.event.pull_request.base.ref }}
+
+      - uses: actions/create-github-app-token@v3.4.0
+        id: app-token
+        with:
+          app-id: ${{ vars.BACKPORT_APP }}
+          private-key: ${{ secrets.BACKPORT_KEY }}
+          # Least-privilege permissions for korthout/backport-action.
+          # XXX: if a backport touches .github/workflows/ it needs
+          # permission-workflows; we will just backport those "manually".
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Create backport PR
+        id: backport
+        uses: korthout/backport-action@ad272ff24e4a8593bf18a951a154ae6af93b26b8 # v5.0.0
+        with:
+          pull_title: "backport: ${pull_title}"
+          label_pattern: "^ci:backport ([^ ]+)$"
+          github_token: ${{ steps.app-token.outputs.token }}
+
+      - name: Enable automerge
+        if: ${{ steps.backport.outputs.was_successful == 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CREATED_PULL_NUMBERS: ${{ steps.backport.outputs.created_pull_numbers }}
+        run: |
+          gh pr merge --rebase --auto "${CREATED_PULL_NUMBERS}"

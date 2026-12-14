@@ -1,0 +1,60 @@
+# NOTE: Also update the find_package() call if bumping the minimum.
+LIBUV_URL https://github.com/libuv/libuv/archive/v1.53.0.tar.gz
+LIBUV_SHA256 279f3f67a24bb9921fe999ca6cd5e332fade8d515873ef9ba054b70e70a31d9e
+
+LUAJIT_URL https://github.com/luajit/luajit/archive/b82d612fe6d4d9901e63cb9fb9d7ddd201b03180.tar.gz
+LUAJIT_SHA256 f3d3ac2702e8fac5e7db30d8ac8092e5180113f769d6f5ae0ac88d1f79c2ae9e
+
+LUA_URL https://www.lua.org/ftp/lua-5.1.5.tar.gz
+LUA_SHA256 2640fc56a795f29d28ef15e13c34a47e223960b0240e8cb0a82d9b0738695333
+
+UNIBILIUM_URL https://github.com/neovim/unibilium/archive/v2.1.4.tar.gz
+UNIBILIUM_SHA256 7360907bcf79ba49f6fc4a504767ff86e93ab9018477026fcc70d5ab77e1f2c1
+
+LUV_URL https://github.com/luvit/luv/archive/1.53.0-1.tar.gz
+LUV_SHA256 e7d7c872637560e9e9ac0cdcaad1b06c4058152fb0eb9d039f38612b183d01a7
+
+LUA_COMPAT53_URL https://github.com/lunarmodules/lua-compat-5.3/archive/v0.13.tar.gz
+LUA_COMPAT53_SHA256 f5dc30e7b1fda856ee4d392be457642c1f0c259264a9b9bfbcb680302ce88fc2
+
+WIN32YANK_X86_64_URL https://github.com/equalsraf/win32yank/releases/download/v0.1.1/win32yank-x64.zip
+WIN32YANK_X86_64_SHA256 247c9a05b94387a884b49d3db13f806b1677dfc38020f955f719be6902260cd6
+
+GETTEXT_URL https://ftp.gnu.org/pub/gnu/gettext/gettext-0.20.1.tar.gz
+GETTEXT_SHA256 66415634c6e8c3fa8b71362879ec7575e27da43da562c798a8a2f223e6e47f5c
+
+LIBICONV_URL https://ftp.gnu.org/pub/gnu/libiconv/libiconv-1.19.tar.gz
+LIBICONV_SHA256 88dd96a8c0464eca144fc791ae60cd31cd8ee78321e67397e25fc095c4a19aa6
+
+# NOTE: Also update the find_package() call if bumping the minimum.
+UTF8PROC_URL https://github.com/juliastrings/utf8proc/archive/v2.12.0.tar.gz
+UTF8PROC_SHA256 f564011d38b2888d583d510b08e69ffa15aa117155db1b9b49ef1dfe1fa25111
+
+TREESITTER_C_URL https://github.com/tree-sitter-grammars/tree-sitter-c/archive/v0.24.3.tar.gz
+TREESITTER_C_SHA256 5dfc26299754bfec28fc91db880a16b32c67be28eef728222978b5ae923a00f7
+TREESITTER_DIFF_URL https://github.com/tree-sitter-grammars/tree-sitter-diff/archive/v0.2.0.tar.gz
+TREESITTER_DIFF_SHA256 6092f7fd11e186d96d3c130fdbe8d03cfc426ee9cc62cf4a2112571b1b0372e6
+TREESITTER_LUA_URL https://github.com/tree-sitter-grammars/tree-sitter-lua/archive/v0.5.0.tar.gz
+TREESITTER_LUA_SHA256 cf01b93f4b61b96a6d27942cf28eeda4cbce7d503c3bef773a8930b3d778a2d9
+TREESITTER_LUA_WASM_URL https://github.com/tree-sitter-grammars/tree-sitter-lua/releases/download/v0.5.0/tree-sitter-lua.wasm
+TREESITTER_LUA_WASM_SHA256 df08a1704e504c70b8dba4a3e6f8e0c99a4fb94e1b1693d2969f53141d09f0d4
+TREESITTER_VIM_URL https://github.com/tree-sitter-grammars/tree-sitter-vim/archive/v0.8.1.tar.gz
+TREESITTER_VIM_SHA256 93cafb9a0269420362454ace725a118ff1c3e08dcdfdc228aa86334b54d53c2a
+TREESITTER_VIMDOC_URL https://github.com/neovim/tree-sitter-vimdoc/archive/v4.3.0.tar.gz
+TREESITTER_VIMDOC_SHA256 4c46119abf86fcb29bc66878eb9a37666a936589769bea2b76308cd2119dfaf5
+TREESITTER_QUERY_URL https://github.com/tree-sitter-grammars/tree-sitter-query/archive/v0.8.0.tar.gz
+TREESITTER_QUERY_SHA256 c2b23b9a54cffcc999ded4a5d3949daf338bebb7945dece229f832332e6e6a7d
+TREESITTER_MARKDOWN_URL https://github.com/tree-sitter-grammars/tree-sitter-markdown/archive/v0.5.4.tar.gz
+TREESITTER_MARKDOWN_SHA256 481ce2c1cce7b1130bc8455c186052bd0fa461f1ff488666994c6a3da7fca2ac
+TREESITTER_URL https://github.com/tree-sitter/tree-sitter/archive/v0.27.2.tar.gz
+TREESITTER_SHA256 356528363bf7fbad12a2cfeb5a2678c0118ef886a4d69ad9a379db5fdef0735f
+
+# NOTE: Also update the find_package() call if bumping the minimum.
+WASMTIME_URL https://github.com/bytecodealliance/wasmtime/archive/v48.0.8.tar.gz
+WASMTIME_SHA256 7226b04a8d87a3dc2cca2e440622db1fd5b5c2e458be75b674b2eedf985ae76a
+
+UNCRUSTIFY_URL https://github.com/uncrustify/uncrustify/archive/uncrustify-0.83.0.tar.gz
+UNCRUSTIFY_SHA256 1d4d3ab3a991c66eb24cb0a3e690573b4882fd98bc6ec64a01c283998c20dc87
+
+GHOSTTY_URL https://release.files.ghostty.org/libghostty-vt/1.1.0/libghostty-vt-1.1.0.tar.gz
+GHOSTTY_SHA256 e6bc7f1299b57c74c61fbf8d8a05cc102974d0a848731dae568bb7a362eee570

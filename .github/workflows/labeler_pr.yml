@@ -1,0 +1,89 @@
+name: "label-pr"
+on:
+  # Do a "scheduled sweep". Can't use a normal PR trigger because:
+  # - pull_request_target is blocked. #43091
+  # - pull_request provides only a readonly token to fork PRs.
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Label PRs opened in the last 90min (like the old on-open trigger), plus any still
+      # unlabeled (one-time catch-up). The 90min window (3 sweeps) tolerates delayed/skipped
+      # scheduled runs. Older labeled PRs are left alone, so a removed label is not re-added.
+      - name: "find PRs to label"
+        id: find
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          prs=$(gh pr list --state open --limit 200 --json number,createdAt,labels \
+            --jq '[.[] | select((.createdAt | fromdateiso8601) > (now - 5400) or (.labels | length == 0)) | .number] | .[]')
+          count=$(printf '%s' "$prs" | grep -c . || true)
+          echo "found $count PR(s) to label: ${prs//$'\n'/ }"
+          {
+            echo 'prs<<EOF'
+            echo "$prs"
+            echo 'EOF'
+            echo "count=$count"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7.0.1
+        if: steps.find.outputs.count != '0'
+        with:
+          persist-credentials: false
+
+      - name: "changed-files"
+        if: steps.find.outputs.count != '0'
+        uses: actions/labeler@v7.0.0
+        with:
+          configuration-path: .github/scripts/labeler_configuration.yml
+          pr-number: ${{ steps.find.outputs.prs }}
+
+      - name: "guess type/scope from title; target:release"
+        if: steps.find.outputs.count != '0'
+        uses: actions/github-script@v9
+        env:
+          PRS: ${{ steps.find.outputs.prs }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const repoLabels = new Set(
+              (await github.paginate(github.rest.issues.listLabelsForRepo, { owner, repo })).map(
+                (l) => l.name,
+              ),
+            );
+            const typeLabels = new Map([
+              ['docs', 'documentation'],
+              ['perf', 'performance'],
+            ]);
+            for (const pr of process.env.PRS.split(/\s+/).filter(Boolean).map(Number)) {
+              const { data } = await github.rest.pulls.get({ owner, repo, pull_number: pr });
+              const guesses = [];
+              // "type(scope1,scope2)!: …" => type, scope1, scope2, breaking-change.
+              const m = data.title.match(/^([a-z-]+)(?:\(([^)]*)\))?(!)?:/);
+              if (m) {
+                guesses.push(typeLabels.get(m[1]) ?? m[1]);
+                guesses.push(...(m[2] ?? '').split(',').map((s) => s.trim()));
+                if (m[3]) {
+                  guesses.push('breaking-change');
+                }
+              }
+              if (data.base.ref.startsWith('release')) {
+                guesses.push('target:release');
+              }
+              const labels = guesses.filter((l) => repoLabels.has(l));
+              core.info(`#${pr}: ${labels.join(' ') || 'none'}`);
+              if (labels.length > 0) {
+                await github.rest.issues.addLabels({ owner, repo, issue_number: pr, labels });
+              }
+            }

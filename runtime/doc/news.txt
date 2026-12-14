@@ -1,0 +1,176 @@
+*news.txt*    Nvim
+
+
+                            NVIM REFERENCE MANUAL
+
+
+==============================================================================
+Notable changes in Nvim 0.14                                    *news*
+
+For changes in the previous release, see |news-0.13|.
+
+                                       Type |gO| to see the table of contents.
+
+==============================================================================
+BREAKING CHANGES                                                *news-breaking*
+
+These changes may require adaptations in your config or plugins.
+
+API
+
+• todo
+
+DIAGNOSTICS
+
+• todo
+
+EDITOR
+
+• todo
+
+EVENTS
+
+• todo
+
+LSP
+
+• todo
+
+LUA
+
+• todo
+
+OPTIONS
+
+• todo
+
+PLUGINS
+
+• todo
+
+TREESITTER
+
+• todo
+
+UI
+
+• todo
+
+VIMSCRIPT
+
+• todo
+
+==============================================================================
+NEW FEATURES                                                    *news-features*
+
+The following new features were added.
+
+API
+
+• todo
+
+BUILD
+
+• todo
+
+DEFAULTS
+
+• todo
+
+DIAGNOSTICS
+
+• todo
+
+EDITOR
+
+• Completion for |:find| and |:cd| now handles the "**N" depth limiter in
+  'path' and 'cdpath'.
+
+EVENTS
+
+• |TermRequest| also fires for OSC 52 (clipboard) sequences. |terminal-osc52|
+
+HIGHLIGHTS
+
+• todo
+
+LSP
+
+• LSP capabilities:
+  • `textDocument/foo` …
+    https://microsoft.github.io/language-server-protocol/specifications/lsp/3.18/specification/#textDocument_codeLens
+  • `textDocument/bar` …
+    https://microsoft.github.io/language-server-protocol/specification/#textDocument_colorPresentation
+• todo
+
+LUA
+
+• todo
+
+OPTIONS
+
+• todo
+
+PERFORMANCE
+
+• todo
+
+PLUGINS
+
+• todo
+
+STARTUP
+
+• todo
+
+TERMINAL
+
+• |:terminal| is now built on libghostty-vt instead of libvterm. Scrollback
+  lines reflow/wrap to the window dimensions.
+• |:terminal| forwards the Super modifier (|<D-|) to child processes.
+• |:terminal| supports in-band resize notifications (mode 2048).
+
+TREESITTER
+
+• todo
+
+TUI
+
+• todo
+
+UI
+
+• todo
+
+VIMSCRIPT
+
+• todo
+
+==============================================================================
+CHANGED FEATURES                                                 *news-changed*
+
+These existing features changed their behavior.
+
+• |:terminal| uses libghostty's default palette (ANSI colors), and colors
+  16–255 now match xterm's. This affects RGB UIs ('termguicolors'); set
+  `g:terminal_color_x` to override. |terminal-colors|
+• |:terminal| programs that reset the cursor style (DECSCUSR 0) get the "t:"
+  cursor specified by 'guicursor' instead of a blinking block.
+
+==============================================================================
+REMOVED FEATURES                                                 *news-removed*
+
+These deprecated features were removed.
+
+• |vim.diagnostic.JumpOpts| fields "win_id" and "cursor_position". Use
+  "winid" and "pos" instead.
+• Calling |vim.lsp.Client| methods with "." (`client.stop()`). Use ":"
+  (`client:stop()`) instead.
+• vim.lsp.log.should_log(). Use |vim.lsp.log.set_format_func()| instead.
+
+==============================================================================
+DEPRECATIONS                                                *news-deprecations*
+
+See |deprecated-0.14|.
+
+ vim:tw=78:ts=8:sw=2:et:ft=help:norl:
