@@ -65,19 +65,10 @@ local diagnostic_attached_buffers = {}
 --- @param last integer
 local function restore_extmarks(bufnr, last)
   for ns, extmarks in pairs(diagnostic_cache_extmarks[bufnr]) do
-    local extmarks_current = api.nvim_buf_get_extmarks(bufnr, ns, 0, -1, { details = true })
-    local found = {} --- @type table<integer, true>
-
-    for _, extmark in ipairs(extmarks_current) do
-      -- nvim_buf_set_lines will move any extmark to the line after the last
-      -- nvim_buf_set_text will move any extmark to the last line
-      if extmark[2] ~= last + 1 then
-        found[extmark[1]] = true
-      end
-    end
-
     for _, extmark in ipairs(extmarks) do
-      if not found[extmark[1]] then
+      local pos = api.nvim_buf_get_extmark_by_id(bufnr, ns, extmark[1], {})
+      -- Restore missing marks and marks moved past the changed lines.
+      if not pos[1] or pos[1] == last + 1 then
         local opts = extmark[4] --[[@as vim.api.keyset.set_extmark]]
         opts.id = extmark[1]
         pcall(api.nvim_buf_set_extmark, bufnr, ns, extmark[2], extmark[3], opts)
