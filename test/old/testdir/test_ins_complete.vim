@@ -7175,4 +7175,48 @@ func Test_complete_func_startcol_redo()
   delfunc CptFunc
 endfunc
 
+func Test_autocomplete_longest_func_startcol()
+  func! CptFunc(findstart, base)
+    return a:findstart ? g:start : g:matches
+  endfunc
+  func! GetLine()
+    let g:lines = getline(1, '$')
+    return ''
+  endfunc
+
+  call Ntest_override("char_avail", 1)
+  new
+  inoremap <buffer><F5> <C-R>=GetLine()<CR>
+  set complete=FCptFunc autocomplete completeopt=menu,menuone,longest
+  let [g:start, g:matches] = [3, ['.nx', '.ny']]
+  call feedkeys("So.m.\<F5>\<Esc>", 'tx')
+  call assert_equal(['o.m.n'], g:lines)
+
+  let [g:start, g:matches] = [0, ["fooone\nootwo", "fooone\nooX"]]
+  call feedkeys("Sf\<F5>\<Esc>", 'tx')
+  call assert_equal(['fooone'], g:lines)
+
+  set noautocomplete omnifunc=CptFunc
+  call feedkeys("Sf\<C-X>\<C-O>\<Esc>", 'tx')
+  call assert_equal(['fooone'], getline(1, '$'))
+
+  let [g:start, g:matches] = [3, ['.nx', '.ny']]
+  call feedkeys("So.m.\<C-N>\<Esc>", 'tx')
+  call assert_equal('o.m.n', getline('.'))
+
+  call setline(1, ['nfoo', ''])
+  call cursor(2, 1)
+  set complete=.,FCptFunc
+  let [g:start, g:matches] = [3, ['.nbar']]
+  call feedkeys("So.m.\<C-N>\<Esc>", 'tx')
+  call assert_equal('o.m.n', getline(2))
+
+  bw!
+  set complete& autocomplete& completeopt& omnifunc&
+  call Ntest_override("char_avail", 0)
+  delfunc CptFunc
+  delfunc GetLine
+  unlet g:lines g:start g:matches
+endfunc
+
 " vim: shiftwidth=2 sts=2 expandtab nofoldenable
