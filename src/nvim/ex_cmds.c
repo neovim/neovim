@@ -5,7 +5,6 @@
 #include <float.h>
 #include <inttypes.h>
 #include <limits.h>
-#include <locale.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
@@ -90,7 +89,6 @@
 #include "nvim/regexp.h"
 #include "nvim/regexp_defs.h"
 #include "nvim/search.h"
-#include "nvim/sign_defs.h"
 #include "nvim/spell.h"
 #include "nvim/state_defs.h"
 #include "nvim/strings.h"
@@ -277,18 +275,20 @@ void ex_align(exarg_T *eap)
     return;
   }
 
-  if (eap->addr_type == ADDR_POSITIONS && (eap->addr_mode == kOmCharWise || eap->col2 != MAXCOL)) {
+  if (ex_is_charwise(eap)) {
     for (curwin->w_cursor.lnum = eap->line1;
          curwin->w_cursor.lnum <= eap->line2; curwin->w_cursor.lnum++) {
       linenr_T lnum = curwin->w_cursor.lnum;
-      colnr_T s_col = (lnum == eap->line1) ? eap->col1 : 0;
+      char *line_text = ml_get(lnum);
       colnr_T end_len = ml_get_len(lnum);
-      colnr_T e_col = (lnum == eap->line2) ? MIN(eap->col2, end_len) : end_len;
-      if (s_col >= e_col) {
+      colnr_T s_col = (lnum == eap->line1) ? MIN(eap->col1, end_len) : 0;
+      colnr_T end_col = (lnum == eap->line2)
+                        ? ex_line_end_col(line_text, end_len, eap->col2)
+                        : end_len;
+      if (s_col >= end_col) {
         continue;
       }
-      char *line_text = ml_get(lnum);
-      char *sub = xstrnsave(line_text + s_col, (size_t)(e_col - s_col) + 1);
+      char *sub = xstrnsave(line_text + s_col, (size_t)(end_col - s_col));
       char *trimmed = skipwhite(sub);
       char *end_p = trimmed + strlen(trimmed);
       while (end_p > trimmed && ascii_iswhite(*(end_p - 1))) {
@@ -314,11 +314,18 @@ void ex_align(exarg_T *eap)
       memcpy(aligned + new_indent, trimmed, (size_t)len + 1);
 
       pos_T start = { .lnum = lnum, .col = s_col };
-      pos_T end = { .lnum = lnum, .col = e_col + 1 };
+      pos_T end = { .lnum = lnum, .col = end_col };
       char *lines[] = { aligned };
+      ptrdiff_t old_byte = 0;
+      ptrdiff_t new_byte = 0;
+      colnr_T last_len = 0;
       curbuf_splice_pending++;
-      ml_replace_text_range(curbuf, start, end, lines, 1, true, NULL, NULL, NULL, NULL);
+      ml_replace_text_range(curbuf, start, end, lines, 1, true, NULL,
+                            &old_byte, &new_byte, &last_len);
       curbuf_splice_pending--;
+      extmark_splice(curbuf, (int)lnum - 1, s_col,
+                     0, (colnr_T)old_byte, (bcount_t)old_byte,
+                     0, last_len, (bcount_t)new_byte, kExtmarkUndo);
       xfree(aligned);
       xfree(sub);
     }
@@ -585,26 +592,35 @@ void ex_sort(exarg_T *eap)
       goto sortend;
     }
   }
+  const bool is_charwise = ex_is_charwise(eap);
   for (linenr_T lnum = eap->line1; lnum <= eap->line2; lnum++) {
     char *s = ml_get(lnum);
     int len = ml_get_len(lnum);
     maxlen = MAX(maxlen, len);
 
-    colnr_T start_col = (eap->addr_type == ADDR_POSITIONS
-                         && (eap->addr_mode == kOmCharWise || eap->col2 != MAXCOL))
-                        ? MIN(eap->col1, len) : 0;
-    colnr_T end_col = (eap->addr_type == ADDR_POSITIONS
-                       && (eap->addr_mode == kOmCharWise || eap->col2 != MAXCOL))
-                      ? MIN(eap->col2, len) : len;
-    if (regmatch.regprog != NULL && vim_regexec(&regmatch, s, 0)) {
-      if (sort_rx) {
-        start_col = (colnr_T)(regmatch.startp[0] - s);
-        end_col = (colnr_T)(regmatch.endp[0] - s);
-      } else {
-        start_col = (colnr_T)(regmatch.endp[0] - s);
+    colnr_T end_col = is_charwise ? ex_line_end_col(s, len, eap->col2) : len;
+    colnr_T start_col = is_charwise ? MIN(eap->col1, end_col) : 0;
+    if (regmatch.regprog != NULL) {
+      char save_end = NUL;
+      if (is_charwise && end_col < len) {
+        save_end = s[end_col];
+        s[end_col] = NUL;
       }
-    } else if (regmatch.regprog != NULL) {
-      end_col = 0;
+      const bool matched = vim_regexec(&regmatch, s, start_col);
+      if (is_charwise && end_col < len) {
+        s[end_col] = save_end;
+      }
+      if (matched) {
+        if (sort_rx) {
+          start_col = (colnr_T)(regmatch.startp[0] - s);
+          end_col = (colnr_T)(regmatch.endp[0] - s);
+        } else {
+          start_col = (colnr_T)(regmatch.endp[0] - s);
+        }
+      } else {
+        start_col = 0;
+        end_col = 0;
+      }
     }
 
     if (sort_nr || sort_flt) {
@@ -844,30 +860,42 @@ void ex_uniq(exarg_T *eap)
   bool next_is_unmatch = false;
   linenr_T done_lnum = eap->line1 - 1;
   linenr_T delete_lnum = 0;
+  const bool is_charwise = ex_is_charwise(eap);
   for (linenr_T i = 0; i < count; i++) {
     linenr_T get_lnum = eap->line1 + i;
 
     char *s = ml_get(get_lnum);
     int len = ml_get_len(get_lnum);
 
-    colnr_T start_col = (eap->addr_type == ADDR_POSITIONS
-                         && (eap->addr_mode == kOmCharWise || eap->col2 != MAXCOL))
-                        ? MIN(eap->col1, len) : 0;
-    colnr_T end_col = (eap->addr_type == ADDR_POSITIONS
-                       && (eap->addr_mode == kOmCharWise || eap->col2 != MAXCOL))
-                      ? MIN(eap->col2, len) : len;
-    if (regmatch.regprog != NULL && vim_regexec(&regmatch, s, 0)) {
-      if (sort_rx) {
-        start_col = (colnr_T)(regmatch.startp[0] - s);
-        end_col = (colnr_T)(regmatch.endp[0] - s);
-      } else {
-        start_col = (colnr_T)(regmatch.endp[0] - s);
+    colnr_T end_col = is_charwise ? ex_line_end_col(s, len, eap->col2) : len;
+    colnr_T start_col = is_charwise ? MIN(eap->col1, end_col) : 0;
+    bool truncate_end = is_charwise;
+    if (regmatch.regprog != NULL) {
+      char save_end = NUL;
+      if (is_charwise && end_col < len) {
+        save_end = s[end_col];
+        s[end_col] = NUL;
       }
-    } else if (regmatch.regprog != NULL) {
-      end_col = 0;
+      const bool matched = vim_regexec(&regmatch, s, start_col);
+      if (is_charwise && end_col < len) {
+        s[end_col] = save_end;
+      }
+      if (matched) {
+        truncate_end = true;
+        if (sort_rx) {
+          start_col = (colnr_T)(regmatch.startp[0] - s);
+          end_col = (colnr_T)(regmatch.endp[0] - s);
+        } else {
+          start_col = (colnr_T)(regmatch.endp[0] - s);
+        }
+      } else {
+        start_col = 0;
+        end_col = 0;
+        truncate_end = false;
+      }
     }
     char save_c = NUL;  // temporary character storage
-    if (end_col > 0) {
+    if (truncate_end || end_col > 0) {
       save_c = s[end_col];
       s[end_col] = NUL;
     }
@@ -917,7 +945,7 @@ void ex_uniq(exarg_T *eap)
       }
     }
 
-    if (end_col > 0) {
+    if (truncate_end || end_col > 0) {
       s[end_col] = save_c;
     }
 
@@ -955,7 +983,215 @@ uniqend:
   }
 }
 
-///// :move command - move range (line1, col1) to (line2, col2) to below line dest and dest_col
+static int do_move_linewise(linenr_T line1, linenr_T line2, linenr_T dest_lnum)
+{
+  if (dest_lnum == line1 - 1 || dest_lnum == line2) {
+    curwin->w_cursor.lnum = dest_lnum >= line1
+                            ? dest_lnum
+                            : dest_lnum + (line2 - line1) + 1;
+    return OK;
+  }
+
+  bcount_t start_byte = ml_find_line_or_offset(curbuf, line1, NULL, true);
+  bcount_t end_byte = ml_find_line_or_offset(curbuf, line2 + 1, NULL, true);
+  bcount_t extent_byte = end_byte - start_byte;
+  bcount_t dest_byte = ml_find_line_or_offset(curbuf, dest_lnum + 1, NULL, true);
+
+  linenr_T num_lines = line2 - line1 + 1;
+
+  if (u_save(dest_lnum, dest_lnum + 1) == FAIL) {
+    return FAIL;
+  }
+
+  linenr_T extra = 0;
+  for (linenr_T l = line1; l <= line2; l++) {
+    char *str = xstrnsave(ml_get(l + extra), (size_t)ml_get_len(l + extra));
+    ml_append(dest_lnum + l - line1, str, 0, false);
+    xfree(str);
+    if (dest_lnum < line1) {
+      extra++;
+    }
+  }
+
+  linenr_T last_line = curbuf->b_ml.ml_line_count;
+  mark_adjust_nofold(line1, line2, last_line - line2, 0, kExtmarkNOOP);
+
+  disable_fold_update++;
+  changed_lines(curbuf, last_line - num_lines + 1, 0, last_line + 1, num_lines, false);
+  disable_fold_update--;
+
+  bool moving_forward = (dest_lnum >= line2);
+  linenr_T m_from = moving_forward ? line2 + 1 : dest_lnum + 1;
+  linenr_T m_to = moving_forward ? dest_lnum : line1 - 1;
+  linenr_T m_amount = moving_forward ? -num_lines : num_lines;
+
+  mark_adjust_nofold(m_from, m_to, m_amount, 0, kExtmarkNOOP);
+  FOR_ALL_TAB_WINDOWS(tab, win) {
+    if (win->w_buffer == curbuf) {
+      if (moving_forward) {
+        foldMoveRange(win, &win->w_folds, line1, line2, dest_lnum);
+      } else {
+        foldMoveRange(win, &win->w_folds, dest_lnum + 1, line1 - 1, line2);
+      }
+    }
+  }
+  if ((cmdmod.cmod_flags & CMOD_LOCKMARKS) == 0) {
+    curbuf->b_op_start.lnum = moving_forward ? dest_lnum - num_lines + 1 : dest_lnum + 1;
+    curbuf->b_op_end.lnum = moving_forward ? dest_lnum : dest_lnum + num_lines;
+    curbuf->b_op_start.col = curbuf->b_op_end.col = 0;
+  }
+
+  mark_adjust_nofold(last_line - num_lines + 1, last_line,
+                     -(last_line - dest_lnum - extra), 0, kExtmarkNOOP);
+
+  disable_fold_update++;
+  changed_lines(curbuf, last_line - num_lines + 1, 0, last_line + 1, -extra, false);
+  disable_fold_update--;
+
+  buf_updates_send_changes(curbuf, dest_lnum + 1, num_lines, 0);
+
+  if (u_save(line1 + extra - 1, line2 + extra + 1) == FAIL) {
+    return FAIL;
+  }
+
+  for (linenr_T l = line1; l <= line2; l++) {
+    ml_delete_flags(line1 + extra, ML_DEL_MESSAGE);
+  }
+  if (!global_busy && num_lines > p_report) {
+    smsg(0, NGETTEXT("%" PRId64 " line moved",
+                     "%" PRId64 " lines moved", num_lines),
+         (int64_t)num_lines);
+  }
+
+  int line_off = moving_forward ? -num_lines : 0;
+  bcount_t byte_off = moving_forward ? -extent_byte : 0;
+  extmark_move_region(curbuf, line1 - 1, 0, start_byte,
+                      num_lines, 0, extent_byte,
+                      dest_lnum + line_off, 0, dest_byte + byte_off,
+                      kExtmarkUndo);
+
+  curwin->w_cursor.lnum = (dest_lnum >= line1) ? dest_lnum : dest_lnum + num_lines;
+
+  if (line1 < dest_lnum) {
+    dest_lnum += num_lines + 1;
+    last_line = curbuf->b_ml.ml_line_count;
+    dest_lnum = MIN(dest_lnum, last_line + 1);
+    changed_lines(curbuf, line1, 0, dest_lnum, 0, false);
+  } else {
+    changed_lines(curbuf, dest_lnum + 1, 0, line1 + num_lines, 0, false);
+  }
+
+  buf_updates_send_changes(curbuf, line1 + extra, 0, num_lines);
+
+  return OK;
+}
+
+static int do_move_charwise(linenr_T line1, colnr_T col1, linenr_T line2, colnr_T col2,
+                            linenr_T dest_lnum, colnr_T dest_col)
+{
+  colnr_T l2_len = ml_get_len(line2);
+  colnr_T end_col = ex_line_end_col(ml_get(line2), l2_len, col2);
+  if (dest_col != MAXCOL
+      && ((line1 == line2 && dest_lnum == line1 && dest_col >= col1 && dest_col < end_col)
+          || (line1 < line2 && dest_lnum == line2 && dest_col < end_col))) {
+    emsg(_("E134: Cannot move a range of lines into itself"));
+    return FAIL;
+  }
+
+  if (u_save(line1 - 1, line2 + 1) == FAIL
+      || u_save(dest_col == MAXCOL ? dest_lnum : dest_lnum - 1, dest_lnum + 1) == FAIL) {
+    return FAIL;
+  }
+
+  char *text = get_text_in_range((pos_T){ .lnum = line1, .col = col1 },
+                                 (pos_T){ .lnum = line2, .col = col2 });
+  size_t text_len = strlen(text);
+
+  colnr_T l1_len = ml_get_len(line1);
+  colnr_T prefix_len = MIN(col1, l1_len);
+
+  bcount_t start_byte = ml_find_line_or_offset(curbuf, line1, NULL, true) + prefix_len;
+  int extent_row = (int)(line2 - line1);
+  colnr_T extent_col = (extent_row == 0) ? (end_col - prefix_len) : end_col;
+
+  if (dest_lnum == line2 && dest_col != MAXCOL && dest_col >= end_col) {
+    dest_col = dest_col - end_col + prefix_len;
+  }
+
+  if (dest_col != MAXCOL) {
+    curbuf_splice_pending++;
+  }
+
+  linenr_T lines_deleted;
+  if (col1 == 0 && end_col == l2_len && (col2 >= l2_len || col2 == MAXCOL)) {
+    for (linenr_T lnum = line2; lnum >= line1; lnum--) {
+      ml_delete(line1);
+    }
+    lines_deleted = line2 - line1 + 1;
+    deleted_lines_mark(line1, lines_deleted);
+  } else {
+    char *empty_lines[] = { "" };
+    ptrdiff_t extra = 0;
+    ml_replace_text_range(curbuf,
+                          (pos_T){ .lnum = line1, .col = prefix_len },
+                          (pos_T){ .lnum = line2, .col = end_col },
+                          empty_lines, 1, true, &extra, NULL, NULL, NULL);
+    lines_deleted = line2 - line1;
+    if (lines_deleted > 0) {
+      deleted_lines_mark(line1 + 1, lines_deleted);
+    }
+    changed_lines(curbuf, line1, prefix_len, line2 + 1, (linenr_T)extra, true);
+  }
+
+  if (dest_lnum >= line2) {
+    dest_lnum -= lines_deleted;
+  }
+
+  if (dest_col == MAXCOL) {
+    insert_text_as_lines(dest_lnum, text);
+    curwin->w_cursor.lnum = dest_lnum + (line2 - line1 + 1);
+    if ((cmdmod.cmod_flags & CMOD_LOCKMARKS) == 0) {
+      curbuf->b_op_start = (pos_T){ .lnum = dest_lnum + 1, .col = 0 };
+      curbuf->b_op_end = (pos_T){ .lnum = dest_lnum + (line2 - line1 + 1), .col = 0 };
+    }
+  } else {
+    colnr_T d_col = MIN(dest_col, ml_get_len(dest_lnum));
+    size_t lines_len = 0;
+    char **lines = split_contiguous_buffer(text, text_len, &lines_len, true, curbuf->b_p_bin);
+    linenr_T lines_before = curbuf->b_ml.ml_line_count;
+    if (lines_len > 0) {
+      pos_T ins_pos = { .lnum = dest_lnum, .col = d_col };
+      ptrdiff_t extra = 0;
+      ml_replace_text_range(curbuf, ins_pos, ins_pos, lines, lines_len, false, &extra,
+                            NULL, NULL, NULL);
+      if (extra > 0) {
+        appended_lines_mark(dest_lnum, (linenr_T)extra);
+      }
+      changed_lines(curbuf, dest_lnum, d_col, dest_lnum + 1, (linenr_T)extra, true);
+    }
+    xfree(lines);
+    curbuf_splice_pending--;
+
+    bcount_t new_byte = ml_find_line_or_offset(curbuf, dest_lnum, NULL, true) + d_col;
+    extmark_move_region(curbuf, (int)line1 - 1, prefix_len, start_byte,
+                        extent_row, extent_col, (bcount_t)text_len,
+                        (int)dest_lnum - 1, d_col, new_byte,
+                        kExtmarkUndo);
+
+    linenr_T lines_inserted = curbuf->b_ml.ml_line_count - lines_before;
+    curwin->w_cursor.lnum = dest_lnum + lines_inserted;
+    if ((cmdmod.cmod_flags & CMOD_LOCKMARKS) == 0) {
+      curbuf->b_op_start = (pos_T){ .lnum = dest_lnum, .col = d_col };
+      curbuf->b_op_end.lnum = dest_lnum + extent_row;
+      curbuf->b_op_end.col = (extent_row == 0) ? (d_col + extent_col) : extent_col;
+    }
+  }
+
+  xfree(text);
+  return OK;
+}
+
+/// :move command - move range (line1, col1) to (line2, col2) to below line dest and dest_col
 ///
 /// @return  FAIL for failure, OK otherwise
 int do_move(linenr_T line1, colnr_T col1, linenr_T line2, colnr_T col2, linenr_T dest_lnum,
@@ -965,184 +1201,23 @@ int do_move(linenr_T line1, colnr_T col1, linenr_T line2, colnr_T col2, linenr_T
     emsg(_("E134: Cannot move a range of lines into itself"));
     return FAIL;
   }
+  if (dest_lnum == 0) {
+    dest_col = MAXCOL;
+  }
 
   if (col2 == MAXCOL) {
-    // Linewise move
-    if (dest_lnum == line1 - 1 || dest_lnum == line2) {
-      curwin->w_cursor.lnum = dest_lnum >= line1
-                              ? dest_lnum
-                              : dest_lnum + (line2 - line1) + 1;
-      return OK;
-    }
-
-    bcount_t start_byte = ml_find_line_or_offset(curbuf, line1, NULL, true);
-    bcount_t end_byte = ml_find_line_or_offset(curbuf, line2 + 1, NULL, true);
-    bcount_t extent_byte = end_byte - start_byte;
-    bcount_t dest_byte = ml_find_line_or_offset(curbuf, dest_lnum + 1, NULL, true);
-
-    linenr_T num_lines = line2 - line1 + 1;
-
-    if (u_save(dest_lnum, dest_lnum + 1) == FAIL) {
-      return FAIL;
-    }
-
-    linenr_T extra = 0;
-    for (linenr_T l = line1; l <= line2; l++) {
-      char *str = xstrnsave(ml_get(l + extra), (size_t)ml_get_len(l + extra));
-      ml_append(dest_lnum + l - line1, str, 0, false);
-      xfree(str);
-      if (dest_lnum < line1) {
-        extra++;
-      }
-    }
-
-    linenr_T last_line = curbuf->b_ml.ml_line_count;
-    mark_adjust_nofold(line1, line2, last_line - line2, 0, kExtmarkNOOP);
-
-    disable_fold_update++;
-    changed_lines(curbuf, last_line - num_lines + 1, 0, last_line + 1, num_lines, false);
-    disable_fold_update--;
-
-    bool moving_forward = (dest_lnum >= line2);
-    linenr_T m_from = moving_forward ? line2 + 1 : dest_lnum + 1;
-    linenr_T m_to = moving_forward ? dest_lnum : line1 - 1;
-    linenr_T m_amount = moving_forward ? -num_lines : num_lines;
-
-    mark_adjust_nofold(m_from, m_to, m_amount, 0, kExtmarkNOOP);
-    FOR_ALL_TAB_WINDOWS(tab, win) {
-      if (win->w_buffer == curbuf) {
-        if (moving_forward) {
-          foldMoveRange(win, &win->w_folds, line1, line2, dest_lnum);
-        } else {
-          foldMoveRange(win, &win->w_folds, dest_lnum + 1, line1 - 1, line2);
-        }
-      }
-    }
-    if ((cmdmod.cmod_flags & CMOD_LOCKMARKS) == 0) {
-      curbuf->b_op_start.lnum = moving_forward ? dest_lnum - num_lines + 1 : dest_lnum + 1;
-      curbuf->b_op_end.lnum = moving_forward ? dest_lnum : dest_lnum + num_lines;
-      curbuf->b_op_start.col = curbuf->b_op_end.col = 0;
-    }
-
-    mark_adjust_nofold(last_line - num_lines + 1, last_line,
-                       -(last_line - dest_lnum - extra), 0, kExtmarkNOOP);
-
-    disable_fold_update++;
-    changed_lines(curbuf, last_line - num_lines + 1, 0, last_line + 1, -extra, false);
-    disable_fold_update--;
-
-    buf_updates_send_changes(curbuf, dest_lnum + 1, num_lines, 0);
-
-    if (u_save(line1 + extra - 1, line2 + extra + 1) == FAIL) {
-      return FAIL;
-    }
-
-    for (linenr_T l = line1; l <= line2; l++) {
-      ml_delete_flags(line1 + extra, ML_DEL_MESSAGE);
-    }
-    if (!global_busy && num_lines > p_report) {
-      smsg(0, NGETTEXT("%" PRId64 " line moved",
-                       "%" PRId64 " lines moved", num_lines),
-           (int64_t)num_lines);
-    }
-
-    int line_off = moving_forward ? -num_lines : 0;
-    bcount_t byte_off = moving_forward ? -extent_byte : 0;
-    extmark_move_region(curbuf, line1 - 1, 0, start_byte,
-                        num_lines, 0, extent_byte,
-                        dest_lnum + line_off, 0, dest_byte + byte_off,
-                        kExtmarkUndo);
-
-    curwin->w_cursor.lnum = (dest_lnum >= line1) ? dest_lnum : dest_lnum + num_lines;
-
-    if (line1 < dest_lnum) {
-      dest_lnum += num_lines + 1;
-      last_line = curbuf->b_ml.ml_line_count;
-      dest_lnum = MIN(dest_lnum, last_line + 1);
-      changed_lines(curbuf, line1, 0, dest_lnum, 0, false);
-    } else {
-      changed_lines(curbuf, dest_lnum + 1, 0, line1 + num_lines, 0, false);
-    }
-
-    buf_updates_send_changes(curbuf, line1 + extra, 0, num_lines);
-
-    return OK;
+    return do_move_linewise(line1, line2, dest_lnum);
   }
-
-  // Character-wise move
-  char *text = get_text_in_range((pos_T){ .lnum = line1, .col = col1 },
-                                 (pos_T){ .lnum = line2, .col = col2 });
-
-  if (u_save(line1 - 1, line2 + 1) == FAIL) {
-    xfree(text);
-    return FAIL;
-  }
-
-  char *l1_text = ml_get(line1);
-  colnr_T l1_len = ml_get_len(line1);
-  char *prefix = xstrnsave(l1_text, (size_t)MIN(col1, l1_len));
-
-  char *l2_text = ml_get(line2);
-  colnr_T l2_len = ml_get_len(line2);
-  char *suffix = xstrdup(l2_text + MIN(col2 == MAXCOL ? l2_len : col2 + 1, l2_len));
-
-  linenr_T lines_deleted;
-  if (prefix[0] == NUL && suffix[0] == NUL && col1 == 0 && (col2 >= l2_len || col2 == MAXCOL)) {
-    for (linenr_T lnum = line2; lnum >= line1; lnum--) {
-      ml_delete(line1);
-    }
-    lines_deleted = line2 - line1 + 1;
-    deleted_lines_mark(line1, lines_deleted);
-  } else {
-    size_t merged_len = strlen(prefix) + strlen(suffix) + 1;
-    char *merged = xmalloc(merged_len);
-    snprintf(merged, merged_len, "%s%s", prefix, suffix);
-    ml_replace(line1, merged, false);
-    changed_lines(curbuf, line1, 0, line1 + 1, 0, true);
-
-    for (linenr_T lnum = line2; lnum > line1; lnum--) {
-      ml_delete(line1 + 1);
-    }
-    lines_deleted = line2 - line1;
-    if (lines_deleted > 0) {
-      deleted_lines_mark(line1 + 1, lines_deleted);
-    }
-  }
-  xfree(prefix);
-  xfree(suffix);
-
-  if (dest_lnum >= line2) {
-    dest_lnum -= lines_deleted;
-  }
-
-  if (u_save(dest_lnum, dest_lnum + 1) == FAIL) {
-    xfree(text);
-    return FAIL;
-  }
-
-  if (dest_col == MAXCOL) {
-    insert_text_as_lines(dest_lnum, text);
-    curwin->w_cursor.lnum = dest_lnum + (lines_deleted > 0 ? lines_deleted : 1);
-  } else {
-    linenr_T lines_before = curbuf->b_ml.ml_line_count;
-    ml_append_pos((pos_T){ .lnum = dest_lnum, .col = dest_col }, text, strlen(text));
-    linenr_T lines_inserted = curbuf->b_ml.ml_line_count - lines_before;
-    if (lines_inserted > 0) {
-      appended_lines_mark(dest_lnum, lines_inserted);
-    } else {
-      changed_bytes(dest_lnum, dest_col);
-    }
-    curwin->w_cursor.lnum = dest_lnum + lines_inserted;
-  }
-
-  xfree(text);
-  return OK;
+  return do_move_charwise(line1, col1, line2, col2, dest_lnum, dest_col);
 }
 
 /// ":copy"
 int ex_copy(linenr_T line1, colnr_T col1, linenr_T line2, colnr_T col2, linenr_T dest_lnum,
             colnr_T dest_col)
 {
+  if (dest_lnum == 0) {
+    dest_col = MAXCOL;
+  }
   if (col2 == MAXCOL) {
     linenr_T count = line2 - line1 + 1;
     if ((cmdmod.cmod_flags & CMOD_LOCKMARKS) == 0) {
@@ -1185,23 +1260,29 @@ int ex_copy(linenr_T line1, colnr_T col1, linenr_T line2, colnr_T col2, linenr_T
 
   char *text = get_text_in_range((pos_T){ .lnum = line1, .col = col1 },
                                  (pos_T){ .lnum = line2, .col = col2 });
-  if (u_save(dest_lnum, dest_lnum + 1) == FAIL) {
+  if (u_save(dest_col == MAXCOL ? dest_lnum : dest_lnum - 1, dest_lnum + 1) == FAIL) {
     xfree(text);
     return FAIL;
   }
   if (dest_col == MAXCOL) {
     insert_text_as_lines(dest_lnum, text);
     curwin->w_cursor.lnum = dest_lnum + (line2 - line1 + 1);
+    if ((cmdmod.cmod_flags & CMOD_LOCKMARKS) == 0) {
+      curbuf->b_op_start = (pos_T){ .lnum = dest_lnum + 1, .col = 0 };
+      curbuf->b_op_end = (pos_T){ .lnum = dest_lnum + (line2 - line1 + 1), .col = 0 };
+    }
   } else {
     linenr_T lines_before = curbuf->b_ml.ml_line_count;
     ml_append_pos((pos_T){ .lnum = dest_lnum, .col = dest_col }, text, strlen(text));
     linenr_T lines_inserted = curbuf->b_ml.ml_line_count - lines_before;
-    if (lines_inserted > 0) {
-      appended_lines_mark(dest_lnum, lines_inserted);
-    } else {
-      changed_bytes(dest_lnum, dest_col);
-    }
     curwin->w_cursor.lnum = dest_lnum + lines_inserted;
+    if ((cmdmod.cmod_flags & CMOD_LOCKMARKS) == 0) {
+      const char *last_nl = strrchr(text, '\n');
+      colnr_T last_col = last_nl != NULL ? (colnr_T)strlen(last_nl + 1)
+                                         : dest_col + (colnr_T)strlen(text);
+      curbuf->b_op_start = (pos_T){ .lnum = dest_lnum, .col = dest_col };
+      curbuf->b_op_end = (pos_T){ .lnum = dest_lnum + lines_inserted, .col = last_col };
+    }
   }
   xfree(text);
   return OK;
@@ -1390,7 +1471,7 @@ static void do_filter(exarg_T *eap, char *cmd, bool do_in, bool do_out)
   }
   const pos_T orig_start = curbuf->b_op_start;
   const pos_T orig_end = curbuf->b_op_end;
-  const int stmp = p_stmp;
+  const int stmp = p_stmp && eap->addr_mode != kOmCharWise;
 
   if (*cmd == NUL) {        // no filter command
     return;
@@ -1485,8 +1566,6 @@ static void do_filter(exarg_T *eap, char *cmd, bool do_in, bool do_out)
   linenr_T read_linecount = curbuf->b_ml.ml_line_count;
 
   // Pass on the kShellOptDoOut flag when the output is being redirected.
-  // size_t nread;
-  // char *cmd_output = get_cmd_output(cmd_buf, NULL, kShellOptFilter | shell_flags, &nread);
   call_shell(cmd_buf, kShellOptFilter | shell_flags, NULL);
   xfree(cmd_buf);
 
@@ -1545,68 +1624,8 @@ static void do_filter(exarg_T *eap, char *cmd, bool do_in, bool do_out)
         goto filterend;
       }
 
-      if (otmp == NULL) {
-        // Pipe case: we must adjust both marks and folds manually
-        const bool keepmarks = (cmdmod.cmod_flags & CMOD_KEEPMARKS)
-                               || vim_strchr(p_cpo, kCpoRemmark) == NULL;
-        if (keepmarks) {
-          if (actual_new_lines > 0) {
-            FOR_ALL_WINDOWS_IN_TAB(win, curtab) {
-              if (win->w_buffer == curbuf) {
-                foldMarkAdjust(win, line2 + 1, MAXLNUM, actual_new_lines, 0);
-              }
-            }
-            mark_adjust_nofold(line2 + 1, MAXLNUM, actual_new_lines, 0, kExtmarkNOOP);
-          }
-          if (actual_new_lines >= linecount) {
-            FOR_ALL_WINDOWS_IN_TAB(win, curtab) {
-              if (win->w_buffer == curbuf) {
-                foldMarkAdjust(win, line1, line2, linecount, 0);
-              }
-            }
-            mark_adjust_nofold(line1, line2, linecount, 0, kExtmarkNOOP);
-          } else {
-            if (actual_new_lines > 0) {
-              FOR_ALL_WINDOWS_IN_TAB(win, curtab) {
-                if (win->w_buffer == curbuf) {
-                  foldMarkAdjust(win, line1, line1 + actual_new_lines - 1, linecount, 0);
-                }
-              }
-              mark_adjust_nofold(line1, line1 + actual_new_lines - 1, linecount, 0,
-                                 kExtmarkNOOP);
-            }
-            FOR_ALL_WINDOWS_IN_TAB(win, curtab) {
-              if (win->w_buffer == curbuf) {
-                foldMarkAdjust(win, line1 + actual_new_lines, line2, MAXLNUM, 0);
-              }
-            }
-            mark_adjust_nofold(line1 + actual_new_lines, line2, MAXLNUM, 0,
-                               kExtmarkNOOP);
-          }
-          FOR_ALL_WINDOWS_IN_TAB(win, curtab) {
-            if (win->w_buffer == curbuf) {
-              foldMarkAdjust(win, line1, line2, MAXLNUM, -linecount);
-            }
-          }
-          mark_adjust_nofold(line1, line2, MAXLNUM, -linecount, kExtmarkNOOP);
-        } else {
-          if (actual_new_lines > 0) {
-            FOR_ALL_WINDOWS_IN_TAB(win, curtab) {
-              if (win->w_buffer == curbuf) {
-                foldMarkAdjust(win, line2 + 1, MAXLNUM, actual_new_lines, 0);
-              }
-            }
-            mark_adjust_nofold(line2 + 1, MAXLNUM, actual_new_lines, 0, kExtmarkNOOP);
-          }
-          FOR_ALL_WINDOWS_IN_TAB(win, curtab) {
-            if (win->w_buffer == curbuf) {
-              foldMarkAdjust(win, line1, line2, MAXLNUM, -linecount);
-            }
-          }
-          mark_adjust_nofold(line1, line2, MAXLNUM, -linecount, kExtmarkNOOP);
-        }
-      } else {
-        // Temp file case: do like master (use standard mark_adjust which adjusts folds)
+      if (otmp != NULL) {
+        // Temp file case: use standard mark_adjust which adjusts folds
         if ((cmdmod.cmod_flags & CMOD_KEEPMARKS)
             || vim_strchr(p_cpo, kCpoRemmark) == NULL) {
           if (read_linecount >= linecount) {
@@ -1661,11 +1680,6 @@ static void do_filter(exarg_T *eap, char *cmd, bool do_in, bool do_out)
       }
     }
   } else {
-    // if (cmd_output) {
-    //   ml_append_pos(curbuf->b_op_start, cmd_output, nread);
-    //   xfree(cmd_output);
-    // }
-
 error:
     // put cursor back in same position for ":w !cmd"
     curwin->w_cursor = cursor_save;
@@ -3137,14 +3151,7 @@ int do_ecmd(int fnum, char *ffname, char *sfname, exarg_T *eap, linenr_T newlnum
   curbuf->b_last_used = time(NULL);
 
   if (command != NULL) {
-    exarg_T ea = {
-      .cmd = command,
-      .line1 = 1,
-      .line2 = 1,
-      .ea_getline = NULL,
-      .cookie = NULL
-    };
-    do_cmdline(&ea, DOCMD_VERBOSE);
+    do_cmdline(command, NULL, NULL, DOCMD_VERBOSE);
   }
 
   if (curbuf->b_kmap_state & KEYMAP_INIT) {
@@ -3276,24 +3283,26 @@ void ex_append(exarg_T *eap)
   colnr_T split_col = eap->col2;
   linenr_T split_lnum = eap->line2;
 
-  if (eap->cmdidx == CMD_append && split_col != MAXCOL) {
-    split_col++;
-  }
-
-  bool do_split = (split_col != MAXCOL && split_lnum > 0
-                   && split_lnum <= curbuf->b_ml.ml_line_count);
-  if (do_split) {
-    char *line = ml_get(split_lnum);
-    colnr_T len = (colnr_T)strlen(line);
-    if (split_col <= len) {
-      split_line = xstrdup(line + split_col);
-      char *new_line = xstrnsave(line, (size_t)split_col);
-      ml_replace(split_lnum, new_line, false);
-      changed_lines(curbuf, split_lnum, 0, split_lnum + 1, 0, true);
-    } else {
-      do_split = false;
+  if (split_col != MAXCOL && split_lnum > 0 && split_lnum <= curbuf->b_ml.ml_line_count) {
+    const char *sline = ml_get(split_lnum);
+    colnr_T slen = ml_get_len(split_lnum);
+    if (eap->cmdidx == CMD_append) {
+      split_col = (split_col < slen) ? ex_line_end_col(sline, slen, split_col) : split_col + 1;
+    } else if (eap->cmdidx == CMD_insert && split_col < slen) {
+      split_col -= utf_head_off(sline, sline + split_col);
+    }
+    if (split_col <= slen) {
+      if (eap->cmdidx != CMD_change && u_save(split_lnum - 1, split_lnum + 1) == FAIL) {
+        if (eap->forceit) {
+          curbuf->b_p_ai = !curbuf->b_p_ai;
+        }
+        return;
+      }
+      did_undo = true;
     }
   }
+
+  bool do_split = ex_split_line_at(split_lnum, split_col, &split_line);
 
   linenr_T lines_before = curbuf->b_ml.ml_line_count;
 
@@ -3377,30 +3386,7 @@ void ex_append(exarg_T *eap)
   }
 
   if (do_split && split_line != NULL) {
-    linenr_T lines_inserted = curbuf->b_ml.ml_line_count - lines_before;
-    if (lines_inserted > 0) {
-      char *prefix = xstrdup(ml_get(split_lnum));
-      char *first_read = ml_get(split_lnum + 1);
-      size_t merged_first_len = strlen(prefix) + strlen(first_read) + 1;
-      char *merged_first = xmalloc(merged_first_len);
-      snprintf(merged_first, merged_first_len, "%s%s", prefix, first_read);
-      ml_replace(split_lnum, merged_first, false);
-      changed_lines(curbuf, split_lnum, 0, split_lnum + 1, 0, true);
-      xfree(prefix);
-
-      if (u_savedel(split_lnum + 1, 1) == OK) {
-        ml_delete(split_lnum + 1);
-        deleted_lines_mark(split_lnum + 1, 1);
-      }
-    }
-
-    linenr_T target_lnum = split_lnum + lines_inserted - (lines_inserted > 0 ? 1 : 0);
-    char *last_line = ml_get(target_lnum);
-    size_t merged_last_len = strlen(last_line) + strlen(split_line) + 1;
-    char *merged_last = xmalloc(merged_last_len);
-    snprintf(merged_last, merged_last_len, "%s%s", last_line, split_line);
-    ml_replace(target_lnum, merged_last, false);
-    changed_lines(curbuf, target_lnum, 0, target_lnum + 1, 0, true);
+    ex_merge_split_lines(split_lnum, lines_before, split_line);
   }
 
   // "start" is set to eap->line2+1 unless that position is invalid (when
@@ -3456,38 +3442,40 @@ void ex_change(exarg_T *eap)
     append_indent = get_indent_lnum(eap->line1);
   }
 
-  if (eap->col2 != MAXCOL && eap->line1 <= curbuf->b_ml.ml_line_count
+  if (ex_is_charwise(eap) && eap->line1 <= curbuf->b_ml.ml_line_count
       && eap->line2 <= curbuf->b_ml.ml_line_count) {
-    pos_T start = { .lnum = eap->line1, .col = eap->col1 };
-    pos_T end = { .lnum = eap->line2, .col = eap->col2 };
-    if (end.col != MAXCOL) {
-      end.col++;
+    colnr_T l1_len = ml_get_len(eap->line1);
+    colnr_T s_col = MIN(eap->col1, l1_len);
+    colnr_T end_len = ml_get_len(eap->line2);
+    colnr_T e_col = ex_line_end_col(ml_get(eap->line2), end_len, eap->col2);
+    int old_row = (int)(eap->line2 - eap->line1);
+    if (old_row == 0 && e_col < s_col) {
+      e_col = s_col;
     }
-
-    bcount_t deleted_bytes = get_region_bytecount(curbuf, start.lnum, end.lnum, start.col,
-                                                  eap->col2) + 1;
-    int old_row = (int)(end.lnum - start.lnum);
-    colnr_T old_col = (old_row == 0) ? (end.col - start.col) : end.col;
+    colnr_T old_col = (old_row == 0) ? (e_col - s_col) : e_col;
+    pos_T start = { .lnum = eap->line1, .col = s_col };
+    pos_T end = { .lnum = eap->line2, .col = e_col };
 
     char *empty_lines[] = { "" };
     ptrdiff_t extra = 0;
+    ptrdiff_t old_byte = 0;
 
     curbuf_splice_pending++;
-    ml_replace_text_range(curbuf, start, end, empty_lines, 1, true, &extra, NULL, NULL, NULL);
+    ml_replace_text_range(curbuf, start, end, empty_lines, 1, true, &extra, &old_byte, NULL, NULL);
 
     size_t to_delete = (size_t)(eap->line2 - eap->line1);
     if (to_delete > 0) {
       deleted_lines_mark(eap->line1 + 1, (linenr_T)to_delete);
     }
-    changed_lines(curbuf, eap->line1, eap->col1, eap->line2 + 1, (linenr_T)extra, true);
+    changed_lines(curbuf, eap->line1, s_col, eap->line2 + 1, (linenr_T)extra, true);
     curbuf_splice_pending--;
 
-    extmark_splice(curbuf, (int)eap->line1 - 1, eap->col1,
-                   old_row, old_col, deleted_bytes,
+    extmark_splice(curbuf, (int)eap->line1 - 1, s_col,
+                   old_row, old_col, (bcount_t)old_byte,
                    0, 0, 0, kExtmarkUndo);
 
     eap->line2 = eap->line1;
-    eap->col2 = eap->col1;
+    eap->col2 = s_col;
   } else {
     for (lnum = eap->line2; lnum >= eap->line1; lnum--) {
       if (curbuf->b_ml.ml_flags & ML_EMPTY) {         // nothing to delete
@@ -4100,16 +4088,25 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
 
   int timed_out = false;
 
+  const bool is_charwise = ex_is_charwise(eap);
   for (linenr_T lnum = eap->line1;
        lnum <= line2 && !got_quit && !timed_out && !aborting()
        && (cmdpreview_ns <= 0 || preview_lines.lines_needed <= (linenr_T)p_cwh
            || lnum <= curwin->w_botline);
        lnum++) {
+    colnr_T stopcol = (lnum == line2 && is_charwise) ? eap->col2 : MAXCOL;
     int nmatch = vim_regexec_multi(&regmatch, curwin, curbuf, lnum,
-                                   (lnum == eap->line1
-                                    && eap->addr_mode == kOmCharWise) ? eap->col1 : 0,
-                                   (lnum == line2 && eap->addr_mode == kOmCharWise) ? eap->col2 : 0,
+                                   (lnum == eap->line1 && is_charwise) ? eap->col1 : 0,
+                                   stopcol,
                                    &tm, &timed_out);
+    if (nmatch > 1 && lnum < line2 && is_charwise && eap->col2 != MAXCOL) {
+      if (lnum + nmatch - 1 > line2
+          || (lnum + nmatch - 1 == line2
+              && regmatch.endpos[0].col
+                 > ex_line_end_col(ml_get(line2), ml_get_len(line2), eap->col2))) {
+        nmatch = 0;
+      }
+    }
     if (nmatch) {
       colnr_T copycol;
       colnr_T matchcol;
@@ -4664,18 +4661,21 @@ skip:
             || nmatch_tl > 0
             || (nmatch = vim_regexec_multi(&regmatch, curwin,
                                            curbuf, sub_firstlnum,
-                                           matchcol, MAXCOL, &tm, &timed_out)) == 0
+                                           matchcol, stopcol, &tm, &timed_out)) == 0
             || regmatch.startpos[0].lnum > 0) {
           if (new_start.data != NULL) {
             // Copy the rest of the line, that didn't match.
             // "matchcol" has to be adjusted, we use the end of
             // the line as reference, because the substitute may
             // have changed the number of characters.  Same for
-            // "prev_matchcol".
+            // "prev_matchcol" and "stopcol".
             STRCPY(new_start.data + new_start.size, sub_firstline.data + copycol);
             new_start.size += sub_firstline.size - (size_t)copycol;
             matchcol = (colnr_T)sub_firstline.size - matchcol;
             prev_matchcol = (colnr_T)sub_firstline.size - prev_matchcol;
+            if (stopcol != MAXCOL) {
+              stopcol = (colnr_T)sub_firstline.size - stopcol;
+            }
 
             if (u_savesub(lnum) != OK) {
               break;
@@ -4735,11 +4735,14 @@ skip:
             new_start = NULL_STRING;
             matchcol = (colnr_T)sub_firstline.size - matchcol;
             prev_matchcol = (colnr_T)sub_firstline.size - prev_matchcol;
+            if (stopcol != MAXCOL) {
+              stopcol = (colnr_T)sub_firstline.size - stopcol;
+            }
             copycol = 0;
           }
           if (nmatch == -1 && !lastone) {
             nmatch = vim_regexec_multi(&regmatch, curwin, curbuf,
-                                       sub_firstlnum, matchcol, MAXCOL, &tm, &timed_out);
+                                       sub_firstlnum, matchcol, stopcol, &tm, &timed_out);
           }
 
           // 5. break if there isn't another match in this line
@@ -4949,15 +4952,29 @@ static void global_exe_one(exarg_T *ea)
 
   if (*ea->cmd == NUL || *ea->cmd == '\n') {
     ea->cmd = "p";
-    do_cmdline(ea, DOCMD_NOWAIT);
-  } else {
-    do_cmdline(ea, DOCMD_NOWAIT);
   }
+  do_cmdline_ea(ea, DOCMD_NOWAIT);
 
   // fix cursor position e.g. after delete operation
-  if (curwin->w_cursor.col > ml_get_buf_len(curbuf, curwin->w_cursor.lnum)) {
-    curwin->w_cursor.col--;
-  }
+  check_cursor_col(curwin);
+}
+
+static void global_exe_range(char *cmd, exarg_T *eap, linenr_T line1, linenr_T line2, colnr_T col1,
+                             colnr_T col2)
+{
+  const bool is_charwise = ex_is_charwise(eap);
+  exarg_T ea = {
+    .cmd = cmd,
+    .line1 = line1,
+    .line2 = line2,
+    .col1 = col1,
+    .col2 = col2,
+    .addr_count = is_charwise ? 2 : 0,
+    .cmdidx = eap->cmdidx,
+    .addr_type = eap->addr_type,
+    .addr_mode = is_charwise ? kOmCharWise : kOmLineWise,
+  };
+  global_exe_one(&ea);
 }
 
 /// Execute a global command of the form:
@@ -5042,32 +5059,22 @@ void ex_global(exarg_T *eap)
     return;
   }
 
+  const bool is_charwise = ex_is_charwise(eap);
   if (global_busy) {
     lnum = curwin->w_cursor.lnum;
-
-    exarg_T ea = {
-      .cmd = cmd,
-      .line1 = lnum,
-      .line2 = lnum,
-      .col1 = 0,
-      .col2 = ml_get_buf_len(curbuf, lnum),
-      .addr_type = ADDR_POSITIONS,
-      .addr_mode = kOmCharWise,
-    };
-    ea.col1 = (lnum == eap->line1) ? eap->col1 : 0;
-    ea.col2 = (lnum == eap->line2) ? eap->col2 : ml_get_buf_len(curbuf, lnum);
-
-    int match = vim_regexec_multi(&regmatch, curwin, curbuf, lnum, ea.col1, ea.col2, NULL, NULL);
+    colnr_T col1 = (is_charwise && lnum == eap->line1) ? eap->col1 : 0;
+    colnr_T col2 = (is_charwise && lnum == eap->line2) ? eap->col2 : MAXCOL;
+    int match = vim_regexec_multi(&regmatch, curwin, curbuf, lnum, col1, col2, NULL, NULL);
     if ((type == 'g' && match) || (type == 'v' && !match)) {
-      global_exe_one(&ea);
+      global_exe_range(cmd, eap, lnum, lnum, col1, col2);
     }
   } else {
     int ndone = 0;
     // pass 1: set marks for each (not) matching line
     for (lnum = eap->line1; lnum <= eap->line2 && !got_int; lnum++) {
       // a match on this line?
-      colnr_T col1 = (lnum == eap->line1) ? eap->col1 : 0;
-      colnr_T col2 = (lnum == eap->line2) ? eap->col2 : ml_get_buf_len(curbuf, lnum);
+      colnr_T col1 = (is_charwise && lnum == eap->line1) ? eap->col1 : 0;
+      colnr_T col2 = (is_charwise && lnum == eap->line2) ? eap->col2 : MAXCOL;
       int match = vim_regexec_multi(&regmatch, curwin, curbuf, lnum, col1, col2, NULL, NULL);
       if (regmatch.regprog == NULL) {
         break;  // re-compiling regprog failed
@@ -5117,95 +5124,58 @@ void global_exe(char *cmd, exarg_T *eap)
   global_busy = 1;
   old_lcount = curbuf->b_ml.ml_line_count;
 
-  if (eap->addr_type == ADDR_POSITIONS && eap->addr_mode == kOmCharWise) {
+  if (ex_is_charwise(eap)) {
     linenr_T line1 = 0;
     linenr_T line2 = 0;  // we use end of the range to check when the next mark starts in a new range
     colnr_T col1 = 0;
     colnr_T col2 = 0;
-    linenr_T lines = 0;
+    linenr_T end_lnum = eap->line2;
     while (!got_int && (lnum = ml_firstmarked()) != 0 && global_busy == 1) {
       // start of the marked range
       if (line2 == 0) {
         line1 = lnum;
         line2 = lnum;
         col1 = (line1 == eap->line1) ? eap->col1 : 0;
-        // TODO(616b2f): do also -1 for ml_get_buf_len > 0
-        // to get the index of col instead of length
-        col2 = (line2 == eap->line2) ? eap->col2 : ml_get_buf_len(curbuf, lnum);
-        lines++;
+        col2 = (line2 == end_lnum) ? eap->col2 : MAXCOL;
         continue;
       }
 
-      // prevoiusly remembered end of the range is right before current line
+      // previously remembered end of the range is right before current line:
       // add current line as the new end of the range
       if (line2 == lnum - 1) {
         line2 = lnum;
-        col2 = (line2 == eap->line2) ? eap->col2 : ml_get_buf_len(curbuf, lnum);
-        lines++;
+        col2 = (line2 == end_lnum) ? eap->col2 : MAXCOL;
         line_breakcheck();
-
         continue;
-      } else if (lines > 0) {
-        // we land here if we have a mark in a line which does not follow directly
-        // the remembered range, so there is at least one line in between
-        // when this happens we run the global command and set the new
-        // range
-        exarg_T ea = {
-          .cmd = cmd,
-          .line1 = line1,
-          .line2 = line2,
-          .col1 = col1,
-          .col2 = col2,
-          .addr_count = 2,
-          .cmdidx = eap->cmdidx,
-          .addr_type = eap->addr_type,
-          .addr_mode = eap->addr_mode,
-        };
-
-        global_exe_one(&ea);
-
-        line1 = lnum;
-        line2 = lnum;
-        col1 = (line1 == eap->line1) ? eap->col1 : 0;
-        col2 = (line2 == eap->line2) ? eap->col2 : ml_get_buf_len(curbuf, lnum);
-
-        lines++;
       }
+
+      // we land here if we have a mark in a line which does not follow directly
+      // the remembered range, so there is at least one line in between;
+      // run the global command on the remembered range and start a new one
+      linenr_T prev_lcount = curbuf->b_ml.ml_line_count;
+      global_exe_range(cmd, eap, line1, line2, col1, col2);
+      if (curbuf != old_buf) {
+        line2 = 0;
+        break;
+      }
+      end_lnum += curbuf->b_ml.ml_line_count - prev_lcount;
+
+      line1 = lnum;
+      line2 = lnum;
+      col1 = 0;
+      col2 = (line2 == end_lnum) ? eap->col2 : MAXCOL;
 
       line_breakcheck();
     }
 
-    // execute on the last discovered range
-    // because we cannot know upfront if we have another marked line
-    // and therefor we need to traverse all marked lines
-    if (lines > 0) {
-      exarg_T ea = {
-        .cmd = cmd,
-        .line1 = line1,
-        .line2 = line2,
-        .col1 = col1,
-        .col2 = col2,
-        .addr_count = 2,
-        .cmdidx = eap->cmdidx,
-        .addr_type = eap->addr_type,
-        .addr_mode = eap->addr_mode,
-      };
-
-      global_exe_one(&ea);
+    // execute on the last discovered range because we cannot know upfront if we
+    // have another marked line and therefore need to traverse all marked lines
+    if (line2 != 0) {
+      global_exe_range(cmd, eap, line1, line2, col1, col2);
     }
   } else {
     while (!got_int && (lnum = ml_firstmarked()) != 0 && global_busy == 1) {
-      exarg_T ea = {
-        .cmd = cmd,
-        .line1 = lnum,
-        .line2 = lnum,
-        .col1 = 0,
-        .col2 = 0,
-        .addr_type = eap->addr_type,
-        .addr_mode = eap->addr_mode,
-      };
-      global_exe_one(&ea);
-
+      global_exe_range(cmd, eap, lnum, lnum, 0, MAXCOL);
       line_breakcheck();
     }
   }

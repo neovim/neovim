@@ -228,6 +228,26 @@ describe('nvim_get_commands', function()
       assert(cmd["complete"]() == 5)
     ]]
   end)
+
+  it('reports addr = "chars" for -addr=chars and omits addr for -addr=lines', function()
+    command('command -range -addr=chars CharCmd :')
+    command('command -range -addr=lines LineCmd :')
+    eq({
+      CharCmd = command_info({
+        addr = 'chars',
+        definition = ':',
+        name = 'CharCmd',
+        nargs = '0',
+        range = '.',
+      }),
+      LineCmd = command_info({
+        definition = ':',
+        name = 'LineCmd',
+        nargs = '0',
+        range = '.',
+      }),
+    }, api.nvim_get_commands({ builtin = false }))
+  end)
 end)
 
 describe('nvim_create_user_command', function()
@@ -235,6 +255,8 @@ describe('nvim_create_user_command', function()
     eq(
       t.mergedicts_copy({
         bang = false,
+        col1 = 0,
+        col2 = 2147483647,
         line1 = 1,
         line2 = 1,
         mods = '',
@@ -630,6 +652,46 @@ describe('nvim_create_user_command', function()
       vim.api.nvim_create_user_command('Test2', 'echo "hello <line1><line2>"', { addr = 'other' })
     ]])
     eq('hello 12', n.exec_capture('1,2Test2'))
+  end)
+
+  it('passes col1 and col2 to Lua callback and preserves addr = "chars" mode', function()
+    api.nvim_buf_set_lines(0, 0, -1, false, { '0123456789', 'abcdefghij' })
+    api.nvim_win_set_cursor(0, { 2, 3 })
+    exec_lua([[
+      vim.api.nvim_create_user_command('CharCmd', function(opts)
+        _G.char_opts = {
+          line1 = opts.line1,
+          line2 = opts.line2,
+          col1 = opts.col1,
+          col2 = opts.col2,
+          range = opts.range,
+        }
+      end, { range = true, addr = 'chars' })
+    ]])
+
+    command('1.3,2.7CharCmd')
+    eq({ line1 = 1, line2 = 2, col1 = 3, col2 = 7, range = 2 }, exec_lua('return _G.char_opts'))
+
+    command('2.4CharCmd')
+    eq({ line1 = 2, line2 = 2, col1 = 4, col2 = 4, range = 1 }, exec_lua('return _G.char_opts'))
+
+    -- Preserves addr = 'chars' mode ('char' in nvim_parse_cmd) on single-address and default range
+    local maxcol = api.nvim_get_vvar('maxcol')
+    eq('char', api.nvim_parse_cmd('CharCmd', {}).addr)
+    eq('char', api.nvim_parse_cmd('1CharCmd', {}).addr)
+
+    command('1CharCmd')
+    eq(
+      { line1 = 1, line2 = 1, col1 = 0, col2 = maxcol, range = 1 },
+      exec_lua('return _G.char_opts')
+    )
+
+    api.nvim_win_set_cursor(0, { 2, 3 })
+    command('CharCmd')
+    eq(
+      { line1 = 2, line2 = 2, col1 = 0, col2 = maxcol, range = 0 },
+      exec_lua('return _G.char_opts')
+    )
   end)
 end)
 

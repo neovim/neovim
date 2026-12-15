@@ -547,10 +547,10 @@ void nvim_buf_set_text(uint64_t channel_id, Buffer buf, Integer start_row, Integ
   ptrdiff_t new_byte = 0;
   colnr_T last_len = 0;
 
-  char **lines = xmalloc(new_len * sizeof(char *));
+  char **lines = arena_alloc(arena, new_len * sizeof(char *), true);
   for (size_t i = 0; i < new_len; i++) {
     String s = repl.items[i].data.string;
-    lines[i] = xmemdupz(s.data, s.size);
+    lines[i] = arena_memdupz(arena, s.data, s.size);
     memchrsub(lines[i], NUL, NL, s.size);
   }
 
@@ -561,9 +561,6 @@ void nvim_buf_set_text(uint64_t channel_id, Buffer buf, Integer start_row, Integ
   TRY_WRAP(err, {
     if (!MODIFIABLE(b)) {
       api_set_error(err, kErrorTypeException, "Buffer is not 'modifiable'");
-      for (size_t i = 0; i < new_len; i++) {
-        xfree(lines[i]);
-      }
       goto end;
     }
 
@@ -571,18 +568,12 @@ void nvim_buf_set_text(uint64_t channel_id, Buffer buf, Integer start_row, Integ
     // undo state of one past the end_row, since end_row is inclusive.
     if (u_save_buf(b, (linenr_T)start_row - 1, (linenr_T)end_row + 1) == FAIL) {
       api_set_error(err, kErrorTypeException, "Failed to save undo information");
-      for (size_t i = 0; i < new_len; i++) {
-        xfree(lines[i]);
-      }
       goto end;
     }
 
-    if (ml_replace_text_range(b, start, end, lines, new_len, false, &extra,
+    if (ml_replace_text_range(b, start, end, lines, new_len, true, &extra,
                               &old_byte, &new_byte, &last_len) == FAIL) {
       api_set_error(err, kErrorTypeException, "Failed to replace text");
-      for (size_t i = 0; i < new_len; i++) {
-        xfree(lines[i]);
-      }
       goto end;
     }
 
@@ -622,8 +613,6 @@ void nvim_buf_set_text(uint64_t channel_id, Buffer buf, Integer start_row, Integ
     }
     end:;
   });
-
-  xfree(lines);
 }
 
 /// Gets a range from the buffer (may be partial lines, unlike |nvim_buf_get_lines()|).

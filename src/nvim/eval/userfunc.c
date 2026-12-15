@@ -45,7 +45,6 @@
 #include "nvim/option_vars.h"
 #include "nvim/os/input.h"
 #include "nvim/path.h"
-#include "nvim/pos_defs.h"
 #include "nvim/profile.h"
 #include "nvim/regexp.h"
 #include "nvim/regexp_defs.h"
@@ -1267,17 +1266,8 @@ void call_user_func(ufunc_T *fp, int argcount, typval_T *argvars, typval_T *rett
     ex_nesting_level--;
   } else {
     // call do_cmdline() to execute the lines
-    exarg_T ea = {
-      .cmd = NULL,
-      .line1 = 1,
-      .line2 = 1,
-      .col1 = 0,
-      .col2 = MAXCOL,
-      .ea_getline = get_func_line,
-      .cookie = (void *)fc
-    };
-    do_cmdline(&ea,
-               DOCMD_NOWAIT|DOCMD_VERBOSE|DOCMD_REPEAT);
+    do_cmdline(NULL, get_func_line, (void *)fc,
+               DOCMD_NOWAIT | DOCMD_VERBOSE | DOCMD_REPEAT);
   }
 
   // Invoke functions added with ":defer".

@@ -561,8 +561,6 @@ String nvim_cmd(uint64_t channel_id, Dict(cmd) *cmd, Dict(cmd_opts) *opts, Arena
 
   if (ea.addr_type == ADDR_POSITIONS
       && HAS_KEY(cmd, cmd, addr)) {
-    // TODO(616b2f): what else to validate here
-
     if (parse_addr_type_arg(cmd->addr.data, (int)cmd->addr.size, &ea.addr_type,
                             &ea.addr_mode) == FAIL) {
       goto end;
@@ -570,8 +568,8 @@ String nvim_cmd(uint64_t channel_id, Dict(cmd) *cmd, Dict(cmd_opts) *opts, Arena
   }
   if (HAS_KEY(cmd, cmd, range)) {
     VALIDATE_MOD((ea.argt & EX_RANGE), "range", cmd->cmd.data);
-    VALIDATE_EXP((cmd->range.size <= 4), "range", "<=4 elements", NULL,
-    {
+    VALIDATE_EXP((cmd->range.size != 3 && cmd->range.size <= 4),
+                 "range", "0, 1, 2, or 4 elements", NULL, {
       goto end;
     });
 
@@ -595,8 +593,11 @@ String nvim_cmd(uint64_t channel_id, Dict(cmd) *cmd, Dict(cmd_opts) *opts, Arena
 
       if (range.size == 4) {
         ea.line2 = (linenr_T)range.items[1].data.integer;
-        ea.col1 = (linenr_T)range.items[2].data.integer;
-        ea.col2 = (linenr_T)range.items[3].data.integer;
+        ea.col1 = (colnr_T)range.items[2].data.integer;
+        ea.col2 = (colnr_T)range.items[3].data.integer;
+        if (ea.addr_type == ADDR_POSITIONS && !HAS_KEY(cmd, cmd, addr)) {
+          ea.addr_mode = kOmCharWise;
+        }
       }
     }
   }
@@ -624,7 +625,7 @@ String nvim_cmd(uint64_t channel_id, Dict(cmd) *cmd, Dict(cmd_opts) *opts, Arena
     // Default is 1, not cursor.
     ea.line2 = 1;
   }
-  if (ea.addr_count == 0 && ea.addr_type == ADDR_POSITIONS) {
+  if ((!HAS_KEY(cmd, cmd, range) || cmd->range.size < 4) && ea.addr_type == ADDR_POSITIONS) {
     ea.col1 = 0;
     ea.col2 = MAXCOL;
   }
@@ -904,10 +905,14 @@ static void build_cmdline_str(char **cmdlinep, exarg_T *eap, ArrayOf(String) arg
     if (eap->addr_count == 1) {
       kv_printf(cmdline, "%" PRIdLINENR, eap->line2);
     } else if (eap->addr_count > 1) {
-      if (eap->addr_type == ADDR_POSITIONS
-          && (eap->addr_mode == kOmCharWise || eap->addr_count == 4)) {
-        kv_printf(cmdline, "%" PRIdLINENR ".%" PRIdCOLNR ",%" PRIdLINENR ".%" PRIdCOLNR,
-                  eap->line1, eap->col1, eap->line2, eap->col2);
+      if (eap->addr_type == ADDR_POSITIONS && eap->addr_mode == kOmCharWise) {
+        if (eap->col2 == MAXCOL) {
+          kv_printf(cmdline, "%" PRIdLINENR ".%" PRIdCOLNR ",%" PRIdLINENR,
+                    eap->line1, eap->col1, eap->line2);
+        } else {
+          kv_printf(cmdline, "%" PRIdLINENR ".%" PRIdCOLNR ",%" PRIdLINENR ".%" PRIdCOLNR,
+                    eap->line1, eap->col1, eap->line2, eap->col2);
+        }
       } else {
         kv_printf(cmdline, "%" PRIdLINENR ",%" PRIdLINENR, eap->line1, eap->line2);
       }

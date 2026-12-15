@@ -25,6 +25,7 @@
 #include "nvim/eval/vars.h"
 #include "nvim/ex_cmds.h"
 #include "nvim/ex_cmds_defs.h"
+#include "nvim/ex_docmd.h"
 #include "nvim/ex_eval.h"
 #include "nvim/fileio.h"
 #include "nvim/gettext_defs.h"
@@ -1496,20 +1497,14 @@ restore_backup:
       if (start_col > len) {
         start_col = len;
       }
-      char *ptr = line_start + start_col - 1;
-      colnr_T end_col = (lnum == end ? col2 : MAXCOL);
-      if (end_col != MAXCOL && end_col >= len) {
-        end_col = MAXCOL;
-      }
+      colnr_T end_col = (lnum == end) ? ex_line_end_col(line_start, len, col2) : len;
       if (write_undo_file) {
-        sha256_update(&sha_ctx, (uint8_t *)ptr + 1, (uint32_t)(strlen(ptr + 1) + 1));
+        sha256_update(&sha_ctx, (uint8_t *)(line_start + start_col),
+                      (uint32_t)(strlen(line_start + start_col) + 1));
       }
       colnr_T curr_col = start_col;
       char c;
-      while ((c = *++ptr) != NUL) {
-        if (end_col != MAXCOL && curr_col > end_col) {
-          break;
-        }
+      while (curr_col < end_col && (c = line_start[curr_col]) != NUL) {
         curr_col++;
         if (c == NL) {
           *s = NUL;                       // replace newlines with NULs

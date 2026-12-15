@@ -699,26 +699,29 @@ int os_call_shell(char *cmd, int opts, char *extra_args)
                               emsg_silent, forward_output);
   kv_destroy(input);
 
-  if (output) {
+  if (output || ((opts & kShellOptWrite) && (opts & kShellOptRead))) {
     char *line_start = output;
     if (opts & kShellOptWrite) {
-      // TODO(616b2f): look if we can use block_def here
-      ml_replace_range(curbuf->b_op_start, curbuf->b_op_end, output, nread);
-    } else {
+      ml_replace_range(curbuf->b_op_start, curbuf->b_op_end, output ? output : "",
+                       output ? nread : 0);
+    } else if (output) {
       if (curbuf->b_op_start.col == 0 && curbuf->b_op_end.col == MAXCOL) {
+        bool had_nl = (nread > 0 && output[nread - 1] == NL);
         size_t lines_len = 0;
-        char **lines = split_contiguous_buffer(output, nread, &lines_len, false);
+        char **lines = split_contiguous_buffer(output, nread, &lines_len, false, curbuf->b_p_bin);
         linenr_T insert_lnum = curbuf->b_op_start.lnum;
         for (size_t i = 0; i < lines_len; i++) {
           ml_append_buf(curbuf, insert_lnum++, lines[i], 0, false);
           xfree(lines[i]);
         }
         xfree(lines);
-        if (nread > 0 && output[nread - 1] != NL) {
+        curwin->w_cursor.lnum = insert_lnum;
+        if (nread > 0 && !had_nl) {
           curbuf->b_no_eol_lnum = insert_lnum;
         } else {
           curbuf->b_no_eol_lnum = 0;
         }
+        ui_flush();
       } else {
         ml_append_pos(curbuf->b_op_start, output, nread);
       }

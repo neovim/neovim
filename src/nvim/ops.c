@@ -195,6 +195,62 @@ int get_extra_op_char(int optype)
   return opchars[optype][1];
 }
 
+static void shift_line_charwise(oparg_T *oap, linenr_T lnum, int amount)
+{
+  colnr_T s_col = (lnum == oap->start.lnum) ? oap->start.col : 0;
+  colnr_T end_len = ml_get_len(lnum);
+  char *line_text = ml_get(lnum);
+  colnr_T end_col;
+  if (lnum == oap->end.lnum) {
+    end_col = oap->inclusive
+              ? ex_line_end_col(line_text, end_len, oap->end.col)
+              : MIN(oap->end.col, end_len);
+  } else {
+    end_col = end_len;
+  }
+  if (s_col >= end_col) {
+    return;
+  }
+
+  bool left = (oap->op_type == OP_LSHIFT);
+  int sw_val = get_sw_value_indent(curbuf, left);
+  int total_spaces = amount * sw_val;
+  char *sub = xstrnsave(line_text + s_col, (size_t)(end_col - s_col));
+
+  char *new_sub;
+  if (left) {
+    int count_spaces = 0;
+    while (count_spaces < total_spaces && sub[count_spaces] == ' ') {
+      count_spaces++;
+    }
+    new_sub = xstrdup(sub + count_spaces);
+  } else {
+    size_t sub_len = strlen(sub);
+    size_t new_len = (size_t)total_spaces + sub_len + 1;
+    new_sub = xmalloc(new_len);
+    memset(new_sub, ' ', (size_t)total_spaces);
+    memcpy(new_sub + total_spaces, sub, sub_len + 1);
+  }
+
+  ptrdiff_t old_byte = 0;
+  ptrdiff_t new_byte = 0;
+  colnr_T last_len = 0;
+  pos_T start = { .lnum = lnum, .col = s_col };
+  pos_T end = { .lnum = lnum, .col = end_col };
+  char *lines[] = { new_sub };
+  curbuf_splice_pending++;
+  ml_replace_text_range(curbuf, start, end, lines, 1, true, NULL,
+                        &old_byte, &new_byte, &last_len);
+  curbuf_splice_pending--;
+  extmark_splice(curbuf, (int)lnum - 1, s_col,
+                 0, (colnr_T)old_byte, (bcount_t)old_byte,
+                 0, last_len, (bcount_t)new_byte,
+                 kExtmarkUndo);
+  changed_lines(curbuf, lnum, s_col, lnum + 1, 0, true);
+  xfree(new_sub);
+  xfree(sub);
+}
+
 /// handle a shift operation
 void op_shift(oparg_T *oap, bool curs_top, int amount)
 {
@@ -219,40 +275,7 @@ void op_shift(oparg_T *oap, bool curs_top, int amount)
       shift_block(oap, amount);
     } else if (oap->motion_type == kMTCharWise
                && (oap->start.col > 0 || oap->end.col < ml_get_len(oap->end.lnum))) {
-      colnr_T s_col = (lnum == oap->start.lnum) ? oap->start.col : 0;
-      colnr_T end_len = ml_get_len(lnum);
-      colnr_T e_col = (lnum == oap->end.lnum) ? MIN(oap->end.col, end_len) : end_len;
-      if (s_col <= e_col) {
-        bool left = (oap->op_type == OP_LSHIFT);
-        int sw_val = get_sw_value_indent(curbuf, left);
-        int total_spaces = amount * sw_val;
-        char *line_text = ml_get(lnum);
-        char *sub = xstrnsave(line_text + s_col, (size_t)(e_col - s_col) + 1);
-
-        char *new_sub;
-        if (left) {
-          int count_spaces = 0;
-          while (count_spaces < total_spaces && sub[count_spaces] == ' ') {
-            count_spaces++;
-          }
-          new_sub = xstrdup(sub + count_spaces);
-        } else {
-          size_t sub_len = strlen(sub);
-          size_t new_len = (size_t)total_spaces + sub_len + 1;
-          new_sub = xmalloc(new_len);
-          memset(new_sub, ' ', (size_t)total_spaces);
-          memcpy(new_sub + total_spaces, sub, sub_len + 1);
-        }
-
-        pos_T start = { .lnum = lnum, .col = s_col };
-        pos_T end = { .lnum = lnum, .col = e_col + (oap->inclusive ? 1 : 0) };
-        char *lines[] = { new_sub };
-        curbuf_splice_pending++;
-        ml_replace_text_range(curbuf, start, end, lines, 1, true, NULL, NULL, NULL, NULL);
-        curbuf_splice_pending--;
-        xfree(new_sub);
-        xfree(sub);
-      }
+      shift_line_charwise(oap, lnum, amount);
     } else if (first_char != '#' || !preprocs_left()) {
       // Move the line right if it doesn't start with '#', 'smartindent'
       // isn't set or 'cindent' isn't set or '#' isn't in 'cino'.
@@ -1044,8 +1067,9 @@ int op_delete(oparg_T *oap)
 
       colnr_T end_len = ml_get_buf_len(curbuf, end.lnum);
       colnr_T end_c = (end.col == MAXCOL) ? end_len : MIN(end.col, end_len);
-      colnr_T col_extent = (colnr_T)(end_c
-                                     - ((end.lnum == oap->start.lnum) ? oap->start.col : 0));
+      colnr_T col_extent = (end.lnum == oap->start.lnum)
+                             ? (end_c > oap->start.col ? end_c - oap->start.col : 0)
+                             : end_c;
 
       curbuf_splice_pending++;
       ml_replace_text_range(curbuf, oap->start, end, empty_lines, 1, true, &extra,
@@ -1969,9 +1993,7 @@ int do_join(size_t count, colnr_T col1, colnr_T col2, bool insert_space, bool sa
   int *comments = NULL;
   bool remove_comments = use_formatoptions && has_format_option(kFoRemoveComs);
   bool prev_was_comment = false;
-  int slice_len = 0;
   int suffix_len = 0;
-  int suffix_start = 0;
   assert(count >= 1);
 
   if (save_undo && u_save(curwin->w_cursor.lnum - 1,
@@ -1992,6 +2014,9 @@ int do_join(size_t count, colnr_T col1, colnr_T col2, bool insert_space, bool sa
   for (linenr_T t = 0; t < (linenr_T)count; t++) {
     curr_start = ml_get(curwin->w_cursor.lnum + t);
     curr = curr_start;
+    int llen = ml_get_len(curwin->w_cursor.lnum + t);
+    bool clamp_last = (t == (linenr_T)count - 1 && col2 != MAXCOL);
+    int max_end = clamp_last ? (int)ex_line_end_col(curr_start, llen, col2) : llen;
     if (t == 0 && setmark && (cmdmod.cmod_flags & CMOD_LOCKMARKS) == 0) {
       // Set the '[ mark.
       curwin->w_buffer->b_op_start.lnum = curwin->w_cursor.lnum;
@@ -2002,6 +2027,9 @@ int do_join(size_t count, colnr_T col1, colnr_T col2, bool insert_space, bool sa
       // previous line is not a comment.
       if (t > 0 && prev_was_comment) {
         char *new_curr = skip_comment(curr, true, insert_space, true, &prev_was_comment);
+        if (clamp_last && new_curr - curr_start > max_end) {
+          new_curr = curr_start + max_end;
+        }
         comments[t] = (int)(new_curr - curr);
         curr = new_curr;
       } else {
@@ -2011,7 +2039,11 @@ int do_join(size_t count, colnr_T col1, colnr_T col2, bool insert_space, bool sa
 
     if (insert_space && t > 0) {
       curr = skipwhite(curr);
+      if (clamp_last && curr - curr_start > max_end) {
+        curr = curr_start + max_end;
+      }
       if (*curr != NUL
+          && !ascii_iswhite(*curr)
           && *curr != ')'
           && sumsize != 0
           && endcurr1 != TAB
@@ -2035,27 +2067,17 @@ int do_join(size_t count, colnr_T col1, colnr_T col2, bool insert_space, bool sa
     }
 
     if (t > 0 && curbuf_splice_pending == 0) {
-      colnr_T removed = (int)(curr - curr_start);
+      colnr_T removed = (colnr_T)(curr - curr_start);
       extmark_splice(curbuf, (int)curwin->w_cursor.lnum - 1, sumsize,
                      1, removed, removed + 1,
                      0, spaces[t], spaces[t],
                      kExtmarkUndo);
     }
 
-    int llen = ml_get_len(curwin->w_cursor.lnum + t);
-    if (t == (linenr_T)count - 1 && col2 != MAXCOL) {
-      int s_col = (int)(curr - curr_start);
-      int e_col = MIN((int)col2, llen > 0 ? llen - 1 : 0);
-      slice_len = (s_col <= e_col) ? (e_col - s_col + 1) : 0;
-      suffix_start = MIN((int)col2 + 1, llen);
-      suffix_len = llen - suffix_start;
-    } else {
-      slice_len = (int)strlen(curr);
-      suffix_start = llen;
-      suffix_len = 0;
+    if (clamp_last) {
+      suffix_len = llen - max_end;
     }
-
-    currsize = slice_len + suffix_len;
+    currsize = (int)strlen(curr);
     sumsize += currsize + spaces[t];
     endcurr1 = endcurr2 = NUL;
     if (insert_space && currsize > 0 && t < (linenr_T)count - 1) {
@@ -2092,19 +2114,8 @@ int do_join(size_t count, colnr_T col1, colnr_T col2, bool insert_space, bool sa
   curbuf_splice_pending++;
 
   for (linenr_T t = (linenr_T)count - 1;; t--) {
-    if (t == (linenr_T)count - 1 && col2 != MAXCOL) {
-      if (suffix_len > 0) {
-        cend -= suffix_len;
-        memmove(cend, curr_start + suffix_start, (size_t)suffix_len);
-      }
-      if (slice_len > 0) {
-        cend -= slice_len;
-        memmove(cend, curr, (size_t)slice_len);
-      }
-    } else {
-      cend -= currsize;
-      memmove(cend, curr, (size_t)currsize);
-    }
+    cend -= currsize;
+    memmove(cend, curr, (size_t)currsize);
 
     if (spaces[t] > 0) {
       cend -= spaces[t];
@@ -3352,14 +3363,7 @@ static void op_colon(oparg_T *oap)
     stuffReadbuff("\n']");
   }
 
-  exarg_T ea = {
-    .cmd = NULL,
-    .line1 = 1,
-    .line2 = 1,
-    .ea_getline = getexline,
-    .cookie = NULL,
-  };
-  do_cmdline(&ea, 0);
+  do_cmdline(NULL, getexline, NULL, 0);
   // Keys stuffed past the cmdline ("']" for OP_FORMAT): internal cleanup, not an atom.
   atom_suppress(true);
   exec_stuffed(NULL);

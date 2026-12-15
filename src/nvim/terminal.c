@@ -1205,7 +1205,6 @@ static int terminal_execute(VimState *state, int key)
   const int key_modifiers = mod_mask;
   int tmp_mod_mask = mod_mask;
   int mod_key = merge_modifiers(key, &tmp_mod_mask);
-  exarg_T ea;
 
   switch (mod_key) {
   case K_LEFTMOUSE:
@@ -1248,14 +1247,7 @@ static int terminal_execute(VimState *state, int key)
     break;
 
   case K_COMMAND:
-    ea = (exarg_T) {
-      .cmd = NULL,
-      .line1 = 1,
-      .line2 = 1,
-      .ea_getline = getcmdkeycmd,
-      .cookie = NULL
-    };
-    do_cmdline(&ea, 0);
+    do_cmdline(NULL, getcmdkeycmd, NULL, 0);
     break;
 
   case K_LUA:

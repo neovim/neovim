@@ -586,13 +586,20 @@ static void uc_list(char *name, size_t name_len)
       } while ((int64_t)len < 8 - over);
 
       // Address Type
-      for (int j = 0; addr_type_complete[j].expand != ADDR_NONE; j++) {
-        if (addr_type_complete[j].expand != ADDR_POSITIONS
-            && addr_type_complete[j].expand == cmd->uc_addr_type) {
-          int rc = snprintf(IObuff + len, IOSIZE - len, "%s", addr_type_complete[j].shortname);
+      if (cmd->uc_addr_type == ADDR_POSITIONS) {
+        if (cmd->uc_addr_mode == kOmCharWise) {
+          int rc = snprintf(IObuff + len, IOSIZE - len, "char");
           assert(rc > 0);
           len += (size_t)rc;
-          break;
+        }
+      } else {
+        for (int j = 0; addr_type_complete[j].expand != ADDR_NONE; j++) {
+          if (addr_type_complete[j].expand == cmd->uc_addr_type) {
+            int rc = snprintf(IObuff + len, IOSIZE - len, "%s", addr_type_complete[j].shortname);
+            assert(rc > 0);
+            len += (size_t)rc;
+            break;
+          }
         }
       }
 
@@ -660,9 +667,9 @@ int parse_addr_type_arg(char *value, int vallen, cmd_addr_T *addr_type_arg, addr
     if ((a && b) || (c && d)) {
       *addr_type_arg = addr_type_complete[i].expand;
       if (addr_type_complete[i].expand == ADDR_POSITIONS) {
-        if (strncmp("char", addr_type_complete[i].shortname, (size_t)vallen) == 0) {
+        if (strcmp(addr_type_complete[i].shortname, "char") == 0) {
           *addr_mode = kOmCharWise;
-        } else if (strncmp("line", addr_type_complete[i].shortname, (size_t)vallen) == 0) {
+        } else if (strcmp("line", addr_type_complete[i].shortname) == 0) {
           *addr_mode = kOmLineWise;
         }
       }
@@ -1475,6 +1482,8 @@ static size_t uc_check_code(char *code, size_t len, char *buf, ucmd_T *cmd, exar
     ct_COUNT,
     ct_LINE1,
     ct_LINE2,
+    ct_COL1,
+    ct_COL2,
     ct_RANGE,
     ct_MODS,
     ct_REGISTER,
@@ -1501,6 +1510,10 @@ static size_t uc_check_code(char *code, size_t len, char *buf, ucmd_T *cmd, exar
     type = ct_LINE1;
   } else if (STRNICMP(p, "line2>", l) == 0) {
     type = ct_LINE2;
+  } else if (STRNICMP(p, "col1>", l) == 0) {
+    type = ct_COL1;
+  } else if (STRNICMP(p, "col2>", l) == 0) {
+    type = ct_COL2;
   } else if (STRNICMP(p, "range>", l) == 0) {
     type = ct_RANGE;
   } else if (STRNICMP(p, "lt>", l) == 0) {
@@ -1594,16 +1607,32 @@ static size_t uc_check_code(char *code, size_t len, char *buf, ucmd_T *cmd, exar
 
   case ct_LINE1:
   case ct_LINE2:
+  case ct_COL1:
+  case ct_COL2:
   case ct_RANGE:
   case ct_COUNT: {
     char num_buf[20];
-    int64_t num = type == ct_LINE1
-                  ? eap->line1
-                  : (type == ct_LINE2
-                     ? eap->line2
-                     : (type == ct_RANGE
-                        ? eap->addr_count
-                        : (eap->addr_count > 0 ? eap->line2 : cmd->uc_def)));
+    int64_t num;
+    switch (type) {
+    case ct_LINE1:
+      num = eap->line1;
+      break;
+    case ct_LINE2:
+      num = eap->line2;
+      break;
+    case ct_COL1:
+      num = eap->col1;
+      break;
+    case ct_COL2:
+      num = eap->col2;
+      break;
+    case ct_RANGE:
+      num = eap->addr_count;
+      break;
+    default:  // ct_COUNT
+      num = eap->addr_count > 0 ? eap->line2 : cmd->uc_def;
+      break;
+    }
     size_t num_len;
 
     snprintf(num_buf, sizeof(num_buf), "%" PRId64, num);
@@ -1774,15 +1803,8 @@ int do_ucmd(exarg_T *eap, bool preview)
     save_current_sctx = current_sctx;
     current_sctx.sc_sid = cmd->uc_script_ctx.sc_sid;
   }
-  exarg_T ea = {
-    .cmd = buf,
-    .line1 = 1,
-    .line2 = 1,
-    .ea_getline = eap->ea_getline,
-    .cookie = eap->cookie
-  };
-  do_cmdline(&ea,
-             DOCMD_VERBOSE|DOCMD_NOWAIT|DOCMD_KEYTYPED);
+  do_cmdline(buf, eap->ea_getline, eap->cookie,
+             DOCMD_VERBOSE | DOCMD_NOWAIT | DOCMD_KEYTYPED);
 
   // Careful: Do not use "cmd" here, it may have become invalid if a user
   // command was added.
@@ -1876,11 +1898,16 @@ Dict commands_array(buf_T *buf, Arena *arena)
     PUT_C(d, "range", obj);
 
     obj = NIL;
-    for (int j = 0; addr_type_complete[j].expand != ADDR_NONE; j++) {
-      if (addr_type_complete[j].expand != ADDR_POSITIONS
-          && addr_type_complete[j].expand == cmd->uc_addr_type) {
-        obj = CSTR_AS_OBJ(addr_type_complete[j].name);
-        break;
+    if (cmd->uc_addr_type == ADDR_POSITIONS) {
+      if (cmd->uc_addr_mode == kOmCharWise) {
+        obj = STATIC_CSTR_AS_OBJ("chars");
+      }
+    } else {
+      for (int j = 0; addr_type_complete[j].expand != ADDR_NONE; j++) {
+        if (addr_type_complete[j].expand == cmd->uc_addr_type) {
+          obj = CSTR_AS_OBJ(addr_type_complete[j].name);
+          break;
+        }
       }
     }
     PUT_C(d, "addr", obj);

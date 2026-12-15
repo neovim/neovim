@@ -1,7 +1,6 @@
 #pragma once
 
 #include <inttypes.h>
-#include <sys/types.h>
 
 /// Line number type
 typedef int32_t linenr_T;

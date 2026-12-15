@@ -1275,14 +1275,7 @@ static int command_line_execute(VimState *state, int key)
     if (s->c == K_EVENT) {
       state_handle_k_event(s->state.prompt);
     } else if (s->c == K_COMMAND) {
-      exarg_T ea = {
-        .cmd = NULL,
-        .line1 = 1,
-        .line2 = 1,
-        .ea_getline = getcmdkeycmd,
-        .cookie = NULL
-      };
-      do_cmdline(&ea, DOCMD_NOWAIT);
+      do_cmdline(NULL, getcmdkeycmd, NULL, DOCMD_NOWAIT);
     } else {
       map_execute_lua(false, false);
     }

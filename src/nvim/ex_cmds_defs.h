@@ -150,6 +150,13 @@ struct exarg {
   } magic;
 };
 
+/// Return true if `eap` has a character-wise range.
+static inline bool ex_is_charwise(const exarg_T *eap)
+{
+  return eap->addr_type == ADDR_POSITIONS
+         && (eap->addr_mode == kOmCharWise || eap->col2 != MAXCOL);
+}
+
 #define FORCE_BIN 1             // ":edit ++bin file"
 #define FORCE_NOBIN 2           // ":edit ++nobin file"
 

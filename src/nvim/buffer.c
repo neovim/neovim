@@ -4357,18 +4357,12 @@ void read_buffer_into(buf_T *buf, pos_T *start_pos, pos_T *end_pos, StringBuilde
   if (start_col > line_len) {
     start_col = line_len;
   }
-  char *lp = ml_get_buf(buf, lnum) + start_col;
+  char *line_ptr = ml_get_buf(buf, lnum);
+  char *lp = line_ptr + start_col;
   size_t lplen = line_len - start_col;
   if (start_pos->lnum == end_pos->lnum) {
-    size_t end_col = (size_t)end_pos->col;
-    if (end_col >= line_len) {
-      end_col = line_len > 0 ? line_len - 1 : 0;
-    }
-    if (end_col >= start_col) {
-      lplen = end_col - start_col + 1;
-    } else {
-      lplen = 0;
-    }
+    size_t end_excl = (size_t)ex_line_end_col(line_ptr, (colnr_T)line_len, end_pos->col);
+    lplen = end_excl > start_col ? end_excl - start_col : 0;
   }
 
   while (true) {
@@ -4403,12 +4397,7 @@ void read_buffer_into(buf_T *buf, pos_T *start_pos, pos_T *end_pos, StringBuilde
       lp = ml_get_buf(buf, lnum);
       size_t cur_len = (size_t)ml_get_buf_len(buf, lnum);
       if (lnum == end_pos->lnum) {
-        size_t end_col = (size_t)end_pos->col;
-        if (end_col >= cur_len) {
-          lplen = cur_len;
-        } else {
-          lplen = end_col + 1;
-        }
+        lplen = (size_t)ex_line_end_col(lp, (colnr_T)cur_len, end_pos->col);
       } else {
         lplen = cur_len;
       }

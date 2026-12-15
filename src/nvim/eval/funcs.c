@@ -1215,15 +1215,8 @@ void execute_common(typval_T *argvars, typval_T *rettv, int arg_off)
       .ll_list = list,
       .ll_idx = 0,
     };
-    exarg_T ea = {
-      .cmd = NULL,
-      .line1 = 1,
-      .line2 = 1,
-      .ea_getline = get_list_line,
-      .cookie = (void *)&ll
-    };
-    do_cmdline(&ea,
-               DOCMD_NOWAIT|DOCMD_VERBOSE|DOCMD_REPEAT|DOCMD_KEYTYPED);
+    do_cmdline(NULL, get_list_line, (void *)&ll,
+               DOCMD_NOWAIT | DOCMD_VERBOSE | DOCMD_REPEAT | DOCMD_KEYTYPED);
     tv_list_unref(list);
   }
   msg_silent = save_msg_silent;

@@ -1292,6 +1292,10 @@ typedef struct {
   // there is no maximum.
   colnr_T reg_maxcol;
 
+  // Maximum column to match up to (from "stopcol" parameter).  MAXCOL when
+  // there is no limit.
+  colnr_T reg_stopcol;
+
   // State for the NFA engine regexec.
   int nfa_has_zend;     ///< NFA regexp \ze operator encountered.
   int nfa_has_backref;  ///< NFA regexp \1 .. \9 encountered.
@@ -2685,6 +2689,7 @@ static void init_regexec_multi(regmmatch_T *rmp, win_T *win, buf_T *buf, linenr_
   rex.reg_icombine = false;
   rex.reg_nobreak = rmp->regprog->re_flags & RE_NOBREAK;
   rex.reg_maxcol = rmp->rmm_maxcol;
+  rex.reg_stopcol = MAXCOL;
 }
 
 #define CLASS_not            0x80
@@ -6366,6 +6371,12 @@ static bool regmatch(uint8_t *scan, const proftime_T *tm, int *timed_out)
       }
       status = RA_CONT;
 
+      if (rex.lnum == 0 && rex.reg_stopcol < MAXCOL
+          && (colnr_T)(rex.input - rex.line) > rex.reg_stopcol + 1) {
+        status = RA_NOMATCH;
+        break;
+      }
+
 #ifdef REGEXP_DEBUG
       if (regnarrate) {
         fprintf(stderr, "%s", (char *)regprop(scan));
@@ -7748,6 +7759,22 @@ static int regtry(bt_regprog_T *prog, colnr_T col, proftime_T *tm, int *timed_ou
   return 1 + rex.lnum;
 }
 
+static colnr_T adjust_stopcol_mb(const uint8_t *line, colnr_T stopcol)
+{
+  if (stopcol < MAXCOL && line != NULL) {
+    colnr_T llen = (colnr_T)strlen((const char *)line);
+    if (stopcol < llen) {
+      const char *p = (const char *)line + stopcol;
+      p -= utf_head_off((const char *)line, p);
+      colnr_T end_excl = (colnr_T)(p - (const char *)line) + utfc_ptr2len(p);
+      if (end_excl > 0) {
+        return MIN(end_excl - 1, llen - 1);
+      }
+    }
+  }
+  return stopcol;
+}
+
 /// Match a regexp against a string ("line" points to the string) or multiple
 /// lines (if "line" is NULL, use reg_getline()).
 ///
@@ -7805,8 +7832,10 @@ static int bt_regexec_both(uint8_t *line, colnr_T startcol, colnr_T stopcol, pro
     goto theend;
   }
 
+  rex.reg_stopcol = adjust_stopcol_mb(line, stopcol);
+
   // If the start column is past the maximum column: no need to try.
-  if (rex.reg_maxcol > 0 && (col >= rex.reg_maxcol || col >= stopcol)) {
+  if ((rex.reg_maxcol > 0 && col >= rex.reg_maxcol) || col > rex.reg_stopcol) {
     goto theend;
   }
 
@@ -7883,7 +7912,7 @@ static int bt_regexec_both(uint8_t *line, colnr_T startcol, colnr_T stopcol, pro
       }
 
       // Check for maximum column to try.
-      if (rex.reg_maxcol > 0 && col >= rex.reg_maxcol) {
+      if ((rex.reg_maxcol > 0 && col >= rex.reg_maxcol) || col > rex.reg_stopcol) {
         retval = 0;
         break;
       }
@@ -7980,6 +8009,7 @@ static int bt_regexec_nl(regmatch_T *rmp, uint8_t *line, colnr_T startcol, colnr
   rex.reg_icombine = false;
   rex.reg_nobreak = rmp->regprog->re_flags & RE_NOBREAK;
   rex.reg_maxcol = 0;
+  rex.reg_stopcol = MAXCOL;
 
   int64_t r = bt_regexec_both(line, startcol, stopcol, NULL, NULL);
   assert(r <= INT_MAX);
@@ -14241,6 +14271,9 @@ static int find_match_text(colnr_T *startcol, int regstart, uint8_t *match_text)
   colnr_T col = *startcol;
 
   while (true) {
+    if ((rex.reg_maxcol > 0 && col >= rex.reg_maxcol) || col > rex.reg_stopcol) {
+      break;
+    }
     bool match = true;
     uint8_t *s1 = match_text;
     // Skip the input character: case-folding can change its byte length.
@@ -14257,6 +14290,11 @@ static int find_match_text(colnr_T *startcol, int regstart, uint8_t *match_text)
       }
       s1 += c1_len;
       s2 += c2_len;
+    }
+    if (match
+        && ((rex.reg_maxcol > 0 && (colnr_T)(s2 - rex.line) > rex.reg_maxcol)
+            || (s2 > rex.line && (colnr_T)(s2 - rex.line - 1) > rex.reg_stopcol))) {
+      match = false;
     }
     if (match
         // check that no composing char follows
@@ -14539,8 +14577,10 @@ static int nfa_regmatch(nfa_regprog_T *prog, nfa_state_T *start, regsubs_T *subm
       break;
     }
 
-    // stop when we pass the maxcol
-    if (rex.reg_maxcol > 0 && (rex.input - rex.line) > rex.reg_maxcol) {
+    // stop when we pass the maxcol or stopcol
+    if ((rex.reg_maxcol > 0 && (rex.input - rex.line) > rex.reg_maxcol)
+        || (rex.lnum == 0 && rex.reg_stopcol < MAXCOL
+            && (colnr_T)(rex.input - rex.line) > rex.reg_stopcol + 1)) {
       break;
     }
 
@@ -14609,7 +14649,9 @@ static int nfa_regmatch(nfa_regprog_T *prog, nfa_state_T *start, regsubs_T *subm
         // states at this position.  When the list of states is going
         // to be empty quit without advancing, so that "rex.input" is
         // correct.
-        if (nextlist->n == 0) {
+        if (nextlist->n == 0
+            || (rex.lnum == 0 && rex.reg_stopcol < MAXCOL
+                && (colnr_T)(rex.input - rex.line) > rex.reg_stopcol)) {
           clen = 0;
         }
         goto nextchar;
@@ -15553,7 +15595,8 @@ static int nfa_regmatch(nfa_regprog_T *prog, nfa_state_T *start, regsubs_T *subm
              && rex.lnum == 0
              && clen != 0
              && (rex.reg_maxcol == 0
-                 || (colnr_T)(rex.input - rex.line) < rex.reg_maxcol))
+                 || (colnr_T)(rex.input - rex.line) < rex.reg_maxcol)
+             && (colnr_T)(rex.input - rex.line) + clen <= rex.reg_stopcol)
             || (nfa_endp != NULL
                 && (REG_MULTI
                     ? (rex.lnum < nfa_endp->se_u.pos.lnum
@@ -15576,6 +15619,10 @@ static int nfa_regmatch(nfa_regprog_T *prog, nfa_state_T *start, regsubs_T *subm
             // Nextlist is empty, we can skip ahead to the
             // character that must appear at the start.
             if (skip_to_start(prog->regstart, &col) == FAIL) {
+              break;
+            }
+            if ((rex.reg_maxcol > 0 && col >= rex.reg_maxcol)
+                || col > rex.reg_stopcol) {
               break;
             }
 #ifdef REGEXP_DEBUG
@@ -15712,13 +15759,11 @@ theend:
 /// Try match of "prog" with at rex.line["col"].
 ///
 /// @param startcol   column to start the match
-/// @param stopcol    column to stop the match
 /// @param tm         timeout limit or NULL
 /// @param timed_out  flag set on timeout or NULL
 ///
 /// @return  <= 0 for failure, number of lines contained in the match otherwise.
-static int nfa_regtry(nfa_regprog_T *prog, colnr_T startcol, colnr_T stopcol, proftime_T *tm,
-                      int *timed_out)
+static int nfa_regtry(nfa_regprog_T *prog, colnr_T startcol, proftime_T *tm, int *timed_out)
 {
   int i;
   regsubs_T subs, m;
@@ -15840,7 +15885,7 @@ static int nfa_regtry(nfa_regprog_T *prog, colnr_T startcol, colnr_T stopcol, pr
 ///
 /// @param line String in which to search or NULL
 /// @param startcol Column to start looking for match
-/// @param stopcol Column to stop looking for match if > 0
+/// @param stopcol Column to stop looking for match, or MAXCOL for no limit
 /// @param tm Timeout limit or NULL
 /// @param timed_out Flag set on timeout or NULL
 ///
@@ -15858,13 +15903,12 @@ static int nfa_regexec_both(uint8_t *line, colnr_T startcol, colnr_T stopcol, pr
     line = (uint8_t *)reg_getline(0);  // relative to the cursor
     rex.reg_startpos = rex.reg_mmatch->startpos;
     rex.reg_endpos = rex.reg_mmatch->endpos;
-    rex.reg_maxcol = stopcol;
   } else {
     prog = (nfa_regprog_T *)rex.reg_match->regprog;
     rex.reg_startp = (uint8_t **)rex.reg_match->startp;
     rex.reg_endp = (uint8_t **)rex.reg_match->endp;
-    rex.reg_maxcol = stopcol;
   }
+  rex.reg_stopcol = stopcol;
 
   // Be paranoid...
   if (prog == NULL || line == NULL) {
@@ -15885,6 +15929,7 @@ static int nfa_regexec_both(uint8_t *line, colnr_T startcol, colnr_T stopcol, pr
   }
 
   rex.line = line;
+  rex.reg_stopcol = adjust_stopcol_mb(rex.line, stopcol);
   rex.lnum = 0;  // relative to line
 
   rex.nfa_has_zend = prog->has_zend;
@@ -15910,6 +15955,11 @@ static int nfa_regexec_both(uint8_t *line, colnr_T startcol, colnr_T stopcol, pr
     rex.need_clear_zsubexpr = false;
   }
 
+  // If the start column is past the maximum column: no need to try.
+  if ((rex.reg_maxcol > 0 && col >= rex.reg_maxcol) || col > rex.reg_stopcol) {
+    goto theend;
+  }
+
   if (prog->regstart != NUL) {
     // Skip ahead until a character we know the match must start with.
     // When there is none there is no match.
@@ -15931,7 +15981,7 @@ static int nfa_regexec_both(uint8_t *line, colnr_T startcol, colnr_T stopcol, pr
   }
 
   // If the start column is past the maximum column: no need to try.
-  if (rex.reg_maxcol > 0 && col >= rex.reg_maxcol) {
+  if ((rex.reg_maxcol > 0 && col >= rex.reg_maxcol) || col > rex.reg_stopcol) {
     goto theend;
   }
 
@@ -15944,7 +15994,7 @@ static int nfa_regexec_both(uint8_t *line, colnr_T startcol, colnr_T stopcol, pr
     prog->state[i].lastlist[1] = 0;
   }
 
-  retval = nfa_regtry(prog, col, stopcol, tm, timed_out);
+  retval = nfa_regtry(prog, col, tm, timed_out);
 
 #ifdef REGEXP_DEBUG
   nfa_regengine.expr = NULL;
@@ -16124,6 +16174,7 @@ static int nfa_regexec_nl(regmatch_T *rmp, uint8_t *line, colnr_T startcol, coln
   rex.reg_icombine = false;
   rex.reg_nobreak = rmp->regprog->re_flags & RE_NOBREAK;
   rex.reg_maxcol = 0;
+  rex.reg_stopcol = MAXCOL;
   return nfa_regexec_both(line, startcol, stopcol, NULL, NULL);
 }
 

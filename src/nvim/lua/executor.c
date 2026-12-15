@@ -37,6 +37,7 @@
 #include "nvim/ex_cmds_defs.h"
 #include "nvim/ex_docmd.h"
 #include "nvim/ex_getln.h"
+#include "nvim/extmark.h"
 #include "nvim/garray.h"
 #include "nvim/garray_defs.h"
 #include "nvim/gettext_defs.h"
@@ -216,6 +217,12 @@ static void nlua_push_eap(lua_State *lstate, exarg_T *eap, const cmdmod_T *cmod)
 
   lua_pushinteger(lstate, eap->line2);
   lua_setfield(lstate, -2, "line2");
+
+  lua_pushinteger(lstate, eap->col1);
+  lua_setfield(lstate, -2, "col1");
+
+  lua_pushinteger(lstate, eap->col2);
+  lua_setfield(lstate, -2, "col2");
 
   lua_pushinteger(lstate, eap->addr_count);
   lua_setfield(lstate, -2, "range");
@@ -650,11 +657,7 @@ static int nlua_ex_docmd(lua_State *lstate)
   msg_scroll = true;
   need_wait_return = false;
   no_wait_return++;  // Don't wait for return, e.g. after "-V1" messages.
-  exarg_T ea = {
-    .ea_getline = nlua_ex_getline,
-    .cookie = &cookie,
-  };
-  do_cmdline(&ea, 0);
+  do_cmdline(NULL, nlua_ex_getline, &cookie, 0);
   no_wait_return--;
   nlua_unref_global(lstate, cookie.getline);
   lua_pushboolean(lstate, cookie.got_line);
@@ -2027,8 +2030,7 @@ void ex_luado(exarg_T *const eap)
 
   buf_T *const was_curbuf = curbuf;
 
-  bool is_charwise = (eap->addr_type == ADDR_POSITIONS
-                      && (eap->addr_mode == kOmCharWise || eap->col2 != MAXCOL));
+  bool is_charwise = ex_is_charwise(eap);
 
   for (linenr_T l = eap->line1; l <= eap->line2; l++) {
     // Check the line number, the command may have deleted lines.
@@ -2040,12 +2042,14 @@ void ex_luado(exarg_T *const eap)
     const char *const old_line = ml_get_buf(curbuf, l);
     // Get length of old_line here as calling Lua code may free it.
     const colnr_T old_line_len = ml_get_buf_len(curbuf, l);
-    colnr_T s_col = (is_charwise && l == eap->line1) ? eap->col1 : 0;
-    colnr_T e_col = (is_charwise && l == eap->line2) ? MIN(eap->col2, old_line_len) : old_line_len;
+    colnr_T s_col = (is_charwise && l == eap->line1) ? MIN(eap->col1, old_line_len) : 0;
+    colnr_T end_col = (is_charwise && l == eap->line2)
+                      ? ex_line_end_col(old_line, old_line_len, eap->col2)
+                      : old_line_len;
 
     if (is_charwise) {
-      if (s_col <= e_col) {
-        lua_pushlstring(lstate, old_line + s_col, (size_t)(e_col - s_col) + 1);
+      if (s_col < end_col) {
+        lua_pushlstring(lstate, old_line + s_col, (size_t)(end_col - s_col));
       } else {
         lua_pushliteral(lstate, "");
       }
@@ -2075,10 +2079,19 @@ void ex_luado(exarg_T *const eap)
       }
       if (is_charwise) {
         pos_T start = { .lnum = l, .col = s_col };
-        pos_T end = { .lnum = l, .col = e_col + 1 };
+        pos_T end = { .lnum = l, .col = end_col };
         char *lines[] = { new_line_transformed };
         ptrdiff_t extra = 0;
-        ml_replace_text_range(curbuf, start, end, lines, 1, true, &extra, NULL, NULL, NULL);
+        ptrdiff_t old_byte = 0;
+        ptrdiff_t new_byte = 0;
+        colnr_T last_len = 0;
+        curbuf_splice_pending++;
+        ml_replace_text_range(curbuf, start, end, lines, 1, true, &extra,
+                              &old_byte, &new_byte, &last_len);
+        curbuf_splice_pending--;
+        extmark_splice(curbuf, (int)l - 1, s_col,
+                       0, (colnr_T)old_byte, (bcount_t)old_byte,
+                       0, last_len, (bcount_t)new_byte, kExtmarkUndo);
         changed_lines(curbuf, l, s_col, l + 1, (linenr_T)extra, true);
         xfree(new_line_transformed);
       } else {

@@ -735,7 +735,6 @@ static int insert_execute(VimState *state, int key)
 
 static int insert_handle_key(InsertState *s)
 {
-  exarg_T ea;
   // The big switch to handle a character in insert mode.
   switch (s->c) {
   case ESC:           // End input mode
@@ -962,14 +961,7 @@ static int insert_handle_key(InsertState *s)
         Ins.dont_sync_undo = kNone;
       }
     } else if (s->c == K_COMMAND) {
-      ea = (exarg_T) {
-        .cmd = NULL,
-        .line1 = 1,
-        .line2 = 1,
-        .ea_getline = getcmdkeycmd,
-        .cookie = NULL
-      };
-      do_cmdline(&ea, 0);
+      do_cmdline(NULL, getcmdkeycmd, NULL, 0);
     } else {
       map_execute_lua(false, false);
     }
