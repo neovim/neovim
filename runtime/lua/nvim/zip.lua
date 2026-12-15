@@ -378,6 +378,9 @@ end
 ---@param buf integer Target archive buffer.
 ---@param source string Expanded path to the archive.
 function M.browse(buf, source)
+  if is_url(source) then
+    return
+  end
   buf = vim._resolve_bufnr(buf)
   if vim.b[buf].nvim_dir ~= nil and get_state(buf) ~= nil then
     return
