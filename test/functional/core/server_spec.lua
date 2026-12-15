@@ -211,12 +211,17 @@ describe('server', function()
     })
     n.set_session(client)
     eq(peer_addr, fn.serverlist()[1])
+    -- Deeply nested socket, like snap: "$XDG_RUNTIME_DIR/snap.nvim/nvim.*".
+    local deep_addr = ('%s/snap.nvim/sub/%s'):format(tmp_dir, peer_name)
+    n.mkdir_p(tmp_dir .. '/snap.nvim/sub')
+    eq(deep_addr, fn.serverstart(deep_addr))
 
     n.set_session(current_server)
 
     local new_servs = fn.serverlist({ peer = true })
     local servers_without_peer = fn.serverlist()
     eq(true, vim.list_contains(new_servs, peer_addr))
+    eq(true, vim.list_contains(new_servs, deep_addr))
     eq(true, #servers_without_peer < #new_servs)
     eq(true, old_servs_num < #new_servs)
 
