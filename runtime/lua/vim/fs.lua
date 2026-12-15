@@ -302,9 +302,9 @@ end
 --- @class vim.fs.dir.Opts
 --- @inlinedoc
 ---
---- How deep to traverse.
+--- How deep to traverse (recurse). Use `math.huge` for "unlimited".
 --- (default: `1`)
---- @field depth? integer
+--- @field depth? number
 ---
 --- Report errors via the iterator's third value ("err"), instead of silently skipping.
 --- (default: `false`)
@@ -324,7 +324,7 @@ end
 --- (default: `false`)
 --- @field plain? boolean
 
---- Gets an iterator over items found in `path` (normalized via |vim.fs.normalize()|).
+--- Gets an iterator over items found (recursively) in `path` (normalized via |vim.fs.normalize()|).
 ---
 --- Example:
 ---
