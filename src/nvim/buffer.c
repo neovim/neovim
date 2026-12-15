@@ -1810,14 +1810,9 @@ static void enter_buffer(buf_T *buf)
   curbuf = buf;
   curbuf->b_nwindows++;
 
-  // Copy buffer and window local option values.  Not for a help buffer.
+  // Copy buffer and window local option values.
   buf_copy_options(buf, BCO_ENTER | BCO_NOHELP);
-  if (!buf->b_help) {
-    get_winopts(buf);
-  } else {
-    // Remove all folds in the window.
-    clearFolding(curwin);
-  }
+  get_winopts(buf);
   foldUpdateAll(curwin);        // update folds (later).
 
   if (curwin->w_p_diff) {
