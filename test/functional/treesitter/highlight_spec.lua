@@ -1244,6 +1244,24 @@ describe('treesitter highlighting (C)', function()
       end
     end)
 
+    it('counts virt_lines while the conceal provider replaces marks on their row #43228', function()
+      eq(
+        3,
+        exec_lua(function()
+          local line = ('a b c d e f g h i j '):rep(2)
+          vim.api.nvim_buf_set_lines(0, 0, -1, false, { line, line, line, line })
+          vim.treesitter.query.set('c', 'highlights', '((identifier) @conceal (#set! conceal "x"))')
+          vim.treesitter.start(0, 'c')
+          vim.cmd('redraw')
+          local ns = vim.api.nvim_create_namespace('test')
+          vim.api.nvim_buf_set_extmark(0, ns, 1, 0, { virt_lines = { { { 'virt' } } } })
+          -- Clears the conceal marks of row 1, which the provider then adds again.
+          vim.api.nvim_buf_set_text(0, 1, 0, 1, 0, { ' ' })
+          return vim.api.nvim_win_text_height(0, { start_row = 2, end_row = 2 }).all
+        end)
+      )
+    end)
+
     it('preserves the replacement start when clipping multiline conceal', function()
       command('set conceallevel=2')
       api.nvim_buf_set_lines(0, 0, -1, false, { '/* hidden', ('end */%s'):format(('x'):rep(20)) })

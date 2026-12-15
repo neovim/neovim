@@ -1212,6 +1212,22 @@ static inline bool decor_virt_line_wrap(win_T *wp, VirtLineOverflow overflow)
   return overflow == kVLOverflowWrap || (overflow == kVLOverflowAuto && wp->w_p_wrap);
 }
 
+/// @return whether the row of virt_lines "mark" is folded or concealed.
+///
+/// Checking for concealed lines may invoke a decoration provider. It can add or
+/// delete marks, which may free the marktree node "itr" points to, so "itr" is
+/// moved to "mark" again. If "mark" was deleted, itr->x is NULL.
+static bool virt_lines_row_hidden(win_T *wp, MTKey mark, MarkTreeIter *itr)
+{
+  int row = mark.pos.row;
+  if (hasFolding(wp, row + 1, NULL, NULL)) {
+    return true;
+  }
+  bool concealed = decor_conceal_line(wp, row, false);
+  marktree_lookup(wp->w_buffer->b_marktree, mt_lookup_key(mark), itr);
+  return concealed;
+}
+
 /// Counts the number of rows occupied by a virtual line. When skip_cells is non-NULL, sets it to
 /// the cell offset where target_row begins.
 ///
@@ -1296,9 +1312,15 @@ int decor_virt_lines(win_T *wp, int start_row, int end_row, int *num_below, Virt
           bool above = vt->flags & kVTLinesAbove;
           int mrow = mark.pos.row;
           int draw_row = mrow + (above ? 0 : 1);
-          if (draw_row >= start_row && draw_row < end_row
-              && (!apply_folds || !(hasFolding(wp, mrow + 1, NULL, NULL)
-                                    || decor_conceal_line(wp, mrow, false)))) {
+          bool visible = draw_row >= start_row && draw_row < end_row;
+          if (visible && apply_folds) {
+            visible = !virt_lines_row_hidden(wp, mark, itr);
+            if (itr->x == NULL) {
+              // A decoration provider deleted the mark, and maybe "vt" with it.
+              return n_virt_lines;
+            }
+          }
+          if (visible) {
             // All virtual lines from the same extmark have the same overflow flag.
             if (decor_virt_line_wrap(wp, kv_A(virt_lines, 0).overflow)) {
               // Iterates over each virtual line summing number of rows.
