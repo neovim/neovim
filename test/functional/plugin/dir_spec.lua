@@ -751,6 +751,18 @@ describe('nvim.dir', function()
     eq(false, api.nvim_buf_is_loaded(root_buf))
   end)
 
+  it('reloads the current local listing after a shell command', function()
+    make_fixture()
+    n.clear({ args = { '--clean', '--cmd', 'set noautoread' } })
+    edit(root)
+    api.nvim_win_set_cursor(0, { line_of('alpha.txt'), 0 })
+    command('silent !mkdir beta')
+    local actual = lines()
+    table.sort(actual)
+    eq({ '.hidden', 'alpha.txt', 'beta/', 'subdir/' }, actual)
+    eq('alpha.txt', api.nvim_get_current_line())
+  end)
+
   it('reloads directory buffers', function()
     make_fixture()
     n.clear({
@@ -891,6 +903,7 @@ describe('nvim.dir', function()
     command('Explore .')
     cd(cwd)
     eq('netrw', api.nvim_get_option_value('filetype', { buf = 0 }))
+    eq(1, fn.exists('#AuNetrwEvent#ShellCmdPost'))
 
     n.clear({
       args = { '--clean', '--cmd', 'let g:loaded_nvim_dir_plugin = 1' },
