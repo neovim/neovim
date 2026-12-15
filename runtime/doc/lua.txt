@@ -2726,7 +2726,7 @@ vim.fs.basename({file})                                    *vim.fs.basename()*
         (`string?`) Basename of `file`
 
 vim.fs.dir({path}, {opts})                                      *vim.fs.dir()*
-    Gets an iterator over items found in `path` (normalized via
+    Gets an iterator over items found (recursively) in `path` (normalized via
     |vim.fs.normalize()|).
 
     Example: >lua
@@ -2744,7 +2744,8 @@ vim.fs.dir({path}, {opts})                                      *vim.fs.dir()*
       • {path}  (`string`) Directory to iterate over, expanded (unless
                 `opts.plain=true`) and normalized.
       • {opts}  (`table?`) A table with the following fields:
-                • {depth}? (`integer`, default: `1`) How deep to traverse.
+                • {depth}? (`number`, default: `1`) How deep to traverse
+                  (recurse). Use `math.huge` for "unlimited".
                 • {err}? (`boolean`, default: `false`) Report errors via the
                   iterator's third value ("err"), instead of silently
                   skipping.

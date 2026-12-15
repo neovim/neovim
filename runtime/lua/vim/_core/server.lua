@@ -106,16 +106,28 @@ function M.serverlist(opts, addrs)
   end
 
   -- Discover peer servers in stdpath("run").
+  --
   -- TODO: track TCP servers, somehow.
   -- TODO: support Windows named pipes.
-  local root = vim.fs.normalize(vim.fn.stdpath('run') .. '/..')
-  local socket_paths = vim.fs.find(function(name, _)
-    return name:match('nvim.*')
-  end, { path = root, type = 'socket', limit = math.huge })
+  local run_dir = vim.fs.normalize(vim.fn.stdpath('run'))
+  local run_dev = (vim.uv.fs_stat(run_dir) or {}).dev -- Device id.
+  local root = vim.fs.dirname(run_dir)
+  if vim.fs.dirname(root) == root then -- Don't search "/", e.g. if run_dir="/tmp".
+    root = run_dir
+  end
+  local socket_paths = {} ---@type string[]
+  -- Do not search other filesystems/mount-points, they may very slow, e.g. gvfs (SFTP). #43164
+  local function same_fs(dir)
+    return (vim.uv.fs_lstat(vim.fs.joinpath(root, dir)) or {}).dev == run_dev
+  end
+  -- sanity: depth=4 "should be enough".
+  for name, type_ in vim.fs.dir(root, { depth = 4, skip = same_fs }) do
+    local sock = vim.fs.normalize(vim.fs.joinpath(root, name)) -- ".", "run/nvim.1.0" => "run/nvim.1.0"
+    if type_ == 'socket' and vim.fs.basename(name):match('nvim') and not seen[sock] then
+      table.insert(socket_paths, sock)
+    end
+  end
 
-  socket_paths = vim.tbl_filter(function(sock)
-    return not seen[sock]
-  end, socket_paths)
   -- Only responding servers.
   local answers = probe(socket_paths, 1000)
   for _, sock in ipairs(socket_paths) do
