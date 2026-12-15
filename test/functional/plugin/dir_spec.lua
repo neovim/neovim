@@ -757,9 +757,11 @@ describe('nvim.dir', function()
     edit(root)
     api.nvim_win_set_cursor(0, { line_of('alpha.txt'), 0 })
     command('silent !mkdir beta')
+    local expected = { '.hidden', 'alpha.txt', 'beta/', 'subdir/' }
     local actual = lines()
+    table.sort(expected)
     table.sort(actual)
-    eq({ '.hidden', 'alpha.txt', 'beta/', 'subdir/' }, actual)
+    eq(expected, actual)
     eq('alpha.txt', api.nvim_get_current_line())
   end)
 
