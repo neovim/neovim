@@ -1313,9 +1313,17 @@ bool ins_compl_lnum_in_range(linenr_T lnum)
 /// Reduce the longest common string for match "match".
 static void ins_compl_longest_match(compl_T *match)
 {
+  size_t skip = ins_compl_skip(match);
+  char *str = match->cp_str.data + skip;
+  size_t len = match->cp_str.size - skip;
+
   if (compl_leader.data == NULL) {
-    // First match, use it as a whole.
-    compl_leader = copy_string(match->cp_str, NULL);
+    // First match, use it up to a line break: the leader is typed text.
+    char *nl = strchr(str, '\n');
+    if (nl != NULL) {
+      len = (size_t)(nl - str);
+    }
+    compl_leader = cbuf_to_string(str, len);
 
     bool had_match = (curwin->w_cursor.col > compl_col);
     ins_compl_longest_insert(compl_leader.data);
@@ -1332,7 +1340,7 @@ static void ins_compl_longest_match(compl_T *match)
 
   // Reduce the text if this match differs from compl_leader.
   char *p = compl_leader.data;
-  char *s = match->cp_str.data;
+  char *s = str;
   while (*p != NUL) {
     int c1 = utf_ptr2char(p);
     int c2 = utf_ptr2char(s);
@@ -5234,14 +5242,15 @@ static char *find_common_prefix(size_t *prefix_len, bool curbuf_only)
       if (!match_limit_exceeded
           && (!curbuf_only || (cur_source != -1
                                && cpt_sources_array[cur_source].cs_flag == '.'))) {
-        if (first == NULL && strncmp(ins_compl_leader(), compl->cp_str.data,
-                                     ins_compl_leader_len()) == 0) {
-          first = compl->cp_str.data;
-          len = (int)strlen(first);
+        char *str = compl->cp_str.data + ins_compl_skip(compl);
+        if (first == NULL && strncmp(ins_compl_leader(), str, ins_compl_leader_len()) == 0) {
+          first = str;
+          char *nl = strchr(first, '\n');
+          len = nl == NULL ? (int)strlen(first) : (int)(nl - first);
         } else if (first != NULL) {
           int j = 0;  // count in bytes
           char *s1 = first;
-          char *s2 = compl->cp_str.data;
+          char *s2 = str;
 
           while (j < len && *s1 != NUL && *s2 != NUL) {
             if (MB_BYTE2LEN((uint8_t)(*s1)) != MB_BYTE2LEN((uint8_t)(*s2))
@@ -5297,28 +5306,27 @@ void ins_compl_insert(bool move_cursor, bool insert_prefix)
 {
   int compl_len = get_compl_len();
   bool preinsert = ins_compl_has_preinsert();
-  char *cp_str = compl_shown_match->cp_str.data;
-  size_t cp_str_len = compl_shown_match->cp_str.size;
+  char *cp_str = NULL;
+  size_t cp_str_len = 0;
   size_t leader_len = ins_compl_leader_len();
-  char *has_multiple = strchr(cp_str, '\n');
 
   if (insert_prefix) {
     cp_str = find_common_prefix(&cp_str_len, false);
     if (cp_str == NULL) {
       cp_str = find_common_prefix(&cp_str_len, true);
-      if (cp_str == NULL) {
-        cp_str = compl_shown_match->cp_str.data;
-        cp_str_len = compl_shown_match->cp_str.size;
-      }
     }
-  } else {
+  }
+  if (cp_str == NULL) {
     // Since completion sources may provide matches with varying start
     // positions, insert only the portion of the match that corresponds to the
     // intended replacement range.
     size_t skip = ins_compl_skip(compl_shown_match);
-    cp_str_len -= skip;
-    cp_str += skip;
+    cp_str = compl_shown_match->cp_str.data + skip;
+    cp_str_len = compl_shown_match->cp_str.size - skip;
   }
+
+  // Only the part inserted: the common prefix stops at a line break.
+  char *has_multiple = memchr(cp_str, '\n', cp_str_len);
 
   // Make sure we don't go over the end of the string, this can happen with
   // illegal bytes.
