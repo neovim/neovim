@@ -137,6 +137,51 @@ describe('nvim.zip', function()
   end)
 
   describe('browsing', function()
+    it('browses custom extensions configured with BufReadCmd', function()
+      local first = stage(fixtures, 'browser.zip', 'browser.myzip')
+      local second = stage(fixtures, 'browser.zip', 'browser.anotherzip')
+      n.clear({
+        args = {
+          '--clean',
+          '--cmd',
+          [[lua vim.api.nvim_create_autocmd('BufReadCmd', {
+            pattern = { '*.myzip', '*.anotherzip' },
+            callback = function(args)
+              require('nvim.zip').browse(args.buf, args.match)
+            end,
+          })]],
+          first,
+        },
+      })
+
+      eq('folder/', lines()[1])
+      edit(second)
+      eq('folder/', lines()[1])
+      eq('zip', api.nvim_get_option_value('filetype', { buf = 0 }))
+      api.nvim_win_set_cursor(0, { line_of('crlf.txt'), 0 })
+      feed('<CR>')
+      poke_eventloop()
+      eq({ 'one', 'two' }, lines())
+    end)
+
+    it('ignores entry URIs passed to browse by a custom autocmd', function()
+      local archive = stage(fixtures, 'browser.zip')
+      clear_zip()
+      exec_lua(function()
+        vim.api.nvim_create_autocmd('BufReadCmd', {
+          pattern = '*.txt',
+          callback = function(args)
+            require('nvim.zip').browse(args.buf, args.match)
+          end,
+        })
+      end)
+
+      edit(('zip://%s/crlf.txt'):format(archive))
+
+      eq({ 'one', 'two' }, lines())
+      eq('', exec_capture('messages'))
+    end)
+
     it('opens zip-compatible file types', function()
       browse('browser.jar')
 
@@ -213,6 +258,7 @@ describe('nvim.zip', function()
 
       eq({ 'nested payload' }, lines())
       eq(false, exec_lua('return vim.b.nvim_dir ~= nil'))
+      eq('', exec_capture('messages'))
     end)
 
     it('preserves normal file reading details for entries', function()
