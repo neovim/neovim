@@ -221,6 +221,21 @@ func Test_help_window_height()
   close
 endfunc
 
+" Test for issue #15024: returning to a help buffer restores window options
+func Test_help_restore_window_options()
+  let save_scrolloff = &g:scrolloff
+  new
+  setglobal scrolloff=5
+  setlocal scrolloff=0
+  help alpha
+  call assert_equal(-1, &l:scrolloff)
+  b#
+  call assert_equal(0, &l:scrolloff)
+  b#
+  call assert_equal(-1, &l:scrolloff)
+  let &g:scrolloff = save_scrolloff
+endfunc
+
 func Test_help_long_argument()
   try
     exe 'help \%' .. repeat('0', 1021)
