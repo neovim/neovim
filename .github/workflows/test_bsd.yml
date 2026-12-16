@@ -32,7 +32,7 @@ jobs:
         uses: vmactions/freebsd-vm@c46abacb49f09938ca4e1702d15d836285d694cc # v1.5.9
         with:
           usesh: true
-          cache-after-prepare: true
+          disable-cache: true
           prepare: |
             pkg install -y cmake gmake ninja unzip wget gettext python git
           run: |
@@ -54,7 +54,7 @@ jobs:
         uses: vmactions/openbsd-vm@5f7b2c933b8846a138361d6843c52af4bef5d945 # v1.4.8
         with:
           usesh: true
-          cache-after-prepare: true
+          disable-cache: true
           prepare: |
             pkg_add -I cmake gmake ninja gettext-tools gettext-runtime git
           run: |
