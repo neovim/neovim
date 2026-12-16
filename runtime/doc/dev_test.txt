@@ -95,9 +95,8 @@ To run only _unit_ tests: >
 To run only _functional_ tests: >
     make functionaltest
 
-To run functional tests in parallel (used in CI): >
-    cmake --build build --target functionaltest-parallel -j2
-    cmake --build build --target functionaltest-summary
+Tests run in parallel "test groups" (top-level dirs, see see `TEST_JOBS`),
+unless `TEST_FILE` is defined. Output lines are prefixed with the group name.
 
 
 LEGACY TESTS
@@ -359,10 +358,9 @@ Writing tests                                                 *dev-write-test*
 
 GUIDELINES
 
-- CI runs tests in parallel via the `functionaltest-parallel` cmake target.
-- The Nvim test instance CWD is isolated to per "test group" (see
-  `WORKING_DIRECTORY` in `cmake/RunTests.cmake`), so tests can write files to
-  CWD without interfering with other tests running in parallel.
+- Each test group (|dev-run-test|) has its own CWD (see `init_cwd()` in
+  `test/runner.lua`), so tests can write files to CWD without interfering with
+  other tests running in parallel.
 - Luajit needs to know about type and constant declarations used in function
   prototypes. The
   [testutil.lua](https://github.com/neovim/neovim/blob/master/test/unit/testutil.lua)
@@ -504,8 +502,11 @@ Number; !must be defined to function properly):
 
 - `TEST_SKIP_FRAGILE` (F) (D): makes test suite skip some fragile tests.
 
-- `TEST_TIMEOUT` (FU) (I): specifies maximum time, in seconds, before the test
-  suite run is killed
+- `TEST_JOBS` (FU) (I): number of test groups to run in parallel (default: CPU
+  count). 1 runs tests serially.
+
+- `TEST_TIMEOUT` (FU) (I): specifies maximum time, in seconds, before a test
+  group is killed (default: 1200).
 
 - `NVIM_TEST` (FU) (D): lets Nvim process detect that it is running in a test.
   With |v:testing| also set, all file I/O counts as slow (see `slow_io_ns()`).
