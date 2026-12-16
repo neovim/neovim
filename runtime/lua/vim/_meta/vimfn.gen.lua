@@ -452,8 +452,8 @@ function vim.fn.atan(expr) end
 --- @return number
 function vim.fn.atan2(expr1, expr2) end
 
---- Return a List containing the number value of each byte in Blob
---- {blob}.  Examples: >vim
+--- Return a |List| containing the number value of each byte in
+--- |Blob| {blob}.  Examples: >vim
 ---   blob2list(0z0102.0304)  " returns [1, 2, 3, 4]
 ---   blob2list(0z)    " returns []
 --- <Returns an empty List on error.  |list2blob()| does the
@@ -1591,9 +1591,10 @@ function vim.fn.diff_hlID(lnum, col) end
 --- @return string
 function vim.fn.digraph_get(chars) end
 
---- Return a list of digraphs.  If the {listall} argument is given
---- and it is TRUE, return all digraphs, including the default
---- digraphs.  Otherwise, return only user-defined digraphs.
+--- Return a |List| of digraphs.  If the {listall} argument is
+--- given and it is TRUE, return all digraphs, including the
+--- default digraphs.  Otherwise, return only user-defined
+--- digraphs.
 ---
 --- Also see |digraph_get()|.
 ---
@@ -3179,9 +3180,9 @@ function vim.fn.getcmdtype() end
 --- @return ':'|'>'|'/'|'?'|'@'|'-'|'='|''
 function vim.fn.getcmdwintype() end
 
---- Return a list of command-line completion matches.  The String
---- {type} argument specifies what for.  The following completion
---- types are supported:
+--- Return a |List| of command-line completion matches.  The
+--- String {type} argument specifies what for.  The following
+--- completion types are supported:
 ---
 --- arglist    file names in argument list
 --- augroup    autocmd groups
@@ -3694,7 +3695,7 @@ function vim.fn.getpid() end
 --- '> is a large number equal to |v:maxcol|.
 --- A very large column number equal to |v:maxcol| can be returned,
 --- in which case it means "after the end of the line".
---- If {expr} is invalid, returns a list with all zeros.
+--- If {expr} is invalid, returns a |List| with all zeros.
 ---
 --- This can be used to save and restore the position of a mark: >vim
 ---   let save_a_mark = getpos("'a")
@@ -3882,7 +3883,7 @@ function vim.fn.getreg(regname, expr, list) end
 --- @return table
 function vim.fn.getreginfo(regname) end
 
---- Returns the list of strings from {pos1} to {pos2} from a
+--- Returns the |List| of strings from {pos1} to {pos2} from a
 --- buffer.
 ---
 --- {pos1} and {pos2} must both be |List|s with four numbers.
@@ -3942,7 +3943,7 @@ function vim.fn.getreginfo(regname) end
 --- @return string[]
 function vim.fn.getregion(pos1, pos2, opts) end
 
---- Same as |getregion()|, but returns a list of positions
+--- Same as |getregion()|, but returns a |List| of positions
 --- describing the buffer text segments bound by {pos1} and
 --- {pos2}.
 --- The segments are a pair of positions for every line: >
@@ -7443,7 +7444,7 @@ function vim.fn.readblob(fname, offset, size) end
 
 --- Lua: Prefer |vim.fs.dir()| as an iterator, then collect and filter results as needed.
 ---
---- Return a list with file and directory names in {directory}.
+--- Return a |List| with file and directory names in {directory}.
 --- You can also use |glob()| if you don't need to do complicated
 --- things, such as limiting the number of matches.
 ---
@@ -9115,7 +9116,7 @@ function vim.fn.shiftwidth(col) end
 --- and a "name" item for the sign name.
 ---
 --- Returns 0 on success and -1 on failure.  When the one argument
---- {list} is used, then returns a List of values one for each
+--- {list} is used, then returns a |List| of values one for each
 --- defined sign.
 ---
 --- Examples: >vim
@@ -9179,7 +9180,7 @@ function vim.fn.sign_define(name, dict) end
 --- @return vim.fn.sign_getdefined.ret.item[]
 function vim.fn.sign_getdefined(name) end
 
---- Return a list of signs placed in a buffer or all the buffers.
+--- Return a |List| of signs placed in a buffer or all the buffers.
 --- This is similar to the |:sign-place-list| command.
 ---
 --- If the optional buffer name {buf} is specified, then only the
@@ -9355,7 +9356,7 @@ function vim.fn.sign_place(id, group, name, buf, dict) end
 --- If {id} refers to an existing sign, then the existing sign is
 --- modified to use the specified {name} and/or {priority}.
 ---
---- Returns a List of sign identifiers.  If failed to place a
+--- Returns a |List| of sign identifiers.  If failed to place a
 --- sign, the corresponding list item is set to -1.
 ---
 --- Examples: >vim
@@ -9396,7 +9397,7 @@ function vim.fn.sign_placelist(list) end
 --- signs.  Each list item is the name of a sign.
 ---
 --- Returns 0 on success and -1 on failure.  For the one argument
---- {list} call, returns a list of values one for each undefined
+--- {list} call, returns a |List| of values one for each undefined
 --- sign.
 ---
 --- Examples: >vim
@@ -9480,7 +9481,7 @@ function vim.fn.sign_unplace(group, dict) end
 ---     id    sign identifier.  If not specified, then all
 ---     the signs in the specified group are removed.
 ---
---- Returns a List where an entry is set to 0 if the corresponding
+--- Returns a |List| where an entry is set to 0 if the corresponding
 --- sign was successfully removed or -1 on failure.
 ---
 --- Example: >vim
@@ -9928,8 +9929,8 @@ function vim.fn.stdpath(what) end
 --- @return any
 function vim.fn.str2float(string, quoted) end
 
---- Return a list containing the number values which represent
---- each character in String {string}.  Examples: >vim
+--- Return a |List| containing the number values which represent
+--- each character in |String| {string}.  Examples: >vim
 ---   echo str2list(" ")    " returns [32]
 ---   echo str2list("ABC")    " returns [65, 66, 67]
 --- <|list2str()| does the opposite.
@@ -10390,7 +10391,7 @@ function vim.fn.submatch(nr, list) end
 --- @return string
 function vim.fn.substitute(string, pat, sub, flags) end
 
---- Returns a list of swap file names, like what "vim -r" shows.
+--- Returns a |List| of swap file names, like what "vim -r" shows.
 --- See the |-r| command argument.  The 'directory' option is used
 --- for the directories to inspect.  If you only want to get a
 --- list of swap files in the current directory then temporarily
@@ -10821,7 +10822,7 @@ function vim.fn.tempname() end
 --- @return integer
 function vim.fn.termopen(cmd, opts) end
 
---- Return a list with information about timers.
+--- Return a |List| with information about timers.
 --- When {id} is given only information about this timer is
 --- returned.  When timer {id} does not exist an empty list is
 --- returned.

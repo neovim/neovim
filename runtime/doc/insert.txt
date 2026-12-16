@@ -1198,7 +1198,7 @@ On the second invocation the arguments are:
    a:base	the text with which matches should match; the text that was
 		located in the first call (can be empty)
 
-The function must return a List with the matching words.  These matches
+The function must return a |List| with the matching words.  These matches
 usually include the "a:base" text.  When there are no matches return an empty
 List.  Note that the cursor may have moved since the first invocation, the
 text may have been changed.
