@@ -2415,10 +2415,11 @@ int ins_compl_bs(void)
   MB_PTR_BACK(line, p);
   ptrdiff_t p_off = p - line;
 
-  // Stop completion when the whole word was deleted.  For Omni completion
-  // allow the word to be deleted, we won't match everything.
-  // Respect the 'backspace' option.
-  if ((int)(p - line) - (int)compl_col < 0
+  // Stop completion when the whole word was deleted or the cursor is not in
+  // the completion start line.  For Omni completion allow the word to be
+  // deleted, we won't match everything. Respect the 'backspace' option.
+  if (curwin->w_cursor.lnum != compl_lnum
+      || (int)(p - line) - (int)compl_col < 0
       || ((int)(p - line) - (int)compl_col == 0 && !ctrl_x_mode_omni())
       || ctrl_x_mode_eval()
       || (!can_bs(BS_START) && (int)(p - line) - (int)compl_col
@@ -5342,7 +5343,7 @@ void ins_compl_insert(bool move_cursor, bool insert_prefix)
     }
   }
   compl_used_match = !(match_at_original_text(compl_shown_match)
-                       || (preinsert && !insert_prefix));
+                       || (preinsert && !insert_prefix && !has_multiple));
 
   dict_T *dict = ins_compl_dict_alloc(compl_shown_match);
   set_vim_var_dict(VV_COMPLETED_ITEM, dict);
