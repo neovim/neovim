@@ -1005,7 +1005,7 @@ static void typval_parse_enter(mpack_parser_t *parser, mpack_node_t *node)
   }
   case MPACK_TOKEN_MAP:
     // we don't know if this will be safe to convert to a typval dict yet
-    node->data[1].p = xmallocz(node->tok.length * 2 * sizeof(typval_T));
+    node->data[1].p = xcalloc(node->tok.length, 2 * sizeof(typval_T));
     break;
   }
 }
@@ -1015,7 +1015,7 @@ static void typval_parse_enter(mpack_parser_t *parser, mpack_node_t *node)
 /// Don't bother with typvals as these will be GC:d eventually
 void typval_parser_error_free(mpack_parser_t *parser)
 {
-  for (uint32_t i = 0; i < parser->size; i++) {
+  for (uint32_t i = 1; i <= parser->size; i++) {  // items[0] is a sentinel.
     mpack_node_t *node = &parser->items[i];
     switch (node->tok.type) {
     case MPACK_TOKEN_BIN:

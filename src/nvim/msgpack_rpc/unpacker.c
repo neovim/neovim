@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <limits.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <uv.h>
 
@@ -34,13 +35,13 @@ Object unpack(const char *data, size_t size, Arena *arena, Error *err)
     api_set_error(err, kErrorTypeException, "object was too deep to unpack");
   } else if (result == MPACK_EOF) {
     api_set_error(err, kErrorTypeException, "incomplete msgpack string");
-  } else if (result == MPACK_ERROR) {
+  } else if (result != MPACK_OK) {  // MPACK_ERROR, MPACK_EXCEPTION.
     api_set_error(err, kErrorTypeException, "invalid msgpack string");
   } else if (result == MPACK_OK && size) {
     api_set_error(err, kErrorTypeException, "trailing data in msgpack string");
   }
 
-  return unpacker.result;
+  return ERROR_SET(err) ? NIL : unpacker.result;  // Result may be partially initialized.
 }
 
 static void api_parse_enter(mpack_parser_t *parser, mpack_node_t *node)
@@ -83,6 +84,15 @@ static void api_parse_enter(mpack_parser_t *parser, mpack_node_t *node)
     result = &p->result;
   }
 
+#if SIZE_MAX <= UINT32_MAX
+  // Allocation size (plus arena overhead) would overflow, e.g. array32 header with length 0xffffffff.
+  size_t item_size = (node->tok.type == MPACK_TOKEN_ARRAY || node->tok.type == MPACK_TOKEN_MAP)
+                     ? sizeof(KeyValuePair) : 1;
+  if (node->tok.length > SIZE_MAX / 2 / item_size) {
+    MPACK_THROW(parser);
+  }
+#endif
+
   switch (node->tok.type) {
   case MPACK_TOKEN_NIL:
     *result = NIL;
@@ -102,7 +112,7 @@ static void api_parse_enter(mpack_parser_t *parser, mpack_node_t *node)
 
   case MPACK_TOKEN_BIN:
   case MPACK_TOKEN_STR: {
-    char *mem = arena_alloc(&p->arena, node->tok.length + 1, false);
+    char *mem = arena_alloc(&p->arena, (size_t)node->tok.length + 1, false);
     mem[node->tok.length] = NUL;
     String str = { .data = mem, .size = node->tok.length };
     if (key_location) {
@@ -115,6 +125,7 @@ static void api_parse_enter(mpack_parser_t *parser, mpack_node_t *node)
   }
   case MPACK_TOKEN_EXT:
     // handled in chunk; but save result location
+    *result = NIL;  // Zero-length ext has no chunk.
     node->data[0].p = result;
     break;
   case MPACK_TOKEN_CHUNK:
@@ -715,7 +726,6 @@ bool unpack_keydict(void *retval, FieldHashfn hashy, AdditionalDataBuilder *ad, 
         return false;
       }
       StringArray *a = (StringArray *)mem;
-      kv_ensure_space(*a, (size_t)len);
       for (size_t j = 0; j < (size_t)len; j++) {
         String item = unpack_string(data, size);
         if (!item.data) {
