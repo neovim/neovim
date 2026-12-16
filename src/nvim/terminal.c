@@ -382,6 +382,9 @@ void terminal_teardown(void)
 
 static void assert_ok(GhosttyResult res)
 {
+  if (res == GHOSTTY_OUT_OF_MEMORY) {
+    preserve_exit(e_outofmem);  // Like xmalloc().
+  }
   assert(res == GHOSTTY_SUCCESS);
 }
 
