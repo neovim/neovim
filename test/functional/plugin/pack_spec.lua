@@ -2315,6 +2315,10 @@ describe('vim.pack', function()
     it('returns list with necessary data', function()
       local basic_data, defbranch_data, plugindirs_data
 
+      -- Should return empty list without creating plugin directory
+      eq({}, exec_lua('return vim.pack.get()'))
+      eq(false, vim.uv.fs_stat(pack_get_dir()) ~= nil)
+
       -- Should work just after installation
       exec_lua(function()
         vim.pack.add({

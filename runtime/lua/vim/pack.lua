@@ -916,6 +916,8 @@ local function install_list(plug_list, confirm)
 
   -- Install possibly after user confirmation
   if not confirm or confirm_install(plug_list) then
+    -- Ensure the plugin directory exists before installing.
+    vim.fn.mkdir(get_plug_dir(), 'p')
     trigger_events(plug_list, 'PackChangedPre', 'install')
     run_list(plug_list, do_install, 'Installing plugins')
     local installed = vim.tbl_filter(function(p)
@@ -1065,16 +1067,15 @@ local function lock_sync(confirm, specs)
 
   -- Compute installed plugins
   local plug_dir = get_plug_dir()
-  if uv.fs_stat(plug_dir) == nil then
-    vim.fn.mkdir(plug_dir, 'p')
-  end
 
   -- NOTE: The directory traversal is done on every startup, but it is very fast.
   -- Also, single `vim.fs.dir()` scales better than on demand `uv.fs_stat()` checks.
   local installed = {} --- @type table<string,string>
-  for name, fs_type in vim.fs.dir(plug_dir) do
-    installed[name] = fs_type
-    plugin_lock.plugins[name] = plugin_lock.plugins[name] or {}
+  if uv.fs_stat(plug_dir) then
+    for name, fs_type in vim.fs.dir(plug_dir) do
+      installed[name] = fs_type
+      plugin_lock.plugins[name] = plugin_lock.plugins[name] or {}
+    end
   end
 
   -- Traverse once optimizing for "regular startup" (no repair, no install)
