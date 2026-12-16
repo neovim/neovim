@@ -112,7 +112,10 @@ static void api_parse_enter(mpack_parser_t *parser, mpack_node_t *node)
 
   case MPACK_TOKEN_BIN:
   case MPACK_TOKEN_STR: {
-    char *mem = arena_alloc(&p->arena, (size_t)node->tok.length + 1, false);
+    char *mem = arena_try_alloc(&p->arena, (size_t)node->tok.length + 1, false);
+    if (!mem) {
+      MPACK_THROW(parser);
+    }
     mem[node->tok.length] = NUL;
     String str = { .data = mem, .size = node->tok.length };
     if (key_location) {
@@ -169,17 +172,21 @@ static void api_parse_enter(mpack_parser_t *parser, mpack_node_t *node)
     break;
 
   case MPACK_TOKEN_ARRAY: {
-    Array arr = KV_INITIAL_VALUE;
-    kv_fixsize_arena(&p->arena, arr, node->tok.length);
-    kv_size(arr) = node->tok.length;
+    Array arr = { .size = node->tok.length, .capacity = node->tok.length };
+    arr.items = arena_try_alloc(&p->arena, sizeof(*arr.items) * arr.capacity, true);
+    if (!arr.items) {
+      MPACK_THROW(parser);
+    }
     *result = ARRAY_OBJ(arr);
     node->data[0].p = result;
     break;
   }
   case MPACK_TOKEN_MAP: {
-    Dict dict = KV_INITIAL_VALUE;
-    kv_fixsize_arena(&p->arena, dict, node->tok.length);
-    kv_size(dict) = node->tok.length;
+    Dict dict = { .size = node->tok.length, .capacity = node->tok.length };
+    dict.items = arena_try_alloc(&p->arena, sizeof(*dict.items) * dict.capacity, true);
+    if (!dict.items) {
+      MPACK_THROW(parser);
+    }
     *result = DICT_OBJ(dict);
     node->data[0].p = result;
     break;
