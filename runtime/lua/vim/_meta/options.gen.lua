@@ -2660,7 +2660,7 @@ vim.go.fcs = vim.go.fillchars
 --- `String` and is the `:find` command argument.  The second argument is
 --- a `Boolean` and is set to `v:true` when the function is called to get
 --- a List of command-line completion matches for the `:find` command.
---- The function should return a List, which is handled similarly to the
+--- The function should return a `List`, which is handled similarly to the
 --- return value of a `:command-completion-customlist` function.
 ---
 --- The function can process all the directories specified in 'path'.
@@ -7381,7 +7381,7 @@ vim.go.tc = vim.go.tagcase
 
 --- This option specifies a function to be used to perform tag searches
 --- (including `taglist()`).
---- The function gets the tag pattern and should return a List of matching
+--- The function gets the tag pattern and should return a `List` of matching
 --- tags.  See `tag-function` for an explanation of how to write the
 --- function and an example.  The value can be the name of a function, a
 --- `lambda` or a `Funcref`.  See `option-value-function` for more

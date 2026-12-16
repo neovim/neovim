@@ -611,8 +611,8 @@ M.funcs = {
     args = 1,
     base = 1,
     desc = [=[
-      Return a List containing the number value of each byte in Blob
-      {blob}.  Examples: >vim
+      Return a |List| containing the number value of each byte in
+      |Blob| {blob}.  Examples: >vim
       	blob2list(0z0102.0304)	" returns [1, 2, 3, 4]
       	blob2list(0z)		" returns []
       <Returns an empty List on error.  |list2blob()| does the
@@ -2040,9 +2040,10 @@ M.funcs = {
     args = { 0, 1 },
     base = 1,
     desc = [=[
-      Return a list of digraphs.  If the {listall} argument is given
-      and it is TRUE, return all digraphs, including the default
-      digraphs.  Otherwise, return only user-defined digraphs.
+      Return a |List| of digraphs.  If the {listall} argument is
+      given and it is TRUE, return all digraphs, including the
+      default digraphs.  Otherwise, return only user-defined
+      digraphs.
 
       Also see |digraph_get()|.
 
@@ -2252,7 +2253,7 @@ M.funcs = {
       The default is "silent".  Note that with "silent!", unlike
       `:redir`, error messages are dropped.
 
-      To get a list of lines use `split()` on the result: >vim
+      To get a list of lines use |split()| on the result: >vim
       	execute('args')->split("\n")
 
       <This function is not available in the |sandbox|.
@@ -2260,7 +2261,7 @@ M.funcs = {
       the inner calls.
       Note: Text attributes (highlights) are not captured.
       To execute a command in another window than the current one
-      use `win_execute()`.
+      use |win_execute()|.
 
     ]=],
     name = 'execute',
@@ -3535,7 +3536,7 @@ M.funcs = {
       Return a |List| with the lines starting from {lnum} to {end}
       (inclusive) in the buffer {buf}.  If {end} is omitted, a
       |List| with only the line {lnum} is returned.  See
-      `getbufoneline()` for only getting the line.
+      |getbufoneline()| for only getting the line.
 
       For the use of {buf}, see |bufname()| above.
 
@@ -3568,7 +3569,7 @@ M.funcs = {
     args = 2,
     base = 1,
     desc = [=[
-      Just like `getbufline()` but only get one line and return it
+      Just like |getbufline()| but only get one line and return it
       as a string.
     ]=],
     name = 'getbufoneline',
@@ -3959,9 +3960,9 @@ M.funcs = {
     args = { 2, 3 },
     base = 1,
     desc = [=[
-      Return a list of command-line completion matches.  The String
-      {type} argument specifies what for.  The following completion
-      types are supported:
+      Return a |List| of command-line completion matches.  The
+      String {type} argument specifies what for.  The following
+      completion types are supported:
 
       arglist		file names in argument list
       augroup		autocmd groups
@@ -4576,7 +4577,7 @@ M.funcs = {
       '> is a large number equal to |v:maxcol|.
       A very large column number equal to |v:maxcol| can be returned,
       in which case it means "after the end of the line".
-      If {expr} is invalid, returns a list with all zeros.
+      If {expr} is invalid, returns a |List| with all zeros.
 
       This can be used to save and restore the position of a mark: >vim
       	let save_a_mark = getpos("'a")
@@ -4801,7 +4802,7 @@ M.funcs = {
     args = { 2, 3 },
     base = 1,
     desc = [=[
-      Returns the list of strings from {pos1} to {pos2} from a
+      Returns the |List| of strings from {pos1} to {pos2} from a
       buffer.
 
       {pos1} and {pos2} must both be |List|s with four numbers.
@@ -4868,7 +4869,7 @@ M.funcs = {
     args = { 2, 3 },
     base = 1,
     desc = [=[
-      Same as |getregion()|, but returns a list of positions
+      Same as |getregion()|, but returns a |List| of positions
       describing the buffer text segments bound by {pos1} and
       {pos2}.
       The segments are a pair of positions for every line: >
@@ -8258,7 +8259,7 @@ M.funcs = {
     desc = [=[
       Bitwise OR on the two arguments.  The arguments are converted
       to a number.  A List, Dict or Float argument causes an error.
-      Also see `and()` and `xor()`.
+      Also see |and()| and |xor()|.
       Example: >vim
       	let bits = or(bits, 0x80)
 
@@ -8384,7 +8385,7 @@ M.funcs = {
       argument: >vim
       	Compute()->printf("result: %d")
       <
-      You can use `call()` to pass the items as a list.
+      You can use |call()| to pass the items as a list.
 
       Often used items are:
 
@@ -9007,7 +9008,7 @@ M.funcs = {
     args = { 1, 2 },
     base = 1,
     desc = [=[
-      Return a list with file and directory names in {directory}.
+      Return a |List| with file and directory names in {directory}.
       You can also use |glob()| if you don't need to do complicated
       things, such as limiting the number of matches.
 
@@ -11005,7 +11006,7 @@ M.funcs = {
       and a "name" item for the sign name.
 
       Returns 0 on success and -1 on failure.  When the one argument
-      {list} is used, then returns a List of values one for each
+      {list} is used, then returns a |List| of values one for each
       defined sign.
 
       Examples: >vim
@@ -11079,7 +11080,7 @@ M.funcs = {
     args = { 0, 2 },
     base = 1,
     desc = [=[
-      Return a list of signs placed in a buffer or all the buffers.
+      Return a |List| of signs placed in a buffer or all the buffers.
       This is similar to the |:sign-place-list| command.
 
       If the optional buffer name {buf} is specified, then only the
@@ -11272,7 +11273,7 @@ M.funcs = {
       If {id} refers to an existing sign, then the existing sign is
       modified to use the specified {name} and/or {priority}.
 
-      Returns a List of sign identifiers.  If failed to place a
+      Returns a |List| of sign identifiers.  If failed to place a
       sign, the corresponding list item is set to -1.
 
       Examples: >vim
@@ -11328,7 +11329,7 @@ M.funcs = {
       signs.  Each list item is the name of a sign.
 
       Returns 0 on success and -1 on failure.  For the one argument
-      {list} call, returns a list of values one for each undefined
+      {list} call, returns a |List| of values one for each undefined
       sign.
 
       Examples: >vim
@@ -11422,7 +11423,7 @@ M.funcs = {
           id		sign identifier.  If not specified, then all
       		the signs in the specified group are removed.
 
-      Returns a List where an entry is set to 0 if the corresponding
+      Returns a |List| where an entry is set to 0 if the corresponding
       sign was successfully removed or -1 on failure.
 
       Example: >vim
@@ -11824,7 +11825,7 @@ M.funcs = {
         Yes: then do it right away.
         No:  add to work queue and add a |SafeState| autocommand.
       - When SafeState is triggered and executes your autocommand,
-        check with `state()` if the work can be done now, and if yes
+        check with |state()| if the work can be done now, and if yes
         remove it from the queue and execute.
         Remove the autocommand if the queue is now empty.
       Also see |mode()|.
@@ -11961,8 +11962,8 @@ M.funcs = {
     args = { 1, 2 },
     base = 1,
     desc = [=[
-      Return a list containing the number values which represent
-      each character in String {string}.  Examples: >vim
+      Return a |List| containing the number values which represent
+      each character in |String| {string}.  Examples: >vim
       	echo str2list(" ")		" returns [32]
       	echo str2list("ABC")		" returns [65, 66, 67]
       <|list2str()| does the opposite.
@@ -12542,7 +12543,7 @@ M.funcs = {
   },
   swapfilelist = {
     desc = [=[
-      Returns a list of swap file names, like what "vim -r" shows.
+      Returns a |List| of swap file names, like what "vim -r" shows.
       See the |-r| command argument.  The 'directory' option is used
       for the directories to inspect.  If you only want to get a
       list of swap files in the current directory then temporarily
@@ -13090,7 +13091,7 @@ M.funcs = {
     args = { 0, 1 },
     base = 1,
     desc = [=[
-      Return a list with information about timers.
+      Return a |List| with information about timers.
       When {id} is given only information about this timer is
       returned.  When timer {id} does not exist an empty list is
       returned.
@@ -13694,14 +13695,14 @@ M.funcs = {
     args = { 2, 3 },
     base = 2,
     desc = [=[
-      Like `execute()` but in the context of window {id}.
+      Like |execute()| but in the context of window {id}.
       The window will temporarily be made the current window,
       without triggering autocommands or changing directory.  When
       executing {command} autocommands will be triggered, this may
       have unexpected side effects.  Use `:noautocmd` if needed.
       Example: >vim
       	call win_execute(winid, 'syntax enable')
-      <Doing the same with `setwinvar()` would not trigger
+      <Doing the same with |setwinvar()| would not trigger
       autocommands and not actually show syntax highlighting.
 
       When window {id} does not exist then no error is given and
@@ -14263,7 +14264,7 @@ M.funcs = {
     desc = [=[
       Bitwise XOR on the two arguments.  The arguments are converted
       to a number.  A List, Dict or Float argument causes an error.
-      Also see `and()` and `or()`.
+      Also see |and()| and |or()|.
       Example: >vim
       	let bits = xor(bits, 0x80)
       <
