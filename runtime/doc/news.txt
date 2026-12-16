@@ -115,6 +115,7 @@ PERFORMANCE
 
 • |vim.hl.range()| is faster when called many times, as it no longer switches
   context.
+• Diagnostic highlights update faster when editing with multiple cursors.
 
 PLUGINS
 
