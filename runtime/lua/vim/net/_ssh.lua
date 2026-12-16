@@ -382,7 +382,7 @@ local function get_ssh_cmd(ssh_uri, opts)
   local batch_mode = vim.env.SSH_ASKPASS and 'no' or 'yes'
   local ssh_cmd = vim.list_extend(vim.list_slice(M.ssh_cmd), {
     '-T',
-    -- Fails instead of prompting for a password or key passphrase.
+    -- BatchMode=yes fails instead of prompting for a password.
     '-o',
     'BatchMode=' .. batch_mode,
     '-o',
