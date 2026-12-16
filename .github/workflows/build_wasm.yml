@@ -10,6 +10,7 @@ on:
       - 'build.zig.zon'
       - '.github/scripts/build_wasm.sh'
       - '.github/workflows/build_wasm.yml'
+      - 'test/wasm/**'
   workflow_dispatch:
 
 permissions:
@@ -60,3 +61,8 @@ jobs:
 
       - name: Build nvim.wasm
         run: .github/scripts/build_wasm.sh
+
+      - name: test
+        run: |
+          source ./.emsdk/emsdk_env.sh
+          node test/wasm/basic.js build-wasm/nvim.js

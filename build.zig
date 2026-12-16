@@ -114,6 +114,14 @@ pub fn build(b: *std.Build) !void {
         .@"emit-lib-vt" = true,
         .@"emit-xcframework" = false,
     });
+    // libghostty links libc only with `-Dsimd`, which doesn't build for WASM. Without libc, its
+    // default allocator grows the WASM memory itself, which fails: Emscripten owns it.
+    // TODO(justinmk): enable this (if still needed) after: https://github.com/ghostty-org/ghostty/discussions/15613
+    // if (ghostty != null and emscripten_libc_path != null) {
+    //     const vt = ghostty.?.artifact("ghostty-vt-static");
+    //     vt.root_module.link_libc = true;
+    //     vt.setLibCFile(emscripten_libc_path.?);
+    // }
 
     const ziglua = b.dependency("zlua", .{
         .target = target,
