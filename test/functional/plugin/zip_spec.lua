@@ -250,6 +250,37 @@ describe('nvim.zip', function()
       eq('text', api.nvim_get_option_value('filetype', { buf = 0 }))
     end)
 
+    it('opens legacy zipfile:// entry names', function()
+      local archive = stage(fixtures, 'browser.zip')
+      clear_zip()
+      local uri = ('zipfile://%s::folder/nested/file.txt'):format(archive)
+
+      edit(uri)
+
+      eq(uri, api.nvim_buf_get_name(0))
+      eq({ 'nested text' }, lines())
+      eq('text', api.nvim_get_option_value('filetype', { buf = 0 }))
+      eq(true, api.nvim_get_option_value('readonly', { buf = 0 }))
+      eq('', exec_capture('messages'))
+    end)
+
+    it('opens zipfile:// URIs sent by LSP servers', function()
+      local archive = stage(fixtures, 'browser.zip')
+      clear_zip()
+      local uri = ('zipfile://%s::crlf.txt'):format(archive)
+
+      exec_lua(function(location)
+        vim.lsp.util.show_document(location, 'utf-8', { focus = true })
+      end, {
+        uri = uri,
+        range = { start = { line = 1, character = 0 }, ['end'] = { line = 1, character = 0 } },
+      })
+
+      eq(uri, api.nvim_buf_get_name(0))
+      eq({ 2, 0 }, api.nvim_win_get_cursor(0))
+      eq({ 'one', 'two' }, lines())
+    end)
+
     it('does not reinterpret an entry ending in .zip as an archive', function()
       browse()
       api.nvim_win_set_cursor(0, { line_of('inner.zip'), 0 })

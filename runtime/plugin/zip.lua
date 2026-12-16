@@ -86,7 +86,8 @@ end
 
 api.nvim_create_autocmd('BufReadCmd', {
   group = group,
-  pattern = 'zip://*',
+  -- `zipfile://{archive}::{path}` is the legacy plugin's entry name. LSP servers still send it.
+  pattern = { 'zip://*', 'zipfile://*' },
   desc = 'Read zip archive entry',
   callback = function(ev)
     if legacy_loaded() then

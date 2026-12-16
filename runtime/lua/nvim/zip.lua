@@ -333,23 +333,30 @@ end
 --- The archive path and the entry path are simply joined, so the split is found by walking
 --- components: the first one that is a regular file is the archive, because a regular file
 --- cannot have children on disk. Entry paths may therefore contain any character.
----@param name string `zip://{archive}/{path}`
+---
+--- The legacy `zipfile://{archive}::{path}` name is split the same way, on `::`.
+---@param name string `zip://{archive}/{path}` or `zipfile://{archive}::{path}`
 ---@return string?, string? archive and entry path
 local function resolve_uri(name)
-  if not vim.startswith(name, 'zip://') then
+  local prefix, delimiter ---@type string, string
+  if vim.startswith(name, 'zip://') then
+    prefix, delimiter = 'zip://', '/'
+  elseif vim.startswith(name, 'zipfile://') then
+    prefix, delimiter = 'zipfile://', '::'
+  else
     return
   end
-  local value = name:sub(7)
+  local value = name:sub(#prefix + 1)
   local offset = 1
   while true do
-    local separator = value:find('/', offset + 1, true)
+    local separator = value:find(delimiter, offset + 1, true)
     if not separator then
       return
     end
     local archive = value:sub(1, separator - 1)
     local stat = uv.fs_stat(archive)
     if stat and stat.type == 'file' then
-      return archive, value:sub(separator + 1)
+      return archive, value:sub(separator + #delimiter)
     end
     offset = separator
   end
@@ -415,7 +422,7 @@ end
 
 --- Read one archive entry into a read-only buffer.
 ---@param buf integer Target entry buffer.
----@param name string `zip://` buffer name.
+---@param name string `zip://` or legacy `zipfile://` buffer name.
 function M.read(buf, name)
   buf = vim._resolve_bufnr(buf)
   local state = get_state(buf)

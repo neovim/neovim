@@ -12,6 +12,10 @@ listing is a |dir| buffer with 'filetype' set to "zip"; entries open as
 read-only `zip://{archive}/{path}` buffers. Requires the `unzip`
 executable.
 
+Buffers named `zipfile://{archive}::{path}`, the entry name of the legacy
+plugin, are read the same way. LSP servers use that name for locations inside
+archives.
+
 Recognized extensions include zip, jar, apk, epub, Office and OpenDocument
 formats, whl, xpi, pkpass, and cbz. Remote archives are fetched by |vim.net|.
 
