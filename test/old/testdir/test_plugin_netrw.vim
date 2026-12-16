@@ -736,19 +736,23 @@ endfunc
 func Test_netrw_hostname()
   let valid_hostnames = [
   \   'localhost',
+  \   'localhost.',
   \   '_gateway',
   \   '127.0.0.1',
   \   '::1',
   \   '0:0:0:0:0:0:0:1',
   \   'user@localhost',
+  \   'user@localhost.',
   \   'usuario@127.0.0.1',
   \   'utilisateur@::1',
   \   'benutzer@0:0:0:0:0:0:0:1',
   \   'localhost:22',
+  \   'localhost.:22',
   \   '127.0.0.1:80',
   \   '[::1]:443',
   \   '[0:0:0:0:0:0:0:1]:5432',
   \   'user@localhost:22',
+  \   'user@localhost.:22',
   \   'usuario@127.0.0.1:80',
   \   'utilisateur@[::1]:443',
   \   'benutzer@[0:0:0:0:0:0:0:1]:5432']
