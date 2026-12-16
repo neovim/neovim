@@ -726,7 +726,6 @@ bool unpack_keydict(void *retval, FieldHashfn hashy, AdditionalDataBuilder *ad, 
         return false;
       }
       StringArray *a = (StringArray *)mem;
-      kv_ensure_space(*a, (size_t)len);
       for (size_t j = 0; j < (size_t)len; j++) {
         String item = unpack_string(data, size);
         if (!item.data) {
