@@ -1762,7 +1762,7 @@ function vim.fn.executable(expr) end
 --- The default is "silent".  Note that with "silent!", unlike
 --- `:redir`, error messages are dropped.
 ---
---- To get a list of lines use `split()` on the result: >vim
+--- To get a list of lines use |split()| on the result: >vim
 ---   execute('args')->split("\n")
 ---
 --- <This function is not available in the |sandbox|.
@@ -1770,7 +1770,7 @@ function vim.fn.executable(expr) end
 --- the inner calls.
 --- Note: Text attributes (highlights) are not captured.
 --- To execute a command in another window than the current one
---- use `win_execute()`.
+--- use |win_execute()|.
 ---
 --- @param command string|string[]
 --- @param silent? ''|'silent'|'silent!'
@@ -2826,7 +2826,7 @@ function vim.fn.getbufinfo(buf) end
 --- Return a |List| with the lines starting from {lnum} to {end}
 --- (inclusive) in the buffer {buf}.  If {end} is omitted, a
 --- |List| with only the line {lnum} is returned.  See
---- `getbufoneline()` for only getting the line.
+--- |getbufoneline()| for only getting the line.
 ---
 --- For the use of {buf}, see |bufname()| above.
 ---
@@ -2856,7 +2856,7 @@ function vim.fn.getbufline(buf, lnum, end_) end
 
 --- Lua: Prefer |nvim_buf_get_lines()|.
 ---
---- Just like `getbufline()` but only get one line and return it
+--- Just like |getbufline()| but only get one line and return it
 --- as a string.
 ---
 --- @param buf integer|string
@@ -6781,7 +6781,7 @@ function vim.fn.nr2char(expr, utf8) end
 ---
 --- Bitwise OR on the two arguments.  The arguments are converted
 --- to a number.  A List, Dict or Float argument causes an error.
---- Also see `and()` and `xor()`.
+--- Also see |and()| and |xor()|.
 --- Example: >vim
 ---   let bits = or(bits, 0x80)
 ---
@@ -6881,7 +6881,7 @@ function vim.fn.prevnonblank(lnum) end
 --- argument: >vim
 ---   Compute()->printf("result: %d")
 --- <
---- You can use `call()` to pass the items as a list.
+--- You can use |call()| to pass the items as a list.
 ---
 --- Often used items are:
 ---
@@ -9822,7 +9822,7 @@ function vim.fn.srand(expr) end
 ---   Yes: then do it right away.
 ---   No:  add to work queue and add a |SafeState| autocommand.
 --- - When SafeState is triggered and executes your autocommand,
----   check with `state()` if the work can be done now, and if yes
+---   check with |state()| if the work can be done now, and if yes
 ---   remove it from the queue and execute.
 ---   Remove the autocommand if the queue is now empty.
 --- Also see |mode()|.
@@ -11323,14 +11323,14 @@ function vim.fn.wildtrigger() end
 
 --- Lua: Prefer |nvim_win_call()|.
 ---
---- Like `execute()` but in the context of window {id}.
+--- Like |execute()| but in the context of window {id}.
 --- The window will temporarily be made the current window,
 --- without triggering autocommands or changing directory.  When
 --- executing {command} autocommands will be triggered, this may
 --- have unexpected side effects.  Use `:noautocmd` if needed.
 --- Example: >vim
 ---   call win_execute(winid, 'syntax enable')
---- <Doing the same with `setwinvar()` would not trigger
+--- <Doing the same with |setwinvar()| would not trigger
 --- autocommands and not actually show syntax highlighting.
 ---
 --- When window {id} does not exist then no error is given and
@@ -11780,7 +11780,7 @@ function vim.fn.writefile(data, fname, flags) end
 ---
 --- Bitwise XOR on the two arguments.  The arguments are converted
 --- to a number.  A List, Dict or Float argument causes an error.
---- Also see `and()` and `or()`.
+--- Also see |and()| and |or()|.
 --- Example: >vim
 ---   let bits = xor(bits, 0x80)
 --- <
