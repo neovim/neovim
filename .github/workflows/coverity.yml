@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
 
       - if: env.have_coverity_token
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
 
       - if: env.have_coverity_token
         name: Download Coverity
@@ -40,6 +40,9 @@ jobs:
       - if: env.have_coverity_token
         name: Build dependencies
         run: make deps
+
+      - if: env.have_coverity_token
+        uses: $/.github/actions/cache-save
 
       - if: env.have_coverity_token
         name: Build/scan neovim

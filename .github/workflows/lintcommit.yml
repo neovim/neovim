@@ -19,7 +19,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       - name: Build
         run: |
@@ -27,6 +27,8 @@ jobs:
           cmake --build .deps
           cmake --preset ci
           cmake --build build
+
+      - uses: $/.github/actions/cache-save
 
       - name: lintcommit
         run: cmake --build build --target lintcommit

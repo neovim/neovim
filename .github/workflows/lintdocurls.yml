@@ -24,7 +24,7 @@ jobs:
           git config --global user.name 'marvim'
           git config --global user.email 'marvim@users.noreply.github.com'
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       - name: Check for unreachable URLs
         id: unreachable-urls
@@ -40,3 +40,5 @@ jobs:
             gh issue reopen 36597
             gh issue edit 36597 --body-file $OUT_FILE
           fi
+
+      - uses: $/.github/actions/cache-save

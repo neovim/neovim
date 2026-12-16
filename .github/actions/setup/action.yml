@@ -28,4 +28,4 @@ runs:
       shell: bash
 
     - name: Cache
-      uses: ./.github/actions/cache
+      uses: $/.github/actions/cache-restore
