@@ -272,7 +272,7 @@ jobs:
   zig-build-linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    name: build using zig build (linux)
+    name: ubuntu zig
     env:
       # NB: tests assume there is a chosen install path, but nothing needs to be actually installed
       OPTS: -Doptimize=safe -Dinstall-path=/usr/
@@ -296,7 +296,7 @@ jobs:
       - run: zig build $OPTS test_nlua0
       - run: zig build $OPTS nvim_bin && ./zig-out/bin/nvim --version
       - run: zig build $OPTS unittest
-      - run: zig build $OPTS functionaltest
+      - run: zig build $OPTS -j2 functionaltest-parallel
       - run: zig build $OPTS oldtest
       # `zig build` uses a lua script for doctags in order to support cross-compiling
       # compare with the builtin generator that they match
@@ -306,7 +306,7 @@ jobs:
   zig-build-macos-15:
     runs-on: macos-15
     timeout-minutes: 30
-    name: build using zig build (macos 15)
+    name: macos zig
     env:
       OPTS: -Dinstall-path=/usr/
     steps:
@@ -326,13 +326,13 @@ jobs:
       - run: mkdir -p build/ # build/ is used for shared log paths, see global ENV defs
       - run: zig build $OPTS test_nlua0
       - run: zig build $OPTS nvim_bin && ./zig-out/bin/nvim --version
-      - run: zig build $OPTS functionaltest
+      - run: zig build $OPTS -j2 functionaltest-parallel
       - run: zig build $OPTS oldtest
 
   zig-build-windows:
     runs-on: windows-2025
     timeout-minutes: 30
-    name: build using zig build (windows)
+    name: windows zig
     steps:
       - uses: actions/checkout@v7.0.1
         with:

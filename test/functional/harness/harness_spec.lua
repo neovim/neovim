@@ -101,7 +101,6 @@ local function run_harness(suite_dir, extra_args)
       NVIM_RPLUGIN_MANIFEST = env_root .. '/rplugin_manifest',
       NVIM_LOG_FILE = env_root .. '/nvim.log',
       TMPDIR = env_root .. '/tmp',
-      SYSTEM_NAME = os.getenv('SYSTEM_NAME') or uv.os_uname().sysname,
       SHELL = os.getenv('SHELL') or 'sh',
     }),
     stdio = { nil, stdout, stderr },
