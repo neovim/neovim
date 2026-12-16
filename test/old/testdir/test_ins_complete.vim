@@ -4717,8 +4717,16 @@ func Test_complete_multiline_marks()
   call assert_equal(['0 func ()', "\t", 'end'] + lines[1:], getline(1, '$'))
   call assert_equal([0, 5, 1, 0], getpos("'a"))
 
+  call feedkeys("4GA \<C-X>\<C-O>\<BS>", 'tx')
+  call assert_equal(['0 func ()', "\t", 'end', '1 func ()', "\t", 'en'],
+        \ getline(1, 6))
+
+  set completeopt=menuone,preinsert
+  call feedkeys("7GA \<C-X>\<C-O>x", 'tx')
+  call assert_equal(['2 func ()', "\t", 'endx'], getline(7, 9))
+
   bw!
-  set omnifunc&
+  set omnifunc& completeopt&
   delfunc Omni_test
 endfunc
 
