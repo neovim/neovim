@@ -3123,6 +3123,7 @@ int buf_check_timestamp(buf_T *buf)
       && buf->b_mtime != 0
       && (!(file_info_ok = os_fileinfo(buf->b_ffname, &file_info))
           || time_differs(&file_info, buf->b_mtime, buf->b_mtime_ns)
+          || os_fileinfo_size(&file_info) != buf->b_orig_size
           || (int)file_info.stat.st_mode != buf->b_orig_mode)) {
     const int64_t prev_b_mtime = buf->b_mtime;
 

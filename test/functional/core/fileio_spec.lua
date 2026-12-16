@@ -290,6 +290,21 @@ describe('fileio', function()
     eq('dir_content', read_file('Xtest_rename_dest/file'))
   end)
 
+  it(':checktime reloads when only the file size changes', function()
+    clear()
+    local path = t.tmpname()
+    local mtime = 1234567890
+    write_file(path, '')
+    assert(uv.fs_utime(path, mtime, mtime))
+    command('set autoread')
+    command('edit ' .. path)
+
+    write_file(path, 'updated\n')
+    assert(uv.fs_utime(path, mtime, mtime))
+    command('checktime')
+    eq({ 'updated' }, api.nvim_buf_get_lines(0, 0, -1, true))
+  end)
+
   it(':w! does not show "file has been changed" warning', function()
     clear()
     write_file('Xtest-overwrite-forced', 'foobar')
