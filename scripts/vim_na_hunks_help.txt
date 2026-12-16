@@ -99,11 +99,13 @@
 \*:scriptversion\*
 \*:shell\*
 \*:smile\*
+\*:set-termcap\*
 \*:terminal\*
 \*:version\*
 \*2html\.vim\*
 \*DirChangedPre\*
 \*DirChanged\*
+\*E436\*
 \*E599\*
 \*E984\*
 \*E999\*

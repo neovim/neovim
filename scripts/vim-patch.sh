@@ -979,7 +979,7 @@ is_na_patch() {
           '-I^EXTERN type_T t_.* INIT[2-9]\(' \
           '-I^EXTERN\swin_T\s+\*popup_dragwin' \
           '-I^EXTERN char e_(abstract|const|class|enum|final|interface|public|static|type)_' \
-          '-I^EXTERN char e_.*(def_function|enddef|imactivatekey|vim9)' \
+          '-I^EXTERN char e_.*(def_function|enddef|imactivatekey|termcap|vim9)' \
           '-I^EXTERN char e_[_a-zA-Z]+_(channel|redrawtabpanel)' \
           '-I^EXTERN char e_cannot_add(_redraw|)_listener_in_listener_callback' \
           '-I^EXTERN char e_cannot_declare_.*variable_str' \
@@ -998,7 +998,7 @@ is_na_patch() {
           '-I\sINIT\(= .+"E[0-9]+: (Abstract|Const|Class|Enum|Final|Interface|Public|Static|Type) ' \
           '-I\sINIT\(= .+"E[0-9]+: .*:def ' \
           '-I\sINIT\(= .+"E[0-9]+: .*enddef"' \
-          '-I\sINIT\(= .+"E[0-9]+: .*([vV]im9|interface)' \
+          '-I\sINIT\(= .+"E[0-9]+: .*([vV]im9|interface|termcap)' \
           '-I\sINIT\(= .+"E[0-9]+: .* (ch|channel)_[_a-z]+\(\)' \
           '-I\sINIT\(= .+"E[0-9]+: Sorry, this command is disabled[,:] the (Python|Ruby|Tcl|MzScheme)' \
           '-I\sINIT\(= .+"E599: Value of '\''imactivatekey'\'' is invalid' \
