@@ -163,7 +163,7 @@ local function reload(buf, provider)
     return
   end
   local restore_view = api.nvim_get_current_buf() == buf and vim.fn.winsaveview() or nil
-  load(buf, api.nvim_buf_get_name(buf), provider, restore_view)
+  load(buf, api.nvim_buf_get_name(buf), provider, restore_view, nil, current_entry(buf))
 end
 
 ---@param buf integer
@@ -200,9 +200,14 @@ local function exec_render_autocmd(buf)
 end
 
 ---@param buf integer
-local function setup_render_autocmds(buf)
+---@param provider nvim.dir.Provider
+local function setup_render_autocmds(buf, provider)
   api.nvim_clear_autocmds({ group = listing_group, buffer = buf })
-  api.nvim_create_autocmd('BufReadCmd', {
+  local events = { 'BufReadCmd' }
+  if provider == package.loaded['nvim.dir.fs'] then
+    events[#events + 1] = 'ShellCmdPost'
+  end
+  api.nvim_create_autocmd(events, {
     group = listing_group,
     buffer = buf,
     nested = true,
@@ -276,7 +281,7 @@ function load(buf, name, provider, restore_view, setup, select)
       return
     end
 
-    setup_render_autocmds(buf)
+    setup_render_autocmds(buf, provider)
     M._map(buf, '<CR>', '<Plug>(nvim-dir-open)', true)
     M._map(buf, '-', '<Plug>(nvim-dir-up)')
     M._map(buf, 'R', '<Plug>(nvim-dir-reload)', true)
