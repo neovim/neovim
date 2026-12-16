@@ -283,7 +283,12 @@ jobs:
 
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
-          version: 0.17.1
+          use-cache: false
+      - uses: actions/cache@v6.1.0
+        # zig version = minimum_zig_version (build.zig.zon).
+        with:
+          path: .zig-cache # ZIG_GLOBAL_CACHE_DIR (set by setup-zig).
+          key: ${{ github.job }}-${{ hashFiles('build.zig.zon') }}
       - run: sudo apt-get install -y inotify-tools
 
       - run: zig fmt --check . # run first, otherwise it will descend into zig-pkg..
@@ -311,7 +316,12 @@ jobs:
 
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
-          version: 0.17.1
+          use-cache: false
+      - uses: actions/cache@v6.1.0
+        # zig version = minimum_zig_version (build.zig.zon).
+        with:
+          path: .zig-cache # ZIG_GLOBAL_CACHE_DIR (set by setup-zig).
+          key: ${{ github.job }}-${{ hashFiles('build.zig.zon') }}
 
       - run: mkdir -p build/ # build/ is used for shared log paths, see global ENV defs
       - run: zig build $OPTS test_nlua0
@@ -330,7 +340,12 @@ jobs:
 
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
-          version: 0.17.1
+          use-cache: false
+      - uses: actions/cache@v6.1.0
+        # zig version = minimum_zig_version (build.zig.zon).
+        with:
+          path: .zig-cache # ZIG_GLOBAL_CACHE_DIR (set by setup-zig).
+          key: ${{ github.job }}-${{ hashFiles('build.zig.zon') }}
 
       - run: mkdir -p build/ # build/ is used for shared log paths, see global ENV defs
       - run: zig build test_nlua0
