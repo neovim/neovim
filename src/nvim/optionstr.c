@@ -2041,6 +2041,8 @@ const char *did_set_virtualedit(optset_T *args)
 
   char *ve = p_ve;
   unsigned *flags = &ve_flags;
+  // When using :set, the local value is cleared, so clear its flags too.
+  bool unset_local = !(args->os_flags & (OPT_LOCAL | OPT_GLOBAL)) && win->w_ve_flags != 0;
 
   if (args->os_flags & OPT_LOCAL) {
     ve = win->w_p_ve;
@@ -2054,7 +2056,11 @@ const char *did_set_virtualedit(optset_T *args)
     const char *errmsg = opt_strings_flags(ve, opt_ve_values, flags, true, args->os_errbuf);
     if (errmsg != NULL) {
       return errmsg;
-    } else if (strcmp(ve, args->os_oldval.data.string.data) != 0) {
+    }
+    if (unset_local) {
+      win->w_ve_flags = 0;
+    }
+    if (unset_local || strcmp(ve, args->os_oldval.data.string.data) != 0) {
       // Recompute cursor position in case the new 've' setting
       // changes something.
       validate_virtcol(win);
