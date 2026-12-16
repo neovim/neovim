@@ -12,7 +12,9 @@ src/xdiff/**    linguist-vendored
 src/cjson/**    linguist-vendored
 src/unicode/**  linguist-vendored
 
-.github/    export-ignore
+.github/*           export-ignore
+# GHA "uses: $/.github/actions/…" gets our local actions via git export.
+.github/actions     -export-ignore
 
 runtime/doc/*.txt diff=helphelp
 runtime/pack/dist/opt/*/doc/*.txt diff=helphelp

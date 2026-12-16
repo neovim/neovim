@@ -26,12 +26,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       - name: Build deps
         run: |
           cmake -S cmake.deps -B .deps -G Ninja -D CMAKE_BUILD_TYPE='RelWithDebInfo'
           cmake --build .deps
+
+      - uses: $/.github/actions/cache-save
 
       - name: Build
         env:

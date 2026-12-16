@@ -1,0 +1,10 @@
+name: 'Cache save'
+description: "Saves the .deps cache restored by $/.github/actions/cache-restore. Use it right after building deps, so later failures (tests, timeouts) don't prevent saving."
+runs:
+  using: "composite"
+  steps:
+    - if: ${{ env.CACHE_HIT != 'true' }}
+      uses: actions/cache/save@v6.1.0
+      with:
+        path: .deps
+        key: ${{ env.CACHE_KEY }}

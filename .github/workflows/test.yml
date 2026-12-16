@@ -41,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       - run: sudo apt-get install -y inotify-tools
 
@@ -71,7 +71,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       - name: Install stylua
         run: |
@@ -87,6 +87,8 @@ jobs:
         run: |
           cmake -S cmake.deps -B .deps -G Ninja
           cmake --build .deps
+
+      - uses: $/.github/actions/cache-save
 
       - run: cmake -B build -G Ninja -D CI_LINT=ON
 
@@ -123,12 +125,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - name: Build third-party deps
         run: |
           cmake -S cmake.deps --preset ci
           cmake --build .deps
           cmake --preset ci
+      - uses: $/.github/actions/cache-save
       - run: cmake --build build --target clang-analyzer
 
   posix:
@@ -176,7 +179,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           install_flags: "--test"
 
@@ -205,6 +208,8 @@ jobs:
         run: |
           cmake -S cmake.deps --preset ci -D CMAKE_BUILD_TYPE=Debug $BUILD_DEPS_FLAGS
           cmake --build .deps
+
+      - uses: $/.github/actions/cache-save
 
       - name: Build
         env:
@@ -355,7 +360,7 @@ jobs:
       - run: zig build functionaltest -- test/functional/api/buffer_spec.lua
 
   windows:
-    uses: ./.github/workflows/test_windows.yml
+    uses: $/.github/workflows/test_windows.yml
 
   with-external-deps:
     runs-on: ubuntu-24.04-arm
@@ -367,7 +372,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       - name: Install dependencies
         run: |
@@ -388,6 +393,8 @@ jobs:
         run: |
           cmake -S cmake.deps --preset external_deps
           cmake --build .deps
+
+      - uses: $/.github/actions/cache-save
 
       - name: Build
         run: |
