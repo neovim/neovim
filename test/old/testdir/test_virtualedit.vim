@@ -564,6 +564,27 @@ func Test_global_local_virtualedit()
   set virtualedit&
 endfunc
 
+" :set clears the local value, so it must not leave the local flags in
+" effect. #43261
+func Test_virtualedit_set_clears_local()
+  new
+  set ve=all
+  setlocal ve=block
+  set ve=all
+  call assert_equal('', &l:ve)
+  call s:TryVirtualeditReplace()
+  call assert_equal(s:result_ve_on, getline(1))
+
+  setlocal ve=all
+  set ve=
+  call assert_equal('', &l:ve)
+  call s:TryVirtualeditReplace()
+  call assert_equal(s:result_ve_off, getline(1))
+
+  bwipe!
+  set virtualedit&
+endfunc
+
 func Test_virtualedit_setlocal()
   enew
   setglobal virtualedit=all
