@@ -2,6 +2,7 @@ if(DEFINED TEST_PARALLEL_GROUP)
   if(DEFINED ENV{TEST_FILE})
     message(FATAL_ERROR "$TEST_FILE should not be used with parallel tests")
   endif()
+  set(ENV{TEST_PARALLEL_GROUP} ${TEST_PARALLEL_GROUP})
   set(TEST_SUFFIX "_${TEST_PARALLEL_GROUP}")
   string(REGEX REPLACE "[^A-Za-z0-9_]" "_" TEST_SUFFIX ${TEST_SUFFIX})
 else()
@@ -11,25 +12,10 @@ endif()
 set(ENV{NVIM_TEST} "1")
 # Test runner should use the runtime from the build, not the system install (if any).
 set(ENV{VIMRUNTIME} ${ROOT_DIR}/runtime)
-# Set LC_ALL to meet expectations of some locale-sensitive tests.
-set(ENV{LC_ALL} "en_US.UTF-8")
 set(TEST_XDG_PREFIX ${BUILD_DIR}/Xtest_xdg${TEST_SUFFIX})
-unset(ENV{XDG_DATA_DIRS})
-unset(ENV{NVIM})  # Clear $NVIM in case tests are running from Nvim. #11009
-unset(ENV{TMUX})  # Nvim TUI shouldn't think it's running in tmux. #34173
-unset(ENV{SSH_CONNECTION})  # Default 'statusline' shouldn't show the hostname.
 
-# Prepare for running tests in ${TEST_XDG_PREFIX}.
+# Tests run in ${TEST_XDG_PREFIX}, which test/runner.lua prepares.
 file(MAKE_DIRECTORY ${TEST_XDG_PREFIX})
-file(CREATE_LINK ${ROOT_DIR}/runtime ${TEST_XDG_PREFIX}/runtime SYMBOLIC)
-file(CREATE_LINK ${ROOT_DIR}/src ${TEST_XDG_PREFIX}/src SYMBOLIC)
-file(CREATE_LINK ${ROOT_DIR}/test ${TEST_XDG_PREFIX}/test SYMBOLIC)
-file(CREATE_LINK ${ROOT_DIR}/README.md ${TEST_XDG_PREFIX}/README.md SYMBOLIC)
-
-if(NOT DEFINED ENV{NVIM_LOG_FILE})
-  set(ENV{NVIM_LOG_FILE} ${BUILD_DIR}/nvim.log)
-endif()
-set(ENV{NVIM_LOG_FILE} "$ENV{NVIM_LOG_FILE}${TEST_SUFFIX}")
 
 if(NVIM_PRG)
   set(ENV{NVIM_PRG} "${NVIM_PRG}")
@@ -66,26 +52,12 @@ if(DEFINED ENV{TEST_FILTER_OUT} AND NOT "$ENV{TEST_FILTER_OUT}" STREQUAL "")
   list(APPEND TEST_ARGS --filter-out $ENV{TEST_FILTER_OUT})
 endif()
 
-# TMPDIR: for testutil.tmpname() and Nvim tempname().
-set(ENV{TMPDIR} "${BUILD_DIR}/Xtest_tmpdir${TEST_SUFFIX}")
-file(MAKE_DIRECTORY $ENV{TMPDIR})
-
-# HISTFILE: do not write into user's ~/.bash_history
-set(ENV{HISTFILE} "/dev/null")
-
 if(NOT DEFINED ENV{TEST_TIMEOUT} OR "$ENV{TEST_TIMEOUT}" STREQUAL "")
   set(ENV{TEST_TIMEOUT} 1200)
 endif()
 
-set(ENV{SYSTEM_NAME} ${CMAKE_HOST_SYSTEM_NAME})  # used by test/testutil.lua.
-
-if(NOT WIN32)
-  # Tests assume POSIX "sh" and may fail if SHELL=fish. #24941 #6172
-  set(ENV{SHELL} sh)
-endif()
-
 execute_process(
-  COMMAND ${NVIM_PRG} -l ${ROOT_DIR}/test/runner.lua -X${TEST_XDG_PREFIX} -v
+  COMMAND ${NVIM_PRG} -l ${ROOT_DIR}/test/runner.lua -P${BUILD_DIR} -X${TEST_XDG_PREFIX} -v
     --summary-file=${TEST_SUMMARY_FILE}
     --helper=${TEST_DIR}/${TEST_TYPE}/preload.lua
     --lpath=${BUILD_DIR}/?.lua
@@ -96,35 +68,6 @@ execute_process(
   RESULT_VARIABLE res
   ${EXTRA_ARGS})
 
-file(REMOVE_RECURSE ${TEST_XDG_PREFIX})
-file(REMOVE_RECURSE $ENV{TMPDIR})
-
-macro(PRINT_NVIM_LOG)
-  file(READ $ENV{NVIM_LOG_FILE} out)
-  if(${TEST_SUMMARY_FILE} STREQUAL "-")
-    message(STATUS "$NVIM_LOG_FILE: $ENV{NVIM_LOG_FILE}\n${out}")
-  else()
-    file(APPEND ${TEST_SUMMARY_FILE} "$NVIM_LOG_FILE: $ENV{NVIM_LOG_FILE}\n${out}")
-  endif()
-endmacro()
-
 if(res)
-  message(STATUS "Tests exited non-zero: ${res}")
-
-  # Dump the logfile on CI (if not displayed and moved already).
-  if(CI_BUILD)
-    if(EXISTS $ENV{NVIM_LOG_FILE} AND NOT EXISTS $ENV{NVIM_LOG_FILE}.displayed)
-      PRINT_NVIM_LOG()
-    endif()
-  endif()
-
   message(FATAL_ERROR "${TEST_TYPE} tests failed with error: ${res}")
-endif()
-
-if(CI_BUILD)
-  file(SIZE $ENV{NVIM_LOG_FILE} FILE_SIZE)
-  if(NOT ${FILE_SIZE} MATCHES "^0$")
-    PRINT_NVIM_LOG()
-    message(FATAL_ERROR "$NVIM_LOG_FILE is not empty")
-  endif()
 endif()
