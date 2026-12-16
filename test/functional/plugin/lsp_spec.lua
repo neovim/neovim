@@ -3682,6 +3682,55 @@ describe('LSP', function()
   end)
 
   describe('#dynamic vim.lsp._dynamic', function()
+    for _, current_name in ipairs({ 'other.txt', 'diffs://review:origin/main...HEAD' }) do
+      for _, case in ipairs({
+        { 'textDocument/definition', 'tagfunc' },
+        { 'textDocument/completion', 'omnifunc' },
+        { 'textDocument/formatting', 'formatexpr' },
+        { 'textDocument/rangeFormatting', 'formatexpr' },
+      }) do
+        local method, option = unpack(case)
+        it('sets ' .. method .. ' defaults with current buffer ' .. current_name, function()
+          exec_lua(create_server_definition)
+          eq(
+            { true, '' },
+            exec_lua(function()
+              local server = _G._create_server()
+              local bufnr = vim.api.nvim_create_buf(false, true)
+              vim.api.nvim_buf_set_name(bufnr, 'test.py')
+              vim.bo[bufnr].filetype = 'python'
+              local client_id = assert(vim.lsp.start({
+                name = 'defaults',
+                cmd = server.cmd,
+                capabilities = { textDocument = { completion = { dynamicRegistration = true } } },
+              }, { bufnr = bufnr }))
+              local client = assert(vim.lsp.get_client_by_id(client_id))
+              assert(vim.wait(1000, function()
+                return client.initialized
+              end))
+
+              local other = vim.api.nvim_create_buf(false, true)
+              vim.lsp.buf_attach_client(other, client_id)
+              vim.api.nvim_buf_set_name(0, current_name)
+              vim.lsp.handlers['client/registerCapability'](nil, {
+                registrations = {
+                  {
+                    id = method,
+                    method = method,
+                    registerOptions = { documentSelector = { { language = 'python' } } },
+                  },
+                },
+              }, { client_id = client_id })
+
+              local expected = option == 'formatexpr' and 'v:lua.vim.lsp.formatexpr()'
+                or vim.lsp[option]
+              return { vim.bo[bufnr][option] == expected, vim.bo[other][option] }
+            end)
+          )
+        end)
+      end
+    end
+
     it('supports dynamic registration', function()
       local root_dir = tmpname(false)
       mkdir(root_dir)
