@@ -740,9 +740,20 @@ static size_t arena_align_offset(uint64_t off)
 /// @param arena if NULL, do a global allocation. caller must then free the value!
 /// @param size if zero, will still return a non-null pointer, but not a usable or unique one
 void *arena_alloc(Arena *arena, size_t size, bool align)
+  FUNC_ATTR_NONNULL_RET
+{
+  void *mem = arena_try_alloc(arena, size, align);
+  if (!mem) {
+    preserve_exit(e_outofmem);  // Like xmalloc().
+  }
+  return mem;
+}
+
+/// Like arena_alloc(), but returns NULL if OOM. For sizes given by untrusted input (e.g. RPC).
+void *arena_try_alloc(Arena *arena, size_t size, bool align)
 {
   if (!arena) {
-    return xmalloc(size);
+    return try_malloc(size);
   }
   if (!arena->cur_blk) {
     arena_alloc_block(arena);
@@ -757,7 +768,10 @@ void *arena_alloc(Arena *arena, size_t size, bool align)
       arena_alloc_count++;
       size_t hdr_size = sizeof(struct consumed_blk);
       size_t aligned_hdr_size = (align ? arena_align_offset(hdr_size) : hdr_size);
-      char *alloc = xmalloc(size + aligned_hdr_size);
+      char *alloc = try_malloc(size + aligned_hdr_size);
+      if (!alloc) {
+        return NULL;
+      }
 
       // to simplify free-list management, arena->cur_blk must
       // always be a normal, ARENA_BLOCK_SIZE sized, block
