@@ -379,7 +379,6 @@ local function get_ssh_cmd(ssh_uri, opts)
     mux_path = 'none'
   end
 
-  -- do not use BatchMode if the user defined an askpass program
   local batch_mode = vim.env.SSH_ASKPASS and 'no' or 'yes'
   local ssh_cmd = vim.list_extend(vim.list_slice(M.ssh_cmd), {
     '-T',
