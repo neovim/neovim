@@ -733,6 +733,7 @@ struct file_buffer {
     int max;                    // maximum number of signs on a single line
     int last_max;               // value of max when the buffer was last drawn
     int count[SIGN_SHOW_MAX];   // number of lines with number of signs
+    int line_count;             // cached widths cover rows [0, line_count)
     bool autom;                 // whether 'signcolumn' is displayed in "auto:n>1"
                                 // configured window. "b_signcols" calculation
                                 // is skipped if false.
@@ -745,13 +746,6 @@ struct file_buffer {
   MarkTree b_marktree[1];
   Map(uint32_t, uint32_t) b_extmark_ns[1];         // extmark namespaces
   int b_conceal_providers;  // See nvim__buf_set_conceal_provider().
-
-  // Several line insertions or deletions can precede a single extmark splice.
-  // Save the line count before the first change and keep it across the batch.
-  // The splice uses that count to update the sign column for the original rows.
-  // Clear it to zero after the splice uses it, or at the end of a batch that
-  // skips the splice. The next batch saves a new count only if this field is zero.
-  int b_prev_line_count;
 
   // array of channel_id:s which have asked to receive updates for this
   // buffer.
