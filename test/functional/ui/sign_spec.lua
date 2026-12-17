@@ -735,6 +735,77 @@ describe('Signs', function()
       eq({ 'first' }, api.nvim_buf_get_lines(0, 0, -1, false))
       eq(0, textoff())
     end)
+
+    it('shrinks when deleting text covered by two signs on the same line', function()
+      api.nvim_set_option_value('signcolumn', 'auto:3', {})
+      api.nvim_buf_set_lines(0, 0, -1, false, { 'abcde' })
+      exec('redraw')
+
+      local ns = api.nvim_create_namespace('')
+      api.nvim_buf_set_extmark(0, ns, 0, 0, { sign_text = 'A' })
+      api.nvim_buf_set_extmark(0, ns, 0, 1, { end_col = 3, invalidate = true, sign_text = 'B' })
+      api.nvim_buf_set_extmark(0, ns, 0, 2, { end_col = 3, invalidate = true, sign_text = 'C' })
+      eq(6, textoff())
+
+      api.nvim_buf_set_text(0, 0, 1, 0, 3, {})
+      eq({ 'ade' }, api.nvim_buf_get_lines(0, 0, -1, false))
+      eq(2, textoff())
+    end)
+
+    it('counts a sign on its restored line after undo', function()
+      api.nvim_set_option_value('signcolumn', 'auto:2', {})
+      api.nvim_buf_set_lines(0, 0, -1, false, { 'a', 'b', 'c', 'd', 'e' })
+      exec('redraw')
+
+      local ns = api.nvim_create_namespace('')
+      local restored = api.nvim_buf_set_extmark(0, ns, 3, 0, {
+        sign_text = 'A',
+        right_gravity = false,
+        invalidate = true,
+      })
+      local first =
+        api.nvim_buf_set_extmark(0, ns, 1, 0, { sign_text = 'B', right_gravity = false })
+      local second =
+        api.nvim_buf_set_extmark(0, ns, 1, 0, { sign_text = 'C', right_gravity = false })
+
+      exec('silent 2,4delete')
+      eq(4, textoff())
+      exec('silent undo')
+      eq({ 3, 0 }, api.nvim_buf_get_extmark_by_id(0, ns, restored, {}))
+
+      api.nvim_buf_del_extmark(0, ns, first)
+      api.nvim_buf_del_extmark(0, ns, second)
+      eq(2, textoff())
+    end)
+
+    it('counts a restored range sign after redo', function()
+      api.nvim_set_option_value('signcolumn', 'auto:2', {})
+      api.nvim_buf_set_lines(0, 0, -1, false, { 'first', 'last' })
+      local ns = api.nvim_create_namespace('')
+      api.nvim_buf_set_extmark(0, ns, 1, 0, { sign_text = 'B', right_gravity = false })
+      api.nvim_buf_set_extmark(0, ns, 1, 0, { sign_text = 'C', right_gravity = false })
+      eq(4, textoff())
+
+      local restored = exec_lua(function(namespace)
+        local buf = vim.api
+        buf.nvim_buf_set_lines(0, 1, 1, false, { 'b', 'c', 'd' })
+        return buf.nvim_buf_set_extmark(0, namespace, 2, 0, {
+          end_row = 3,
+          end_right_gravity = false,
+          invalidate = true,
+          right_gravity = false,
+          sign_text = 'A',
+        })
+      end, ns)
+
+      exec('silent undo')
+      eq(true, api.nvim_buf_get_extmark_by_id(0, ns, restored, { details = true })[3].invalid)
+      exec('silent redo')
+      local mark = api.nvim_buf_get_extmark_by_id(0, ns, restored, { details = true })
+      eq({ 2, 3 }, { mark[1], mark[3].end_row })
+      eq(nil, mark[3].invalid)
+      eq(4, textoff())
+    end)
   end)
 
   it("with line that doesn't fit in window", function()

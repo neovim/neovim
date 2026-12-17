@@ -1814,8 +1814,6 @@ failed:
       linecnt = 0;
     }
     if (newfile || read_buffer) {
-      // Loading a buffer changes the line count without an extmark splice.
-      curbuf->b_prev_line_count = 0;
       redraw_curbuf_later(UPD_NOT_VALID);
       // After reading the text into the buffer the diff info needs to
       // be updated.

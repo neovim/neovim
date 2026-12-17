@@ -2095,9 +2095,6 @@ static int ml_append_int(buf_T *buf, linenr_T lnum, char *line_arg, colnr_T len_
     dp = hp->bh_data;
   }
 
-  if (buf->b_prev_line_count == 0) {
-    buf->b_prev_line_count = buf->b_ml.ml_line_count;
-  }
   buf->b_ml.ml_line_count++;
 
   if ((int64_t)dp->db_free >= space_needed) {  // enough room in data block
@@ -2675,9 +2672,6 @@ static int ml_delete_int(buf_T *buf, linenr_T lnum, int flags)
   int count = buf->b_ml.ml_locked_high - buf->b_ml.ml_locked_low + 2;
   int idx = lnum - buf->b_ml.ml_locked_low;
 
-  if (buf->b_prev_line_count == 0) {
-    buf->b_prev_line_count = buf->b_ml.ml_line_count;
-  }
   buf->b_ml.ml_line_count--;
 
   int line_start = ((dp->db_index[idx]) & DB_INDEX_MASK);

@@ -184,11 +184,16 @@ DecorSignHighlight decor_sh_from_inline(DecorHighlightInline item)
   return conv;
 }
 
+/// A sign can be in the live buffer or in the rows still tracked by the sign cache.
+static int decor_sign_line_count(const buf_T *buf)
+{
+  return MAX(buf->b_ml.ml_line_count, buf->b_signcols.line_count);
+}
+
 void buf_put_decor(buf_T *buf, DecorInline decor, int row, int row2)
 {
-  if (decor.ext && row < buf->b_ml.ml_line_count) {
+  if (decor.ext && row < decor_sign_line_count(buf)) {
     uint32_t idx = decor.data.ext.sh_idx;
-    row2 = MIN(buf->b_ml.ml_line_count - 1, row2);
     while (idx != DECOR_ID_INVALID) {
       DecorSignHighlight *sh = &kv_A(decor_items, idx);
       buf_put_decor_sh(buf, sh, row, row2);
@@ -224,37 +229,33 @@ void buf_put_decor_sh(buf_T *buf, DecorSignHighlight *sh, int row1, int row2)
   }
 }
 
-void buf_decor_remove(buf_T *buf, int row1, int row2, int col1, DecorInline decor, int line_count,
-                      bool free)
+/// Update the sign column after removing a decoration from the marktree.
+void buf_signcols_remove(buf_T *buf, int row1, int row2, DecorInline decor)
 {
-  decor_redraw(buf, row1, row2, col1, decor);
-  if (decor.ext && row1 < line_count) {
-    uint32_t idx = decor.data.ext.sh_idx;
-    row2 = MIN(line_count - 1, row2);
-    while (idx != DECOR_ID_INVALID) {
-      DecorSignHighlight *sh = &kv_A(decor_items, idx);
-      buf_remove_decor_sh(buf, row1, row2, sh);
-      idx = sh->next;
-    }
+  if (!decor.ext || row1 >= decor_sign_line_count(buf)) {
+    return;
   }
-  if (free) {
-    decor_free(decor);
-  }
-}
 
-void buf_remove_decor_sh(buf_T *buf, int row1, int row2, DecorSignHighlight *sh)
-{
-  if (sh->flags & kSHIsSign) {
-    if (sh->text[0]) {
+  uint32_t idx = decor.data.ext.sh_idx;
+  while (idx != DECOR_ID_INVALID) {
+    DecorSignHighlight *sh = &kv_A(decor_items, idx);
+    if ((sh->flags & kSHIsSign) && sh->text[0]) {
       if (buf_meta_total(buf, kMTMetaSignText)) {
         buf_signcols_count_range(buf, row1, row2, -1, kFalse);
       } else {
-        may_force_numberwidth_recompute(buf, true);
-        buf->b_signcols.count[0] = 0;
-        buf->b_signcols.max = 0;
+        buf_signcols_clear(buf);
       }
     }
+    idx = sh->next;
   }
+}
+
+/// Reset the column widths after removing the last sign.
+void buf_signcols_clear(buf_T *buf)
+{
+  CLEAR_FIELD(buf->b_signcols.count);
+  buf->b_signcols.max = 0;
+  may_force_numberwidth_recompute(buf, true);
 }
 
 void decor_free(DecorInline decor)
@@ -1114,10 +1115,11 @@ static const uint32_t signtext_filter[kMTMetaCount] = {[kMTMetaSignText] = kMTFi
 /// Count the number of signs in a range after adding/removing a sign, or to
 /// (re-)initialize a range in "b_signcols.count".
 ///
-/// @param add  1, -1 or 0 for an added, deleted or initialized range.
+/// @param delta  Signed change in the number of signs on each row.
 /// @param clear  kFalse, kTrue or kNone for an, added/deleted, cleared, or initialized range.
-void buf_signcols_count_range(buf_T *buf, int row1, int row2, int add, TriState clear)
+void buf_signcols_count_range(buf_T *buf, int row1, int row2, int delta, TriState clear)
 {
+  row2 = MIN(row2, buf->b_signcols.line_count - 1);
   if (!buf->b_signcols.autom || row2 < row1 || !buf_meta_total(buf, kMTMetaSignText)) {
     return;
   }
@@ -1160,7 +1162,7 @@ void buf_signcols_count_range(buf_T *buf, int row1, int row2, int add, TriState 
   // and decrement at the previous number of signs. These two operations are
   // split in separate calls if "clear" is not kFalse (surrounding a marktree splice).
   for (int i = 0; i < row2 + 1 - row1; i++) {
-    int prevwidth = MIN(SIGN_SHOW_MAX, count[i] - add);
+    int prevwidth = MIN(SIGN_SHOW_MAX, count[i] - delta);
     if (clear != kNone && prevwidth > 0) {
       buf->b_signcols.count[prevwidth - 1]--;
 #ifndef RELDEBUG
