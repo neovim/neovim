@@ -100,7 +100,8 @@
 #define kv_ensure_space(v, len) \
   do { \
     assert((len) <= SIZE_MAX - (v).size); \
-    if ((v).capacity < (v).size + (len)) { \
+    /* Can't overflow, unlike "capacity < size + len" (GCC -Wstringop-overflow in Release). */ \
+    if ((v).capacity - (v).size < (len)) { \
       (v).capacity = (v).size + (len); \
       kv_roundup32((v).capacity); \
       kv_resize((v), (v).capacity); \
@@ -228,7 +229,7 @@ static inline void *_memcpy_free(void *const restrict dest, void *const restrict
 /// fit at least "len" more items
 #define kvi_ensure_more_space(v, len) \
   do { \
-    if ((v).capacity < (v).size + (len)) { \
+    if ((v).capacity - (v).size < (len)) { \
       (v).capacity = (v).size + (len); \
       kv_roundup32((v).capacity); \
       kvi_resize((v), (v).capacity); \
