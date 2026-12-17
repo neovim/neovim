@@ -77,7 +77,7 @@ end
 --- @return file
 local function open_summary_file(path)
   if type(path) ~= 'string' or path == '-' then
-    return io.output()
+    return io.stdout
   end
 
   return (assert(io.open(path, 'w')))
@@ -470,7 +470,7 @@ function M:suite_end(duration, run_summary, failure_output)
     summary_file:write(failure_output)
   end
   summary_file:flush()
-  if summary_file ~= io.output() then
+  if summary_file ~= io.stdout then
     summary_file:close()
   end
 end

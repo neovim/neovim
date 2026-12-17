@@ -106,31 +106,182 @@ local function check_nvim_log(exit_code)
   return exit_code ~= 0 and exit_code or 1
 end
 
+--- Gets the (parallel) test groups: top-level dirs, plus the top-level test files. Nil if test
+--- paths were given (not only --default-path).
+--- "test/functional" => {
+---   { name = "api", paths = { "test/functional/api" } }, …,
+---   { name = "functional", paths = { "test/functional/example_spec.lua" } }
+--- }
+--- @param argv string[] Harness args.
+--- @return { name: string, paths: string[] }[]?
+local function find_groups(argv)
+  local opts = require('test.harness').parse_args(argv)
+  local dir = opts and #opts.paths == 0 and opts.default_path
+  if not dir then
+    return
+  end
+  local function is_spec(name)
+    return name:match('_spec%.lua$') ~= nil
+  end
+  local groups = {} --- @type { name: string, paths: string[] }[]
+  local files = {} --- @type string[]
+  for name, kind in vim.fs.dir(dir) do
+    local path = ('%s/%s'):format(dir, name)
+    if kind == 'directory' and vim.fs.find(is_spec, { path = path, type = 'file' })[1] then
+      groups[#groups + 1] = { name = name, paths = { path } }
+    elseif kind == 'file' and is_spec(name) then
+      files[#files + 1] = path
+    end
+  end
+  if #files > 0 then
+    groups[#groups + 1] = { name = vim.fs.basename(dir), paths = files }
+  end
+  table.sort(groups, function(a, b)
+    return a.name < b.name
+  end)
+  return groups
+end
+
+--- Runs each group in a (parallel) child runner, with its own CWD, XDG dir "<xdg_dir>_<group>",
+--- TMPDIR and log file. Streams their output as "<group>| <line>", then prints their summaries and
+--- the total.
+--- @param groups { name: string, paths: string[] }[]
+--- @param args string[] Runner args (-I, -P).
+--- @param argv string[] Harness args.
+--- @param xdg_dir string
+--- @param jobs integer Decides the number of parallel groups.
+--- @return integer exit_code (see harness.main())
+local function run_groups(groups, args, argv, xdg_dir, jobs)
+  local width = 0
+  for _, g in ipairs(groups) do
+    width = math.max(width, #g.name)
+  end
+  local timeout = tonumber(vim.env.TEST_TIMEOUT) or 1200 -- Seconds, per group.
+  local codes = {} --- @type table<string, integer>
+  local started = 0
+  local start_time = uv.hrtime()
+
+  local function on_output(name)
+    local prefix = ('%s%s| '):format(name, (' '):rep(width - #name))
+    local pending = '' -- Incomplete line.
+    return function(_, data)
+      if not data and pending == '' then
+        return
+      end
+      local lines = vim.split(pending .. (data or '\n'), '\r?\n')
+      pending = table.remove(lines)
+      for _, line in ipairs(lines) do
+        io.write(prefix, line, '\n')
+      end
+      io.flush()
+    end
+  end
+
+  local function start(g)
+    local dir = ('%s_%s'):format(xdg_dir, g.name)
+    vim.fn.mkdir(dir, 'p')
+    local cmd = { vim.v.progpath, '-l', ('%s/test/runner.lua'):format(repo_root()) }
+    vim.list_extend(cmd, args)
+    vim.list_extend(cmd, { '-X' .. dir })
+    vim.list_extend(cmd, argv)
+    vim.list_extend(cmd, { ('--summary-file=%s/Xtest_summary'):format(dir) })
+    vim.list_extend(cmd, g.paths)
+    vim.system(cmd, {
+      cwd = dir,
+      env = { TEST_PARALLEL_GROUP = g.name },
+      timeout = timeout * 1000,
+      stdout = on_output(g.name),
+      stderr = on_output(g.name),
+    }, function(result)
+      codes[g.name] = result.code
+    end)
+  end
+
+  vim.wait(math.huge, function()
+    local done = vim.tbl_count(codes)
+    while started - done < jobs and started < #groups do
+      started = started + 1
+      start(groups[started])
+    end
+    return done == #groups
+  end, 0) -- Child exits wake the loop.
+
+  local labels = { 'PASSED', 'SKIPPED', 'FAILED', 'ERROR' }
+  local total = { groups = 0, tests = 0, PASSED = 0, SKIPPED = 0, FAILED = 0, ERROR = 0 }
+  local failed = {} --- @type string[]
+  for _, g in ipairs(groups) do
+    local code = codes[g.name]
+    local f = code ~= 2 and io.open(('%s_%s/Xtest_summary'):format(xdg_dir, g.name))
+    if f then
+      local summary = f:read('*a')
+      f:close()
+      io.write(summary)
+      -- Counts in the summary (see reporter suite_end()): "PASSED   3 tests." => 3
+      local plain = summary:gsub('\27%[[%d;]*m', '')
+      local tests = assert(plain:match('\n======== (%d+) tests? from'), summary)
+      total.groups = total.groups + 1
+      total.tests = total.tests + tonumber(tests)
+      for _, label in ipairs(labels) do
+        local count = plain:match(('\n%s +(%%d+) %%a+[.,]'):format(label))
+        total[label] = total[label] + (tonumber(count) or 0)
+      end
+    end
+    if code == 124 then
+      failed[#failed + 1] = ('%s (timeout: %ds)'):format(g.name, timeout)
+    elseif code ~= 0 and code ~= 2 then
+      failed[#failed + 1] = g.name
+    end
+  end
+
+  if total.groups > 0 then
+    local counts = vim.tbl_map(function(label)
+      return ('%s %d'):format(label, total[label])
+    end, labels)
+    io.write(
+      ('\n======== %d %s from %d test %s ran. %s (%.2f ms total)\n'):format(
+        total.tests,
+        total.tests == 1 and 'test' or 'tests',
+        total.groups,
+        total.groups == 1 and 'group' or 'groups',
+        table.concat(counts, ', '),
+        (uv.hrtime() - start_time) / 1e6
+      )
+    )
+  end
+  if #failed > 0 then
+    io.write(('Failed test groups: %s\n'):format(table.concat(failed, ', ')))
+    return 1
+  elseif total.groups == 0 then
+    io.stderr:write('No tests matched the current selection.\n')
+    return 2
+  end
+  return 0
+end
+
 local root = repo_root()
 init_env()
 
--- Parallel test group (e.g. "api"): defines per-group TMPDIR + log file. The build system runs each
--- group with its own XDG dir (-X) as CWD.
+-- Parallel test group (e.g. "api"), see run_groups().
 local group = vim.env.TEST_PARALLEL_GROUP
 vim.env.TEST_PARALLEL_GROUP = nil -- Don't leak into runners spawned by tests (harness_spec.lua).
-if group then
-  -- Build system captures stdout+stderr of each group and shows stderr.
-  io.output(io.stderr)
-end
 
+local args = {} --- @type string[] Runner args, for parallel test groups.
 _G.c_include_path = {}
 while _G.arg[1] and vim.startswith(_G.arg[1], '-I') do
-  table.insert(_G.c_include_path, string.sub(table.remove(_G.arg, 1), 3))
+  local path = vim.fs.abspath(string.sub(table.remove(_G.arg, 1), 3))
+  table.insert(_G.c_include_path, path)
+  args[#args + 1] = '-I' .. path
 end
 local build_dir --- @type string?
 if _G.arg[1] and vim.startswith(_G.arg[1], '-P') then
-  build_dir = string.sub(table.remove(_G.arg, 1), 3)
   -- some tests expect absolute paths
-  init_build_dir(vim.fs.normalize(vim.fs.abspath(build_dir)), group and ('_%s'):format(group) or '')
+  build_dir = vim.fs.normalize(vim.fs.abspath(string.sub(table.remove(_G.arg, 1), 3)))
+  init_build_dir(build_dir, group and ('_%s'):format(group) or '')
+  args[#args + 1] = '-P' .. build_dir
 end
-local run_dir --- @type string?
+local xdg_dir, run_dir --- @type string?, string?
 if _G.arg[1] and vim.startswith(_G.arg[1], '-X') then
-  local xdg_dir = string.sub(table.remove(_G.arg, 1), 3)
+  xdg_dir = string.sub(table.remove(_G.arg, 1), 3)
   -- normalize to avoid "/./" components and such
   xdg_dir = vim.fs.normalize(vim.fs.abspath(xdg_dir))
   run_dir = init_xdg_dir(xdg_dir)
@@ -156,9 +307,17 @@ if vim.v.servername ~= '' then
   assert(vim.fn.serverstop(vim.v.servername) == 1)
 end
 
-local exit_code = require('test.harness').main(_G.arg)
-if build_dir then
-  exit_code = check_nvim_log(exit_code)
+-- Parallel test groups need per-group dirs (-P, -X), and don't nest.
+local jobs = tonumber(vim.env.TEST_JOBS) or uv.available_parallelism()
+local groups = not group and build_dir and xdg_dir and jobs > 1 and find_groups(_G.arg) or {}
+local exit_code --- @type integer
+if #groups > 1 then
+  exit_code = run_groups(groups, args, _G.arg, assert(xdg_dir), jobs)
+else
+  exit_code = require('test.harness').main(_G.arg)
+  if build_dir then
+    exit_code = check_nvim_log(exit_code)
+  end
 end
 if run_dir then
   vim.fn.delete(run_dir, 'rf')
