@@ -318,6 +318,30 @@ describe('decorations providers', function()
       feed('gg30|>>')
       eq({ 1, 22 }, api.nvim_win_get_cursor(0))
     end)
+
+    it('_on_conceal_line keeps the virt_lines iterator valid', function()
+      api.nvim_buf_set_lines(0, 0, -1, true, { 'a', ('b'):rep(200), 'c' })
+      api.nvim_buf_set_extmark(0, ns, 1, 180, { virt_lines = { { { 'VIRT' } } } })
+      eq(
+        2,
+        exec_lua(function(nsid)
+          local done = false
+          local conceal_ns = vim.api.nvim_create_namespace('conceal_iterator_provider_marks')
+          vim.api.nvim_set_decoration_provider(nsid, {
+            _on_conceal_line = function(_, _, buf, row)
+              if row ~= 1 or done then
+                return
+              end
+              done = true
+              for col = 0, 159 do
+                vim.api.nvim_buf_set_extmark(buf, conceal_ns, row, col, {})
+              end
+            end,
+          })
+          return vim.api.nvim_win_text_height(0, { start_row = 2, end_row = 2 }).all
+        end, ns)
+      )
+    end)
   end)
 
   local mulholland = [[

@@ -1286,8 +1286,20 @@ int decor_virt_lines(win_T *wp, int start_row, int end_row, int *num_below, Virt
   assert(start_row >= 0);
 
   int n_virt_lines = 0;
+  int hidden_row = -1;  // Row whose fold/conceal state is `hidden`.
+  bool hidden = false;
   while (true) {
     MTKey mark = marktree_itr_current(itr);
+    if (apply_folds && mark.pos.row != hidden_row) {
+      hidden_row = mark.pos.row;
+      hidden = hasFolding(wp, hidden_row + 1, NULL, NULL)
+               || decor_conceal_line(wp, hidden_row, false);
+      // `_on_conceal_line` may have changed the marktree: re-read the row's marks.
+      if (!marktree_itr_get_filter(buf->b_marktree, hidden_row, 0, end_row, 0, lines_filter, itr)) {
+        break;
+      }
+      continue;
+    }
     DecorVirtText *vt = mt_decor_virt(mark);
     if (!mt_invalid(mark) && ns_in_win(mark.ns, wp)) {
       while (vt) {
@@ -1296,9 +1308,7 @@ int decor_virt_lines(win_T *wp, int start_row, int end_row, int *num_below, Virt
           bool above = vt->flags & kVTLinesAbove;
           int mrow = mark.pos.row;
           int draw_row = mrow + (above ? 0 : 1);
-          if (draw_row >= start_row && draw_row < end_row
-              && (!apply_folds || !(hasFolding(wp, mrow + 1, NULL, NULL)
-                                    || decor_conceal_line(wp, mrow, false)))) {
+          if (draw_row >= start_row && draw_row < end_row && !hidden) {
             // All virtual lines from the same extmark have the same overflow flag.
             if (decor_virt_line_wrap(wp, kv_A(virt_lines, 0).overflow)) {
               // Iterates over each virtual line summing number of rows.
