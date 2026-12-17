@@ -110,7 +110,8 @@ pub fn build(b: *std.Build) !void {
 
     const ghostty = if (sys_opts.libghostty) null else b.lazyDependency("ghostty", .{
         .target = target,
-        .optimize = optimize,
+        // Debug libghostty makes :terminal output ~100x slower.
+        .optimize = if (optimize == .debug) .safe else optimize,
         .@"emit-lib-vt" = true,
         .@"emit-xcframework" = false,
     });
