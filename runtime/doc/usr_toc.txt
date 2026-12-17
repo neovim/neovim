@@ -76,7 +76,7 @@ Read this from start to end to learn the essential commands.
 - |03.1|	Word movement
 - |03.2|	Moving to the start or end of a line
 - |03.3|	Moving to a character
-- |03.4|	Matching a paren
+- |03.4|	Matching a parenthesis
 - |03.5|	Moving to a specific line
 - |03.6|	Telling where you are
 - |03.7|	Scrolling around
@@ -131,6 +131,7 @@ Read this from start to end to learn the essential commands.
 - |08.6|	Commands for all windows
 - |08.7|	Viewing differences with diff mode
 - |08.8|	Various
+- |08.8|	Tabpages
 
 |usr_09.txt|  Using the GUI
 - |09.1|	Parts of the GUI
@@ -186,7 +187,7 @@ Subjects that can be read independently.
 - |21.6|	Modelines
 
 |usr_22.txt|  Finding the file to edit
-- |22.1|	The file explorer
+- |22.1|	The file browser
 - |22.2|	The current directory
 - |22.3|	Finding a file
 - |22.4|	The buffer list
@@ -254,7 +255,7 @@ Subjects that can be read independently.
 
 |usr_30.txt|  Editing programs
 - |30.1|	Compiling
-- |30.2|	Indenting C files
+- |30.2|	Indenting C style text
 - |30.3|	Automatic indenting
 - |30.4|	Other indenting
 - |30.5|	Tabs and spaces
