@@ -400,7 +400,7 @@ static void ctx_dirs_save(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf)
     *path_tail_with_sep(dir) = NUL;
     cs->cs_acd = path_equal(dir, cwd, kPathCmpLiteral);
   }
-  cs->cs_fnames_gen = fnames_dir_gen();
+  cs->cs_fnames_gen = fnames_dir_gen(NULL);
   if (cs->cs_flags & kCtxKeepDirs) {
     buf_T *target_buf = buf != NULL ? buf : wp->w_buffer;
     cs->cs_dirs_tab = tp->handle;
@@ -453,7 +453,7 @@ static void ctx_dirs_restore(CtxSwitch *cs)
     }
     cs->cs_w_localdir = cs->cs_b_localdir = cs->cs_tp_localdir = NULL;
   }
-  if (!(cs->cs_flags & (kCtxKeepCwd | kCtxKeepDirs)) && cs->cs_fnames_gen == fnames_dir_gen()) {
+  if (!(cs->cs_flags & (kCtxKeepCwd | kCtxKeepDirs)) && cs->cs_fnames_gen == fnames_dir_gen(NULL)) {
     return;  // Nvim did not change CWD.
   }
   if (!(cs->cs_acd && do_autochdir())) {
@@ -465,7 +465,7 @@ static void ctx_dirs_restore(CtxSwitch *cs)
 /// filenames are "stale".
 bool ctx_cwd_changed(const CtxSwitch *cs)
 {
-  return cs->cs_fnames_gen != fnames_dir_gen();
+  return cs->cs_fnames_gen != fnames_dir_gen(NULL);
 }
 
 /// Return true if `win` is an active entry in ctx_win[] (the pool of temporary scratch windows).
