@@ -1443,9 +1443,8 @@ static int normal_check(VimState *state)
 
     // Scroll-binding for diff mode may have been postponed until
     // here.  Avoids doing it for every change.
-    if (diff_need_scrollbind) {
-      check_scrollbind(0, 0, false);
-      diff_need_scrollbind = false;
+    if (curtab->tp_diff_need_scrollbind) {
+      diff_sync_scrollbind(false);
     }
 
     normal_check_folds(s);
@@ -2113,7 +2112,7 @@ void do_check_scrollbind(bool check)
            )
           && (vtopline != old_vtopline
               || curwin->w_leftcol != old_leftcol)) {
-        check_scrollbind(vtopline - old_vtopline, curwin->w_leftcol - old_leftcol, false);
+        check_scrollbind(vtopline - old_vtopline, curwin->w_leftcol - old_leftcol);
       }
     } else if (vim_strchr(p_sbo, 'j')) {  // jump flag set in 'scrollopt'
       // When switching between windows, make sure that the relative
@@ -2124,7 +2123,7 @@ void do_check_scrollbind(bool check)
       // resync is performed, some of the other 'scrollbind' windows may
       // need to jump so that the current window's relative position is
       // visible on-screen.
-      check_scrollbind(vtopline - curwin->w_scbind_pos, 0, false);
+      check_scrollbind(vtopline - curwin->w_scbind_pos, 0);
     }
     curwin->w_scbind_pos = vtopline;
   }
@@ -2138,8 +2137,7 @@ void do_check_scrollbind(bool check)
 /// Synchronize any windows that have "scrollbind" set, based on the
 /// number of rows by which the current window has changed
 /// (1998-11-02 16:21:01  R. Edward Ralston <eralston@computer.org>)
-/// @param diff_only Restrict synchronization to diff windows.
-void check_scrollbind(linenr_T vtopline_diff, int leftcol_diff, bool diff_only)
+void check_scrollbind(linenr_T vtopline_diff, int leftcol_diff)
 {
   win_T *old_curwin = curwin;
   buf_T *old_curbuf = curbuf;
@@ -2155,12 +2153,12 @@ void check_scrollbind(linenr_T vtopline_diff, int leftcol_diff, bool diff_only)
   // loop through the scrollbound windows and scroll accordingly
   Visual.select = Visual.active = 0;
   FOR_ALL_WINDOWS_IN_TAB(wp, curtab) {
-    if (wp == old_curwin || !wp->w_p_scb || (diff_only && !wp->w_p_diff)) {
-      continue;
-    }
-
     curwin = wp;
     curbuf = curwin->w_buffer;
+    // skip original window and windows with 'noscrollbind'
+    if (curwin == old_curwin || !curwin->w_p_scb) {
+      continue;
+    }
 
     // do the vertical scroll
     if (want_ver) {
@@ -2194,7 +2192,7 @@ void check_scrollbind(linenr_T vtopline_diff, int leftcol_diff, bool diff_only)
 
     // do the horizontal scroll
     if (want_hor) {
-      set_leftcol(tgt_leftcol);
+      set_leftcol(curwin, tgt_leftcol);
     }
   }
 
@@ -2823,7 +2821,7 @@ static void nv_zet(cmdarg_T *cap)
   case 'h':
   case K_LEFT:
     if (!curwin->w_p_wrap) {
-      set_leftcol((colnr_T)cap->count1 > curwin->w_leftcol
+      set_leftcol(curwin, (colnr_T)cap->count1 > curwin->w_leftcol
                   ? 0 : curwin->w_leftcol - (colnr_T)cap->count1);
     }
     break;
@@ -2837,7 +2835,7 @@ static void nv_zet(cmdarg_T *cap)
   case 'l':
   case K_RIGHT:
     if (!curwin->w_p_wrap) {
-      set_leftcol(curwin->w_leftcol + (colnr_T)cap->count1);
+      set_leftcol(curwin, curwin->w_leftcol + (colnr_T)cap->count1);
     }
     break;
 
