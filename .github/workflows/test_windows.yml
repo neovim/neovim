@@ -26,12 +26,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       - name: Build deps
         run: |
           cmake -S cmake.deps -B .deps -G Ninja -D CMAKE_BUILD_TYPE='RelWithDebInfo'
           cmake --build .deps
+
+      - uses: $/.github/actions/cache-save
 
       - name: Build
         env:
@@ -67,19 +69,15 @@ jobs:
       - if: ${{ matrix.test == 'functional' }}
         name: functionaltest
         env:
-          # With parallel tests, use shorter timeout for a single group.
-          TEST_TIMEOUT: 600
+          TEST_JOBS: 2
+          TEST_TIMEOUT: 600 # Per test group.
         run: |
           $ErrorActionPreference = 'Continue'
           # Keep an MSYS process (Git's usr/bin) alive, so the MSYS runtime initializes its shared
           # state only once. Else a test that kills an MSYS process during that init (CTRL-C) can
           # make the next one stall 15s and die: "fatal error - add_item (...) failed, errno 1".
           Start-Process -WindowStyle Hidden (Get-Command sleep.exe).Source infinity
-          # `-k 0` tells ninja to continue running all targets even if some fail.
-          cmake --build build --target functionaltest-parallel -j 2 -- -k 0
-          $exitCode = $LASTEXITCODE
-          cmake --build build --target functionaltest-summary
-          exit $exitCode
+          cmake --build build --target functionaltest
 
       - if: ${{ matrix.test == 'old' }}
         uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0

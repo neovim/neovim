@@ -5,7 +5,6 @@ get_directory_property(TEST_INCLUDE_DIRS DIRECTORY ${PROJECT_SOURCE_DIR}/src/nvi
 set(TEST_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 set(TEST_OPTIONS
       -D BUILD_DIR=${CMAKE_BINARY_DIR}
-      -D CI_BUILD=${CI_BUILD}
       -D NVIM_PRG=$<TARGET_FILE:nvim_bin>
       -D TEST_DIR=${TEST_DIR}
       -D ROOT_DIR=${PROJECT_SOURCE_DIR})
@@ -44,31 +43,3 @@ add_custom_target(functionaltest
   DEPENDS printenv-test printargs-test shell-test pwsh-test streams-test tty-test
   USES_TERMINAL)
 add_dependencies(functionaltest nvim)
-
-# Create multiple targets for groups of functional tests to enable parallel testing.
-set(group_targets "")
-set(summary_files "")
-file(GLOB_RECURSE test_files RELATIVE "${TEST_DIR}/functional" CONFIGURE_DEPENDS "${TEST_DIR}/functional/[!.]*_spec.lua")
-foreach(test_file ${test_files})
-  # Get test group: "test/functional/foo/bar_spec.lua" => "foo".
-  string(REGEX REPLACE "/.*" "" test_group ${test_file})
-  set(group_target "functionaltest__${test_group}")
-  string(REGEX REPLACE "[^A-Za-z0-9_]" "_" group_target ${group_target})
-  list(FIND group_targets ${group_target} group_idx)
-  if(${group_idx} EQUAL -1)
-    # Create new target for test group.
-    set(summary_file "${CMAKE_BINARY_DIR}/${group_target}.summary")
-    add_custom_target(${group_target}
-      COMMAND ${CMAKE_COMMAND}
-        -D TEST_TYPE=functional -D TEST_PARALLEL_GROUP=${test_group} -D TEST_SUMMARY_FILE=${summary_file}
-        ${TEST_OPTIONS}
-        -P ${PROJECT_SOURCE_DIR}/cmake/RunTests.cmake
-      DEPENDS printenv-test printargs-test shell-test pwsh-test streams-test tty-test)
-    add_dependencies(${group_target} nvim)
-    list(APPEND group_targets ${group_target})
-    list(APPEND summary_files ${summary_file})
-  endif()
-endforeach()
-
-add_custom_target(functionaltest-parallel DEPENDS ${group_targets})
-add_custom_target(functionaltest-summary COMMAND ${CMAKE_COMMAND} -E cat ${summary_files} USES_TERMINAL)

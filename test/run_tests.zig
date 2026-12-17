@@ -11,8 +11,15 @@ pub fn testStep(b: *std.Build, kind: []const u8, nvim_bin: *std.Build.Step.Compi
         }
     }
     test_step.addPrefixedDirectoryArg("-P", b.graph.path(.install_prefix, ""));
-    // TODO(bfredl): investigate parallel test groups like in cmake
-    test_step.addPrefixedDirectoryArg("-X", b.graph.path(.install_prefix, "Xdg_dir"));
+    // The XDG dir is also the CWD (see test/runner.lua).
+    const xdg_subdir = "Xtest_xdg";
+    const xdg_dir = b.graph.path(.install_prefix, xdg_subdir);
+    test_step.addPrefixedDirectoryArg("-X", xdg_dir);
+    test_step.setCwd(xdg_dir);
+    const empty_dir = b.addWriteFiles();
+    _ = empty_dir.add(".touch", ""); // Installing an empty dir creates nothing.
+    const mkdir = b.addInstallDirectory(.{ .source_dir = empty_dir.getDirectory(), .install_dir = .prefix, .install_subdir = xdg_subdir });
+    test_step.step.dependOn(&mkdir.step);
     test_step.addArg("-v");
     test_step.addArg(b.fmt("--helper=./test/{s}/preload.lua", .{kind}));
     test_step.addPrefixedFileArg("--lpath=", config_dir.path(b, "?.lua")); // FULING: not a real file but works anyway?
@@ -25,19 +32,12 @@ pub fn testStep(b: *std.Build, kind: []const u8, nvim_bin: *std.Build.Step.Compi
     const runtime = try b.root.join(b.graph.arena, "runtime");
     try env.put("VIMRUNTIME", try runtime.toString(b.graph.arena));
 
-    _ = env.swapRemove("NVIM");
-    _ = env.swapRemove("XDG_DATA_DIRS");
     return test_step;
 }
 
 pub fn test_steps(b: *std.Build, nvim_bin: *std.Build.Step.Compile, depend_on: *std.Build.Step, config_dir: LazyPath, unit_paths: ?[]const LazyPath) !void {
-    const empty_dir = b.addWriteFiles();
-    _ = empty_dir.add(".touch", "");
-    const tmpdir_create = b.addInstallDirectory(.{ .source_dir = empty_dir.getDirectory(), .install_dir = .prefix, .install_subdir = "Xtest_tmpdir/" });
-
     const functional_tests = try testStep(b, "functional", nvim_bin, config_dir, null);
     functional_tests.step.dependOn(depend_on);
-    functional_tests.step.dependOn(&tmpdir_create.step);
 
     const functionaltest_step = b.step("functionaltest", "run functional tests");
     functionaltest_step.dependOn(&functional_tests.step);
@@ -55,7 +55,6 @@ pub fn test_steps(b: *std.Build, nvim_bin: *std.Build.Step.Compile, depend_on: *
     if (unit_paths) |paths| {
         const unit_tests = try testStep(b, "unit", nvim_bin, config_dir, paths);
         unit_tests.step.dependOn(depend_on);
-        unit_tests.step.dependOn(&tmpdir_create.step);
 
         const unittest_step = b.step("unittest", "run unit tests");
         unittest_step.dependOn(&unit_tests.step);

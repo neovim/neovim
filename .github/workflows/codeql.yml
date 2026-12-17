@@ -28,7 +28,7 @@ jobs:
       with:
         persist-credentials: false
 
-    - uses: ./.github/actions/setup
+    - uses: $/.github/actions/setup
 
     - name: Initialize CodeQL
       uses: github/codeql-action/init@v4.38.3
@@ -36,6 +36,8 @@ jobs:
         languages: cpp
 
     - run: make
+
+    - uses: $/.github/actions/cache-save
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4.38.3

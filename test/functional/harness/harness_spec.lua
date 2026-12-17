@@ -33,7 +33,9 @@ local function write_suite(suite_files)
     if name:match('_spec%.lua$') then
       contents = spec_preamble .. contents
     end
-    t.write_file(dir .. '/' .. name, contents)
+    local path = ('%s/%s'):format(dir, name)
+    vim.fn.mkdir(vim.fs.dirname(path), 'p')
+    t.write_file(path, contents)
   end
 
   return dir
@@ -59,8 +61,9 @@ end
 
 ---@param suite_dir string
 ---@param extra_args? string[]
+---@param runner_args? string[] Runner args (-P, -X), before the harness args.
 ---@return integer, string
-local function run_harness(suite_dir, extra_args)
+local function run_harness(suite_dir, extra_args, runner_args)
   local env_root = t.tmpname(false)
   mkdir(env_root)
   mkdir(env_root .. '/config')
@@ -74,26 +77,27 @@ local function run_harness(suite_dir, extra_args)
   local err = {}
   local exit_code --- @type integer?
 
-  local args = {
-    '-l',
-    runner,
+  local args = { '-l', runner }
+  vim.list_extend(args, runner_args or {})
+  vim.list_extend(args, {
     '-v',
     '--lpath=' .. build_dir .. '/?.lua',
     '--lpath=' .. root .. '/src/?.lua',
     '--lpath=' .. root .. '/runtime/lua/?.lua',
     '--lpath=' .. suite_dir .. '/?.lua',
     '--lpath=?.lua',
-  }
+    '--default-path=' .. suite_dir,
+  })
   for _, arg in ipairs(extra_args or {}) do
     args[#args + 1] = arg
   end
-  args[#args + 1] = suite_dir
 
   local handle = assert(uv.spawn(nvim_prog, {
     args = args,
     env = make_env({
       NVIM_TEST = '1',
       TEST_COLORS = '0',
+      TEST_JOBS = '2',
       VIMRUNTIME = root .. '/runtime',
       XDG_CONFIG_HOME = env_root .. '/config',
       XDG_DATA_HOME = env_root .. '/share',
@@ -101,7 +105,6 @@ local function run_harness(suite_dir, extra_args)
       NVIM_RPLUGIN_MANIFEST = env_root .. '/rplugin_manifest',
       NVIM_LOG_FILE = env_root .. '/nvim.log',
       TMPDIR = env_root .. '/tmp',
-      SYSTEM_NAME = os.getenv('SYSTEM_NAME') or uv.os_uname().sysname,
       SHELL = os.getenv('SHELL') or 'sh',
     }),
     stdio = { nil, stdout, stderr },
@@ -134,7 +137,9 @@ local function run_harness(suite_dir, extra_args)
     uv.run('once')
   end
 
-  return exit_code, table.concat(out) .. table.concat(err)
+  -- Windows CRLF => LF.
+  local output = (table.concat(out) .. table.concat(err)):gsub('\r\n', '\n')
+  return exit_code, output
 end
 
 ---@param suite_dir string
@@ -866,9 +871,52 @@ describe('test harness', function()
       '--filter-out=.',
     })
 
-    eq(1, code)
+    eq(2, code)
     matches('No tests matched the current selection.', output, true)
     not_matches('Running tests from', output, true)
+  end)
+
+  it('runs test groups in parallel', function()
+    local suite_dir = write_suite({
+      ['a/a_spec.lua'] = [[
+        describe('a', function()
+          it('passes', function() end)
+        end)
+      ]],
+      ['b/b_spec.lua'] = [[
+        describe('b', function()
+          it('fails', function() eq(1, 2) end)
+        end)
+      ]],
+      ['top_spec.lua'] = [[
+        describe('top', function()
+          it('passes', function() end)
+        end)
+      ]],
+    })
+    local tmp = t.tmpname(false)
+    mkdir(tmp)
+    local runner_args = { '-P' .. tmp, ('-X%s/Xtest_xdg'):format(tmp) }
+
+    local code, output = run_harness(suite_dir, {}, runner_args)
+    eq(1, code, output)
+    matches('\na +| RUN +a passes: [%d.]+ ms OK\n', output)
+    matches('\nb +| RUN +b fails: [%d.]+ ms FAIL\n', output)
+    matches(
+      '\n======== 3 tests from 3 test groups ran. PASSED 2, SKIPPED 0, FAILED 1, ERROR 0 (',
+      output,
+      true
+    )
+    matches('\nFailed test groups: b\n', output, true)
+
+    -- Groups without matching tests don't fail the run.
+    code, output = run_harness(suite_dir, { '--filter=a passes' }, runner_args)
+    eq(0, code, output)
+    matches(
+      '\n======== 1 test from 1 test group ran. PASSED 1, SKIPPED 0, FAILED 0, ERROR 0 (',
+      output,
+      true
+    )
   end)
 
   it('reports malformed filter patterns clearly before selection runs', function()
@@ -1004,7 +1052,7 @@ describe('test harness', function()
 
     local code, output = run_harness(suite_dir, { '--filter', '--verbose' })
 
-    eq(1, code)
+    eq(2, code)
     matches('No tests matched the current selection.', output, true)
     not_matches('missing value for --filter', output, true)
 

@@ -36,7 +36,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       - name: Install minimum required version of cmake
         run: |
@@ -54,6 +54,8 @@ jobs:
       - name: Build dependencies
         run: make deps
 
+      - uses: $/.github/actions/cache-save
+
       - name: Build
         run: make CMAKE_FLAGS="-D CI_BUILD=ON -D CMAKE_INSTALL_PREFIX:PATH=$INSTALL_PREFIX"
 
@@ -68,10 +70,12 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       - name: Build bundled dependencies
         run: make deps
+
+      - uses: $/.github/actions/cache-save
 
       # Hint: this is equivalent to the files commmited in: https://github.com/neovim/deps/tree/master/src
       - name: Clean bundled dependencies à la neovim/deps

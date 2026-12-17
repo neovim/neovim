@@ -41,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
@@ -74,7 +74,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       - name: Install stylua
         run: |
@@ -90,6 +90,8 @@ jobs:
         run: |
           cmake -S cmake.deps -B .deps -G Ninja
           cmake --build .deps
+
+      - uses: $/.github/actions/cache-save
 
       - run: cmake -B build -G Ninja -D CI_LINT=ON
 
@@ -126,12 +128,13 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - name: Build third-party deps
         run: |
           cmake -S cmake.deps --preset ci
           cmake --build .deps
           cmake --preset ci
+      - uses: $/.github/actions/cache-save
       - run: cmake --build build --target clang-analyzer
 
   posix:
@@ -179,7 +182,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           install_flags: "--test"
 
@@ -209,6 +212,8 @@ jobs:
           cmake -S cmake.deps --preset ci -D CMAKE_BUILD_TYPE=Debug $BUILD_DEPS_FLAGS
           cmake --build .deps
 
+      - uses: $/.github/actions/cache-save
+
       - name: Build
         env:
           BUILD_FLAGS: ${{ matrix.build.flags }}
@@ -225,15 +230,9 @@ jobs:
         name: functionaltest
         timeout-minutes: 20
         env:
-          # With parallel tests, use shorter timeout for a single group.
-          TEST_TIMEOUT: 600
-        run: |
-          set +e
-          # `-k 0` tells ninja to continue running all targets even if some fail.
-          cmake --build build --target functionaltest-parallel -j 2 -- -k 0
-          exit_code="$?"
-          cmake --build build --target functionaltest-summary
-          exit "$exit_code"
+          TEST_JOBS: 2
+          TEST_TIMEOUT: 600 # Per test-group.
+        run: cmake --build build --target functionaltest
 
       - if: ${{ matrix.test == 'oldtest' }}
         name: oldtest
@@ -275,10 +274,11 @@ jobs:
   zig-build-linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    name: build using zig build (linux)
+    name: ubuntu zig
     env:
       # NB: tests assume there is a chosen install path, but nothing needs to be actually installed
       OPTS: -Doptimize=safe -Dinstall-path=/usr/
+      TEST_JOBS: 2
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -309,9 +309,10 @@ jobs:
   zig-build-macos-15:
     runs-on: macos-15
     timeout-minutes: 30
-    name: build using zig build (macos 15)
+    name: macos zig
     env:
       OPTS: -Dinstall-path=/usr/
+      TEST_JOBS: 2
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -335,7 +336,7 @@ jobs:
   zig-build-windows:
     runs-on: windows-2025
     timeout-minutes: 30
-    name: build using zig build (windows)
+    name: windows zig
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -358,7 +359,7 @@ jobs:
       - run: zig build functionaltest -- test/functional/api/buffer_spec.lua
 
   windows:
-    uses: ./.github/workflows/test_windows.yml
+    uses: $/.github/workflows/test_windows.yml
 
   with-external-deps:
     runs-on: ubuntu-24.04-arm
@@ -370,7 +371,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       - name: Install dependencies
         run: |
@@ -391,6 +392,8 @@ jobs:
         run: |
           cmake -S cmake.deps --preset external_deps
           cmake --build .deps
+
+      - uses: $/.github/actions/cache-save
 
       - name: Build
         run: |

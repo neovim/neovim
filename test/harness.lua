@@ -115,7 +115,8 @@
 --- @field filter_out string[]
 --- @field lpaths string[]
 --- @field cpaths string[]
---- @field paths string[]
+--- @field paths string[] Test paths, empty if only `default_path` is given.
+--- @field default_path? string
 
 --- Stored suite-end callback together with its registration site.
 --- @class test.harness.SuiteEndRegistration : test.harness.RegisteredCallback
@@ -139,6 +140,7 @@ local uv = vim.uv
 --- @field is_ci fun(name?: 'github'): boolean
 --- @field is_defining fun(): boolean
 --- @field on_suite_end fun(callback: fun()): fun()
+--- @field parse_args fun(argv: string[]): test.harness.Options?, string?
 --- @field read_nvim_log fun(logfile?: string, ci_rename?: boolean): string?
 local M = {}
 
@@ -1197,7 +1199,7 @@ end
 --- Parse harness CLI arguments into execution options.
 --- @param argv string[]
 --- @return test.harness.Options?, string?
-local function parse_args(argv)
+function M.parse_args(argv)
   --- @type test.harness.Options
   local opts = {
     keep_going = true,
@@ -1425,12 +1427,8 @@ local function parse_args(argv)
     i = i + 1
   end
 
-  if #opts.paths == 0 then
-    if opts.default_path then
-      opts.paths[1] = opts.default_path
-    else
-      return nil, 'no test paths provided'
-    end
+  if #opts.paths == 0 and not opts.default_path then
+    return nil, 'no test paths provided'
   end
 
   return opts
@@ -1646,17 +1644,20 @@ end
 
 --- Run the test harness CLI entrypoint.
 --- @param argv string[]
---- @return integer
+--- @return integer exit_code 0: passed, 1: failed, 2: no tests matched
 function M.main(argv)
   if os.getenv('BUSTED_ARGS') ~= nil then
     io.stderr:write('$BUSTED_ARGS is no longer supported; use $TEST_ARGS instead.\n')
     return 1
   end
 
-  local opts, err = parse_args(argv)
+  local opts, err = M.parse_args(argv)
   if not opts then
     io.stderr:write(err .. '\n')
     return 1
+  end
+  if #opts.paths == 0 then
+    opts.paths[1] = opts.default_path
   end
 
   if #opts.lpaths > 0 then
@@ -1712,8 +1713,7 @@ function M.main(argv)
 
     if not result.ran_any and result.summary.result_count == 0 then
       io.stderr:write('No tests matched the current selection.\n')
-      exit_code = 1
-      break
+      return 2
     end
 
     if result.summary.failure_count > 0 or result.summary.error_count > 0 then
