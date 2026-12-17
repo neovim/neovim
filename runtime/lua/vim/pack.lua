@@ -1032,6 +1032,11 @@ local function lock_write()
   local data = vim.json.encode(lock, { indent = '  ', sort_keys = true })
   assert(uv.fs_write(fd, data .. '\n'))
   assert(uv.fs_close(fd))
+
+  -- Ensure lockfile and plugin directory are both present
+  if uv.fs_stat(get_plug_dir()) == nil then
+    vim.fn.mkdir(get_plug_dir(), 'p')
+  end
 end
 
 --- @param names string[]
@@ -1065,9 +1070,6 @@ local function lock_sync(confirm, specs)
 
   -- Compute installed plugins
   local plug_dir = get_plug_dir()
-  if uv.fs_stat(plug_dir) == nil then
-    vim.fn.mkdir(plug_dir, 'p')
-  end
 
   -- NOTE: The directory traversal is done on every startup, but it is very fast.
   -- Also, single `vim.fs.dir()` scales better than on demand `uv.fs_stat()` checks.
