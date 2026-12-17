@@ -3670,6 +3670,20 @@ describe('TUI', function()
     ]]):format(is_os('win') and '[/\\]nvim%.exe' or '/nvim'))
   end)
 
+  it('sets title on terminals whose terminfo lacks tsl or fsl #20706', function()
+    -- "ansi" terminfo has no tsl/fsl, so this relies on the OSC 0 fallback.
+    local screen = tt.setup_child_nvim({
+      '--clean',
+      '--cmd',
+      'set title titlestring=hello',
+    }, { env = { TERM = 'ansi' } })
+    screen:expect({ any = '%-%- TERMINAL %-%-' })
+
+    retry(nil, nil, function()
+      eq('hello', api.nvim_buf_get_var(0, 'term_title'))
+    end)
+  end)
+
   -- #28667, #28668
   for _, guicolors in ipairs({ 'notermguicolors', 'termguicolors' }) do
     it('has no black flicker when clearing regions during startup with ' .. guicolors, function()
