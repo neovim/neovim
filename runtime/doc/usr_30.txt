@@ -13,7 +13,7 @@ program and directly jump to reported errors.  Automatically set the indent
 for many languages and format comments.
 
 |30.1|	Compiling
-|30.2|	Indenting C files
+|30.2|	Indenting C style text
 |30.3|	Automatic indenting
 |30.4|	Other indenting
 |30.5|	Tabs and spaces
