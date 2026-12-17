@@ -337,6 +337,30 @@ describe('--embed UI', function()
     end, ('%s/src'):format(t.paths.test_source_path))
     screen:expect { any = 'done' }
     eq(0, chdirs)
+
+    -- Raw chdir, then 'autochdir' back to the CWD known to Nvim.
+    screen._handle_chdir = nil
+    local src_dir = ('%s/src/nvim'):format(t.paths.test_source_path)
+    n.exec_lua(function(dir, raw_dir)
+      vim.o.autochdir = true
+      vim.cmd.edit(('%s/Xtest-ui-chdir2'):format(dir))
+      vim.uv.chdir(raw_dir)
+    end, src_dir, ('%s/test'):format(t.paths.test_source_path))
+    screen:expect {
+      condition = function()
+        eq(src_dir, screen.pwd)
+      end,
+    }
+    n.exec_lua(function()
+      vim.o.autochdir = true
+    end)
+    eq(src_dir, t.fix_slashes(n.fn.getcwd()))
+    screen:expect {
+      unchanged = true,
+      condition = function()
+        eq(src_dir, screen.pwd)
+      end,
+    }
   end)
 
   it('closing stdio with another remote UI does not leak memory #36392', function()

@@ -19,6 +19,7 @@
 #include "nvim/drawscreen.h"
 #include "nvim/event/multiqueue.h"
 #include "nvim/ex_getln.h"
+#include "nvim/fileio.h"
 #include "nvim/gettext_defs.h"
 #include "nvim/globals.h"
 #include "nvim/grid.h"
@@ -591,8 +592,9 @@ void ui_flush(void)
   }
   // Send CWD if it changed since last flush. Avoid noisy "chdir" ui-events during ctx_switch()
   // where :bcd is applied-and-unapplied potentially 100s of times.
-  char cwd[MAXPATHL];
-  if (os_dirname(cwd, MAXPATHL) == OK && !strequal(cwd, ui_cwd)) {
+  const char *cwd;
+  fnames_dir_gen(&cwd);  // A raw chdir is sent once Nvim sees it (refresh_cwd()).
+  if (*cwd != NUL && !strequal(cwd, ui_cwd)) {
     xfree(ui_cwd);
     ui_cwd = xstrdup(cwd);
     ui_call_chdir(cstr_as_string(ui_cwd));
