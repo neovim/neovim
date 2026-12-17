@@ -3677,12 +3677,10 @@ describe('TUI', function()
       '--cmd',
       'set title titlestring=hello',
     }, { env = { TERM = 'ansi', NVIM_TERMDEFS = '{}' } })
-    screen:expect({
-      any = '%-%- TERMINAL %-%-',
-      condition = function()
-        eq('hello', api.nvim_buf_get_var(0, 'term_title'))
-      end,
-    })
+    screen:expect({ any = '%-%- TERMINAL %-%-' })
+    retry(nil, nil, function()
+      eq('hello', api.nvim_buf_get_var(0, 'term_title'))
+    end)
   end)
 
   -- #28667, #28668
