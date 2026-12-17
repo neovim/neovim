@@ -746,9 +746,11 @@ struct file_buffer {
   Map(uint32_t, uint32_t) b_extmark_ns[1];         // extmark namespaces
   int b_conceal_providers;  // See nvim__buf_set_conceal_provider().
 
-  // Store the line count as it was before appending or inserting lines.
-  // Used to determine a valid range before splicing marks, when the line
-  // count has already changed.
+  // Several line insertions or deletions can precede a single extmark splice.
+  // Save the line count before the first change and keep it across the batch.
+  // The splice uses that count to update the sign column for the original rows.
+  // Clear it to zero after the splice uses it, or at the end of a batch that
+  // skips the splice. The next batch saves a new count only if this field is zero.
   int b_prev_line_count;
 
   // array of channel_id:s which have asked to receive updates for this

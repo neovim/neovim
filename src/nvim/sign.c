@@ -227,7 +227,7 @@ static int buf_delete_signs(buf_T *buf, char *group, int id, linenr_T atlnum)
         kv_push(signs, mark);
         marktree_itr_next(buf->b_marktree, itr);
       } else {
-        extmark_del(buf, itr, mark, true);
+        extmark_del(buf, itr, mark, buf->b_ml.ml_line_count, true);
       }
     } else {
       marktree_itr_next(buf->b_marktree, itr);

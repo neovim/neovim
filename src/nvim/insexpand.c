@@ -3527,7 +3527,8 @@ static void ins_compl_add_dict(dict_T *dict)
 static void save_orig_extmarks(void)
 {
   extmark_splice_delete(curbuf, curwin->w_cursor.lnum - 1, compl_col, curwin->w_cursor.lnum - 1,
-                        compl_col + compl_length, &compl_orig_extmarks, true, kExtmarkUndo);
+                        compl_col + compl_length, curbuf->b_ml.ml_line_count, &compl_orig_extmarks,
+                        true, kExtmarkUndo);
 }
 
 static void restore_orig_extmarks(void)

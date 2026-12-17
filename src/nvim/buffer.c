@@ -199,6 +199,10 @@ static int read_buffer(bool read_stdin, exarg_T *eap, int flags)
       ml_delete(line_count);
     }
   }
+
+  // These deletions skip the extmark splice.
+  curbuf->b_prev_line_count = 0;
+
   // Put the cursor on the first line.
   curwin->w_cursor.lnum = 1;
   curwin->w_cursor.col = 0;

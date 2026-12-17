@@ -691,6 +691,52 @@ describe('Signs', function()
     n.assert_alive()
   end)
 
+  describe("automatic 'signcolumn' width", function()
+    local function textoff()
+      exec('redraw')
+      return eval('getwininfo(win_getid())[0].textoff')
+    end
+
+    it('shrinks when undo removes a line with an invalidating sign #33067', function()
+      api.nvim_set_option_value('signcolumn', 'auto:2', {})
+      api.nvim_buf_set_lines(0, 1, 1, false, { 'signed' })
+      exec('redraw')
+
+      local ns = api.nvim_create_namespace('')
+      api.nvim_buf_set_extmark(0, ns, 1, 0, { sign_text = 'A', invalidate = true })
+      api.nvim_buf_set_extmark(0, ns, 1, 0, { sign_text = 'B' })
+      eq(4, textoff())
+
+      exec('silent undo')
+      eq(1, api.nvim_buf_line_count(0))
+      eq(0, textoff())
+    end)
+
+    it('shrinks when deleting the last line of a newly opened file', function()
+      local path = t.tmpname()
+      t.write_file(path, 'first\nsigned\n')
+      t.finally(function()
+        os.remove(path)
+      end)
+      exec('edit ' .. n.fn.fnameescape(path))
+      api.nvim_set_option_value('signcolumn', 'auto:2', {})
+      exec('redraw')
+
+      local ns = api.nvim_create_namespace('')
+      api.nvim_buf_set_extmark(0, ns, 1, 0, {
+        sign_text = 'A',
+        invalidate = true,
+        undo_restore = false,
+      })
+      api.nvim_buf_set_extmark(0, ns, 1, 0, { sign_text = 'B' })
+      eq(4, textoff())
+
+      exec('silent $delete')
+      eq({ 'first' }, api.nvim_buf_get_lines(0, 0, -1, false))
+      eq(0, textoff())
+    end)
+  end)
+
   it("with line that doesn't fit in window", function()
     screen:try_resize(40, 9)
     api.nvim_set_option_value('foldcolumn', '1', {})
