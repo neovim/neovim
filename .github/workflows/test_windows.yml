@@ -69,7 +69,7 @@ jobs:
       - if: ${{ matrix.test == 'functional' }}
         name: functionaltest
         env:
-          TEST_JOBS: 2
+          TEST_JOBS: 3
           TEST_TIMEOUT: 600 # Per test group.
         run: |
           $ErrorActionPreference = 'Continue'
