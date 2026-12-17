@@ -19,7 +19,9 @@ local sleep = uv.sleep
 --- Functions executing in the current nvim session/process being tested.
 local M = {}
 
-M.runtime_set = 'set runtimepath^=' .. t.paths.test_build_dir .. '/lib/nvim'
+M.runtime_set = ('set runtimepath^=%s'):format(
+  vim.fn.fnameescape(t.paths.test_build_dir .. '/lib/nvim')
+)
 
 M.nvim_prog = (os.getenv('NVIM_PRG') or t.paths.test_build_dir .. '/bin/nvim')
 -- Default settings for the test session.
@@ -1145,7 +1147,7 @@ end
 
 function M.add_builddir_to_rtp()
   -- Add runtime from build dir for doc/tags (used with :help).
-  M.command(string.format([[set rtp+=%s/runtime]], t.paths.test_build_dir))
+  M.command(('set rtp+=%s'):format(vim.fn.fnameescape(t.paths.test_build_dir .. '/runtime')))
 end
 
 --- Create folder with non existing parents
