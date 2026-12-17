@@ -1,8 +1,10 @@
 /// Nvim's own UI client, which attaches to a child or remote Nvim server.
 
 #include <assert.h>
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #include "nvim/api/keysets_defs.h"
@@ -24,6 +26,7 @@
 #include "nvim/msgpack_rpc/channel_defs.h"
 #include "nvim/os/os.h"
 #include "nvim/profile.h"
+#include "nvim/strings.h"
 #include "nvim/tui/tui.h"
 #include "nvim/tui/tui_defs.h"
 #include "nvim/ui.h"
@@ -39,6 +42,7 @@ static int tui_width = 0;
 static int tui_height = 0;
 static char *tui_term = "";
 static bool tui_rgb = false;
+static char exit_msg[IOSIZE];  /// Message printed after TUI stops (e.g. detach or fatal error).
 
 // uncrustify:off
 #include "ui_client.c.generated.h"
@@ -173,12 +177,23 @@ void ui_client_run(void)
   }
 }
 
-void ui_client_stop(void)
+/// Stops the TUI and prints `exit_msg` (if any).
+///
+/// @param status  Server exit code, or 0.
+/// @return Exit code: `status` if nonzero, else the "error_exit" status.
+int ui_client_stop(int status)
 {
   ui_client_attached = false;
   if (!tui_is_stopped(tui)) {
-    tui_stop(tui);
+    // Nonzero `status` not announced by "error_exit" (`:1cquit`) is likely a server crash.
+    // Stay on the alternate screen, so its stderr remains visible. #21608
+    tui_stop(tui, status != 0 && status != MAX(ui_client_error_exit, 0));
   }
+  if (*exit_msg) {
+    fprintf(stderr, "%s\n", exit_msg);
+    exit_msg[0] = NUL;
+  }
+  return status ? status : MAX(ui_client_error_exit, 0);
 }
 
 void ui_client_set_size(int width, int height)
@@ -267,7 +282,7 @@ void ui_client_event_raw_line(GridLineEvent *g)
   int grid = g->args[0];
   int row = g->args[1];
   int startcol = g->args[2];
-  Integer endcol = startcol + g->coloff;
+  Integer endcol = (Integer)startcol + g->coloff;
   Integer clearcol = endcol + g->clear_width;
   LineFlags lineflags = g->wrap ? kLineFlagWrap : 0;
 
@@ -301,11 +316,13 @@ static void channel_connect_event(void **argv)
 
   if (!strequal(err, "")) {
     ELOG("Cannot connect to server %s: %s", server_addr, err);
+    ui_client_stop(0);  // Leave the alternate screen, and print the "Detached from" hint.
+    fprintf(stderr, "Cannot connect to server %s: %s\n", server_addr, err);
     xfree(server_addr);
-    ui_client_exit_status = 1;
     os_exit(1);
   }
 
+  exit_msg[0] = NUL;  // Attached to the new server instead.
   ui_client_channel_id = chan;
   ui_client_attach(tui_width, tui_height, tui_term, tui_rgb);
 
@@ -356,12 +373,25 @@ void ui_client_attach_to_restarted_server(void)
 
   // Client-side server re-attach.
   ui_client_channel_id = chan_id;
+  ui_client_error_exit = -1;  // Attached to the new server instead.
+  exit_msg[0] = NUL;
   ui_client_attach(tui_width, tui_height, tui_term, tui_rgb);
 
   ILOG("restarted server address=%s id=%" PRId64, listen_addr, chan_id);
 cleanup:
   api_free_array(restart_args);
   restart_args = (Array)ARRAY_DICT_INIT;
+}
+
+/// The UI client will exit with `status` and print `msg`.
+void ui_client_set_error_exit(int status, const char *msg, ...)
+  FUNC_ATTR_PRINTF(2, 3)
+{
+  ui_client_error_exit = status;
+  va_list ap;
+  va_start(ap, msg);
+  vim_vsnprintf(exit_msg, sizeof(exit_msg), msg, ap);
+  va_end(ap);
 }
 
 /// Handles the "error_exit" ui-event.
@@ -372,6 +402,7 @@ void ui_client_event_error_exit(Array args)
     ELOG("Error handling ui event 'error_exit'");
     return;
   }
+  exit_msg[0] = NUL;
   ui_client_error_exit = (int)args.items[0].data.integer;
 }
 

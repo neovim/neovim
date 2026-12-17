@@ -583,16 +583,9 @@ static void terminfo_disable(TUIData *tui)
 }
 
 /// Disable the alternate screen and prepare for the TUI to close.
-static void terminfo_stop(TUIData *tui)
+static void terminfo_stop(TUIData *tui, bool keep_altscreen)
 {
-  if (ui_client_exit_status == 0 && ui_client_error_exit > 0) {
-    ui_client_exit_status = ui_client_error_exit;
-  }
-
-  // If Nvim exited with nonzero status, without indicating this was an
-  // intentional exit (like `:1cquit`), it likely was an internal failure.
-  // Don't clobber the stderr error message in this case. #21608
-  if (ui_client_exit_status == MAX(ui_client_error_exit, 0)) {
+  if (!keep_altscreen) {
     // Position the cursor on the last screen line, below all the text
     cursor_goto(tui, tui->height - 1, 0);
     // Exit alternate screen.
@@ -638,7 +631,7 @@ static void tui_terminal_after_startup(TUIData *tui)
   flush_buf(tui);
 }
 
-void tui_stop(TUIData *tui)
+void tui_stop(TUIData *tui, bool keep_altscreen)
   FUNC_ATTR_NONNULL_ALL
 {
   if (uv_is_closing((uv_handle_t *)&tui->output_handle)) {
@@ -659,7 +652,7 @@ void tui_stop(TUIData *tui)
   }
   tui->stopped = true;
 
-  tui_terminal_stop(tui);
+  tui_terminal_stop(tui, keep_altscreen);
   stream_set_blocking(tui->input.in_fd, true);   // normalize stream (#2598)
   tinput_destroy(&tui->input);
   signal_watcher_stop(&tui->winch_handle);
@@ -679,11 +672,11 @@ static void tui_stop_cb(TUIData *tui)
 ///
 /// This is called after we receive the response to the DA1 request sent from
 /// terminfo_disable.
-static void tui_terminal_stop(TUIData *tui)
+static void tui_terminal_stop(TUIData *tui, bool keep_altscreen)
   FUNC_ATTR_NONNULL_ALL
 {
   tinput_stop(&tui->input);
-  terminfo_stop(tui);
+  terminfo_stop(tui, keep_altscreen);
 }
 
 /// Returns true if UI `ui` is stopped.
@@ -1676,7 +1669,7 @@ void tui_suspend(TUIData *tui)
 static void tui_suspend_cb(TUIData *tui)
   FUNC_ATTR_NONNULL_ALL
 {
-  tui_terminal_stop(tui);
+  tui_terminal_stop(tui, false);
   stream_set_blocking(tui->input.in_fd, true);   // normalize stream (#2598)
 
   // Avoid os/signal.c SIGTSTP handler. ex_stop calls auto_writeall. #33258

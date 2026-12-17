@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <uv.h>
@@ -322,6 +323,9 @@ bool unpacker_advance(Unpacker *p)
 
   if (p->state >= 10 && p->state != 13) {
     if (!unpacker_parse_redraw(p)) {
+      if (unpacker_closed(p)) {
+        api_set_error(&p->unpack_error, kErrorTypeValidation, "failed to parse redraw event");
+      }
       return false;
     }
 
@@ -385,13 +389,15 @@ bool unpacker_parse_redraw(Unpacker *p)
   size_t size = p->read_size;
   GridLineEvent *g = &p->grid_line_event;
 
+// Rejects a token of the wrong type, or a length (e.g. array count) that exceeds int.
 #define NEXT_TYPE(tok, typ) \
   result = mpack_rtoken(&data, &size, &tok); \
   if (result == MPACK_EOF) { \
     return false; \
-  } else if (result || (tok.type != typ \
-                        && !(typ == MPACK_TOKEN_STR && tok.type == MPACK_TOKEN_BIN) \
-                        && !(typ == MPACK_TOKEN_SINT && tok.type == MPACK_TOKEN_UINT))) { \
+  } else if (result || tok.length > INT_MAX \
+             || (tok.type != typ \
+                 && !(typ == MPACK_TOKEN_STR && tok.type == MPACK_TOKEN_BIN) \
+                 && !(typ == MPACK_TOKEN_SINT && tok.type == MPACK_TOKEN_UINT))) { \
     p->state = -1; \
     return false; \
   }
@@ -412,7 +418,10 @@ bool unpacker_parse_redraw(Unpacker *p)
     }
 
     NEXT_TYPE(tok, MPACK_TOKEN_STR);
-    if (tok.length > size) {
+    if (tok.length > 100) {  // Too long for any event name (same limit as method names).
+      p->state = -1;
+      return false;
+    } else if (tok.length > size) {
       return false;
     }
 
@@ -468,7 +477,16 @@ bool unpacker_parse_redraw(Unpacker *p)
       }
 
       NEXT_TYPE(tok, MPACK_TOKEN_STR);
-      if (tok.length > size) {
+      if (tok.length >= MAX_SCHAR_SIZE) {  // Too long for schar_from_buf().
+        p->state = -1;
+        return false;
+      } else if (tok.length > size) {
+        return false;
+      } else if (tok.length > 0 && (uint8_t)data[0] == 0xFF) {  // schar_T glyph-index marker.
+        p->state = -1;
+        return false;
+      } else if (memchr(data, NUL, tok.length)) {  // NUL disallowed by schar_from_buf().
+        p->state = -1;
         return false;
       }
 
