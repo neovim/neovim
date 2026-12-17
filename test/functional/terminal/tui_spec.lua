@@ -4793,6 +4793,98 @@ describe('TUI client', function()
     ]])
   end)
 
+  it('rejects invalid msgpack-rpc from server', function()
+    clear()
+    local server_pipe = new_pipename()
+    exec_lua(function(addr)
+      _G.server = assert(vim.uv.new_pipe())
+      assert(_G.server:bind(addr))
+      _G.server:listen(1, function()
+        if _G.conn then
+          _G.conn:close()
+        end
+        _G.conn = assert(vim.uv.new_pipe())
+        _G.server:accept(_G.conn)
+        if _G.close_next then
+          _G.conn:close()
+          return
+        end
+        local buf = ''
+        _G.conn:read_start(function(_, data)
+          buf = buf .. (data or '')
+          if buf:find('nvim_ui_attach', 1, true) then
+            _G.conn:read_stop()
+            local greeting = {
+              { 'grid_resize', { 1, 60, 6 } },
+              { 'grid_line', { 1, 0, 0, { { 'o', 0 }, { 'k', 0 } }, false } },
+              { 'grid_cursor_goto', { 1, 1, 2 } },
+              { 'flush', {} },
+            }
+            _G.conn:write(vim.mpack.encode({ 2, 'redraw', greeting }))
+          end
+        end)
+      end)
+    end, server_pipe)
+    finally(function()
+      exec_lua(function()
+        for _, h in ipairs({ _G.conn, _G.server }) do
+          if h and not h:is_closing() then
+            h:close()
+          end
+        end
+      end)
+      os.remove(testlog)
+    end)
+
+    local screen
+    local function start_client()
+      if screen then
+        screen:detach()
+      end
+      screen = tt.setup_child_nvim({ '--remote-ui', '--server', server_pipe },
+        { env = { NVIM_LOG_FILE = testlog }, cols = 60 })
+      screen:expect({ any = 'ok' })
+    end
+
+    -- UI client exits if the server sends invalid data.
+    local function grid_line(text)
+      return { 2, 'redraw', { { 'grid_line', { 1, 0, 0, { { text, 0 } }, false } } } }
+    end
+
+    start_client()
+    for i, case in ipairs({
+      { grid_line(('A'):rep(5000)), 'failed to parse redraw' }, -- Exceeds the read buffer.
+      { grid_line('\255'), 'failed to parse redraw' }, -- schar_T glyph-index marker.
+      { grid_line('a\0'), 'failed to parse redraw' }, -- Embedded NUL.
+      -- grid_line with 2^31 cells.
+      { '\147\2\166redraw\145\146\169grid_line\149\1\0\0\221\128\0\0\0', 'failed to parse redraw' },
+      { { 2, 'redraw', { { ('a'):rep(5000) } } }, 'failed to parse redraw' }, -- Event name.
+      { { 1, 999, vim.NIL, vim.NIL }, 'ch %d+ %(type=%d+%) returned a' }, -- Unknown response id.
+      { { 2, 'nvim_command', 1 }, 'msgpack%-rpc request args' },
+    }) do
+      if i > 1 then
+        start_client()
+      end
+      exec_lua(function(data)
+        _G.conn:write(data)
+      end, type(case[1]) == 'string' and case[1] or vim.mpack.encode(case[1]))
+      screen:expect({
+        any = { ('Server sent invalid msgpack%%-rpc: %s'):format(case[2]), '%[Process exited 1%]' },
+      })
+    end
+
+    -- UI client following a "restart" sent before invalid data, should not show the (stale) error.
+    start_client()
+    exec_lua(function(data)
+      _G.close_next = true -- Restarted client exits normally.
+      _G.conn:write(data)
+    end, {
+      vim.mpack.encode({ 2, 'redraw', { { 'restart', { server_pipe } } } }),
+      vim.mpack.encode(grid_line('\255')),
+    })
+    screen:expect({ any = '%[Process exited 0%]', none = 'Server sent' })
+  end)
+
   local function test_remote_tui_quit(status)
     local server_super, screen_server, screen_client = start_tui_and_remote_client()
 
