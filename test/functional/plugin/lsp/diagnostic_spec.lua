@@ -304,6 +304,34 @@ describe('vim.lsp.diagnostic', function()
       )
     end)
 
+    it('clears diagnostics on unattached buffers when client exits', function()
+      local unattached_uri = 'file:///fake/uri2'
+
+      eq(
+        1,
+        exec_lua(function()
+          vim.lsp.diagnostic.on_publish_diagnostics(nil, {
+            uri = unattached_uri,
+            diagnostics = {
+              _G.make_error('Diagnostic', 0, 0, 0, 0),
+            },
+          }, { client_id = client_id })
+          return #vim.diagnostic.get(vim.uri.to_buf(unattached_uri))
+        end)
+      )
+
+      eq(
+        0,
+        exec_lua(function()
+          vim.lsp.get_client_by_id(client_id):stop()
+          vim.wait(1000, function()
+            return vim.lsp.get_client_by_id(client_id) == nil
+          end)
+          return #vim.diagnostic.get(vim.uri.to_buf(unattached_uri))
+        end)
+      )
+    end)
+
     it('errors when diagnostic tags is null', function()
       matches(
         'server response has invalid %(null%) tags',
@@ -814,6 +842,47 @@ describe('vim.lsp.diagnostic', function()
       eq('related bad!', related_diagnostics[1].message)
       eq('spongebob', relatedPreviousResultId)
     end)
+
+    it('clears pull diagnostics on unattached buffers when client exits', function()
+      local unattached_uri = 'file:///fake/uri2'
+
+      eq(
+        1,
+        exec_lua(function()
+          vim.lsp.diagnostic.on_diagnostic(nil, {
+            kind = 'full',
+            relatedDocuments = {
+              [unattached_uri] = {
+                kind = 'full',
+                items = {
+                  _G.make_error('Related Diagnostic', 0, 0, 0, 0),
+                },
+              },
+            },
+            items = {},
+          }, {
+            params = {
+              textDocument = { uri = fake_uri },
+            },
+            uri = fake_uri,
+            client_id = client_id,
+            bufnr = diagnostic_bufnr,
+          }, {})
+          return #vim.diagnostic.get(vim.uri.to_buf(unattached_uri))
+        end)
+      )
+
+      local diagnostics, has_provider = exec_lua(function()
+        local bufnr = vim.uri.to_buf(unattached_uri)
+        vim.lsp.get_client_by_id(client_id):stop()
+        vim.wait(1000, function()
+          return vim.lsp.get_client_by_id(client_id) == nil
+        end)
+        return #vim.diagnostic.get(bufnr), vim.lsp._capability.all.diagnostics.active[bufnr] ~= nil
+      end)
+      eq(0, diagnostics)
+      eq(false, has_provider)
+    end)
   end)
 
   describe('vim.lsp.diagnostic.on_refresh', function()
@@ -908,6 +977,7 @@ describe('vim.lsp.diagnostic', function()
                   {
                     kind = 'full',
                     uri = fake_uri_3,
+                    resultId = 'workspace',
                     items = {
                       _G.make_error('Workspace Diagnostic', 4, 4, 4, 4),
                     },
@@ -983,6 +1053,19 @@ describe('vim.lsp.diagnostic', function()
       eq(2, opened_diags[1].severity)
       eq(1, #workspace_diags)
       eq(1, workspace_diags[1].severity)
+
+      -- Refreshing still works after the unattached buffer is wiped (#42629).
+      eq(
+        2,
+        exec_lua(function()
+          vim.cmd.bwipeout(vim.uri.to_buf(fake_uri_3))
+          vim.lsp.diagnostic.on_refresh(nil, nil, {
+            method = 'workspace/diagnostic/refresh',
+            client_id = client_id,
+          })
+          return _G.workspace_requests
+        end)
+      )
     end)
   end)
 end)
