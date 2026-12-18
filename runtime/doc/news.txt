@@ -113,7 +113,7 @@ OPTIONS
 
 PERFORMANCE
 
-• todo
+• Diagnostic highlights update faster when editing with multiple cursors.
 
 PLUGINS
 
