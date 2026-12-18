@@ -1151,6 +1151,9 @@ describe(':terminal buffer', function()
     retry(nil, 10000 + count, function()
       eq(1, api.nvim_get_var('did_termclose'))
     end)
+    -- If this passes but the screen lacks the exit message, then it was placed but not drawn. #43157
+    local ns = api.nvim_create_namespace('nvim.terminal.exitmsg')
+    eq({ { 1, api.nvim_buf_line_count(0) - 1, 0 } }, api.nvim_buf_get_extmarks(0, ns, 0, -1, {}))
     feed('i')
     screen:expect(([[
       %d: TEST{MATCH: +}|
