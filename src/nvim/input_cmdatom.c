@@ -212,6 +212,16 @@ CmdSpec atom_cmd_spec(const cmdarg_T *cap)
   };
 }
 
+/// Gets the user-typed cmdline of a normal-mode command (or its motion): its `CmdAtom.text`.
+///   "/pat<CR>" => "pat", "d:cnext<CR>" => "cnext", "dw" => NULL
+static const char *atom_cmd_text(const cmdarg_T *cap)
+{
+  if (cap->cmdchar == '/' || cap->cmdchar == '?') {
+    return cap->searchbuf;
+  }
+  return (cap->cmdchar == ':' || cap->cmdchar == K_COMMAND) ? root_frame()->cmdline : NULL;
+}
+
 /// Gets the current buffer/window/cursor state.
 CmdOrigin atom_origin(void)
 {
@@ -280,12 +290,13 @@ static CmdAtom atom_from_spec(CmdAtomType type, CmdSpec spec)
   return (CmdAtom){ .type = type, .spec = spec, .keys = atom_redo_keys(spec) };
 }
 
-/// Gets a typed cmdline as a CmdAtom.
+/// Gets a user-typed cmdline (or Lua mapping-id) as a CmdAtom.
 ///   ":cnext<CR>" => CmdAtom{ kAExcmd, keys=":cnext<NL>", text="cnext" }
 ///
 /// @param vis  Cmdline was entered from Visual mode.
-static CmdAtom atom_from_cmdline(CmdAtomType type, cmdarg_T *ca, const char *cmdline, bool vis)
+static CmdAtom atom_from_cmdline(CmdAtomType type, cmdarg_T *ca, bool vis)
 {
+  const char *text = atom_cmd_text(ca);
   StringBuilder sb = KV_INITIAL_VALUE;
   if (ca->cmdchar != ':' && ca->count0 != 0) {
     // Not for ":", its count already prefilled (":.,.+1"). But "<Cmd>" needs count in the keys.
@@ -295,10 +306,13 @@ static CmdAtom atom_from_cmdline(CmdAtomType type, cmdarg_T *ca, const char *cmd
   if (vis && ca->cmdchar == ':') {
     sb_add_char(&sb, Ctrl_U);  // Clear the "'<,'>" prefill.
   }
-  if (IS_SPECIAL(ca->cmdchar)) {
-    sb_add_spec(&sb, cmdline);  // <Cmd> text, Lua mapping-id.
+  if (ca->cmdchar == K_LUA) {
+    // XXX: grabs LAST luamap; latent bug if "nested" (Lua mapping calls another via ":norm")...
+    kv_printf(sb, "%d", repeat_luamap);  // Lua mapping-id
+  } else if (IS_SPECIAL(ca->cmdchar)) {
+    sb_add_spec(&sb, text);  // <Cmd> text.
   } else {
-    sb_add_lit(&sb, cmdline, -1);  // Typed cmdline (":", "/"), interprets CTRL-V.
+    sb_add_lit(&sb, text, -1);  // Typed cmdline (":", "/"), interprets CTRL-V.
   }
   sb_add_char(&sb, NL);
   kv_push(sb, NUL);
@@ -306,7 +320,7 @@ static CmdAtom atom_from_cmdline(CmdAtomType type, cmdarg_T *ca, const char *cmd
     .type = type,
     .spec = { .count = ca->count0, .cmd = ca->cmdchar },
     .keys = sb.items,
-    .text = xstrdup(cmdline),
+    .text = text != NULL ? xstrdup(text) : NULL,
   };
 }
 
@@ -314,15 +328,11 @@ static CmdAtom atom_from_cmdline(CmdAtomType type, cmdarg_T *ca, const char *cmd
 /// payload it read ("ds]" getchar() => "]").
 static CmdAtom atom_from_frame(cmdarg_T *ca, CmdFrame *frame)
 {
-  const CmdFrame *root = root_frame();
   CmdAtom atom = { 0 };  // Not a Ex/Lua cmd => keys=NULL.
-  if (root->cmdline != NULL && (ca->cmdchar == ':' || ca->cmdchar == K_COMMAND)) {
-    atom = atom_from_cmdline(kAExcmd, ca, root->cmdline, frame->visual.active);
+  if (atom_cmd_text(ca) != NULL && (ca->cmdchar == ':' || ca->cmdchar == K_COMMAND)) {
+    atom = atom_from_cmdline(kAExcmd, ca, frame->visual.active);
   } else if (ca->cmdchar == K_LUA) {
-    char lua_id[NUMBUFLEN];
-    // XXX: grabs LAST luamap; latent bug if "nested" (Lua mapping calls another via ":norm")...
-    snprintf(lua_id, sizeof(lua_id), "%d", repeat_luamap);
-    atom = atom_from_cmdline(kANormal, ca, lua_id, frame->visual.active);
+    atom = atom_from_cmdline(kANormal, ca, frame->visual.active);
   }
   atom_payload_append(&atom, frame);
   return atom;
@@ -1267,7 +1277,7 @@ void atom_capture_op(oparg_T *oap, cmdarg_T *cap, bool redo_yank)
         XFREE_CLEAR(repeat_cmdline);
       }
     } else if (cap->cmdchar == K_LUA) {
-      char lua_id[NUMBUFLEN];
+      char lua_id[NUMBUFLEN];  // Lua mapping-id
       redo_append_str(lua_id, snprintf(lua_id, sizeof(lua_id), "%d", repeat_luamap));
       redo_append_str(S_LEN(NL_STR));
     }
@@ -1581,12 +1591,15 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
     // Mapping-internal motions are part of its recipe: queue them, the clock edge decides.
     bool follow = (mc_following() || mapped) && motion && !failed;
 
+    const char *text = atom_cmd_text(ca);
+
     //
     // Route: decide the atom type and push it.
     //
     if (root->redo_frame == old->id && !mouse_cmd) {
       // Redoable edit ("dw", "p", "rX", "g@…"): this frame's redobuf defines the atom.
       CmdAtom atom = atom_from_redo(kAOperator);
+      atom.text = text != NULL ? xstrdup(text) : NULL;  // "d/pat<CR>" => "pat".
       // The payload ('operatorfunc' getchar()) is not in the captured redo, append it.
       atom_payload_append(&atom, old);
 
@@ -1601,13 +1614,12 @@ static bool atom_capture_cmd(cmdarg_T *ca, CmdFrame *old)
       } else {
         atom_free(&atom);
       }
-    } else if (ca->searchbuf != NULL && (ca->cmdchar == '/' || ca->cmdchar == '?')
-               && !(vis && unchanged)) {
+    } else if (text != NULL && (ca->cmdchar == '/' || ca->cmdchar == '?') && !(vis && unchanged)) {
       // Payload typed in search cmdline ("/pat<CR>"). Emit-only. Not if pattern was not found.
-      CmdAtom atom = atom_from_cmdline(kAMotion, ca, ca->searchbuf, old->visual.active);
+      CmdAtom atom = atom_from_cmdline(kAMotion, ca, old->visual.active);
       atom.origin = old->origin;
       atom_push(false, &atom);
-    } else if (root->cmdline != NULL && (ca->cmdchar == ':' || ca->cmdchar == K_COMMAND)) {
+    } else if (text != NULL && (ca->cmdchar == ':' || ca->cmdchar == K_COMMAND)) {
       // Same for ":cnext<CR>" or "<Cmd>cnext<CR>".
       CmdAtom atom = atom_from_frame(ca, old);
       atom.origin = old->origin;
