@@ -466,6 +466,17 @@ describe('CmdAtom', function()
       feed(':<F3><CR>')
       eq(before + 1, #atoms())
       eq_partial({ type = 'excmd', lhs = ':echo 1\n', keys = ':echo 1\n' }, atom_last())
+
+      -- The expansion of a "<Cmd>" mapping is not the user-typed cmdline.
+      command('cnoremap <F4> <Cmd>let g:x = 1<CR>')
+      feed(':let g:y = 2<F4><CR>')
+      eq({ 1, 2 }, n.eval('[g:x, g:y]'))
+      eq_partial({
+        keys = ':let g:y = 2\n',
+        lhs = ':let g:y = 2\n',
+        text = 'let g:y = 2',
+        type = 'excmd',
+      }, atom_last())
     end)
 
     it('Terminal-mode mapping captures Normal-mode tail', function()
