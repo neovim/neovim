@@ -185,8 +185,11 @@ function vim.api.nvim__runtime_inspect() end
 
 --- WARNING: This feature is experimental/unstable.
 ---
+--- Writes the current screen (e.g. TUI escape seqs) of the `chan` UI to `path`, asynchronously.
+---
+--- @param chan integer
 --- @param path string
-function vim.api.nvim__screenshot(path) end
+function vim.api.nvim__screenshot(chan, path) end
 
 --- WARNING: This feature is experimental/unstable.
 ---

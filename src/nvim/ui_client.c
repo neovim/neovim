@@ -1,4 +1,4 @@
-/// Nvim's own UI client, which attaches to a child or remote Nvim server.
+/// Nvim's own UI client (the "builtin TUI"), which attaches to a child or remote Nvim server.
 
 #include <assert.h>
 #include <limits.h>
@@ -310,6 +310,27 @@ void ui_client_event_raw_line(GridLineEvent *g)
 
   tui_raw_line(tui, grid, row, startcol, endcol, clearcol, g->cur_attr, lineflags,
                (const schar_T *)grid_line_buf_char, grid_line_buf_attr);
+}
+
+/// Handles the "screenshot" ui-event.
+void ui_client_event_screenshot(Array args)
+{
+  if (args.size < 1 || args.items[0].type != kObjectTypeString) {
+    ELOG("Error handling UI event 'screenshot'");
+    return;
+  }
+  StringBuilder data = KV_INITIAL_VALUE;
+  tui_screenshot(tui, &data);
+  MAXSIZE_TEMP_ARRAY(lua_args, 2);
+  ADD_C(lua_args, args.items[0]);
+  ADD_C(lua_args, STRING_OBJ(cbuf_as_string(data.items, data.size)));
+  MAXSIZE_TEMP_ARRAY(exec_args, 2);
+  ADD_C(exec_args, STATIC_CSTR_AS_OBJ("local path, data = ... "
+                                      "local f = assert(io.open(path, 'wb')) "
+                                      "f:write(data) f:close()"));
+  ADD_C(exec_args, ARRAY_OBJ(lua_args));
+  rpc_send_event(ui_client_channel_id, "nvim__exec_lua_fast", exec_args);
+  kv_destroy(data);
 }
 
 /// Handles the "connect" ui-event.

@@ -2104,13 +2104,6 @@ Array nvim__inspect_cell(Integer grid, Integer row, Integer col, Arena *arena, E
   return ret;
 }
 
-/// @nodoc
-void nvim__screenshot(String path)
-  FUNC_API_FAST
-{
-  ui_call_screenshot(path);
-}
-
 /// For testing. The condition in schar_cache_clear_if_full is hard to
 /// reach, so this function can be used to force a cache clear in a test.
 void nvim__invalidate_glyph_cache(void)
