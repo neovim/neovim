@@ -62,6 +62,17 @@ describe('autoread file watcher', function()
     end)
   end)
 
+  it('reloads a help buffer after a code block is removed', function()
+    local path = open_watched('*test*\n\nExample: >lua\n    print(1)\n<\nvim:ft=help:\n')
+    eq('help', api.nvim_get_option_value('filetype', { buf = 0 }))
+
+    write_file(path, '*test*\nvim:ft=help:\n')
+    retry(nil, 3000, function()
+      eq({ '*test*', 'vim:ft=help:' }, api.nvim_buf_get_lines(0, 0, -1, true))
+    end)
+    eq('', api.nvim_get_vvar('errmsg'))
+  end)
+
   it('reloads on external change; survives hide; undoable; bdelete stops watch', function()
     local path = open_watched('original content\n')
     local bufnr = api.nvim_get_current_buf()
