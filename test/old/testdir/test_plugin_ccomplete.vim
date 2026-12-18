@@ -115,4 +115,33 @@ func Test_ccomplete_no_exec_via_tagfile_name()
   let &titlestring = save_title
 endfunc
 
+" A newline in the name of a tags file must not end the vimgrep command and
+" have the rest of the name executed as an Ex command.
+func Test_ccomplete_no_exec_via_tagfile_name_newline()
+  CheckUnix
+  let dir = "Xcc\nset\ttitlestring=INJECTED"
+  call mkdir(dir, 'pR')
+  let tagsfile = dir .. '/tags'
+  call writefile(["!_TAG_FILE_SORTED\t0\t/0/",
+        \ "myvar\tmain.c\t/^x$/;\"\tv\ttyperef:struct:mystruct",
+        \ "alpha\tmain.c\t/^x$/;\"\tm\tstruct:mystruct",
+        \ ], tagsfile)
+
+  let save_tags = &tags
+  let save_title = &titlestring
+  let &tags = fnamemodify(tagsfile, ':p')
+  set titlestring=orig
+
+  new
+  call ccomplete#Complete(1, '')
+  call ccomplete#Complete(0, 'myvar.')
+
+  call assert_equal('orig', &titlestring,
+        \ 'tags file name was executed as an Ex command during omni-completion')
+
+  bwipe!
+  let &tags = save_tags
+  let &titlestring = save_title
+endfunc
+
 " vim: shiftwidth=2 sts=2 expandtab
