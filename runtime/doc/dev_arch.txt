@@ -197,6 +197,10 @@ compiled directly, rather it parsed by
 functions used by the source files above. It also generates metadata
 accessible as `api_info().ui_events`.
 
+UI events must not require the UI to act on the local system
+(|dev-ui-security|). Instead the UI can send data back to the server, like
+"screenshot" in `ui_client.c`.
+
 See commit d3a8e9217f39c59dd7762bd22a76b8bd03ca85ff for an example of adding
 a new UI event. Remember to bump NVIM_API_LEVEL if it wasn't already during
 this development cycle.
