@@ -378,11 +378,13 @@ local function get_ssh_cmd(ssh_uri, opts)
     log().warn(('ControlPath too long, no multiplexing: %s'):format(mux_path))
     mux_path = 'none'
   end
+
+  local batch_mode = vim.env.SSH_ASKPASS and 'no' or 'yes'
   local ssh_cmd = vim.list_extend(vim.list_slice(M.ssh_cmd), {
     '-T',
-    -- Fails instead of prompting for a password or key passphrase.
+    -- BatchMode=yes fails instead of prompting for a password.
     '-o',
-    'BatchMode=yes',
+    'BatchMode=' .. batch_mode,
     '-o',
     'ControlMaster=auto',
     '-o',
