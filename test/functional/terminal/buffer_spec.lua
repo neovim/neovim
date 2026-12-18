@@ -1146,14 +1146,29 @@ describe(':terminal buffer', function()
   local function check_term_rep(subcmd, count, scrollback)
     local screen = Screen.new(50, 7)
     api.nvim_set_option_value('scrollback', scrollback, {})
-    api.nvim_create_autocmd('TermClose', { command = 'let g:did_termclose = 1' })
+    local ns = api.nvim_create_namespace('nvim.terminal.exitmsg')
+    exec_lua(function()
+      vim.api.nvim_create_autocmd('TermClose', {
+        callback = function(ev)
+          vim.g.did_termclose = {
+            buftype = vim.bo[ev.buf].buftype,
+            exitmsg = #vim.api.nvim_buf_get_extmarks(ev.buf, ns, 0, -1, {}),
+            deferred = #vim.api.nvim_get_autocmds({ event = 'TermOpen', buf = ev.buf }),
+          }
+        end,
+      })
+    end)
     fn.jobstart({ testprg('shell-test'), subcmd, count, 'TEST' }, { term = true })
     retry(nil, 10000 + count, function()
-      eq(1, api.nvim_get_var('did_termclose'))
+      eq(1, fn.exists('g:did_termclose'))
     end)
-    -- If this passes but the screen lacks the exit message, then it was placed but not drawn. #43157
-    local ns = api.nvim_create_namespace('nvim.terminal.exitmsg')
-    eq({ { 1, api.nvim_buf_line_count(0) - 1, 0 } }, api.nvim_buf_get_extmarks(0, ns, 0, -1, {}))
+    -- If this passes but the screen lacks the exit message, then it was placed but not drawn.
+    -- If it fails, `did_termclose` shows what the default TermClose handler did. #43157
+    eq(
+      { { 1, api.nvim_buf_line_count(0) - 1, 0 } },
+      api.nvim_buf_get_extmarks(0, ns, 0, -1, {}),
+      vim.inspect(api.nvim_get_var('did_termclose'))
+    )
     feed('i')
     screen:expect(([[
       %d: TEST{MATCH: +}|
