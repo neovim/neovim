@@ -74,6 +74,10 @@ vim.keymap.set('n', '[[', function()
 end, { buf = 0, silent = false, desc = 'Jump to previous section' })
 
 local parser = assert(vim.treesitter.get_parser(0, 'vimdoc'))
+-- A file reload runs FileType before notifying the cached parser of the new text.
+if next(parser:trees()) then
+  parser:invalidate(true)
+end
 
 local function runnables()
   ---@type table<integer, { lang: string, code: string }>
