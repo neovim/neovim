@@ -120,7 +120,7 @@ struct TUIData {
     bool resize_events : 1;
   } modes;
 
-  FILE *screenshot;
+  StringBuilder *screenshot;  ///< Captures output instead of writing it to the terminal.
   cursorentry_T cursor_shapes[SHAPE_IDX_COUNT];
   HlAttrs clear_attrs;
   kvec_t(HlAttrs) attrs;
@@ -1875,20 +1875,16 @@ void tui_set_icon(TUIData *tui, String icon)
 {
 }
 
-void tui_screenshot(TUIData *tui, String path)
+/// Captures the output to redraw the whole screen, into `out`.
+void tui_screenshot(TUIData *tui, StringBuilder *out)
 {
-  FILE *f = fopen(path.data, "w");
-  if (f == NULL) {
-    return;
-  }
-
   UGrid *grid = &tui->grid;
   flush_buf(tui, kFlushBufFinal);
   grid->row = 0;
   grid->col = 0;
 
-  tui->screenshot = f;
-  fprintf(f, "%d,%d\n", grid->height, grid->width);
+  tui->screenshot = out;
+  kv_printf(*out, "%d,%d\n", grid->height, grid->width);
   terminfo_out(tui, kTerm_clear_screen);
   for (int i = 0; i < grid->height; i++) {
     cursor_goto(tui, i, 0);
@@ -1901,8 +1897,6 @@ void tui_screenshot(TUIData *tui, String path)
   }
   flush_buf(tui, kFlushBufFinal);
   tui->screenshot = NULL;
-
-  fclose(f);
 }
 
 void tui_option_set(TUIData *tui, String name, Object value)
@@ -2677,7 +2671,7 @@ static void flush_buf(TUIData *tui, FlushBufFinish finish)
 
   if (tui->screenshot) {
     for (size_t i = 0; i < ARRAY_SIZE(bufs); i++) {
-      fwrite(bufs[i].base, bufs[i].len, 1, tui->screenshot);
+      kv_concat_len(*tui->screenshot, bufs[i].base, bufs[i].len);
     }
   } else {
     unsigned nbufs = ARRAY_SIZE(bufs);
