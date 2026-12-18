@@ -144,7 +144,7 @@ UI
 
 VIMSCRIPT
 
-• todo
+• |sha256()| can be called from |api-fast| context (e.g. |vim.uv| callbacks).
 
 ==============================================================================
 CHANGED FEATURES                                                 *news-changed*

@@ -10092,6 +10092,9 @@ sha256({expr})                                                        *sha256()*
 		checksum of {expr}.
 		{expr} is a String or a Blob.
 
+                Attributes: ~
+                  |api-fast|
+
                 Parameters: ~
                   • {expr} (`string`)
 
