@@ -4884,7 +4884,7 @@ region does have a start pattern "\/*" and an end pattern "*\/".
 The "maxlines" argument can be used to restrict the search to a number of
 lines.	The "minlines" argument can be used to at least start a number of
 lines back (e.g., for when there is some construct that only takes a few
-lines, but it hard to sync on).
+lines, but it is hard to sync on).
 
 Note: Syncing on a C comment doesn't work properly when strings are used
 that cross a line and contain a "*/".  Since letting strings cross a line

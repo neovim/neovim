@@ -8,11 +8,11 @@
 " Contributor:  Karsten Hopp <karsten@redhat.com>
 " Contributor:  Fionn Fitzmaurice (github.com/fionn)
 " Originally:	2009-07-09
-" Last Change:	2026 Mar 11
+" Last Change:	2026 Dec 8
 " 2026 Sep 27 by Vim project: update secure keywords #21376
 " 2026 Sep 27 by Vim project: fix typo #21390
 " 2026 Sep 28 by Vim project: update syntax file #21387
-" SSH Version:	10.1p1
+" SSH Version:	10.6p2
 "
 
 " Setup
@@ -29,13 +29,12 @@ syn case match
 
 
 " Comments
-syn match sshdconfigComment "^#.*$" contains=sshdconfigTodo
-syn match sshdconfigComment "\s#.*$" contains=sshdconfigTodo
+syn match sshdconfigComment "\%(^\|\s\)\zs#.*$" contains=sshdconfigTodo
 
 syn keyword sshdconfigTodo TODO FIXME NOTE contained
 
 " Constants
-syn keyword sshdconfigYesNo yes no none
+syn keyword sshdconfigYesNo yes no none all
 
 syn keyword sshdconfigAddressFamily any inet inet6
 
@@ -46,63 +45,33 @@ syn keyword sshdconfigTcpForwarding local remote
 syn keyword sshdconfigRootLogin prohibit-password without-password forced-commands-only
 
 syn keyword sshdconfigPubkeyAuthOptions touch-required verify-required
+syn match   sshdconfigPubkeyAuthOptions "\<max-pk-ok:\d\{1,3}\>"
 
-syn keyword sshdconfigCiphers 3des-cbc
+syn keyword sshdconfigCiphers 3des-cbc aes128-cbc aes192-cbc aes256-cbc
+syn keyword sshdconfigCiphers aes128-ctr aes192-ctr aes256-ctr
+syn match   sshdconfigCiphers "\<\%(aes\%(128\|256\)-gcm\|chacha20-poly1305\)@openssh\.com\>"
 syn keyword sshdconfigCiphersDeprecated blowfish-cbc cast128-cbc arcfour arcfour128 arcfour256
-syn keyword sshdconfigCiphers aes128-cbc
-syn keyword sshdconfigCiphers aes192-cbc
-syn keyword sshdconfigCiphers aes256-cbc
 syn match   sshdconfigCiphersDeprecated "\<rijndael-cbc@lysator\.liu\.se\>"
-syn keyword sshdconfigCiphers aes128-ctr
-syn keyword sshdconfigCiphers aes192-ctr
-syn keyword sshdconfigCiphers aes256-ctr
-syn match   sshdconfigCiphers "\<aes128-gcm@openssh\.com\>"
-syn match   sshdconfigCiphers "\<aes256-gcm@openssh\.com\>"
-syn match   sshdconfigCiphers "\<chacha20-poly1305@openssh\.com\>"
 
-syn keyword sshdconfigMAC hmac-sha1
-syn keyword sshdconfigMAC hmac-sha1-96
-syn keyword sshdconfigMAC hmac-sha2-256
-syn keyword sshdconfigMAC hmac-sha2-512
-syn keyword sshdconfigMAC hmac-md5
-syn keyword sshdconfigMAC hmac-md5-96
-syn match   sshdconfigMACDeprecated "\<hmac-ripemd160\%(@openssh\.com\)\?\>"
-syn match   sshdconfigMAC "\<umac-64@openssh\.com\>"
-syn match   sshdconfigMAC "\<umac-128@openssh\.com\>"
-syn match   sshdconfigMAC "\<hmac-sha1-etm@openssh\.com\>"
-syn match   sshdconfigMAC "\<hmac-sha1-96-etm@openssh\.com\>"
-syn match   sshdconfigMAC "\<hmac-sha2-256-etm@openssh\.com\>"
-syn match   sshdconfigMAC "\<hmac-sha2-512-etm@openssh\.com\>"
-syn match   sshdconfigMAC "\<hmac-md5-etm@openssh\.com\>"
-syn match   sshdconfigMAC "\<hmac-md5-96-etm@openssh\.com\>"
-syn match   sshdconfigMACDeprecated "\<hmac-ripemd160-etm@openssh\.com\>"
-syn match   sshdconfigMAC "\<umac-64-etm@openssh\.com\>"
-syn match   sshdconfigMAC "\<umac-128-etm@openssh\.com\>"
+syn keyword sshdconfigMAC hmac-sha1 hmac-sha1-96 hmac-sha2-256 hmac-sha2-512
+syn match   sshdconfigMAC "\<hmac-sha1\%(-96\)\?-etm@openssh\.com\>"
+syn match   sshdconfigMAC "\<hmac-sha2-\%(256\|512\)-etm@openssh\.com\>"
+syn keyword sshdconfigMAC hmac-md5 hmac-md5-96
+syn match   sshdconfigMAC "\<hmac-md5\%(-96\)\?-etm@openssh\.com\>"
+syn match   sshdconfigMAC "\<umac-\%(64\|128\)\%(-etm\)\?@openssh\.com\>"
+syn match   sshdconfigMACDeprecated "\<hmac-ripemd160\%(-etm\)\?@openssh\.com\>"
 
-syn keyword sshdconfigHostKeyAlgo ssh-mldsa44-ed25519
-syn keyword sshdconfigHostKeyAlgo ssh-mldsa44-ed25519-cert
-syn keyword sshdconfigHostKeyAlgo ssh-ed25519
-syn match sshdconfigHostKeyAlgo "\<ssh-ed25519-cert-v01@openssh\.com\>"
-syn match sshdconfigHostKeyAlgo "\<sk-ssh-ed25519@openssh\.com\>"
-syn match sshdconfigHostKeyAlgo "\<sk-ssh-ed25519-cert-v01@openssh\.com\>"
-syn keyword sshdconfigHostKeyAlgo ssh-rsa
-syn keyword sshdconfigHostKeyAlgo rsa-sha2-256
-syn keyword sshdconfigHostKeyAlgo rsa-sha2-512
+syn keyword sshdconfigHostKeyAlgo ssh-mldsa44-ed25519 ssh-mldsa44-ed25519-cert
+syn keyword sshdconfigHostKeyAlgo ssh-ed25519 ssh-rsa
+syn match   sshdconfigHostKeyAlgo "\<ssh-\%(ed25519\|rsa\)-cert-v01@openssh\.com\>"
+syn match   sshdconfigHostKeyAlgo "\<sk-ssh-ed25519\%(-cert-v01\)\?@openssh\.com\>"
+syn keyword sshdconfigHostKeyAlgo ecdsa-sha2-nistp256 ecdsa-sha2-nistp384 ecdsa-sha2-nistp521
+syn match   sshdconfigHostKeyAlgo "\<ecdsa-sha2-nistp\%(256\|384\|521\)-cert-v01@openssh\.com\>"
+syn match   sshdconfigHostKeyAlgo "\<\%(webauthn-\)\?sk-ecdsa-sha2-nistp256\%(-cert-v01\)\?@openssh\.com\>"
+syn keyword sshdconfigHostKeyAlgo rsa-sha2-256 rsa-sha2-512
+syn match   sshdconfigHostKeyAlgo "\<rsa-sha2-\%(256\|512\)-cert-v01@openssh\.com\>"
 syn keyword sshdconfigHostKeyAlgoDeprecated ssh-dss
-syn keyword sshdconfigHostKeyAlgo ecdsa-sha2-nistp256
-syn keyword sshdconfigHostKeyAlgo ecdsa-sha2-nistp384
-syn keyword sshdconfigHostKeyAlgo ecdsa-sha2-nistp521
-syn match sshdconfigHostKeyAlgo "\<ssh-rsa-cert-v01@openssh\.com\>"
-syn match sshdconfigHostKeyAlgo "\<rsa-sha2-256-cert-v01@openssh\.com\>"
-syn match sshdconfigHostKeyAlgo "\<rsa-sha2-512-cert-v01@openssh\.com\>"
-syn match sshdconfigHostKeyAlgoDeprecated "\<ssh-dss-cert-v01@openssh\.com\>"
-syn match sshdconfigHostKeyAlgo "\<ecdsa-sha2-nistp256-cert-v01@openssh\.com\>"
-syn match sshdconfigHostKeyAlgo "\<ecdsa-sha2-nistp384-cert-v01@openssh\.com\>"
-syn match sshdconfigHostKeyAlgo "\<ecdsa-sha2-nistp521-cert-v01@openssh\.com\>"
-syn match sshdconfigHostKeyAlgo "\<\%(webauthn-\)\?sk-ecdsa-sha2-nistp256@openssh\.com\>"
-syn match sshdconfigHostKeyAlgo "\<\%(webauthn-\)\?sk-ecdsa-sha2-nistp256-cert-v01@openssh\.com\>"
-
-syn keyword sshdconfigRootLogin prohibit-password without-password forced-commands-only
+syn match   sshdconfigHostKeyAlgoDeprecated "\<ssh-dss-cert-v01@openssh\.com\>"
 
 syn keyword sshdconfigLogLevel QUIET FATAL ERROR INFO VERBOSE
 syn keyword sshdconfigLogLevel DEBUG DEBUG1 DEBUG2 DEBUG3
@@ -117,22 +86,16 @@ syn keyword sshdconfigIPQoS	ef le
 syn keyword sshdconfigIPQoSDeprecated	lowdelay throughput reliability
 
 syn keyword sshdconfigKexAlgo diffie-hellman-group1-sha1
-syn keyword sshdconfigKexAlgo diffie-hellman-group14-sha1
-syn keyword sshdconfigKexAlgo diffie-hellman-group14-sha256
+syn keyword sshdconfigKexAlgo diffie-hellman-group14-sha1 diffie-hellman-group14-sha256
 syn keyword sshdconfigKexAlgo diffie-hellman-group16-sha512
 syn keyword sshdconfigKexAlgo diffie-hellman-group18-sha512
-syn keyword sshdconfigKexAlgo diffie-hellman-group-exchange-sha1
-syn keyword sshdconfigKexAlgo diffie-hellman-group-exchange-sha256
-syn keyword sshdconfigKexAlgo ecdh-sha2-nistp256
-syn keyword sshdconfigKexAlgo ecdh-sha2-nistp384
-syn keyword sshdconfigKexAlgo ecdh-sha2-nistp521
-syn keyword sshdconfigKexAlgo mlkem768x25519-sha256
-syn keyword sshdconfigKexAlgo mlkem768nistp256-sha256
-syn keyword sshdconfigKexAlgo mlkem1024nistp384-sha384
-
-syn match sshdconfigKexAlgo "\<curve25519-sha256\%(@libssh\.org\)\?\>"
-syn match sshdconfigKexAlgoDeprecated "\<sntrup4591761x25519-sha512@tinyssh\.org\>"
-syn match sshconfigKexAlgo  "\<sntrup761x25519-sha512\%(@openssh\.com\)\?\>"
+syn keyword sshdconfigKexAlgo diffie-hellman-group-exchange-sha1 diffie-hellman-group-exchange-sha256
+syn keyword sshdconfigKexAlgo ecdh-sha2-nistp256 ecdh-sha2-nistp384 ecdh-sha2-nistp521
+syn keyword sshdconfigKexAlgo mlkem768x25519-sha256 mlkem768nistp256-sha256 mlkem1024nistp384-sha384
+syn keyword sshdconfigKexAlgo curve25519-sha256 sntrup761x25519-sha512
+syn match   sshdconfigKexAlgo "\<curve25519-sha256@libssh\.org\>"
+syn match   sshdconfigKexAlgo "\<sntrup761x25519-sha512@openssh\.com\>"
+syn match   sshdconfigKexAlgoDeprecated "\<sntrup4591761x25519-sha512@tinyssh\.org\>"
 
 syn keyword sshdconfigTunnel	point-to-point ethernet
 
@@ -144,11 +107,11 @@ syn match sshdconfigVar	    "%%"
 syn match sshdconfigSpecial "[*?]"
 
 syn match sshdconfigNumber "\<\d\+\>"
-syn match sshdconfigHostPort "\<\(\d\{1,3}\.\)\{3}\d\{1,3}\(:\d\+\)\?\>"
-syn match sshdconfigHostPort "\<\([-a-zA-Z0-9]\+\.\)\+[-a-zA-Z0-9]\{2,}\(:\d\+\)\?\>"
+syn match sshdconfigHostPort "\<\%(\d\{1,3}\.\)\{3}\d\{1,3}\%(:\d\+\)\?\>"
+syn match sshdconfigHostPort "\<\%([-a-zA-Z0-9]\+\.\)\+[-a-zA-Z0-9]\{2,}\%(:\d\+\)\?\>"
 " FIXME: this matches quite a few things which are NOT valid IPv6 addresses
-syn match sshdconfigHostPort "\<\(\x\{,4}:\)\+\x\{,4}:\d\+\>"
-syn match sshdconfigTime "\<\(\d\+[sSmMhHdDwW]\)\+\>"
+syn match sshdconfigHostPort "\<\%(\x\{,4}:\)\+\x\{,4}:\d\+\>"
+syn match sshdconfigTime "\<\%(\d\+[sSmMhHdDwW]\)\+\>"
 
 
 " case off
@@ -267,6 +230,7 @@ syn keyword sshdconfigKeyword UnusedConnectionTimeout
 syn keyword sshdconfigKeyword UseDNS
 syn keyword sshdconfigKeyword UsePAM
 syn keyword sshdconfigKeyword VersionAddendum
+syn keyword sshdconfigKeyword WarnWeakCrypto
 syn keyword sshdconfigKeyword X11DisplayOffset
 syn keyword sshdconfigKeyword X11Forwarding
 syn keyword sshdconfigKeyword X11MaxDisplays
