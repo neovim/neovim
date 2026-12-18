@@ -598,7 +598,12 @@ void ui_flush(void)
   if (*cwd != NUL && !strequal(cwd, ui_cwd)) {
     xfree(ui_cwd);
     ui_cwd = xstrdup(cwd);
-    ui_call_chdir(cstr_as_string(ui_cwd));
+    char host[UV_MAXHOSTNAMESIZE];
+    size_t host_len = sizeof(host);
+    if (uv_os_gethostname(host, &host_len) != 0) {
+      host_len = 0;
+    }
+    ui_call_chdir(cstr_as_string(ui_cwd), cbuf_as_string(host, host_len));
   }
 
   static bool cursor_was_obscured = false;

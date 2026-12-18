@@ -1400,7 +1400,7 @@ static CursorShape tui_cursor_decode_shape(const char *shape_str)
   } else if (strequal(shape_str, "horizontal")) {
     shape = SHAPE_HOR;
   } else {
-    WLOG("Unknown shape value '%s'", shape_str);
+    WLOG("Unknown shape value '%.100s'", shape_str);
     shape = SHAPE_BLOCK;
   }
   return shape;
@@ -1933,11 +1933,20 @@ void tui_option_set(TUIData *tui, String name, Object value)
   }
 }
 
-void tui_chdir(TUIData *tui, String path)
+/// Sets CWD of the TUI. Some programs (tmux) look at CWD of the foreground process. #21771
+void tui_chdir(TUIData *tui, String path, String host)
 {
+  char local_host[UV_MAXHOSTNAMESIZE];
+  size_t local_host_len = sizeof(local_host);
+  if (uv_os_gethostname(local_host, &local_host_len) != 0) {
+    local_host_len = 0;
+  }
+  if (host.size != local_host_len || memcmp(host.data, local_host, host.size) != 0) {
+    return;  // Path is on another machine.
+  }
   int err = uv_chdir(path.data);
   if (err != 0) {
-    ELOG("Failed to chdir to %s: %s", path.data, uv_strerror(err));
+    ELOG("Failed to chdir to %.100s: %s", path.data, uv_strerror(err));
   }
 }
 

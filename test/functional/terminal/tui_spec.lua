@@ -5417,11 +5417,13 @@ describe('TUI client', function()
 
     -- Use FFI to send a chdir event to a non-directory path.
     server_exec_lua(ffi_str_defs .. [[
-      ffi.cdef('void ui_call_chdir(String path);')
-      ffi.C.ui_call_chdir(to_api_string('README.md'))
+      ffi.cdef('void ui_call_chdir(String path, String host);')
+      ffi.C.ui_call_chdir(to_api_string('CMakeLists.txt'), to_api_string('other-host'))
+      ffi.C.ui_call_chdir(to_api_string('README.md'), to_api_string(vim.fn.hostname()))
     ]])
     screen_client:expect_unchanged()
     assert_log('Failed to chdir to README%.md: not a directory', testlog)
+    t.assert_nolog('CMakeLists', testlog) -- Path on another machine is ignored.
   end)
 
   it('nvim_ui_send works with remote client #36317', function()
@@ -5465,6 +5467,8 @@ describe('TUI client', function()
       local events = {
         { 'grid_resize', { 1, 50, 6 } },
         { 'grid_resize', { 1, -1, 6 } },
+        { 'grid_resize', { 1, 'x', 6 } },
+        { 'chdir', { 'x' } },
         { 'grid_cursor_goto', { 1, 1000, 5 } },
         { 'flush', {} },
         { 'grid_cursor_goto', { 1, 1000, 1 } },
@@ -5529,6 +5533,8 @@ describe('TUI client', function()
     for _, event in ipairs({ 'grid_resize', 'grid_line', 'grid_scroll', 'hl_attr_define' }) do
       assert_log(("Invalid UI event: '%s' out of range"):format(event), testlog, 100)
     end
+    assert_log("Invalid UI event: 'grid_resize' arg 2: expected Integer, got String", testlog, 100)
+    assert_log("Invalid UI event: 'chdir' expected 2 args, got 1", testlog, 100)
     eq(nil, read_file(dump))
 
     -- UI client exits if the server sends invalid data.
