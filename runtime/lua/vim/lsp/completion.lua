@@ -185,6 +185,13 @@ local function apply_snippet(item)
 end
 
 --- @param item lsp.CompletionItem
+--- @return string?
+local function get_insert_text(item)
+  local text = item.textEdit and item.textEdit.newText or nonempty(item.insertText)
+  return text and (text:gsub('\r\n?', '\n'))
+end
+
+--- @param item lsp.CompletionItem
 --- @param word string
 --- @param prefix string
 --- @param match fun(word: string, prefix: string): boolean
@@ -231,15 +238,12 @@ local function get_completion_word(item, prefix, match)
     else
       return item.label
     end
-  elseif item.textEdit then
-    local word = item.textEdit.newText
-    word = string.gsub(word, '\r\n?', '\n')
-    word = word:match('([^\n]*)') or word
-    return fallback_filtertext(item, word, prefix, match)
-  elseif item.insertText and item.insertText ~= '' then
-    local word = string.gsub(item.insertText, '\r\n?', '\n')
-    word = word:match('([^\n]*)') or word
-    return fallback_filtertext(item, word, prefix, match)
+  else
+    local text = get_insert_text(item)
+    if text then
+      local word = text:match('([^\n]*)') or text
+      return fallback_filtertext(item, word, prefix, match)
+    end
   end
   return item.label
 end
@@ -616,6 +620,7 @@ function M._lsp_to_complete_items(
           nvim = {
             lsp = {
               completion_item = item,
+              pad_bytes = pad ~= '' and #pad or nil,
               info_kind = info_kind,
               completion_item_needs_resolving = server_supports_resolve and not info_complete,
               client_id = client_id,
@@ -986,6 +991,10 @@ local function on_complete_done()
   local bufnr = api.nvim_get_current_buf()
   local expand_snippet = completion_item.insertTextFormat == protocol.InsertTextFormat.Snippet
     and (completion_item.textEdit ~= nil or nonempty(completion_item.insertText) ~= nil)
+  local text = not expand_snippet
+    and completion_item.insertTextMode == protocol.InsertTextMode.asIs
+    and get_insert_text(completion_item)
+  local lines = text and text:find('\n', 1, true) and vim.split(text, '\n', { plain = true })
 
   Context:reset()
 
@@ -1002,7 +1011,7 @@ local function on_complete_done()
   local context_cursor = assert(Context.cursor)
 
   local function clear_word()
-    if not expand_snippet then
+    if not expand_snippet and not lines then
       return nil
     end
 
@@ -1010,7 +1019,7 @@ local function on_complete_done()
     api.nvim_buf_set_text(
       bufnr,
       context_cursor[1] - 1,
-      context_cursor[2] - 1,
+      context_cursor[2] - 1 + (lines and user_data.pad_bytes or 0),
       cursor_row,
       cursor_col,
       { '' }
@@ -1039,6 +1048,10 @@ local function on_complete_done()
   end
   if expand_snippet then
     apply_snippet(completion_item)
+  elseif lines then
+    local row, col = unpack(api.nvim_win_get_cursor(0))
+    api.nvim_buf_set_text(bufnr, row - 1, col, row - 1, col, lines)
+    api.nvim_win_set_cursor(0, { row + #lines - 1, #lines[#lines] })
   end
 
   -- Nothing to gain if the item carried its edits, or it cannot be resolved.

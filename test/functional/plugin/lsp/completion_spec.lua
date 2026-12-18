@@ -1427,6 +1427,66 @@ describe('vim.lsp.completion: integration', function()
     end)
   end)
 
+  it('preserves the indentation of as-is multiline completion text', function()
+    create_server('dummy', {
+      isIncomplete = false,
+      items = {
+        {
+          label = 'return True',
+          insertText = 'return True\n    else:\n        return False',
+          insertTextMode = 1,
+        },
+      },
+    })
+    n.command('set completeopt=menuone,noselect')
+    feed('i        ret<C-x><C-o>')
+    wait_for_pum()
+    feed('<C-n><C-y>')
+    eq(
+      { '        return True', '    else:', '        return False' },
+      n.api.nvim_buf_get_lines(0, 0, -1, true)
+    )
+    eq({ 3, #'        return False' }, n.api.nvim_win_get_cursor(0))
+  end)
+
+  it('applies as-is multiline textEdit with additional edits', function()
+    create_server('dummy', {
+      isIncomplete = false,
+      itemDefaults = { insertTextMode = 1 },
+      items = {
+        {
+          label = 'alias',
+          filterText = 'ali',
+          textEdit = {
+            range = {
+              start = { line = 0, character = 4 },
+              ['end'] = { line = 0, character = 7 },
+            },
+            newText = 'actual\r\n\tcontinuation',
+          },
+          additionalTextEdits = {
+            {
+              range = {
+                start = { line = 0, character = 0 },
+                ['end'] = { line = 0, character = 0 },
+              },
+              newText = 'import module\n',
+            },
+          },
+        },
+      },
+    })
+    n.command('set completeopt=menuone,noselect expandtab')
+    feed('i    ali suffix<Esc>0w3li<C-x><C-o>')
+    wait_for_pum()
+    feed('<C-n><C-y>')
+    eq(
+      { 'import module', '    actual', '\tcontinuation suffix' },
+      n.api.nvim_buf_get_lines(0, 0, -1, true)
+    )
+    eq({ 3, #'\tcontinuation' }, n.api.nvim_win_get_cursor(0))
+  end)
+
   it('puts cursor at the end of completed word', function()
     local completion_list = {
       isIncomplete = false,

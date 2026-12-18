@@ -270,6 +270,11 @@ local constants = {
     Snippet = 2,
   },
 
+  InsertTextMode = {
+    asIs = 1,
+    adjustIndentation = 2,
+  },
+
   -- A set of predefined code action kinds
   CodeActionKind = {
     -- Empty kind.
