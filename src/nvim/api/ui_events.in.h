@@ -37,8 +37,9 @@ void set_title(String title)
   FUNC_API_SINCE(3);
 void set_icon(String icon)
   FUNC_API_SINCE(3);
+// UI sends the current screen to the server, which writes it to `path` (nvim_exec_lua).
 void screenshot(String path)
-  FUNC_API_SINCE(7);
+  FUNC_API_SINCE(7) FUNC_API_REMOTE_ONLY FUNC_API_REMOTE_IMPL FUNC_API_CLIENT_IMPL;
 void option_set(String name, Object value)
   FUNC_API_SINCE(4);
 void chdir(String path)
