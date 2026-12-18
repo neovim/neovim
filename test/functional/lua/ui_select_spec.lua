@@ -161,6 +161,32 @@ describe('vim.ui.select()', function()
       eq('XselTagB.c', got.items[2].file)
     end)
 
+    for _, keys in ipairs({ '<C-W>g<C-]>', '<C-W>g]' }) do
+      it(keys .. ' opens the selected tag in a split #43351', function()
+        prepare_test()
+        setup_async_picker(2)
+        api.nvim_set_current_line('foo')
+        n.feed(keys)
+        retry(nil, 1000, function()
+          eq('XselTagB.c', n.fn.bufname())
+        end)
+        eq(2, n.fn.winnr('$'))
+      end)
+    end
+
+    it('<C-W>g} opens the selected tag in the preview window', function()
+      prepare_test()
+      setup_async_picker(2)
+      api.nvim_set_current_line('foo')
+      local original = api.nvim_get_current_win()
+      n.feed('<C-W>g}')
+      retry(nil, 1000, function()
+        eq(n.fn.bufnr('XselTagB.c'), n.fn.winbufnr(1))
+      end)
+      eq(1, n.fn.getwinvar(1, '&previewwindow'))
+      eq(original, api.nvim_get_current_win())
+    end)
+
     it('does nothing when the user cancels', function()
       prepare_test()
 

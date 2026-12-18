@@ -10,17 +10,14 @@ local M = {}
 --- @field extra? string
 --- @field cur boolean True if this is the currently-active tagstack match.
 
---- Implements `do_tag()` (`:tselect`, ambiguous `:tag`, …) via vim.ui.select().
+--- Implements tag selection (`:tselect`, ambiguous `:tjump`, …) via vim.ui.select().
 ---
---- async: returns immediately, the chosen tag is applied later by re-running
---- `:[mods] [idx]tag {tagname}` (or `stag`) from `on_choice`.
+--- The jump runs after `do_tag()` returns.
 ---
 --- @param eap vim._core.ExCmdArgs Original :tselect/:stselect/… invocation.
---- @param extra { items: vim._core.tag.Match[], tagname: string }
+--- @param extra { items: vim._core.tag.Match[], tagname: string, cmd: 'tag'|'stag'|'ptag' }
 function M.select_tag(eap, extra)
-  local items, tagname = extra.items, extra.tagname
-  -- :stag/:stselect/:stjump need a split when re-invoked.
-  local stag = eap.name:sub(1, 1) == 's'
+  local items, tagname, cmd = extra.items, extra.tagname, extra.cmd
   -- `eap.mods` is the raw modifier string (e.g. ":vert silent").
   local mods_str = eap.mods ~= '' and (eap.mods .. ' ') or ''
 
@@ -48,9 +45,8 @@ function M.select_tag(eap, extra)
     if not idx then
       return
     end
-    -- Queue ":[mods] [idx](s)tag {tagname}" as user input, so the recursive do_tag runs via the
-    -- normal input-dispatch loop. Using vim.schedule + vim.cmd can hang bc of "Press ENTER".
-    local cmd = stag and 'stag' or 'tag'
+    -- Queue the command as user input so do_tag runs in the normal input loop.
+    -- With vim.schedule + vim.cmd, Nvim can hang at the "Press ENTER" prompt.
     vim.fn.feedkeys(vim.keycode(('<Cmd>%s%d%s %s<CR>'):format(mods_str, idx, cmd, tagname)), 'in')
   end)
 end

@@ -802,9 +802,10 @@ static void select_tag_match(exarg_T *eap, bool new_tag, bool use_tagstack, int 
     tv_list_append_tv(items_tv.vval.v_list, &item);
   }
 
-  // Pass items + tag name as a dict via the `extra` slot of nlua_call_excmd. Lua decides whether
-  // to use `:tag` or `:stag` from `eap.name` (e.g. "tselect" vs "stselect").
+  // Check for a preview first because CTRL-W g } also sets postponed_split.
+  const char *cmd = g_do_tagpreview != 0 ? "ptag" : postponed_split != 0 ? "stag" : "tag";
   dict_T *extra_d = tv_dict_alloc();
+  tv_dict_add_str(extra_d, S_LEN("cmd"), cmd);
   tv_dict_add_list(extra_d, S_LEN("items"), items_tv.vval.v_list);
   items_tv.vval.v_list->lv_refcount++;  // dict keeps a ref
   tv_dict_add_str(extra_d, S_LEN("tagname"), name);
