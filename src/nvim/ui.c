@@ -35,6 +35,7 @@
 #include "nvim/option_defs.h"
 #include "nvim/option_vars.h"
 #include "nvim/os/fs.h"
+#include "nvim/os/os.h"
 #include "nvim/os/os_defs.h"
 #include "nvim/os/time.h"
 #include "nvim/state_defs.h"
@@ -599,11 +600,8 @@ void ui_flush(void)
     xfree(ui_cwd);
     ui_cwd = xstrdup(cwd);
     char host[UV_MAXHOSTNAMESIZE];
-    size_t host_len = sizeof(host);
-    if (uv_os_gethostname(host, &host_len) != 0) {
-      host_len = 0;
-    }
-    ui_call_chdir(cstr_as_string(ui_cwd), cbuf_as_string(host, host_len));
+    os_get_hostname(host, sizeof(host));
+    ui_call_chdir(cstr_as_string(ui_cwd), cstr_as_string(host));
   }
 
   static bool cursor_was_obscured = false;

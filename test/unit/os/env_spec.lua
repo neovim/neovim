@@ -327,6 +327,8 @@ describe('env.c', function()
       local hostname_buf = cstr(255, '')
       cimp.os_get_hostname(hostname_buf, 255)
       eq(hostname, (ffi.string(hostname_buf)))
+      cimp.os_get_hostname(hostname_buf, 3) -- Truncates.
+      eq(hostname:sub(1, 2), (ffi.string(hostname_buf)))
     end)
   end)
 
