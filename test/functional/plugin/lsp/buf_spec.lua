@@ -1744,6 +1744,57 @@ describe('vim.lsp.buf', function()
         end)
       )
     end)
+
+    it('shows diagnostics from partial results before the final response', function()
+      local report = make_report('full', 'Partial error', 1)
+      exec_lua(create_server_definition)
+      exec_lua(function()
+        _G.server = _G._create_server({
+          capabilities = {
+            diagnosticProvider = {
+              documentSelector = vim.NIL,
+              interFileDependencies = false,
+              workspaceDiagnostics = true,
+            },
+          },
+          handlers = {
+            ['workspace/diagnostic'] = function(_, params, callback)
+              _G.pending = { token = params.partialResultToken, respond = callback }
+            end,
+          },
+        })
+        _G.client_id = assert(vim.lsp.start({ name = 'dummy', cmd = _G.server.cmd }))
+        _G.progress_events = 0
+        vim.api.nvim_create_autocmd('LspProgress', {
+          callback = function()
+            _G.progress_events = _G.progress_events + 1
+          end,
+        })
+        vim.lsp.buf.workspace_diagnostics()
+      end)
+
+      local result = exec_lua(function()
+        vim.lsp.handlers['$/progress'](
+          nil,
+          { token = _G.pending.token, value = { items = { report } } },
+          { client_id = _G.client_id, method = '$/progress' }
+        )
+        local diagnostics = vim.diagnostic.get()
+        return {
+          message = diagnostics[1] and diagnostics[1].message,
+          progress_events = _G.progress_events,
+        }
+      end)
+      eq({ message = 'Partial error', progress_events = 0 }, result)
+
+      eq(
+        {},
+        exec_lua(function()
+          _G.pending.respond(nil, { items = {} })
+          return vim.lsp.get_client_by_id(_G.client_id).progress.partialResults
+        end)
+      )
+    end)
   end)
 
   describe('vim.lsp.buf.hover()', function()
