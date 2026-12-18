@@ -66,19 +66,27 @@ describe(':terminal', function()
   it('in normal-mode :split does not move cursor', function()
     if is_os('win') then
       command(
-        [[terminal for /L \\%I in (1,0,2) do ( echo foo & ping -w 100 -n 1 127.0.0.1 > nul )]]
+        -- "@" hides the command itself, which is long and would rewrap on resize.
+        [[terminal for /L \%I in (1,0,2) do @( echo foo & ping -w 100 -n 1 127.0.0.1 > nul )]]
       )
     else
       command([[terminal while true; do echo foo; sleep .1; done]])
     end
-    feed([[<C-\><C-N>M]]) -- move cursor away from last line
-    poke_eventloop()
-    eq(3, eval("line('$')")) -- window height
-    eq(2, eval("line('.')")) -- cursor is in the middle
-    feed(':vsplit<CR>')
-    eq(2, eval("line('.')")) -- cursor stays where we put it
-    feed(':split<CR>')
-    eq(2, eval("line('.')")) -- cursor stays where we put it
+    feed([[<C-\><C-N>]])
+    local function wait_output(lnum)
+      retry(nil, 4000, function()
+        ok(fn.line('$') > lnum)
+      end)
+    end
+    wait_output(3) -- Fill the window, else :vsplit puts the cursor on the last line.
+    feed('M') -- Move cursor away from last line.
+    local lnum = fn.line('.')
+    neq(lnum, fn.line('$'))
+    for _, cmd in ipairs({ 'vsplit', 'split' }) do
+      feed((':%s<CR>'):format(cmd))
+      wait_output(fn.line('$'))
+      eq(lnum, fn.line('.')) -- Cursor stays where we put it.
+    end
   end)
 
   it('Enter/Leave does not increment jumplist #3723', function()
