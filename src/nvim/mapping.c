@@ -161,7 +161,7 @@ static mapblock_T *map_luaid_scan(mapblock_T *const *mappings, size_t size, int 
   return NULL;
 }
 
-/// Resolves a Lua-mapping id to its callback.
+/// Resolves a Lua mapping-id to its callback.
 ///
 /// @return  Lua callback, or LUA_NOREF if the mapping no longer exists.
 LuaRef map_luaid_get(int n)
