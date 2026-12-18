@@ -3698,6 +3698,13 @@ static bool ins_bs(int c, int mode, int *inserted_space_p)
   // with.
   redo_append_char(c);
 
+  // Move the insertion start back when deleting before it.  Otherwise an
+  // undo break can leave it inside text inserted after the deletion.
+  if (curwin->w_cursor.lnum == Ins.start.lnum
+      && curwin->w_cursor.col < Ins.start.col) {
+    Ins.start.col = curwin->w_cursor.col;
+  }
+
   // If deleted before the insertion point, adjust it
   if (curwin->w_cursor.lnum == Ins.start_orig.lnum
       && curwin->w_cursor.col < Ins.start_orig.col) {
