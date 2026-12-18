@@ -130,7 +130,7 @@ describe('CmdAtom', function()
       feed('3j')
       eq(4, fn.line('.'))
       local ev = atom_last()
-      eq_partial({ type = 'motion', lhs = 'j', keys = '3gj', count = 3 }, ev)
+      eq_partial({ type = 'motion', lhs = '3j', keys = '3gj', count = 3 }, ev)
       -- The "," repeat recipe: replaying the KEYS verbatim repeats the count.
       feed('gg')
       n.exec_lua(([[vim.api.nvim_feedkeys(%q, 'nx', false)]]):format(ev.keys))
@@ -142,9 +142,9 @@ describe('CmdAtom', function()
       feed('gg0')
       feed('3<F6>')
       ev = atom_last()
-      eq({ type = 'mapping', lhs = k('<F6>') }, pick(ev, 'type', 'count', 'lhs'))
-      -- Only the composite carries the mapping's LHS: a subatom is its own input.
-      eq_partial({ keys = '3dl', count = 3, lhs = '3dl' }, ev.atoms[1])
+      eq({ type = 'mapping', lhs = k('3<F6>') }, pick(ev, 'type', 'count', 'lhs'))
+      -- Only the composite carries the typed keys: a subatom has none.
+      eq_partial({ keys = '3dl', count = 3, lhs = '' }, ev.atoms[1])
       -- "." repeats the mapping's EDIT as ONE atom, labeled "." (not "<F6>").
       local before = #atoms()
       feed('.')
@@ -185,7 +185,7 @@ describe('CmdAtom', function()
       local cmdev = atom_last()
       eq_partial({
         type = 'excmd',
-        lhs = ',c',
+        lhs = '3,c',
         keys = k('3<Cmd>call setline(1, "N" . v:count)<NL>'),
         text = 'call setline(1, "N" . v:count)',
         count = 3,
@@ -212,7 +212,7 @@ describe('CmdAtom', function()
       cmdev = atom_last()
       eq_partial({
         type = 'excmd',
-        lhs = ',x',
+        lhs = '2,x',
         keys = k('2<Cmd>call setline(1, "E" . v:count1)<NL>'),
         count = 2,
       }, cmdev)
@@ -249,7 +249,7 @@ describe('CmdAtom', function()
             type = 'operator',
             operator = 'd',
             count = 2,
-            lhs = k(('ds%s'):format(input)),
+            lhs = k(('%ss%s'):format(prefix, input)),
             keys = k('2d<Cmd>lua table.insert(_G._log, { "e", 2 })<NL>'),
           }, atom_last())
         end
@@ -268,7 +268,7 @@ describe('CmdAtom', function()
         feed(keys)
         local ev = atom_last()
         eq_partial(
-          { lhs = 'dseq', keys = k('2d<Cmd>let g:read_input = "e" . getcharstr()<NL>q') },
+          { lhs = keys, keys = k('2d<Cmd>let g:read_input = "e" . getcharstr()<NL>q') },
           ev
         )
         eq('eq', api.nvim_get_var('read_input'))
@@ -390,7 +390,7 @@ describe('CmdAtom', function()
       feed('q')
       local evs = atoms()
       eq(1, #evs)
-      eq_partial({ type = 'mapping', lhs = 'q', keys = k('vl<Esc>0l1ix<Esc>l') }, evs[1])
+      eq_partial({ type = 'mapping', lhs = 'vlq', keys = k('vl<Esc>0l1ix<Esc>l') }, evs[1])
       eq_partial({
         { type = 'visual', keys = k('vl<Esc>') },
         { type = 'motion', keys = '0' },
@@ -417,16 +417,20 @@ describe('CmdAtom', function()
       eq({ 'ABaCDbcdefg' }, get_lines())
 
       -- A Normal-mode mapping ending in Insert has the same shape: returning to the starting mode is
-      -- not special, the composite simply spans the session.
+      -- not special, the composite simply spans the session, Insert-mode mappings included.
       command('nnoremap <F3> lli')
+      command('inoremap <F5> X')
       api.nvim_buf_set_lines(0, 0, -1, true, { 'abcdefg' })
       feed('gg0')
       local before = #atoms()
-      feed('<F3>CD<Esc>')
+      feed('<F3>C<F5>D<Esc>')
       evs = atoms()
       eq(before + 1, #evs)
-      eq_partial({ type = 'mapping', lhs = k('<F3>CD<Esc>'), keys = k('ll1iCD<Esc>') }, evs[#evs])
-      eq({ 'abCDcdefg' }, get_lines())
+      eq_partial(
+        { type = 'mapping', lhs = k('<F3>C<F5>D<Esc>'), keys = k('ll1iCXD<Esc>') },
+        evs[#evs]
+      )
+      eq({ 'abCXDcdefg' }, get_lines())
 
       -- Visual round-trip: selection is pending at mapping end, keeps the composite open.
       command('xnoremap <F4> <Esc>jvl')
@@ -438,7 +442,7 @@ describe('CmdAtom', function()
       feed('d')
       evs = atoms()
       eq(before + 1, #evs)
-      eq_partial({ type = 'mapping', lhs = k('<F4>d'), keys = k('vl<Esc>jvld') }, evs[#evs])
+      eq_partial({ type = 'mapping', lhs = k('vl<F4>d'), keys = k('vl<Esc>jvld') }, evs[#evs])
       eq_partial({
         { type = 'visual', keys = k('vl<Esc>') },
         { type = 'motion', keys = 'j' },
@@ -459,25 +463,31 @@ describe('CmdAtom', function()
       eq_partial({ type = 'operator', lhs = k('<F2>'), keys = 'dl' }, atom_last())
       eq({ 'BCD' }, get_lines())
 
-      -- A mapping that stays in the cmdline opens no composite: the accepted cmdline is the atom,
-      -- labeled with the cmdline rather than the LHS.
+      -- A mapping with no Normal-mode tail opens no composite: the accepted cmdline is the atom,
+      -- whether a typed <CR> or the mapping accepts it.
       command('cnoremap <F3> echo 1')
-      local before = #atoms()
-      feed(':<F3><CR>')
-      eq(before + 1, #atoms())
-      eq_partial({ type = 'excmd', lhs = ':echo 1\n', keys = ':echo 1\n' }, atom_last())
+      command('cnoremap <F4> echo 1<CR>')
+      for _, keys in ipairs({ ':<F3><CR>', ':<F4>' }) do
+        local before = #atoms()
+        feed(keys)
+        eq(before + 1, #atoms())
+        eq_partial({ type = 'excmd', lhs = k(keys), keys = ':echo 1\n' }, atom_last())
+      end
     end)
 
     it('Terminal-mode mapping captures Normal-mode tail', function()
       -- Terminal-mode is non-MODE_NORMAL, so atom_map_start() defers the composite.
       command('terminal')
       command('tnoremap <F2> <C-\\><C-n>gg')
+      command('tnoremap <F5> xy')
       atoms_start()
       feed('i') -- Enter Terminal-mode.
+      feed('a<F5>b')
       feed('<F2>')
       eq({
+        -- Job input is never captured: typed keys, or a mapping that stays in Terminal mode.
         { type = 'normal', lhs = 'i', keys = 'i' },
-        { type = 'jump', lhs = k('<F2>'), keys = 'gg' }, -- Labeled with the mapping.
+        { type = 'jump', lhs = k('<F2>'), keys = 'gg' },
       }, atoms_tail(2, 'type', 'lhs', 'keys'))
       eq('nt', api.nvim_get_mode().mode)
 
@@ -721,6 +731,11 @@ describe('CmdAtom', function()
       eq_partial({ type = 'motion', lhs = k('<Esc>'), keys = 'l' }, evs[#evs])
       eq({ 'echo ZZhi' }, get_lines())
       eq({ 1, 7 }, api.nvim_win_get_cursor(0))
+
+      -- No typed command entered this Insert session: the keys typed in it are no atom's.
+      command('startinsert')
+      feed('ZZ<Esc>')
+      eq_partial({ type = 'motion', lhs = k('<Esc>'), keys = 'l' }, atom_last())
     end)
 
     it('crazy mapping captured as type=insert + type=mapping', function()
@@ -1164,7 +1179,7 @@ describe('CmdAtom', function()
             local is_redo_or_undo = ev.data.changed
               and (ev.data.undoseq or 0) <= (vim.b[ev.buf].maxseq or 0)
             vim.b[ev.buf].maxseq = math.max(vim.b[ev.buf].maxseq or 0, ev.data.undoseq or 0)
-            if ev.data.changed and not is_redo_or_undo and ev.data.lhs ~= '.' then
+            if ev.data.changed and not is_redo_or_undo and not ev.data.lhs:match('^%d*%.$') then
               last = ev.data
             end
           end,
@@ -1509,7 +1524,10 @@ describe('CmdAtom', function()
     eq({ '0: X', '1: X', '', 'e', 'c', 'd' }, get_lines())
     local bang = atom_last()
     local keys = ('!ip%s\n'):format(prg)
-    eq_partial({ type = 'operator', operator = '!', lhs = keys, keys = keys }, bang)
+    eq_partial(
+      { type = 'operator', operator = '!', lhs = ('!ip%s\r'):format(prg), keys = keys },
+      bang
+    )
     -- Replay recomputes the range from the motion: the whole 3-line paragraph is replaced.
     feed('4G')
     n.exec_lua(function(keys)
@@ -1579,14 +1597,14 @@ describe('CmdAtom', function()
     feed('ggifoo<Esc>')
     feed('$".p')
     eq('fooonefoo', fn.getline(1))
-    eq_partial({ type = 'insert', lhs = k('1afoo<Esc>'), keys = k('1afoo<Esc>') }, atom_last())
+    eq_partial({ type = 'insert', lhs = '".p', keys = k('1afoo<Esc>') }, atom_last())
     command('nnoremap ,p ".p')
     feed(',p')
     eq_partial({ type = 'insert', lhs = ',p', keys = k('1afoo<Esc>') }, atom_last())
     -- Typed ":put ." emits typed cmdline payload, not the internal ":put _" translation.
     feed(':put .<CR>')
     eq('foo', fn.getline(2))
-    eq_partial({ type = 'excmd', lhs = ':put .\n', keys = ':put .\n', text = 'put .' }, atom_last())
+    eq_partial({ type = 'excmd', lhs = ':put .\r', keys = ':put .\n', text = 'put .' }, atom_last())
   end)
 
   it('exec_stuffed: count before a register is applied once #42468', function()
@@ -1696,7 +1714,7 @@ describe('CmdAtom', function()
       feed(keys)
       local evs = atoms()
       eq(
-        { before + 1, k(expected), k(lhs or expected), type_ or evs[#evs].type },
+        { before + 1, k(expected), k(lhs or keys), type_ or evs[#evs].type },
         { #evs, evs[#evs].keys, evs[#evs].lhs, evs[#evs].type }
       )
     end
@@ -1810,7 +1828,7 @@ describe('CmdAtom', function()
     feed('<Esc>')
     eq_partial({ type = 'visual', lhs = k(',V<Esc>'), keys = k('v<Esc>') }, atom_last())
     -- A mapping whose trailing prefix is completed by TYPED keys ("," + "w")
-    -- ends where its own keys stop: each `lhs` owns only what it produced.
+    -- ends where its own keys stop: each `lhs` owns only the keys typed for it.
     command('set notimeout')
     command('nmap ,x j,')
     command('nnoremap ,w w')
@@ -1820,7 +1838,7 @@ describe('CmdAtom', function()
     eq(before + 2, #atoms())
     eq({
       { type = 'motion', lhs = ',x', keys = 'j' },
-      { type = 'motion', lhs = ',w', keys = 'w' },
+      { type = 'motion', lhs = 'w', keys = 'w' },
     }, atoms_tail(2, 'type', 'lhs', 'keys'))
     command('set notimeout&')
     command('nunmap ,x')
@@ -1834,8 +1852,9 @@ describe('CmdAtom', function()
     atom('x', 'dl', 'x') -- the next command is not folded into the dead composite
     command('nmap ,A ,B')
     command('nmap ,B ,A')
-    feed(',A') -- E223: recursive mapping
-    atom('x', 'dl', 'x')
+    atom(',Ax', 'dl', 'x') -- E223: recursive mapping
+    -- Burst input: the failed "f" discards the mapping it peeked, and keeps its own keys.
+    atom('f|,E', 'f|', 'f|')
     -- Macro playback ("@q") emits its commands' atoms (capture-on-replay);
     -- "@q" itself is a translation, never an atom.
     local total = #atoms()
