@@ -2568,8 +2568,13 @@ bool fnames_relative_to(const char *cwd)
 }
 
 /// Changes whenever Nvim changes CWD (see shorten_fnames()).
-unsigned fnames_dir_gen(void)
+///
+/// @param[out] dir  If not NULL, gets `fnames_dir`: CWD known to Nvim, without a slow getcwd().
+unsigned fnames_dir_gen(const char **dir)
 {
+  if (dir != NULL) {
+    *dir = fnames_dir;
+  }
   return fnames_gen;
 }
 
