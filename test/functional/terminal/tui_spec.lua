@@ -5145,6 +5145,9 @@ describe('TUI bg color', function()
     retry(nil, nil, function()
       eq({ true, 'light' }, { session:request('nvim_eval', '&background') })
     end)
+    -- The TUI's mode 2031 (theme updates) request is written on its next flush.
+    session:request('nvim_command', 'echo "flushed"')
+    screen:expect({ any = 'flushed' })
     command('highlight clear Normal')
     command('set background=dark') -- flip the outer terminal at runtime
     retry(nil, nil, function()
