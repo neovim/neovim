@@ -244,16 +244,17 @@ void ui_refresh(void)
   }
 
   ui_default_colors_set();
+  // Before screen_resize(), so that its flush includes these.
+  ui_mode_info_set();
+  pending_mode_update = true;
+  pending_has_mouse = -1;
 
   int save_p_lz = p_lz;
   p_lz = false;  // convince redrawing() to return true ...
   screen_resize(width, height);
   p_lz = save_p_lz;
 
-  ui_mode_info_set();
-  pending_mode_update = true;
   ui_cursor_shape();
-  pending_has_mouse = -1;
 }
 
 int ui_pum_get_height(void)
