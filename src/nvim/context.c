@@ -528,7 +528,7 @@ static win_T *ctx_win_prep(CtxSwitch *cs, buf_T *buf)
 
 /// Removes the temp win (FKA "autocmd win") prepared by ctx_win_prep() from the window list
 /// (entering it if needed), and releases its pool slot. Caller must restore curwin (the removed
-/// window may be curwin) and the directory state saved in "cs".
+/// window may be curwin) and the directory state saved in `cs`.
 ///
 /// @return  the removed autocmd window.
 static win_T *ctx_win_rest(CtxSwitch *cs)

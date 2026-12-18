@@ -429,6 +429,17 @@ describe('autocmd', function()
         return _G.config.relative
       ]]
     )
+
+    -- aucmd_win is removed even if an autocmd splits it and then fails. #43200
+    local win = api.nvim_get_current_win()
+    command("autocmd BufFilePost * ++once let g:aucmd_win = win_getid() | split | throw 'fail'")
+    eq(
+      'BufFilePost Autocommands for "*": fail',
+      pcall_err(exec_lua, 'vim.api.nvim_buf_set_name(_G.buf, "Xb")')
+    )
+    eq('unknown', fn.win_gettype(eval('g:aucmd_win')))
+    eq({ 'col', { { 'leaf', fn.win_getid(1) }, { 'leaf', win } } }, fn.winlayout())
+    eq(exec_lua('return _G.buf'), fn.winbufnr(1))
   end)
 
   it('cannot close `aucmd_win` in non-current tabpage', function()
