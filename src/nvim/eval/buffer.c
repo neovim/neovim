@@ -336,7 +336,11 @@ void prompt_invoke_callback(void)
   curwin->w_cursor.col = 0;
   curbuf->b_prompt_start.mark.lnum = lnum + 1;
 
-  if (curbuf->b_prompt_callback.type == kCallbackNone) {
+  buf_T *buf = curbuf;
+  bufref_T bufref;
+  set_bufref(&bufref, buf);
+
+  if (buf->b_prompt_callback.type == kCallbackNone) {
     xfree(user_input);
     goto theend;
   }
@@ -345,18 +349,22 @@ void prompt_invoke_callback(void)
   argv[0].vval.v_string = user_input;
   argv[1].v_type = VAR_UNKNOWN;
 
-  callback_call(&curbuf->b_prompt_callback, 1, argv, &rettv);
+  callback_call(&buf->b_prompt_callback, 1, argv, &rettv);
   tv_clear(&argv[0]);
   tv_clear(&rettv);
 
 theend:
+  if (!bufref_valid(&bufref)) {
+    return;
+  }
+
   // clear undo history on submit
-  u_clearallandblockfree(curbuf);
+  u_clearallandblockfree(buf);
 
-  curbuf->b_prompt_start.mark.lnum = curbuf->b_ml.ml_line_count;
-  curbuf->b_prompt_append_new_line = true;
+  buf->b_prompt_start.mark.lnum = buf->b_ml.ml_line_count;
+  buf->b_prompt_append_new_line = true;
 
-  prompt_trim_scrollback(curbuf);
+  prompt_trim_scrollback(buf);
 }
 
 /// @return  true when the interrupt callback was invoked.
