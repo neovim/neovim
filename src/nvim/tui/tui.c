@@ -1937,11 +1937,8 @@ void tui_option_set(TUIData *tui, String name, Object value)
 void tui_chdir(TUIData *tui, String path, String host)
 {
   char local_host[UV_MAXHOSTNAMESIZE];
-  size_t local_host_len = sizeof(local_host);
-  if (uv_os_gethostname(local_host, &local_host_len) != 0) {
-    local_host_len = 0;
-  }
-  if (host.size != local_host_len || memcmp(host.data, local_host, host.size) != 0) {
+  os_get_hostname(local_host, sizeof(local_host));
+  if (!strequal(host.data, local_host)) {
     return;  // Path is on another machine.
   }
   int err = uv_chdir(path.data);
