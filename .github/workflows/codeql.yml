@@ -31,7 +31,7 @@ jobs:
     - uses: $/.github/actions/setup
 
     - name: Initialize CodeQL
-      uses: github/codeql-action/init@v4.39.5
+      uses: github/codeql-action/init@v4.39.6
       with:
         languages: cpp
 
@@ -40,4 +40,4 @@ jobs:
     - uses: $/.github/actions/cache-save
 
     - name: Perform CodeQL Analysis
-      uses: github/codeql-action/analyze@v4.39.5
+      uses: github/codeql-action/analyze@v4.39.6
