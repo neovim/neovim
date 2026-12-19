@@ -9192,10 +9192,10 @@ local options = {
       validation_cb = 'validate_statustabline_rulerformat',
       defaults = {
         if_true = table.concat({
-          "%(%#(%#StatusLineRemote# @%.30(%{ v:lua.require('vim._core.util').remote_host() }%<%) %#) %)",
+          "%(%#(%#StatusLineRemote# @%.30(%{ v:lua.require'vim._core.util'.remote_host() }%<%) %#) %)",
           '%<', -- guards the default truncation from the left against a %< injected via rulerformat
           '%f',
-          "%( %h%w%m%r%{ v:lua.require('vim._core.util').term_exitcode() }%)",
+          "%( %h%w%m%r%{ v:lua.require'vim._core.util'.term_exitcode() }%)",
           '%= ',
           '%(%-10S %)',
           "%{ &busy > 0 ? '◐\226\128\175' : '' }", -- use non-breaking space to avoid fillchar

@@ -1631,6 +1631,54 @@ void nlua_call_user_expand_func(expand_T *xp, typval_T *ret_tv)
   nlua_pop_typval(lstate, ret_tv);
 }
 
+/// Like luaL_loadbuffer(), but reuses the chunk compiled before from the same `code` and `name`.
+/// All Lua code that Nvim runs from a string goes through here: :lua, luaeval(), v:lua,
+/// nvim_exec_lua().
+///
+/// Chunks are kept in a registry table keyed by "name\ncode". The table has weak values, so the GC
+/// drops chunks that aren't running: one-off code doesn't pile up, and code that runs again and
+/// again (e.g. 'statusline' items) is compiled once per GC cycle.
+///
+/// Limitations: only byte-identical code is reused (pass values as arguments, e.g. `_A` or `...`,
+/// instead of concatenating them into the code). A reused chunk is the same function, so changes to
+/// its own environment (`setfenv(1, ...)`) persist to the next run. Errors are not cached.
+static int nlua_loadbuffer(lua_State *lstate, const char *code, size_t len, const char *name)
+{
+  lua_getfield(lstate, LUA_REGISTRYINDEX, "nvim.chunk_cache");
+  if (lua_isnil(lstate, -1)) {  // First use: create the cache.
+    lua_pop(lstate, 1);
+    lua_newtable(lstate);  // [cache]
+    lua_newtable(lstate);  // [cache, metatable]
+    lua_pushstring(lstate, "v");  // Weak values.
+    lua_setfield(lstate, -2, "__mode");
+    lua_setmetatable(lstate, -2);  // [cache]
+    lua_pushvalue(lstate, -1);
+    lua_setfield(lstate, LUA_REGISTRYINDEX, "nvim.chunk_cache");
+  }
+  // Name is part of the key: the same code from another source keeps its own chunk name.
+  lua_pushstring(lstate, name);
+  lua_pushliteral(lstate, "\n");
+  lua_pushlstring(lstate, code, len);
+  lua_concat(lstate, 3);  // [cache, key]
+  lua_pushvalue(lstate, -1);
+  lua_rawget(lstate, -3);  // [cache, key, chunk|nil]
+  if (lua_isnil(lstate, -1)) {  // Not cached (or collected): compile.
+    lua_pop(lstate, 1);
+    int err = luaL_loadbuffer(lstate, code, len, name);  // [cache, key, chunk|errmsg]
+    if (err) {
+      lua_replace(lstate, -3);  // [errmsg, key]
+      lua_pop(lstate, 1);  // [errmsg]
+      return err;
+    }
+    lua_pushvalue(lstate, -2);
+    lua_pushvalue(lstate, -2);
+    lua_rawset(lstate, -5);  // cache[key] = chunk
+  }
+  lua_replace(lstate, -3);  // [chunk, key]
+  lua_pop(lstate, 1);  // [chunk], like luaL_loadbuffer()
+  return 0;
+}
+
 /// Executes a Lua chunk with typval arguments and optional typval return.
 static void nlua_exec_typval(const char *lcmd, size_t lcmd_len, const char *name,
                              typval_T *const args, int argcount, bool special, typval_T *ret_tv)
@@ -1646,10 +1694,7 @@ static void nlua_exec_typval(const char *lcmd, size_t lcmd_len, const char *name
   lua_State *const lstate = global_lstate;
 
   // 1. Compile lcmd into a Lua chunk (function), push it on the stack.
-  //
-  // TODO(justinmk): Cache the chunk in LUA_REGISTRYINDEX? But one-off callers (:lua, luaeval) may
-  // bloat the cache. Could add a `cache:boolean` param.
-  if (luaL_loadbuffer(lstate, lcmd, lcmd_len, name)) {
+  if (nlua_loadbuffer(lstate, lcmd, lcmd_len, name)) {
     nlua_error(lstate, _("E5107: Lua: %.*s"));
     return;
   }
@@ -1721,7 +1766,7 @@ Object nlua_exec(const String str, const char *chunkname, const Array args, LuaR
 
   int top = lua_gettop(lstate);
   const char *name = (chunkname && chunkname[0]) ? chunkname : "<nvim>";
-  if (luaL_loadbuffer(lstate, str.data, str.size, name)) {
+  if (nlua_loadbuffer(lstate, str.data, str.size, name)) {
     size_t len;
     const char *errstr = lua_tolstring(lstate, -1, &len);
     api_set_error(err, kErrorTypeValidation, "Lua: %.*s", (int)len, errstr);
