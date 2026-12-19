@@ -613,6 +613,18 @@ describe('float window', function()
     eq(true, api.nvim_get_option_value('cursorline', { win = 0 }))
   end)
 
+  it('finds buffer-local window options past a minimal float', function()
+    local buf = api.nvim_get_current_buf()
+    local scratch = api.nvim_create_buf(false, true)
+    local float_opts = { style = 'minimal', relative = 'editor', row = 1, col = 1, width = 1, height = 1 }
+    local float_win = api.nvim_open_win(buf, false, float_opts)
+    api.nvim_win_set_buf(float_win, scratch)
+    command('setlocal spell')
+    command('vnew')
+    api.nvim_set_current_buf(buf)
+    eq(true, api.nvim_get_option_value('spell', { win = 0, scope = 'local' }))
+  end)
+
   it("should not re-apply 'style' when missing", function()
     local float_opts = { style = 'minimal', relative = 'editor', row = 1, col = 1, width = 1, height = 1 }
     local float_win = api.nvim_open_win(0, true, float_opts)
