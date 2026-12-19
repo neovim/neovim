@@ -33,6 +33,7 @@ describe('|api-fast| functions', function()
               callback = function() end,
             }) > 0,
             nvim_replace_termcodes = vim.api.nvim_replace_termcodes('<Esc>', true, true, true),
+            sha256 = vim.fn.sha256('abc'),
             str2list = vim.fn.str2list('AB'),
             strcharlen = vim.fn.strcharlen('abc'),
             strcharpart = vim.fn.strcharpart('héllo', 1, 2),
@@ -65,6 +66,7 @@ describe('|api-fast| functions', function()
       nvim_chan_set = true,
       nvim_create_autocmd = true,
       nvim_replace_termcodes = '\27', -- <Esc>
+      sha256 = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
       str2list = { 65, 66 },
       strcharlen = 3,
       strcharpart = 'él',
@@ -136,6 +138,9 @@ describe('|api-fast| functions', function()
         end,
         nvim_replace_termcodes = function()
           vim.api.nvim_replace_termcodes('<Esc>', true, true, true)
+        end,
+        sha256 = function()
+          vim.fn.sha256(big)
         end,
         str2list = function()
           vim.fn.str2list(big)
