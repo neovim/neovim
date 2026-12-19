@@ -858,6 +858,8 @@ struct tabpage_S {
   buf_T *(tp_diffbuf[DB_COUNT]);
   int tp_diff_invalid;              ///< list of diffs is outdated
   int tp_diff_update;               ///< update diffs before redrawing
+  bool tp_diff_reloading;           ///< checking timestamps for :diffupdate!
+  bool tp_diff_need_scrollbind;     ///< realign scrollbound diff windows
   frame_T *(tp_snapshot[SNAP_COUNT]);    ///< window layout snapshots
   ScopeDictDictItem tp_winvar;      ///< Variable for "t:" Dict.
   dict_T *tp_vars;         ///< Internal variables, local to tab page.

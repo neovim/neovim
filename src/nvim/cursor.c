@@ -82,7 +82,7 @@ int coladvance(win_T *wp, colnr_T wcol)
     wp->w_valid &= ~VALID_VIRTCOL;
   } else if (*(ml_get_buf(wp->w_buffer, wp->w_cursor.lnum) + wp->w_cursor.col) != TAB) {
     // Virtcol is valid when not on a TAB
-    set_valid_virtcol(curwin, wcol);
+    set_valid_virtcol(wp, wcol);
   }
   return rc;
 }
@@ -418,56 +418,55 @@ void adjust_cursor_col(void)
   }
 }
 
-/// Set "curwin->w_leftcol" to "leftcol".
-/// Adjust the cursor position if needed.
+/// Set the window's leftmost visible column and adjust the cursor if needed.
 ///
 /// @return  true if the cursor was moved.
-bool set_leftcol(colnr_T leftcol)
+bool set_leftcol(win_T *wp, colnr_T leftcol)
 {
   // Return quickly when there is no change.
-  if (curwin->w_leftcol == leftcol) {
+  if (wp->w_leftcol == leftcol) {
     return false;
   }
-  curwin->w_leftcol = leftcol;
+  wp->w_leftcol = leftcol;
 
-  changed_cline_bef_curs(curwin);
+  changed_cline_bef_curs(wp);
   // TODO(hinidu): I think it should be colnr_T or int, but p_siso is long.
   // Perhaps we can change p_siso to int.
-  int64_t lastcol = curwin->w_leftcol + curwin->w_view_width - win_col_off(curwin) - 1;
-  validate_virtcol(curwin);
+  int64_t lastcol = wp->w_leftcol + wp->w_view_width - win_col_off(wp) - 1;
+  validate_virtcol(wp);
 
   bool retval = false;
   // If the cursor is right or left of the screen, move it to last or first
   // visible character.
-  int64_t siso = get_sidescrolloff_value(curwin);
-  if (curwin->w_virtcol > (colnr_T)(lastcol - siso)) {
+  int64_t siso = get_sidescrolloff_value(wp);
+  if (wp->w_virtcol > (colnr_T)(lastcol - siso)) {
     retval = true;
-    coladvance(curwin, (colnr_T)(lastcol - siso));
-  } else if (curwin->w_virtcol < curwin->w_leftcol + siso) {
+    coladvance(wp, (colnr_T)(lastcol - siso));
+  } else if (wp->w_virtcol < wp->w_leftcol + siso) {
     retval = true;
-    coladvance(curwin, (colnr_T)(curwin->w_leftcol + siso));
+    coladvance(wp, (colnr_T)(wp->w_leftcol + siso));
   }
 
   // If the start of the character under the cursor is not on the screen,
   // advance the cursor one more char.  If this fails (last char of the
   // line) adjust the scrolling.
   colnr_T s, e;
-  getvvcol(curwin, &curwin->w_cursor, &s, NULL, &e, 0);
+  getvvcol(wp, &wp->w_cursor, &s, NULL, &e, 0);
   if (e > (colnr_T)lastcol) {
     retval = true;
-    coladvance(curwin, s - 1);
-  } else if (s < curwin->w_leftcol) {
+    coladvance(wp, s - 1);
+  } else if (s < wp->w_leftcol) {
     retval = true;
-    if (coladvance(curwin, e + 1) == FAIL) {    // there isn't another character
-      curwin->w_leftcol = s;            // adjust w_leftcol instead
-      changed_cline_bef_curs(curwin);
+    if (coladvance(wp, e + 1) == FAIL) {  // there isn't another character
+      wp->w_leftcol = s;                 // adjust w_leftcol instead
+      changed_cline_bef_curs(wp);
     }
   }
 
   if (retval) {
-    curwin->w_set_curswant = true;
+    wp->w_set_curswant = true;
   }
-  redraw_later(curwin, UPD_NOT_VALID);
+  redraw_later(wp, UPD_NOT_VALID);
   return retval;
 }
 
