@@ -117,7 +117,7 @@ PERFORMANCE
 
 PLUGINS
 
-• todo
+• |:DiffTool| now shows line counts in the quickfix list.
 
 STARTUP
 
