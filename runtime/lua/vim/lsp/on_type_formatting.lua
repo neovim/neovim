@@ -43,12 +43,17 @@ local function on_type_formatting(err, result, ctx)
 end
 
 ---@param bufnr integer
----@param typed string
+---@param ch string
 ---@param triggered_clients table<integer, vim.lsp.Client>
 ---@param idx integer?
 ---@param client vim.lsp.Client?
-local function format_iter(bufnr, typed, triggered_clients, idx, client)
-  if not idx or not client then
+local function format_iter(bufnr, ch, triggered_clients, idx, client)
+  if not idx or not client or current_buf() ~= bufnr then
+    return
+  end
+  local mode = get_mode()
+  -- Completion may start after the key, so allow Insert submodes ("ic").
+  if mode.blocking or mode.mode:sub(1, 1) ~= 'i' then
     return
   end
   ---@type lsp.DocumentOnTypeFormattingParams
@@ -56,41 +61,59 @@ local function format_iter(bufnr, typed, triggered_clients, idx, client)
     'keep',
     util.make_formatting_params(),
     util.make_position_params(0, client.offset_encoding),
-    { ch = typed }
+    { ch = ch }
   )
   client:request(method, params, function(...)
     on_type_formatting(...)
-    format_iter(bufnr, typed, triggered_clients, next(triggered_clients, idx))
+    format_iter(bufnr, ch, triggered_clients, next(triggered_clients, idx))
   end, bufnr)
 end
 
+---@type integer?
+local typed_buf
+
+---@param key string
 ---@param typed string
-local function on_key(_, typed)
+local function on_key(key, typed)
   local mode = get_mode()
   if mode.blocking or mode.mode ~= 'i' then
+    typed_buf = nil
     return
   end
 
   local bufnr = current_buf()
-
   local buf_handle = buf_handles[bufnr]
   if not buf_handle then
+    typed_buf = nil
     return
   end
 
   -- LSP expects '\n' for formatting on newline
-  if typed == '\r' then
-    typed = '\n'
+  local ch = key == '\r' and '\n' or key
+  local triggered_clients = buf_handle[ch]
+
+  -- Allow mapping output, not other non-typed input (CTRL-A, abbreviations, macros).
+  if typed ~= '' then
+    typed_buf = nil
+    if key ~= typed and not triggered_clients and buf_handle[typed == '\r' and '\n' or typed] then
+      typed_buf = bufnr
+      schedule(function()
+        typed_buf = nil
+      end)
+    end
+  elseif typed_buf ~= bufnr then
+    return
+  elseif triggered_clients then
+    typed_buf = nil
   end
 
-  local triggered_clients = buf_handle[typed]
   if not triggered_clients then
     return
   end
 
   -- Schedule the formatting to occur *after* the LSP is aware of the inserted character
   schedule(function()
-    format_iter(bufnr, typed, triggered_clients, next(triggered_clients))
+    format_iter(bufnr, ch, triggered_clients, next(triggered_clients))
   end)
 end
 
@@ -117,6 +140,9 @@ local function detach(client, bufnr)
   -- Remove the buf handle and its autocmds if we removed its last client.
   if not next(buf_handle) then
     buf_handles[bufnr] = nil
+    if typed_buf == bufnr then
+      typed_buf = nil
+    end
     api.nvim_clear_autocmds({ group = augroup, buf = bufnr })
 
     -- Remove the on_key callback if we removed the last buf handle.
