@@ -908,15 +908,17 @@ function M.header(_, bufnr)
   return 'c'
 end
 
---- Recursively search for Hare source files in a directory and any
---- subdirectories, up to a given depth.
+--- Recursively searches for Hare source files within a directory, up to a given
+--- depth.
 --- @param dir string
 --- @param depth integer
 --- @return boolean
 local function is_hare_module(dir, depth)
-  depth = math.max(depth, 0)
-  for name, _ in fs.dir(dir, { depth = depth + 1 }) do
-    if name:find('%.ha$') then
+  if depth < 1 then
+    return false
+  end
+  for name, kind in fs.dir(dir, { depth = depth }) do
+    if kind ~= 'directory' and name:find('%.ha$') then
       return true
     end
   end
@@ -925,10 +927,8 @@ end
 
 --- @type vim.filetype.mapfn
 function M.haredoc(path, _)
-  if vim.g.filetype_haredoc then
-    if is_hare_module(fs.dirname(path), vim.g.haredoc_search_depth or 1) then
-      return 'haredoc'
-    end
+  if is_hare_module(fs.dirname(path), vim.nonnil(vim.g.filetype_haredoc, 1)) then
+    return 'haredoc'
   end
 end
 

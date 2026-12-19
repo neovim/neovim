@@ -1,21 +1,20 @@
 *ft_hare.txt*	Support for the Hare programming language
 
 ==============================================================================
-Hare filetype plugin						*hare*
+Hare filetype plugin						*hare* *hare.vim*
 
-1. Introduction							  |hare-intro|
-2. Filetype plugin						 |hare-plugin|
-3. Settings						       |hare-settings|
-
-==============================================================================
-INTRODUCTION							  *hare-intro*
-
-This plugin provides syntax highlighting, indentation, and other functionality
-for the Hare programming language. Support is also provided for README files
-inside Hare modules, but this must be enabled by setting |g:filetype_haredoc|.
+1. Introduction						       |ft-hare-intro|
+2. Filetype plugin					      |ft-hare-plugin|
+3. Haredoc filetype					   |ft-haredoc-plugin|
 
 ==============================================================================
-FILETYPE PLUGIN							 *hare-plugin*
+INTRODUCTION						       *ft-hare-intro*
+
+This plugin provides syntax highlighting, indentation, and other supporting
+functionality for the Hare programming language.
+
+
+FILETYPE PLUGIN						      *ft-hare-plugin*
 
 This plugin automatically sets the value of 'path' to include the contents of
 the HAREPATH environment variable, allowing commands such as |gf| to directly
@@ -23,54 +22,50 @@ open standard library or third-party modules. If HAREPATH is not set, it
 defaults to the recommended paths for most Unix-like filesystems, namely
 /usr/src/hare/stdlib and /usr/src/hare/third-party.
 
-==============================================================================
-SETTINGS						       *hare-settings*
-
-This plugin provides a small number of variables that you can define in your
-vimrc to configure its behavior.
-
-							  *g:filetype_haredoc*
-This plugin is able to automatically detect Hare modules and set the "haredoc"
-filetype for any README files. As the recursive directory search used as a
-heuristic has a minor performance impact, this feature is disabled by default
-and must be specifically opted into: >
-	let g:filetype_haredoc = 1
-<
-See |g:haredoc_search_depth| for ways to tweak the searching behavior.
+This plugin has a few different variables that can be defined inside your
+|vimrc| to tweak its behavior.
 
 						    *g:hare_recommended_style*
-The following options are set by default, in accordance with the official Hare
+The following options are set by default, in accordance with Hare's official
 style guide: >
+
 	setlocal noexpandtab
 	setlocal shiftwidth=0
 	setlocal softtabstop=0
 	setlocal tabstop=8
 	setlocal textwidth=80
-<
-To disable this behavior: >
+
+To disable this behavior, add the following to your |vimrc|: >
+
 	let g:hare_recommended_style = 0
 <
 							  *g:hare_space_error*
-By default, trailing whitespace and tabs preceded by space characters are
-highlighted as errors. This is automatically turned off when in insert mode.
-To disable this highlighting completely: >
-	let g:hare_space_error = 0
-<
-						      *g:haredoc_search_depth*
-By default, when |g:filetype_haredoc| is enabled, only the current directory
-and its immediate subdirectories are searched for Hare files. The maximum
-search depth may be adjusted with: >
-	let g:haredoc_search_depth = 2
-<
-	Value		Effect ~
-	0		Only search the current directory.
-	1		Search the current directory and immediate
-			subdirectories.
-	2		Search the current directory and two levels of
-			subdirectories.
+By default, trailing whitespace and spaces followed by <Tab> characters will
+be highlighted as errors. This is automatically disabled in Insert mode. To
+turn off this highlighting completely, add the following to your |vimrc|: >
 
-The maximum search depth can be set to any integer, but using values higher
-than 2 is not recommended, and will likely provide no tangible benefit in most
-situations.
+	let g:hare_space_error = 0
+
+
+HAREDOC FILETYPE					   *ft-haredoc-plugin*
+
+This plugin will automatically detect README files inside Hare modules, using
+a recursive directory search, and give them the "haredoc" filetype. Because
+this is such a common filename, this plugin only searches for Hare source
+files within the same directory by default.
+
+							  *g:filetype_haredoc*
+The |g:filetype_haredoc| variable can be used to tweak the depth of this
+search, or bypass the detection of Hare documentation files altogether:
+
+	Value		Effect ~
+	0		No automatic detection
+	1		Search current directory only (this is the default)
+	2		Search one level of subdirectories
+	3		Search two levels of subdirectories
+
+The search depth may be any positive integer, but values higher than `2` are
+unlikely to provide a tangible benefit in most situations.
+
 
  vim:tw=78:ts=8:noet:ft=help:norl:
