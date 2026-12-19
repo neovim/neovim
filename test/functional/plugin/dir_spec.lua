@@ -179,6 +179,20 @@ describe('nvim.dir', function()
     eq('', exec_capture('messages'))
   end)
 
+  it('handles an earlier BufEnter autocmd wiping the directory buffer', function()
+    make_fixture()
+    n.clear({
+      args = {
+        '--clean',
+        '--cmd',
+        [[augroup test_wipe | autocmd BufEnter * if isdirectory(expand('<amatch>')) | bwipeout! | endif | augroup END]],
+      },
+    })
+
+    edit(root)
+    eq('', exec_capture('messages'))
+  end)
+
   it('does not load the module until opening a directory', function()
     make_fixture()
     n.clear({ args = { '--clean' } })
