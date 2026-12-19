@@ -765,6 +765,23 @@ func Test_spell_sal_and_addition()
   set spl&
 endfunc
 
+func Test_spell_suggest_insert_multibyte()
+  " Removing any single character from a word must leave that word as a
+  " suggestion.  This failed when the removed character and the character
+  " following it had the same first byte: inserting the character was skipped
+  " because its first byte is equal to the next byte of the bad word.  All of
+  " U+0430 - U+043F are encoded with 0xD0 as the first byte.
+  let word = "\u0434\u044a\u043b\u0436\u0438\u043d\u0438\u0442\u0435"
+  call LoadAffAndDic(['SET UTF-8'], ['1', word])
+  let len = strchars(word)
+  for i in range(len)
+    let bad = strcharpart(word, 0, i) . strcharpart(word, i + 1, len - i - 1)
+    call assert_notequal(-1, index(spellsuggest(bad, 5), word),
+          \ printf('no suggestion for %s (character %d removed)', bad, i))
+  endfor
+  set spell& spelllang& spellfile&
+endfunc
+
 func Test_spellfile_value()
   set spellfile=Xdir/Xtest.utf-8.add
   set spellfile=Xdir/Xtest.utf-8.add,Xtest_other.add

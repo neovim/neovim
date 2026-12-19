@@ -1725,7 +1725,8 @@ static int spell_read_tree(FILE *fd, uint8_t **bytsp, int *bytsp_len, idx_T **id
 /// Return true if every child index in the tree, including shared references
 /// read as BY_INDEX, points to the start of a node.  Nodes are stored one after
 /// the other, so their starts are found by stepping over the sibling counts.
-static bool tree_node_refs_valid(const uint8_t *byts, const idx_T *idxs, int len) {
+static bool tree_node_refs_valid(const uint8_t *byts, const idx_T *idxs, int len)
+{
   char *is_node = xcalloc(1, (size_t)len);
   bool ok = true;
 
