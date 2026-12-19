@@ -1,7 +1,7 @@
 " Creator:    Charles E Campbell
 " Previous Maintainer: Luca Saccarola <github.e41mv@aleeas.com>
 " Maintainer: This runtime file is looking for a new maintainer.
-" Last Change: 2026 Dec 15
+" Last Change: 2026 Dec 18
 " Copyright:  Copyright (C) 2016 Charles E. Campbell {{{1
 "             Permission is hereby granted to use and distribute this code,
 "             with or without modifications, provided that this copyright
@@ -3785,11 +3785,10 @@ function s:NetrwBookmarkMenu()
         if exists("g:netrw_bookmarklist") && g:netrw_bookmarklist != [] && g:netrw_dirhistmax > 0
             let cnt= 1
             for bmd in g:netrw_bookmarklist
-                let ebmd= escape(bmd,g:netrw_menu_escape)
-                let fbmd= escape(fnameescape(bmd),'|')
+                let ebmd= s:NetrwMenuLabel(bmd)
 
                 " show bookmarks for goto menu
-                exe 'sil! menu '.g:NetrwMenuPriority.".2.".cnt." ".g:NetrwTopLvlMenu.'Bookmarks.'.ebmd.'    :e '.fbmd."\<cr>"
+                exe 'sil! menu '.g:NetrwMenuPriority.".2.".cnt." ".g:NetrwTopLvlMenu.'Bookmarks.'.ebmd."    :exe 'e '.fnameescape(g:netrw_bookmarklist[".(cnt - 1)."])\<cr>"
 
                 " show bookmarks for deletion menu
                 exe 'sil! menu '.g:NetrwMenuPriority.".8.2.".cnt." ".g:NetrwTopLvlMenu.'Bookmarks\ and\ History.Bookmark\ Delete.'.ebmd.'   '.cnt."mB"
@@ -3807,9 +3806,8 @@ function s:NetrwBookmarkMenu()
                 let histcnt  = histcnt + 1
                 let priority = g:netrw_dirhistcnt + histcnt
                 if exists("g:netrw_dirhist_{cnt}")
-                    let histdir= escape(g:netrw_dirhist_{cnt},g:netrw_menu_escape)
-                    let ehistdir= escape(fnameescape(g:netrw_dirhist_{cnt}),'|')
-                    exe 'sil! menu '.g:NetrwMenuPriority.".3.".priority." ".g:NetrwTopLvlMenu.'History.'.histdir.'    :e '.ehistdir."\<cr>"
+                    let histdir= s:NetrwMenuLabel(g:netrw_dirhist_{cnt})
+                    exe 'sil! menu '.g:NetrwMenuPriority.".3.".priority." ".g:NetrwTopLvlMenu.'History.'.histdir."    :exe 'e '.fnameescape(g:netrw_dirhist_".cnt.")\<cr>"
                 endif
                 let first = 0
                 let cnt   = ( cnt - 1 ) % g:netrw_dirhistmax
@@ -7137,6 +7135,14 @@ function s:NetrwSplit(mode)
     let @@= ykeep
 endfunction
 
+" s:NetrwMenuLabel: return {path} for use as a menu label {{{2
+"   Control characters would end the label or the :menu command, show them as ^X
+function s:NetrwMenuLabel(path)
+    let label = substitute(a:path, '[[:cntrl:]]',
+                \ '\=submatch(0) == "\x7f" ? "^?" : "^" .. nr2char(char2nr(submatch(0)) + 64)', 'g')
+    return escape(label, g:netrw_menu_escape)
+endfunction
+
 " s:NetrwTgtMenu: {{{2
 function s:NetrwTgtMenu()
     if !exists("s:netrw_menucnt")
@@ -7164,9 +7170,9 @@ function s:NetrwTgtMenu()
                     continue
                 endif
                 let tgtdict[bmd]= cnt
-                let ebmd= escape(bmd,g:netrw_menu_escape)
+                let ebmd= s:NetrwMenuLabel(bmd)
                 " show bookmarks for goto menu
-                exe 'sil! menu <silent> '.g:NetrwMenuPriority.".19.1.".cnt." ".g:NetrwTopLvlMenu.'Targets.'.ebmd." :call netrw#MakeTgt(".escape(string(bmd),'|').")\<cr>"
+                exe 'sil! menu <silent> '.g:NetrwMenuPriority.".19.1.".cnt." ".g:NetrwTopLvlMenu.'Targets.'.ebmd." :call netrw#MakeTgt(g:netrw_bookmarklist[".(cnt - 1)."])\<cr>"
                 let cnt= cnt + 1
             endfor
         endif
@@ -7183,8 +7189,8 @@ function s:NetrwTgtMenu()
                         continue
                     endif
                     let tgtdict[histentry] = histcnt
-                    let ehistentry         = escape(histentry,g:netrw_menu_escape)
-                    exe 'sil! menu <silent> '.g:NetrwMenuPriority.".19.2.".priority." ".g:NetrwTopLvlMenu.'Targets.'.ehistentry."     :call netrw#MakeTgt(".escape(string(histentry),'|').")\<cr>"
+                    let ehistentry         = s:NetrwMenuLabel(histentry)
+                    exe 'sil! menu <silent> '.g:NetrwMenuPriority.".19.2.".priority." ".g:NetrwTopLvlMenu.'Targets.'.ehistentry."     :call netrw#MakeTgt(g:netrw_dirhist_".histcnt.")\<cr>"
                 endif
                 let histcnt = histcnt + 1
             endwhile

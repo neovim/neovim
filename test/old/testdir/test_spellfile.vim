@@ -420,6 +420,10 @@ func Test_spellfile_format_error()
   " PREFIXTREE: invalid nodeidx
   call Spellfile_Test(0zFF00000000000000000000000201010000, 'E759:')
 
+  " LWORDTREE: BY_INDEX with a zero <xbyte>, which would keep SHARED_MASK in
+  " the index of an end-of-word entry.
+  call Spellfile_Test(0zFF00000003020100000100000000000000000000, 'E759:')
+
   let &rtp = save_rtp
 endfunc
 
@@ -1411,6 +1415,7 @@ endfunc
 
 " A crafted .sug file whose fold word tree has a BY_INDEX reference into the
 " middle of a node made tree_count_words() read beyond the end of the tree.
+" Such a reference is now rejected when reading the tree.
 func Test_spell_sug_tree_count_words_index_overflow()
   call mkdir('Xrtp/spell', 'pR')
   " VIMspell + v50, SN_SUGFILE(ts), SN_END, LWORDTREE word "a",
@@ -1427,10 +1432,33 @@ func Test_spell_sug_tree_count_words_index_overflow()
   set runtimepath+=./Xrtp
   set spelllang=xx
   set spell
-  call assert_equal(v:t_list, type(spellsuggest('helllo')))
+  call assert_fails("call spellsuggest('helllo')", 'E782:')
 
   set spell& spelllang& runtimepath&
   bwipe!
+endfunc
+
+" A crafted .spl file whose fold word tree has a BY_INDEX reference into the
+" middle of a node made the byte there be used as a sibling count, reading
+" beyond the end of the tree.
+func Test_spell_word_tree_index_into_node()
+  call mkdir('Xrtp/spell', 'pR')
+  " VIMspell + v50, SN_END, LWORDTREE{node:2,BY_INDEX->4 'Y','A'},
+  " {node:2,'m',end-of-word}, {node:1,end-of-word}, empty KWORDTREE and
+  " PREFIXTREE.  Index 4 is the 'm' (109) in the second node.
+  let spl = 0z56494D7370656C6C32FF000000080201000004594102.6D00.0100.0000000000000000
+  call writefile(spl, 'Xrtp/spell/Xbyidx.utf-8.spl', 'b')
+
+  " Clear any previously loaded spell files.
+  set encoding=utf-8
+  new
+  set runtimepath+=./Xrtp
+  set spelllang=Xbyidx
+  call assert_fails('set spell', 'E759:')
+  call assert_fails('spelldump', 'E756:')
+
+  set spell& spelllang& runtimepath&
+  %bwipe!
 endfunc
 
 " vim: shiftwidth=2 sts=2 expandtab
