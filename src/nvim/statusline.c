@@ -618,7 +618,7 @@ void draw_tabline(void)
       tabcount++;
     }
 
-    int tabwidth = MAX(tabcount > 0 ? (Columns - 1 + tabcount / 2) / tabcount : 0, 6);
+    int tabwidth = MAX(tabcount > 0 ? (Columns - 1) / tabcount : 0, 6);
 
     int attr = attr_nosel;
     tabcount = 0;

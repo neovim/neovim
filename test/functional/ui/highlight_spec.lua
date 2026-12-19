@@ -2357,14 +2357,14 @@ describe("'winhighlight' highlight", function()
     command('set winhl=TabLine:Background1,TabLineSel:ErrorMsg')
 
     screen:expect([[
-      {24: No Name] }{100: No Name]}{24:X}|
+      {24: o Name] }{100: o Name] }{2: }{24:X}|
       ^                    |
       {1:~                   }|*5
                           |
     ]])
     command('tabnext')
     screen:expect([[
-      {5: No Name] }{101: No Name]}{24:X}|
+      {5: o Name] }{101: o Name] }{2: }{24:X}|
       ^                    |
       {1:~                   }|*5
                           |
