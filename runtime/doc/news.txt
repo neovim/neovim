@@ -156,6 +156,9 @@ These existing features changed their behavior.
   `g:terminal_color_x` to override. |terminal-colors|
 • |:terminal| programs that reset the cursor style (DECSCUSR 0) get the "t:"
   cursor specified by 'guicursor' instead of a blinking block.
+• New files in 'directory', 'backupdir' and 'undodir' use |vim.fs.slug()|,
+  instead of replacing path separators with "%". Existing files with "%" signs
+  are still used as before.
 
 ==============================================================================
 REMOVED FEATURES                                                 *news-removed*
