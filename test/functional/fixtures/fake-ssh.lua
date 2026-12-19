@@ -49,6 +49,9 @@ end
 local function run_remote(cmd)
   local env = { HOME = vim.fs.joinpath(config.dir, 'home'), PATH = os.getenv('PATH') }
   local stdin = io.stdin:read('*a')
+  if cmd:find('^sh %-c ') then
+    write('push.cmd', cmd)
+  end
   local res = vim.system({ 'sh', '-c', cmd }, { stdin = stdin, clear_env = true, env = env }):wait()
   io.stdout:write(res.stdout)
   io.stderr:write(res.stderr)
