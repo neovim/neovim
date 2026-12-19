@@ -3226,7 +3226,7 @@ describe('TUI', function()
     end)
   end)
 
-  it('draws correctly when setting title overflows #30793', function()
+  it('title: draws correctly when setting title overflows #30793', function()
     screen:try_resize(67, 327)
     retry(nil, nil, function()
       eq({ true, 324 }, { child_session:request('nvim_win_get_height', 0) })
@@ -3681,6 +3681,19 @@ describe('TUI', function()
       {3:new                       }{101:{MATCH:<.*%s} [-] }|
                                                         |
     ]]):format(is_os('win') and '[/\\]nvim%.exe' or '/nvim'))
+  end)
+
+  it('title: sets title on terminals whose terminfo lacks tsl or fsl #20706', function()
+    -- "ansi" terminfo has no tsl/fsl, so this relies on the OSC 0 fallback.
+    local screen = tt.setup_child_nvim({
+      '--clean',
+      '--cmd',
+      'set title titlestring=hello',
+    }, { env = { TERM = 'ansi', NVIM_TERMDEFS = '{}' } })
+    screen:expect({ any = '%-%- TERMINAL %-%-' })
+    retry(nil, nil, function()
+      eq('hello', api.nvim_buf_get_var(0, 'term_title'))
+    end)
   end)
 
   -- #28667, #28668
