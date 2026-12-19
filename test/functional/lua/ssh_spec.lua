@@ -177,9 +177,12 @@ describe('remote-ssh', function()
   ---
   --- @param behavior? table Optional fields:
   ---   - `confirm`: Result of `confirm()`.
-  ---   - `ssh_config`, `uname`: Output of `ssh -G`, of `uname -s && uname -m`.
+  ---   - `ssh_config`: Output of `ssh -G`.
   ---   - `digest`: Digest of the release archive (any platform) per the GitHub API (a file), by
   ---     default `sha256:aaa…`. `false`: The API fails.
+  ---   - `uname`: output of `uname -s && uname -m`, by default `{ stdout = 'Linux\nx86_64\n' }`.
+  ---     - `stdout`, `stderr`: Printed
+  ---     - `exit`: Exit code.
   ---   - `tunnel`: The tunnel (`-L`) command, by default `{ serve = true }`:
   ---     - `serve`: Serves a headless Nvim at the `-L` socket, then prints NVIM_READY.
   ---     - `stdout`, `stderr`: Printed.
@@ -197,7 +200,7 @@ describe('remote-ssh', function()
       dir = fake_dir,
       nvim_prog = nvim_prog,
       ssh_config = behavior.ssh_config or 'stricthostkeychecking ask\nserveraliveinterval 0\n',
-      uname = behavior.uname or 'Linux\nx86_64\n',
+      uname = behavior.uname or { stdout = 'Linux\nx86_64\n' },
       tunnel = behavior.tunnel or { serve = true },
     })
     local fake_ssh = vim.fs.abspath('test/functional/fixtures/fake-ssh.lua')
@@ -251,7 +254,7 @@ describe('remote-ssh', function()
       { 'Linux\nx86_64\n', { 'linux', 'x86_64' } },
       { 'Darwin\narm64\n', { 'darwin', 'arm64' } },
     }) do
-      setup_fake_ssh({ uname = c[1] })
+      setup_fake_ssh({ uname = { stdout = c[1] } })
       eq(
         c[2],
         n.exec_lua(function()
@@ -260,7 +263,7 @@ describe('remote-ssh', function()
       )
     end
 
-    setup_fake_ssh({ uname = 'MSYS_NT-10.0-19045\nx86_64\n' })
+    setup_fake_ssh({ uname = { stdout = 'MSYS_NT-10.0-19045\nx86_64\n' } })
     t.matches(
       'Windows targets are not supported',
       t.pcall_err(n.exec_lua, function()
@@ -268,12 +271,39 @@ describe('remote-ssh', function()
       end)
     )
 
-    setup_fake_ssh({ uname = 'Linux\n\n' })
+    setup_fake_ssh({ uname = { stdout = 'Linux\n\n' } })
     eq(
       'Unexpected output from system info detection: Linux',
       t.pcall_err(n.exec_lua, function()
         require('vim.net._ssh').get_system_info({ host = 'server' })
       end)
+    )
+  end)
+
+  it('get_system_info() logs known hosts warning and preserves connection error', function()
+    setup_fake_ssh({
+      uname = {
+        stderr = "Warning: Permanently added '[localhost]:2222' (ED25519) to the list of known hosts.\n"
+          .. 'user@localhost: Permission denied (publickey,password).\n',
+        exit = 255,
+      },
+    })
+
+    local logfile = n.exec_lua([[
+      return vim.fs.joinpath(vim.fn.stdpath('log'), 'remote-ssh.log')
+    ]])
+    os.remove(logfile)
+
+    eq(
+      'Failed to detect remote system info: user@localhost: Permission denied (publickey,password).',
+      t.pcall_err(n.exec_lua, function()
+        require('vim.net._ssh').get_system_info({ host = 'server' })
+      end)
+    )
+
+    t.matches(
+      "Permanently added '%[localhost%]:2222' %(ED25519%) to the list of known hosts",
+      t.read_file(logfile)
     )
   end)
 
@@ -417,7 +447,7 @@ describe('remote-ssh', function()
     end
 
     -- No release for the platform: passes `-`, so the remote can only use a `$PATH` nvim.
-    setup_fake_ssh({ uname = 'FreeBSD\namd64\n' })
+    setup_fake_ssh({ uname = { stdout = 'FreeBSD\namd64\n' } })
     n.exec_lua(function()
       local _, teardown = require('vim.net._ssh').connect('ssh://user@test-server')
       teardown()
