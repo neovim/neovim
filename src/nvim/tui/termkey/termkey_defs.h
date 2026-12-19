@@ -27,6 +27,7 @@ typedef enum {
   TERMKEY_RES_KEY,
   TERMKEY_RES_EOF,
   TERMKEY_RES_AGAIN,
+  TERMKEY_RES_INCOMPLETE,  ///< A control string pending completion, even in force mode.
   TERMKEY_RES_ERROR,
 } TermKeyResult;
 
@@ -117,6 +118,7 @@ typedef enum {
   TERMKEY_TYPE_DCS,
   TERMKEY_TYPE_OSC,
   TERMKEY_TYPE_APC,
+  TERMKEY_TYPE_CANCELLED,  ///< A cancelled control string.
   // add other recognised types here
 
   TERMKEY_TYPE_UNKNOWN_CSI = -1,
