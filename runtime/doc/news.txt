@@ -30,7 +30,9 @@ EDITOR
 
 EVENTS
 
-• todo
+• |RecordingLeave| is now triggered after the recorded macro has been written
+  to its register, so calling |getreg()| returns the new contents instead of the
+  previous contents. |reg_recorded()| is still only updated after the event.
 
 LSP
 
@@ -89,6 +91,7 @@ EDITOR
 EVENTS
 
 • |TermRequest| also fires for OSC 52 (clipboard) sequences. |terminal-osc52|
+• |RegisterChanged| is triggered after a register is written.
 
 HIGHLIGHTS
 
