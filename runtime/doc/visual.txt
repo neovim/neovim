@@ -372,16 +372,15 @@ See |v_b_r_example|.
 ==============================================================================
 6. Repeating						*visual-repeat*
 
-Repeating a Visual operation works "semantically": |.| replays the captured
-keysequence (Visual selection plus operator) at the cursor: "viwd" then "."
-deletes the word at the cursor, whatever its size. (Note: this is unlike Vim,
-where Visual-repeat works on the same fixed-size region. If you prefer that
-behavior, see |visual-fixed-size|.)
+Repeating a Visual operation works "semantically" (unlike Vim; see
+|visual-fixed-size|): |.| replays the captured keysequence (Visual selection
+plus an operator or Ex/Lua edit) at the cursor. E.g. "viwd" then "." deletes
+the word (any size) at cursor. Mappings need no special handling for this.
 
 A [count] given to "." is prepended to the replayed keys. If the selection was
-extended by a command that cannot be replayed (mouse, search, Ex command,
-scroll), or used |gv| (e.g. a mapping like ">gv"), "." instead applies the
-operator to a same-size area, as if "1v" (|v|) preceded it.
+extended by a command that cannot be replayed (mouse, scroll), or used |gv|
+(e.g. a mapping like ">gv"), "." instead applies the operator to a same-size
+area, as if "1v" (|v|) preceded it.
 
 							*visual-fixed-size*
 Example: To mimic Vim's fixed-size Visual dot-repeat: after a Visual

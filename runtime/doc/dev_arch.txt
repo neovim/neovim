@@ -623,7 +623,7 @@ CONCEPTS
   cmdline (`d/pat<CR>`), `f{char}`, a mapping's `getchar()`.
 - REPLAY: Execute keys (dot-repeat, or atom).
 - VOID: When a pending (Visual) atom's keys were tainted/poisoned (by: mouse,
-  Select mode, a scroll that drags the cursor, …), thus not replayable.
+  Select mode, a scroll that drags the cursor, undo, …), thus not replayable.
 
 IMPLEMENTATION
 
@@ -636,8 +636,8 @@ Capture happens at the `atom_xx()` hooks.
   covered above is decided here (motions, jumps, scrolls, mouse).
 - `atom_ins_start()` delimits an insert session.
 - `atom_map_start()`, `atom_macro_start()` delimit a composite.
-- `atom_visual_end()` completes the pending Visual atom, `viweex` => `viweed`.
-  <Esc> discards it; non-replayable commands VOID it.
+- `atom_visual_end()` ends the pending Visual atom, `viweex` => `viweed`.
+  Ex/Lua or <Esc> also ends it; non-replayable commands VOID it.
 - `atom_cmdline_set()` gets an invoked cmdline payload (e.g. `/pat<CR>` is
   a motion atom, `:cnext<CR>` is an "excmd" atom.)
 
