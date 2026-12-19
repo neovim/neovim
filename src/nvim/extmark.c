@@ -29,6 +29,7 @@
 #include <stddef.h>
 
 #include "nvim/api/private/defs.h"
+#include "nvim/buffer.h"
 #include "nvim/buffer_defs.h"
 #include "nvim/buffer_updates.h"
 #include "nvim/decoration.h"
@@ -106,7 +107,10 @@ void extmark_set(buf_T *buf, uint32_t ns_id, uint32_t *idp, int row, colnr_T col
           // not paired: we can revise in place
           if (!mt_invalid(old_mark) && mt_decor_any(old_mark)) {
             mt_itr_rawkey(itr).flags &= ~MT_FLAG_EXTERNAL_MASK;
-            buf_decor_remove(buf, row, row, col, mt_decor(old_mark), true);
+            DecorInline old_decor = mt_decor(old_mark);
+            buf_signcols_remove(buf, row, row, old_decor);
+            decor_redraw(buf, row, row, col, old_decor);
+            decor_free(old_decor);
           }
           mt_itr_rawkey(itr).flags |= flags;
           mt_itr_rawkey(itr).decor_data = decor.data;
@@ -115,8 +119,10 @@ void extmark_set(buf_T *buf, uint32_t ns_id, uint32_t *idp, int row, colnr_T col
         }
         marktree_del_itr(buf->b_marktree, itr, false);
         if (!mt_invalid(old_mark)) {
-          buf_decor_remove(buf, old_mark.pos.row, old_mark.pos.row, old_mark.pos.col,
-                           mt_decor(old_mark), true);
+          DecorInline old_decor = mt_decor(old_mark);
+          buf_signcols_remove(buf, old_mark.pos.row, old_mark.pos.row, old_decor);
+          decor_redraw(buf, old_mark.pos.row, old_mark.pos.row, old_mark.pos.col, old_decor);
+          decor_free(old_decor);
         }
       }
     } else {
@@ -187,7 +193,7 @@ static void extmark_setraw(buf_T *buf, uint64_t mark, int row, colnr_T col, bool
   } else if (!mt_invalid(key) && key.flags & MT_FLAG_DECOR_SIGNTEXT && buf->b_signcols.autom) {
     row1 = MIN(alt.pos.row, MIN(key.pos.row, row));
     row2 = MAX(alt.pos.row, MAX(key.pos.row, row));
-    buf_signcols_count_range(buf, row1, MIN(curbuf->b_ml.ml_line_count - 1, row2), 0, kTrue);
+    buf_signcols_count_range(buf, row1, row2, 0, kTrue);
   }
 
   if (move) {
@@ -195,9 +201,13 @@ static void extmark_setraw(buf_T *buf, uint64_t mark, int row, colnr_T col, bool
   }
 
   if (invalid) {
-    buf_put_decor(buf, mt_decor(key), MIN(row, alt.pos.row), MAX(row, alt.pos.row));
+    // Undo can restore the two endpoints separately. Use the actual start and
+    // end rows, even if the range is temporarily inverted.
+    int first_row = mt_end(key) ? alt.pos.row : row;
+    int last_row = mt_paired(key) && !mt_end(key) ? alt.pos.row : row;
+    buf_put_decor(buf, mt_decor(key), first_row, last_row);
   } else if (!mt_invalid(key) && key.flags & MT_FLAG_DECOR_SIGNTEXT && buf->b_signcols.autom) {
-    buf_signcols_count_range(buf, row1, MIN(curbuf->b_ml.ml_line_count - 1, row2), 0, kNone);
+    buf_signcols_count_range(buf, row1, row2, 0, kNone);
   }
 }
 
@@ -215,8 +225,8 @@ bool extmark_del_id(buf_T *buf, uint32_t ns_id, uint32_t id)
   return key.id > 0;
 }
 
-/// Remove a (paired) extmark "key" pointed to by "itr"
-void extmark_del(buf_T *buf, MarkTreeIter *itr, MTKey key, bool restore)
+/// Unlink a mark and return its other endpoint, or the mark itself if unpaired.
+static MTKey extmark_unlink(buf_T *buf, MarkTreeIter *itr, MTKey key, bool restore)
 {
   assert(key.pos.row >= 0);
 
@@ -231,6 +241,16 @@ void extmark_del(buf_T *buf, MarkTreeIter *itr, MTKey key, bool restore)
     }
   }
 
+  decor_state_invalidate(buf);
+
+  // TODO(bfredl): delete it from current undo header, opportunistically?
+  return key2;
+}
+
+/// Remove a (paired) extmark "key" pointed to by "itr".
+void extmark_del(buf_T *buf, MarkTreeIter *itr, MTKey key, bool restore)
+{
+  MTKey key2 = extmark_unlink(buf, itr, key, restore);
   if (mt_decor_any(key)) {
     if (mt_invalid(key)) {
       decor_free(mt_decor(key));
@@ -240,13 +260,12 @@ void extmark_del(buf_T *buf, MarkTreeIter *itr, MTKey key, bool restore)
         key = key2;
         key2 = k;
       }
-      buf_decor_remove(buf, key.pos.row, key2.pos.row, key.pos.col, mt_decor(key), true);
+      DecorInline decor = mt_decor(key);
+      buf_signcols_remove(buf, key.pos.row, key2.pos.row, decor);
+      decor_redraw(buf, key.pos.row, key2.pos.row, key.pos.col, decor);
+      decor_free(decor);
     }
   }
-
-  decor_state_invalidate(buf);
-
-  // TODO(bfredl): delete it from current undo header, opportunistically?
 }
 
 /// Free extmarks in a ns between lines
@@ -453,15 +472,15 @@ void extmark_free_all(buf_T *buf)
   *buf->b_extmark_ns = (Map(uint32_t, uint32_t)) MAP_INIT;
 }
 
-/// invalidate extmarks between range and copy to undo header
-///
-/// copying is useful when we cannot simply reverse the operation. This will do
-/// nothing on redo, enforces correct position when undo.
-void extmark_splice_delete(buf_T *buf, int l_row, colnr_T l_col, int u_row, colnr_T u_col,
-                           extmark_undo_vec_t *uvp, bool only_copy, ExtmarkOp op)
+/// Save extmark positions in a range and, for an edit, invalidate deleted marks.
+/// @param only_copy  Save positions without invalidating marks. Ignores `op`.
+/// @return number of signs removed from the first row of the range.
+int extmark_process_range(buf_T *buf, int l_row, colnr_T l_col, int u_row, colnr_T u_col,
+                          extmark_undo_vec_t *uvp, bool only_copy, ExtmarkOp op)
 {
   MarkTreeIter itr[1] = { 0 };
   ExtmarkUndoObject undo;
+  int signs_removed = 0;
 
   marktree_itr_get(buf->b_marktree, (int32_t)l_row, l_col, itr);
   while (true) {
@@ -494,8 +513,17 @@ void extmark_splice_delete(buf_T *buf, int l_row, colnr_T l_col, int u_row, coln
           || (mt_paired(mark)
               && (mark.pos.row > l_row || (mark.pos.row == l_row && mark.pos.col >= l_col))
               && (endpos.row < u_row || (endpos.row == u_row && endpos.col <= u_col)))) {
+        if ((mark.flags & MT_FLAG_DECOR_SIGNTEXT) && mark.pos.row == l_row && endpos.row >= l_row) {
+          signs_removed++;
+        }
+
         if (mt_no_undo(mark)) {
-          extmark_del(buf, itr, mark, true);
+          extmark_unlink(buf, itr, mark, true);
+          if (mt_decor_any(mark)) {
+            DecorInline decor = mt_decor(mark);
+            decor_redraw(buf, mark.pos.row, endpos.row, mark.pos.col, decor);
+            decor_free(decor);
+          }
           continue;
         } else {
           copy = true;
@@ -503,7 +531,7 @@ void extmark_splice_delete(buf_T *buf, int l_row, colnr_T l_col, int u_row, coln
           mt_itr_rawkey(itr).flags |= MT_FLAG_INVALID;
           mt_itr_rawkey(enditr).flags |= MT_FLAG_INVALID;
           marktree_revise_meta(buf->b_marktree, itr, mark);
-          buf_decor_remove(buf, mark.pos.row, endpos.row, mark.pos.col, mt_decor(mark), false);
+          decor_redraw(buf, mark.pos.row, endpos.row, mark.pos.col, mt_decor(mark));
         }
       }
     }
@@ -525,6 +553,7 @@ void extmark_splice_delete(buf_T *buf, int l_row, colnr_T l_col, int u_row, coln
 
     marktree_itr_next(buf->b_marktree, itr);
   }
+  return signs_removed;
 }
 
 /// undo or redo an extmark operation
@@ -655,6 +684,14 @@ void extmark_splice_impl(buf_T *buf, int start_row, colnr_T start_col, bcount_t 
                           old_row, old_col, old_byte,
                           new_row, new_col, new_byte);
 
+  bool splice_rows = old_row > 0 || new_row > 0;
+  bool had_signs = (splice_rows || old_col > 0) && buf_meta_total(buf, kMTMetaSignText);
+  // Clear the old widths before invalidating any signs in the edited range.
+  if (splice_rows) {
+    buf_signcols_count_range(buf, start_row, start_row + old_row, 0, kTrue);
+  }
+
+  int signs_removed = 0;
   if (old_row > 0 || old_col > 0) {
     // Copy and invalidate marks that would be effected by delete
     // TODO(bfredl): Be smart about marks that already have been
@@ -663,23 +700,27 @@ void extmark_splice_impl(buf_T *buf, int start_row, colnr_T start_col, bcount_t 
     int end_col = (old_row ? 0 : start_col) + old_col;
     u_header_T *uhp = u_force_get_undo_header(buf);
     extmark_undo_vec_t *uvp = uhp ? &uhp->uh_extmark : NULL;
-    extmark_splice_delete(buf, start_row, start_col, end_row, end_col, uvp, false, undo);
-  }
-
-  // Remove signs inside edited region from "b_signcols.count", add after splicing.
-  if (old_row > 0 || new_row > 0) {
-    int count = buf->b_prev_line_count > 0 ? buf->b_prev_line_count : buf->b_ml.ml_line_count;
-    buf_signcols_count_range(buf, start_row, MIN(count - 1, start_row + old_row), 0, kTrue);
-    buf->b_prev_line_count = 0;
+    signs_removed = extmark_process_range(buf, start_row, start_col, end_row, end_col, uvp, false,
+                                          undo);
   }
 
   marktree_splice(buf->b_marktree, (int32_t)start_row, start_col,
                   old_row, old_col,
                   new_row, new_col);
 
-  if (old_row > 0 || new_row > 0) {
-    int row2 = MIN(buf->b_ml.ml_line_count - 1, start_row + new_row);
-    buf_signcols_count_range(buf, start_row, row2, 0, kNone);
+  // Keep the cached row boundary in sync with the marktree. Memline can be
+  // ahead of or behind it while several splices are applied in one edit.
+  if (splice_rows && buf->b_signcols.autom && start_row <= buf->b_signcols.line_count) {
+    int unchanged_rows = MAX(0, buf->b_signcols.line_count - start_row - old_row);
+    buf->b_signcols.line_count = start_row + new_row + unchanged_rows;
+  }
+  if (had_signs && !buf_meta_total(buf, kMTMetaSignText)) {
+    buf_signcols_clear(buf);
+  } else if (splice_rows) {
+    buf_signcols_count_range(buf, start_row, start_row + new_row, 0, kNone);
+  } else if (signs_removed > 0) {
+    // A column edit keeps the signs on the same row, so update its width once.
+    buf_signcols_count_range(buf, start_row, start_row, -signs_removed, kFalse);
   }
 
   if (undo == kExtmarkUndo) {
