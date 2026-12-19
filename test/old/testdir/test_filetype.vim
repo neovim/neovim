@@ -1847,6 +1847,7 @@ endfunc
 
 func Test_haredoc_file()
   filetype on
+
   call assert_true(mkdir('foo/bar', 'pR'))
 
   call writefile([], 'README', 'D')
@@ -1854,28 +1855,37 @@ func Test_haredoc_file()
   call assert_notequal('haredoc', &filetype)
   bwipe!
 
+  let g:filetype_haredoc = 3
+  call writefile([], 'foo/bar/bar.ha', 'D')
+  split README
+  call assert_equal('haredoc', &filetype)
+  bwipe!
+
+  let g:filetype_haredoc = 2
+  split README
+  call assert_notequal('haredoc', &filetype)
+  bwipe!
+
+  call writefile([], 'foo/foo.ha', 'D')
+  split README
+  call assert_equal('haredoc', &filetype)
+  bwipe!
+
   let g:filetype_haredoc = 1
   split README
   call assert_notequal('haredoc', &filetype)
   bwipe!
 
-  call writefile([], 'foo/quux.ha')
+  call writefile([], 'main.ha', 'D')
   split README
   call assert_equal('haredoc', &filetype)
   bwipe!
-  call delete('foo/quux.ha')
 
-  call writefile([], 'foo/bar/baz.ha', 'D')
+  let g:filetype_haredoc = 0
   split README
   call assert_notequal('haredoc', &filetype)
   bwipe!
-
-  let g:haredoc_search_depth = 2
-  split README
-  call assert_equal('haredoc', &filetype)
-  bwipe!
   unlet g:filetype_haredoc
-  unlet g:haredoc_search_depth
 
   filetype off
 endfunc
@@ -3634,6 +3644,30 @@ func Test_as_file()
   call assert_equal('kawasaki_as', &filetype)
   bwipe!
 
+  filetype off
+endfunc
+
+" A backtick in the name must not be executed by the Hare module check.
+func Test_haredoc_backtick_dir()
+  CheckUnix
+  filetype on
+
+  call mkdir('Xhare`touch Xharepwned1`', 'pR')
+  call writefile([], 'Xhare`touch Xharepwned1`/README')
+  exe 'split ' .. fnameescape('Xhare`touch Xharepwned1`/README')
+  bwipe!
+  call assert_false(filereadable('Xharepwned1'))
+
+  call mkdir('Xhare2/`touch Xharepwned2`', 'pR')
+  call writefile([], 'Xhare2/README')
+  let g:filetype_haredoc = 2
+  split Xhare2/README
+  bwipe!
+  call assert_false(filereadable('Xharepwned2'))
+  unlet g:filetype_haredoc
+
+  call delete('Xharepwned1')
+  call delete('Xharepwned2')
   filetype off
 endfunc
 
