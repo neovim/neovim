@@ -1862,6 +1862,9 @@ static idx_T read_tree_node(FILE *fd, uint8_t *byts, idx_T *idxs, int maxidx, id
         }
         idxs[idx] = n + SHARED_MASK;
         c = getc(fd);                                   // <xbyte>
+        if (c <= 0) {
+          return c < 0 ? SP_TRUNCERROR : SP_FORMERROR;
+        }
       }
     }
     byts[idx++] = (uint8_t)c;

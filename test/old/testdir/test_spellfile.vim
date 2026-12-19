@@ -420,6 +420,10 @@ func Test_spellfile_format_error()
   " PREFIXTREE: invalid nodeidx
   call Spellfile_Test(0zFF00000000000000000000000201010000, 'E759:')
 
+  " LWORDTREE: BY_INDEX with a zero <xbyte>, which would keep SHARED_MASK in
+  " the index of an end-of-word entry.
+  call Spellfile_Test(0zFF00000003020100000100000000000000000000, 'E759:')
+
   let &rtp = save_rtp
 endfunc
 
