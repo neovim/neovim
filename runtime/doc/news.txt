@@ -156,6 +156,8 @@ These existing features changed their behavior.
   `g:terminal_color_x` to override. |terminal-colors|
 • |:terminal| programs that reset the cursor style (DECSCUSR 0) get the "t:"
   cursor specified by 'guicursor' instead of a blinking block.
+• A |terminal| window that leaves |Terminal-mode| follows output until its
+  cursor is moved or it's scrolled, even if its cursor isn't on the last line.
 
 ==============================================================================
 REMOVED FEATURES                                                 *news-removed*
