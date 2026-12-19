@@ -449,6 +449,67 @@ describe('remote-ssh', function()
     eq('-- init', t.read_file(remote_config .. '/init.lua'))
   end)
 
+  it('pushes a read-only config without read-only modes #43299', function()
+    skip(is_os('win'), 'remote-ssh is POSIX-only')
+    setup_fake_ssh()
+    local config = ('%s/config/nvim'):format(fake_dir)
+    n.mkdir_p(config .. '/lua')
+    t.write_file(config .. '/init.lua', '-- init')
+    t.write_file(config .. '/lua/a.lua', '-- a')
+    -- Read-only config, as with a dotfiles manager. #43299
+    n.fn.setfperm(config, 'r-xr-xr-x')
+    n.fn.setfperm(config .. '/lua', 'r-xr-xr-x')
+    n.fn.setfperm(config .. '/init.lua', 'r--r--r--')
+    n.fn.setfperm(config .. '/lua/a.lua', 'r--r--r--')
+    t.finally(function()
+      n.fn.setfperm(config, 'rwxrwxrwx')
+      n.fn.setfperm(config .. '/lua', 'rwxrwxrwx')
+      n.fn.setfperm(config .. '/init.lua', 'rw-rw-rw-')
+      n.fn.setfperm(config .. '/lua/a.lua', 'rw-rw-rw-')
+    end)
+    local remote_config = ('%s/home/.config/nvim-remote'):format(fake_dir)
+
+    -- First connect copies the config.
+    n.exec_lua(function()
+      local _, teardown = require('vim.net._ssh').connect('ssh://user@test-server')
+      teardown()
+    end)
+    -- The remote copy is user-writable: read-only modes must not come along. #43299
+    t.matches('^rwx', n.fn.getfperm(remote_config))
+    t.matches('^rwx', n.fn.getfperm(remote_config .. '/lua'))
+    t.matches('^rw', n.fn.getfperm(remote_config .. '/init.lua'))
+    t.matches('^rw', n.fn.getfperm(remote_config .. '/lua/a.lua'))
+
+    -- A second connect replaces the copy: stale read-only modes would fail `rm -rf`.
+    local ok = n.exec_lua(function()
+      local ok2, _, teardown = pcall(require('vim.net._ssh').connect, 'ssh://user@test-server')
+      if teardown then
+        teardown()
+      end
+      return ok2
+    end)
+    eq(true, ok)
+    eq('-- init', t.read_file(remote_config .. '/init.lua'))
+
+    -- A remote config dir that cannot be replaced (here: the parent is read-only, like a
+    -- failed push can leave) is not auto-repaired: the copy fails with a hint instead of a
+    -- bare `rm -rf` error. #43299
+    local remote_config_dir = ('%s/home/.config'):format(fake_dir)
+    n.fn.setfperm(remote_config_dir, 'r-xr-xr-x')
+    t.finally(function()
+      n.fn.setfperm(remote_config_dir, 'rwxrwxrwx')
+    end)
+    local failed, msg = n.exec_lua(function()
+      local sock, teardown = require('vim.net._ssh').connect('ssh://user@test-server')
+      if teardown then
+        teardown()
+      end
+      return sock == nil, vim.api.nvim_exec2('messages', { output = true }).output
+    end)
+    eq(true, failed)
+    t.matches('chmod %-R u%+wX', msg)
+  end)
+
   it('remote script runs acceptable `nvim` from $PATH, else installs the release', function()
     skip(is_os('win'), 'remote-ssh is POSIX-only')
     local home = vim.fs.abspath(t.tmpname(false))

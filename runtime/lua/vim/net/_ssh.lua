@@ -478,8 +478,21 @@ local function push_config(uri, dir)
     end
   end
 
-  vim.list_extend(cmd, { '-C', dir, '.' })
-  local tar = vim.system(cmd, { env = env }):wait()
+  -- Force owner-writable modes and skip xattrs: a read-only config (e.g. a dotfiles manager)
+  -- must not give the remote copy read-only modes, which `rm -rf` on the next connect cannot
+  -- remove, and xattr pax headers only warn on extraction. #43299
+  local flags = { '--mode=u+rwX,go+rX,go-w', '--no-xattrs' }
+  local plain = vim.list_extend(vim.deepcopy(cmd), { '-C', dir, '.' })
+  local with_flags = vim.list_extend(vim.list_extend(vim.deepcopy(cmd), flags), {
+    '-C',
+    dir,
+    '.',
+  })
+  local tar = vim.system(with_flags, { env = env }):wait()
+  if tar.code ~= 0 then
+    -- Retry without the flags: not every `tar` has them (e.g. BusyBox).
+    tar = vim.system(plain, { env = env }):wait()
+  end
   if tar.code ~= 0 then
     error(('Failed to pack %s: %s'):format(dir, vim.trim(tar.stderr or '')), 0)
   end
@@ -487,7 +500,9 @@ local function push_config(uri, dir)
     ('d="${XDG_CONFIG_HOME:-$HOME/.config}/%s"'):format(autoinstall.appname),
     -- Sanity check before `rm -rf`. Literal, so a bad `appname` (e.g. empty) can't pass it.
     'case "$d" in */nvim-remote) ;; *) echo "Refusing to replace $d" >&2; exit 1 ;; esac',
-    'rm -rf "$d"',
+    -- Do not "fix" a `d` we cannot replace (e.g. read-only from an earlier failed push):
+    -- fail with a hint instead. #43299
+    'rm -rf "$d" || { echo "could not replace $d (chmod -R u+wX $d first), skipping copy" >&2; exit 1 ; }',
     'mkdir -p "$d"',
     'tar -xzf - -C "$d"',
   }, ' && ')
