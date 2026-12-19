@@ -37,6 +37,7 @@
 #include "nvim/ex_cmds_defs.h"
 #include "nvim/ex_docmd.h"
 #include "nvim/ex_getln.h"
+#include "nvim/extmark.h"
 #include "nvim/garray.h"
 #include "nvim/garray_defs.h"
 #include "nvim/gettext_defs.h"
@@ -216,6 +217,12 @@ static void nlua_push_eap(lua_State *lstate, exarg_T *eap, const cmdmod_T *cmod)
 
   lua_pushinteger(lstate, eap->line2);
   lua_setfield(lstate, -2, "line2");
+
+  lua_pushinteger(lstate, eap->col1);
+  lua_setfield(lstate, -2, "col1");
+
+  lua_pushinteger(lstate, eap->col2);
+  lua_setfield(lstate, -2, "col2");
 
   lua_pushinteger(lstate, eap->addr_count);
   lua_setfield(lstate, -2, "range");
@@ -2023,6 +2030,8 @@ void ex_luado(exarg_T *const eap)
 
   buf_T *const was_curbuf = curbuf;
 
+  bool is_charwise = ex_is_charwise(eap);
+
   for (linenr_T l = eap->line1; l <= eap->line2; l++) {
     // Check the line number, the command may have deleted lines.
     if (l > curbuf->b_ml.ml_line_count) {
@@ -2033,7 +2042,20 @@ void ex_luado(exarg_T *const eap)
     const char *const old_line = ml_get_buf(curbuf, l);
     // Get length of old_line here as calling Lua code may free it.
     const colnr_T old_line_len = ml_get_buf_len(curbuf, l);
-    lua_pushstring(lstate, old_line);
+    colnr_T s_col = (is_charwise && l == eap->line1) ? MIN(eap->col1, old_line_len) : 0;
+    colnr_T end_col = (is_charwise && l == eap->line2)
+                      ? ex_line_end_col(old_line, old_line_len, eap->col2)
+                      : old_line_len;
+
+    if (is_charwise) {
+      if (s_col < end_col) {
+        lua_pushlstring(lstate, old_line + s_col, (size_t)(end_col - s_col));
+      } else {
+        lua_pushliteral(lstate, "");
+      }
+    } else {
+      lua_pushstring(lstate, old_line);
+    }
     lua_pushnumber(lstate, (lua_Number)l);
     if (nlua_pcall(lstate, 2, 1)) {
       nlua_error(lstate, _("E5111: Lua: %.*s"));
@@ -2055,8 +2077,27 @@ void ex_luado(exarg_T *const eap)
           new_line_transformed[i] = '\n';
         }
       }
-      ml_replace(l, new_line_transformed, false);
-      inserted_bytes(l, 0, old_line_len, (int)new_line_len);
+      if (is_charwise) {
+        pos_T start = { .lnum = l, .col = s_col };
+        pos_T end = { .lnum = l, .col = end_col };
+        char *lines[] = { new_line_transformed };
+        ptrdiff_t extra = 0;
+        ptrdiff_t old_byte = 0;
+        ptrdiff_t new_byte = 0;
+        colnr_T last_len = 0;
+        curbuf_splice_pending++;
+        ml_replace_text_range(curbuf, start, end, lines, 1, true, &extra,
+                              &old_byte, &new_byte, &last_len);
+        curbuf_splice_pending--;
+        extmark_splice(curbuf, (int)l - 1, s_col,
+                       0, (colnr_T)old_byte, (bcount_t)old_byte,
+                       0, last_len, (bcount_t)new_byte, kExtmarkUndo);
+        changed_lines(curbuf, l, s_col, l + 1, (linenr_T)extra, true);
+        xfree(new_line_transformed);
+      } else {
+        ml_replace(l, new_line_transformed, false);
+        inserted_bytes(l, 0, old_line_len, (int)new_line_len);
+      }
     }
     lua_pop(lstate, 1);
   }

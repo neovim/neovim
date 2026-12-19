@@ -1459,14 +1459,30 @@ void ex_retab(exarg_T *eap)
   int save_list = curwin->w_p_list;
   curwin->w_p_list = 0;             // don't want list mode here
 
+  const bool is_charwise = ex_is_charwise(eap);
+
   for (linenr_T lnum = eap->line1; !got_int && lnum <= eap->line2; lnum++) {
     ptr = ml_get(lnum);
     int old_len = ml_get_len(lnum);
     int col = 0;
     int64_t vcol = 0;
     bool did_undo = false;  // called u_save for current line
+    int min_col = (is_charwise && lnum == eap->line1) ? eap->col1 : 0;
+    int end_col = (is_charwise && lnum == eap->line2)
+                  ? ex_line_end_col(ptr, old_len, eap->col2)
+                  : old_len;
+
     while (true) {
-      if (ascii_iswhite(ptr[col])) {
+      if (col < min_col) {
+        if (ptr[col] == NUL) {
+          break;
+        }
+        vcol += win_chartabsize(curwin, ptr + col, (colnr_T)vcol);
+        col += utfc_ptr2len(ptr + col);
+        continue;
+      }
+
+      if (col < end_col && ascii_iswhite(ptr[col])) {
         if (!got_tab && num_spaces == 0) {
           // First consecutive white-space
           start_vcol = vcol;
@@ -1526,6 +1542,7 @@ void ex_retab(exarg_T *eap)
               new_line = curbuf->b_ml.ml_line_ptr;
               extmark_splice_cols(curbuf, lnum - 1, 0, (colnr_T)old_len,
                                   (colnr_T)new_len - 1, kExtmarkUndo);
+              end_col += (new_len - 1) - old_len;
             }
             if (first_line == 0) {
               first_line = lnum;
@@ -1543,7 +1560,7 @@ void ex_retab(exarg_T *eap)
           break;
         }
       }
-      if (ptr[col] == NUL) {
+      if (ptr[col] == NUL || col >= end_col) {
         break;
       }
       vcol += win_chartabsize(curwin, ptr + col, (colnr_T)vcol);

@@ -377,7 +377,7 @@ func Test_CmdCompletion()
   call assert_equal('"com -nargs=* + 0 1 ? _', @:)
 
   call feedkeys(":com -addr=\<C-A>\<C-B>\"\<CR>", 'tx')
-  call assert_equal('"com -addr=arguments buffers lines loaded_buffers other quickfix tabs windows', @:)
+  call assert_equal('"com -addr=arguments buffers chars lines loaded_buffers other quickfix tabs windows', @:)
 
   call feedkeys(":com -complete=co\<C-A>\<C-B>\"\<CR>", 'tx')
   call assert_equal('"com -complete=color command compiler', @:)
@@ -589,6 +589,19 @@ func Test_addr_all()
   delcommand DoSomething
 endfunc
 
+func Test_addr_chars_col()
+  new
+  call setline(1, ['0123456789', 'abcdefghij'])
+  command! -range -addr=chars DoCmd let g:res = [<line1>, <line2>, <col1>, <col2>]
+  1.3,2.7DoCmd
+  call assert_equal([1, 2, 3, 7], g:res)
+  2.5DoCmd
+  call assert_equal([2, 2, 5, 5], g:res)
+  delcommand DoCmd
+  unlet g:res
+  bwipe!
+endfunc
+
 func Test_nargs_underscore_fargs()
   " -nargs=_ must behave like -nargs=1 for <f-args>/<q-args>:
   " the whole argument is one token, whitespace is part of it.
@@ -736,6 +749,17 @@ func Test_command_list()
   command! -bang -bar -register -buffer -nargs=+ -complete=environment -addr=windows -count=3 DoCmd :
   call assert_equal("\n    Name              Args Address Complete    Definition"
         \        .. "\n!\"b|DoCmd             +    3c win  environment :",
+        \           execute('command DoCmd'))
+  comclear
+
+  " Test -addr=chars and -addr=lines.
+  command! -range -addr=chars DoCmd :
+  call assert_equal("\n    Name              Args Address Complete    Definition"
+        \        .. "\n    DoCmd             0    .  char             :",
+        \           execute('command DoCmd'))
+  command! -range -addr=lines DoCmd :
+  call assert_equal("\n    Name              Args Address Complete    Definition"
+        \        .. "\n    DoCmd             0    .                   :",
         \           execute('command DoCmd'))
   comclear
 

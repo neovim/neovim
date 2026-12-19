@@ -1267,7 +1267,7 @@ void call_user_func(ufunc_T *fp, int argcount, typval_T *argvars, typval_T *rett
   } else {
     // call do_cmdline() to execute the lines
     do_cmdline(NULL, get_func_line, (void *)fc,
-               DOCMD_NOWAIT|DOCMD_VERBOSE|DOCMD_REPEAT);
+               DOCMD_NOWAIT | DOCMD_VERBOSE | DOCMD_REPEAT);
   }
 
   // Invoke functions added with ":defer".

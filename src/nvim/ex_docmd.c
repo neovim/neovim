@@ -318,10 +318,27 @@ int do_cmdline_cmd(const char *cmd)
   return do_cmdline((char *)cmd, NULL, NULL, DOCMD_VERBOSE|DOCMD_NOWAIT|DOCMD_KEYTYPED);
 }
 
-/// do_cmdline(): execute one Ex command line
+/// Execute one Ex command line using a command string and/or line getter.
 ///
-/// 1. Execute "cmdline" when it is not NULL.
-///    If "cmdline" is NULL, or more lines are needed, fgetline() is used.
+/// @return FAIL if cmdline could not be executed, OK otherwise
+int do_cmdline(char *cmdline, LineGetter fgetline, void *cookie, int flags)
+{
+  exarg_T ea = {
+    .cmd = cmdline,
+    .line1 = 1,
+    .line2 = 1,
+    .col1 = 0,
+    .col2 = MAXCOL,
+    .ea_getline = fgetline,
+    .cookie = cookie,
+  };
+  return do_cmdline_ea(&ea, flags);
+}
+
+/// do_cmdline_ea(): execute one Ex command line from an initialized exarg_T
+///
+/// 1. Execute "ea->cmd" when it is not NULL.
+///    If "ea->cmd" is NULL, or more lines are needed, ea->ea_getline() is used.
 /// 2. Split up in parts separated with '|'.
 ///
 /// This function can be called recursively!
@@ -334,10 +351,8 @@ int do_cmdline_cmd(const char *cmd)
 ///   DOCMD_EXCRESET - Reset the exception environment (used for debugging).
 ///   DOCMD_KEEPLINE - Store first typed line (for repeating with ".").
 ///
-/// @param cookie  argument for fgetline()
-///
 /// @return FAIL if cmdline could not be executed, OK otherwise
-int do_cmdline(char *cmdline, LineGetter fgetline, void *cookie, int flags)
+int do_cmdline_ea(exarg_T *ea, int flags)
 {
   char *next_cmdline;                   // next cmd to execute
   char *cmdline_copy = NULL;            // copy of cmd line
@@ -358,6 +373,9 @@ int do_cmdline(char *cmdline, LineGetter fgetline, void *cookie, int flags)
   int *dbg_tick = NULL;                 // ptr to dbg_tick field in cookie
   struct dbg_stuff debug_saved;         // saved things for debug mode
   msglist_T *private_msg_list;
+  LineGetter fgetline = ea->ea_getline;
+  void *cookie = ea->cookie;
+  char *cmdline = ea->cmd;
 
   // "fgetline" and "cookie" passed to do_one_cmd()
   char *(*cmd_getline)(int, void *, int, bool);
@@ -617,8 +635,28 @@ int do_cmdline(char *cmdline, LineGetter fgetline, void *cookie, int flags)
     //    do_one_cmd() will return NULL if there is no trailing '|'.
     //    "cmdline_copy" can change, e.g. for '%' and '#' expansion.
     recursive++;
-    next_cmdline = do_one_cmd(&cmdline_copy, flags, &cstack, cmd_getline, cmd_cookie);
+    exarg_T sub_ea = {
+      .cmd = cmdline_copy,
+      .cmdlinep = &cmdline_copy,
+      .line1 = ea->line1,
+      .line2 = ea->line2,
+      .col1 = ea->col1,
+      .col2 = ea->col2,
+      .cmdidx = ea->cmdidx,
+      .addr_count = ea->addr_count,
+      .addr_type = ea->addr_type,
+      .addr_mode = ea->addr_mode,
+      .ea_getline = cmd_getline,
+      .cookie = cmd_cookie,
+      .cstack = &cstack,
+    };
+
+    next_cmdline = do_one_cmd(&sub_ea, flags);
     recursive--;
+    ea->addr_count = 0;
+    ea->addr_mode = kOmLineWise;
+    ea->col1 = 0;
+    ea->col2 = MAXCOL;
 
     if (cmd_cookie == (void *)&cmd_loop_cookie) {
       // Use "current_line" from "cmd_loop_cookie", it may have been
@@ -1235,8 +1273,9 @@ void set_cmd_addr_type(exarg_T *eap, char *p)
   if (eap->cmdidx != CMD_SIZE) {
     eap->addr_type = cmdnames[(int)eap->cmdidx].cmd_addr_type;
   } else {
-    eap->addr_type = ADDR_LINES;
+    eap->addr_type = ADDR_POSITIONS;
   }
+
   // :wincmd range depends on the argument
   if (eap->cmdidx == CMD_wincmd && p != NULL) {
     get_wincmd_addr_type(skipwhite(p), eap);
@@ -1251,7 +1290,7 @@ void set_cmd_addr_type(exarg_T *eap, char *p)
 linenr_T get_cmd_default_range(exarg_T *eap)
 {
   switch (eap->addr_type) {
-  case ADDR_LINES:
+  case ADDR_POSITIONS:
   case ADDR_OTHER:
     // Default is the cursor line number.  Avoid using an invalid
     // line number though.
@@ -1294,7 +1333,11 @@ void set_cmd_dflall_range(exarg_T *eap)
 
   eap->line1 = 1;
   switch (eap->addr_type) {
-  case ADDR_LINES:
+  case ADDR_POSITIONS:
+    eap->line2 = curbuf->b_ml.ml_line_count;
+    eap->col1 = 0;
+    eap->col2 = MAXCOL;
+    break;
   case ADDR_OTHER:
     eap->line2 = curbuf->b_ml.ml_line_count;
     break;
@@ -1372,7 +1415,7 @@ static void parse_register(exarg_T *eap)
 // Change line1 and line2 of Ex command to use count
 void set_cmd_count(exarg_T *eap, linenr_T count, bool validate)
 {
-  if (eap->addr_type != ADDR_LINES) {  // e.g. :buffer 2, :sleep 3
+  if (eap->addr_type != ADDR_POSITIONS) {  // e.g. :buffer 2, :sleep 3
     eap->line2 = count;
     if (eap->addr_count == 0) {
       eap->addr_count = 1;
@@ -1498,7 +1541,9 @@ bool parse_cmdline(char **cmdline, exarg_T *eap, cmdmod_T *cmod, const char **er
   // Initialize eap
   *eap = (exarg_T){
     .line1 = 1,
+    .col1 = 0,
     .line2 = 1,
+    .col2 = 0,
     .cmd = *cmdline,
     .cmdlinep = cmdline,
     .ea_getline = NULL,
@@ -1800,7 +1845,7 @@ int execute_cmd(exarg_T *eap, cmdmod_T *cmod, bool preview)
   }
 
   if (((eap->argt & EX_WHOLEFOLD) || eap->addr_count >= 2) && !global_busy
-      && eap->addr_type == ADDR_LINES) {
+      && eap->addr_type == ADDR_POSITIONS) {
     // Put the first line at the start of a closed fold, put the last line
     // at the end of a closed fold.
     hasFolding(curwin, eap->line1, &eap->line1, NULL);
@@ -1993,25 +2038,22 @@ static bool skip_cmd(const exarg_T *eap)
 /// This function may be called recursively!
 ///
 /// @param cookie  argument for fgetline()
-static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter fgetline,
-                        void *cookie)
+static char *do_one_cmd(exarg_T *eap, int flags)
 {
   const char *errormsg = NULL;  // error message
   const int save_reg_executing = reg_executing;
   const bool save_pending_end_reg_executing = pending_end_reg_executing;
 
-  exarg_T ea = {
-    .line1 = 1,
-    .line2 = 1,
-  };
+  exarg_T ea = *eap;
+
   ex_nesting_level++;
 
   // When the last file has not been edited :q has to be typed twice.
   if (quitmore
       // avoid that a function call in 'statusline' does this
-      && !getline_equal(fgetline, cookie, get_func_line)
+      && !getline_equal(ea.ea_getline, ea.cookie, get_func_line)
       // avoid that an autocommand, e.g. QuitPre, does this
-      && !getline_equal(fgetline, cookie, getnextac)) {
+      && !getline_equal(ea.ea_getline, ea.cookie, getnextac)) {
     quitmore--;
   }
 
@@ -2020,7 +2062,7 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
   cmdmod_T save_cmdmod = cmdmod;
 
   // "#!anything" is handled like a comment.
-  if ((*cmdlinep)[0] == '#' && (*cmdlinep)[1] == '!') {
+  if ((*(ea.cmdlinep))[0] == '#' && (*(ea.cmdlinep))[1] == '!') {
     goto doend;
   }
 
@@ -2028,12 +2070,6 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
   // 2. Handle command modifiers.
 
   // The "ea" structure holds the arguments that can be used.
-  ea.cmd = *cmdlinep;
-  ea.cmdlinep = cmdlinep;
-  ea.ea_getline = fgetline;
-  ea.cookie = cookie;
-  ea.cstack = cstack;
-
   if (parse_command_modifiers(&ea, &errormsg, &cmdmod, false) == FAIL) {
     goto doend;
   }
@@ -2044,14 +2080,14 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
   ea.skip = (did_emsg
              || got_int
              || did_throw
-             || (cstack->cs_idx >= 0
-                 && !(cstack->cs_flags[cstack->cs_idx] & CSF_ACTIVE)));
+             || (ea.cstack->cs_idx >= 0
+                 && !(ea.cstack->cs_flags[ea.cstack->cs_idx] & CSF_ACTIVE)));
 
   // 3. Skip over the range to find the command. Let "p" point to after it.
   //
   // We need the command to know what kind of range it uses.
   char *p = find_excmd_after_range(&ea);
-  profile_cmd(&ea, cstack, fgetline, cookie);
+  profile_cmd(&ea, ea.cstack, ea.ea_getline, ea.cookie);
 
   if (!exiting) {
     // May go to debug mode.  If this happens and the ">quit" debug command is
@@ -2060,7 +2096,7 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
   }
   if (!ea.skip && got_int) {
     ea.skip = true;
-    do_intthrow(cstack);
+    do_intthrow(ea.cstack);
   }
 
   // 4. Parse a range specifier of the form: addr [,addr] [;addr] ..
@@ -2134,7 +2170,7 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
       xstrlcpy(IObuff, _(e_not_an_editor_command), IOSIZE);
       // If the modifier was parsed OK the error must be in the following
       // command
-      char *cmdname = after_modifier ? after_modifier : *cmdlinep;
+      char *cmdname = after_modifier ? after_modifier : (*ea.cmdlinep);
       if (!(flags & DOCMD_VERBOSE)) {
         append_command(cmdname);
       }
@@ -2191,6 +2227,13 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
       goto doend;
     }
 
+    if (global_busy && ea.addr_count == 2 && !(ea.argt & EX_RANGE)) {
+      ea.addr_count = 0;
+      ea.addr_mode = kOmLineWise;
+      ea.col1 = 0;
+      ea.col2 = MAXCOL;
+    }
+
     if (!ni && !(ea.argt & EX_RANGE) && ea.addr_count > 0) {
       // no range allowed
       errormsg = _(e_norange);
@@ -2209,7 +2252,10 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
     // If the range is backwards, ask for confirmation and, if given, swap
     // ea.line1 & ea.line2 so it's forwards again.
     // When global command is busy, don't ask, will fail below.
-    if (!global_busy && ea.line1 > ea.line2) {
+    if (!global_busy
+        && (ea.line1 > ea.line2
+            || (ea.line1 == ea.line2 && ex_is_charwise(&ea)
+                && ea.col1 > ea.col2))) {
       if (msg_silent == 0) {
         if ((flags & DOCMD_VERBOSE) || silent_mode) {
           errormsg = _("E493: Backwards range given");
@@ -2222,6 +2268,11 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
       linenr_T lnum = ea.line1;
       ea.line1 = ea.line2;
       ea.line2 = lnum;
+      if (ex_is_charwise(&ea)) {
+        colnr_T col = ea.col1;
+        ea.col1 = ea.col2;
+        ea.col2 = col;
+      }
     }
     if ((errormsg = invalid_range(&ea)) != NULL) {
       goto doend;
@@ -2236,7 +2287,7 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
   correct_range(&ea);
 
   if (((ea.argt & EX_WHOLEFOLD) || ea.addr_count >= 2) && !global_busy
-      && ea.addr_type == ADDR_LINES) {
+      && ea.addr_type == ADDR_POSITIONS && !ex_is_charwise(&ea)) {
     // Put the first line at the start of a closed fold, put the last line
     // at the end of a closed fold.
     hasFolding(curwin, ea.line1, &ea.line1, NULL);
@@ -2245,7 +2296,7 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
 
   // For the ":make" and ":grep" commands we insert the 'makeprg'/'grepprg'
   // option here, so things like % get expanded.
-  p = replace_makeprg(&ea, p, cmdlinep);
+  p = replace_makeprg(&ea, p, ea.cmdlinep);
   if (p == NULL) {
     goto doend;
   }
@@ -2371,11 +2422,11 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
   // exception, or reanimate a returned function or finished script file and
   // return or finish it again.
   if (need_rethrow) {
-    do_throw(cstack);
+    do_throw(ea.cstack);
   } else if (check_cstack) {
-    if (source_finished(fgetline, cookie)) {
+    if (source_finished(ea.ea_getline, ea.cookie)) {
       do_finish(&ea, true);
-    } else if (getline_equal(fgetline, cookie, get_func_line)
+    } else if (getline_equal(ea.ea_getline, ea.cookie, get_func_line)
                && current_func_returned()) {
       do_return(&ea, true, false, NULL);
     }
@@ -2399,7 +2450,7 @@ doend:
     }
     emsg(errormsg);
   }
-  do_errthrow(cstack,
+  do_errthrow(ea.cstack,
               (ea.cmdidx != CMD_SIZE
                && !IS_USER_CMDIDX(ea.cmdidx)) ? cmdnames[(int)ea.cmdidx].cmd_name : NULL);
 
@@ -2673,8 +2724,9 @@ int parse_command_modifiers(exarg_T *eap, const char **errormsg, cmdmod_T *cmod,
     case 't':
       if (checkforcmd(&p, "tab", 3)) {
         if (!skip_only) {
-          int tabnr = (int)get_address(eap, &eap->cmd, ADDR_TABS, eap->skip, skip_only,
-                                       false, 1, errormsg);
+          mpos_T addr = get_address(eap, &eap->cmd, ADDR_TABS, eap->skip, skip_only,
+                                    false, 1, errormsg);
+          int tabnr = (int)addr.lnum;
           if (eap->cmd == NULL) {
             return false;
           }
@@ -2838,28 +2890,67 @@ int parse_cmd_address(exarg_T *eap, const char **errormsg, bool silent)
   FUNC_ATTR_NONNULL_ALL
 {
   int address_count = 1;
-  linenr_T lnum;
+  const addr_mode_T init_mode = eap->addr_mode;
+  mpos_T prev_addr = {
+    .lnum = eap->line1,
+    .col = (eap->addr_type == ADDR_POSITIONS) ? eap->col1 : MAXCOL,
+    .mode = kOmLineWise,
+  };
+  mpos_T cur_addr = {
+    .lnum = eap->line2,
+    .col = (eap->addr_type == ADDR_POSITIONS) ? eap->col2 : MAXCOL,
+    .mode = kOmLineWise,
+  };
+  bool address_omitted = false;
+  bool have_visual = false;
   bool need_check_cursor = false;
   int ret = FAIL;
 
+  // if addr position have columns specified we have already an address
+  if (global_busy && eap->addr_count == 2
+      && (eap->addr_type != ADDR_POSITIONS
+          || skip_range(eap->cmd, NULL) != skipwhite(eap->cmd))) {
+    eap->addr_count = 0;
+    eap->col1 = 0;
+    eap->col2 = MAXCOL;
+    eap->addr_mode = kOmLineWise;
+    prev_addr = (mpos_T){ .lnum = eap->line1, .col = 0, .mode = kOmLineWise };
+    cur_addr = (mpos_T){ .lnum = eap->line2, .col = MAXCOL, .mode = kOmLineWise };
+  } else if (eap->addr_count == 2 && eap->addr_type == ADDR_POSITIONS) {
+    need_check_cursor = true;
+    ret = OK;
+    goto theend;
+  }
+
   // Repeat for all ',' or ';' separated addresses.
   while (true) {
-    eap->line1 = eap->line2;
-    eap->line2 = get_cmd_default_range(eap);
+    address_omitted = false;
+    have_visual = false;
+    prev_addr = cur_addr;
+    cur_addr = (mpos_T){
+      .lnum = get_cmd_default_range(eap),
+      .col = MAXCOL,
+      .mode = kOmLineWise,
+    };
     eap->cmd = skipwhite(eap->cmd);
-    lnum = get_address(eap, &eap->cmd, eap->addr_type, eap->skip, silent,
-                       eap->addr_count == 0, address_count++, errormsg);
+    mpos_T addr = get_address(eap, &eap->cmd, eap->addr_type, eap->skip, silent,
+                              eap->addr_count == 0, address_count++, errormsg);
+
     if (eap->cmd == NULL) {  // error detected
       goto theend;
     }
-    if (lnum == MAXLNUM) {
+    if (addr.lnum == MAXLNUM && addr.col == MAXCOL) {
       if (*eap->cmd == '%') {  // '%' - all lines
         eap->cmd++;
         switch (eap->addr_type) {
-        case ADDR_LINES:
+        case ADDR_POSITIONS:
         case ADDR_OTHER:
-          eap->line1 = 1;
-          eap->line2 = curbuf->b_ml.ml_line_count;
+          prev_addr = (mpos_T){ .lnum = 1, .col = 0, .mode = kOmLineWise };
+          cur_addr = (mpos_T){
+            .lnum = curbuf->b_ml.ml_line_count,
+            .col = MAXCOL,
+            .mode = kOmLineWise,
+          };
           break;
         case ADDR_LOADED_BUFFERS: {
           buf_T *buf = firstbuf;
@@ -2867,24 +2958,24 @@ int parse_cmd_address(exarg_T *eap, const char **errormsg, bool silent)
           while (buf->b_next != NULL && buf->b_ml.ml_mfp == NULL) {
             buf = buf->b_next;
           }
-          eap->line1 = buf->b_fnum;
+          prev_addr.lnum = buf->b_fnum;
           buf = lastbuf;
           while (buf->b_prev != NULL && buf->b_ml.ml_mfp == NULL) {
             buf = buf->b_prev;
           }
-          eap->line2 = buf->b_fnum;
+          cur_addr.lnum = buf->b_fnum;
           break;
         }
         case ADDR_BUFFERS:
-          eap->line1 = firstbuf->b_fnum;
-          eap->line2 = lastbuf->b_fnum;
+          prev_addr.lnum = firstbuf->b_fnum;
+          cur_addr.lnum = lastbuf->b_fnum;
           break;
         case ADDR_WINDOWS:
         case ADDR_TABS:
           if (IS_USER_CMDIDX(eap->cmdidx)) {
-            eap->line1 = 1;
-            eap->line2 = eap->addr_type == ADDR_WINDOWS
-                         ? LAST_WIN_NR(false) : LAST_TAB_NR;
+            prev_addr.lnum = 1;
+            cur_addr.lnum = eap->addr_type == ADDR_WINDOWS
+                            ? LAST_WIN_NR(false) : LAST_TAB_NR;
           } else {
             // there is no Vim command which uses '%' and
             // ADDR_WINDOWS or ADDR_TABS
@@ -2899,27 +2990,27 @@ int parse_cmd_address(exarg_T *eap, const char **errormsg, bool silent)
           goto theend;
         case ADDR_ARGUMENTS:
           if (ARGCOUNT == 0) {
-            eap->line1 = eap->line2 = 0;
+            prev_addr.lnum = cur_addr.lnum = 0;
           } else {
-            eap->line1 = 1;
-            eap->line2 = ARGCOUNT;
+            prev_addr.lnum = 1;
+            cur_addr.lnum = ARGCOUNT;
           }
           break;
         case ADDR_QUICKFIX_VALID:
-          eap->line1 = 1;
-          eap->line2 = (linenr_T)qf_get_valid_size(eap);
-          if (eap->line2 == 0) {
-            eap->line2 = 1;
+          prev_addr.lnum = 1;
+          cur_addr.lnum = (linenr_T)qf_get_valid_size(eap);
+          if (cur_addr.lnum == 0) {
+            cur_addr.lnum = 1;
           }
           break;
         case ADDR_NONE:
           // Will give an error later if a range is found.
           break;
         }
-        eap->addr_count++;
+        eap->addr_count = 2;
       } else if (*eap->cmd == '*') {
         // '*' - visual area
-        if (eap->addr_type != ADDR_LINES) {
+        if (eap->addr_type != ADDR_POSITIONS) {
           *errormsg = _(e_invrange);
           goto theend;
         }
@@ -2931,30 +3022,44 @@ int parse_cmd_address(exarg_T *eap, const char **errormsg, bool silent)
             goto theend;
           }
           assert(fm != NULL);
-          eap->line1 = fm->mark.lnum;
+          const bool vis_charwise = (curbuf->b_visual.vi_mode == 'v');
+          prev_addr = (mpos_T){
+            .lnum = fm->mark.lnum,
+            .col = vis_charwise ? fm->mark.col : 0,
+            .mode = vis_charwise ? kOmCharWise : kOmLineWise,
+          };
+
           fm = mark_get_visual(curbuf, '>');
           if (!mark_check(fm, errormsg)) {
             goto theend;
           }
           assert(fm != NULL);
-          eap->line2 = fm->mark.lnum;
-          eap->addr_count++;
+          cur_addr = (mpos_T){
+            .lnum = fm->mark.lnum,
+            .col = vis_charwise ? fm->mark.col : MAXCOL,
+            .mode = vis_charwise ? kOmCharWise : kOmLineWise,
+          };
+          have_visual = true;
+          eap->addr_count = 2;
         }
+      } else {
+        address_omitted = true;
+        eap->addr_count++;
       }
     } else {
-      eap->line2 = lnum;
+      cur_addr = addr;
+      eap->addr_count++;
     }
-    eap->addr_count++;
 
     if (*eap->cmd == ';') {
       if (!eap->skip) {
-        curwin->w_cursor.lnum = eap->line2;
+        curwin->w_cursor.lnum = cur_addr.lnum;
 
         // Don't leave the cursor on an illegal line or column, but do
         // accept zero as address, so 0;/PATTERN/ works correctly
         // (where zero usually means to use the first line).
         // Check the cursor position before returning.
-        if (eap->line2 > 0) {
+        if (cur_addr.lnum > 0) {
           check_cursor(curwin);
         } else {
           check_cursor_col(curwin);
@@ -2964,16 +3069,57 @@ int parse_cmd_address(exarg_T *eap, const char **errormsg, bool silent)
     } else if (*eap->cmd != ',') {
       break;
     }
+
     eap->cmd++;
   }
 
-  // One address given: set start and end lines.
-  if (eap->addr_count == 1) {
-    eap->line1 = eap->line2;
-    // ... but only implicit: really no address given
-    if (lnum == MAXLNUM) {
-      eap->addr_count = 0;
+  // Only implicit address given: really no address given.
+  if (eap->addr_count == 1 && address_omitted) {
+    eap->addr_count = 0;
+  }
+
+  const bool user_charwise = IS_USER_CMDIDX(eap->cmdidx) && init_mode == kOmCharWise;
+  if (eap->addr_count == 0) {
+    eap->line1 = cur_addr.lnum;
+    eap->line2 = cur_addr.lnum;
+    if (eap->addr_type == ADDR_POSITIONS) {
+      eap->col1 = 0;
+      eap->col2 = MAXCOL;
     }
+    eap->addr_mode = user_charwise ? kOmCharWise : kOmLineWise;
+  } else if (eap->addr_count == 1) {
+    eap->line1 = cur_addr.lnum;
+    eap->line2 = cur_addr.lnum;
+    if (eap->addr_type == ADDR_POSITIONS) {
+      if (cur_addr.col != MAXCOL && eap->cmdidx != CMD_SIZE) {
+        eap->col1 = cur_addr.col;
+        eap->col2 = cur_addr.col;
+      } else {
+        eap->col1 = 0;
+        eap->col2 = MAXCOL;
+      }
+    }
+    eap->addr_mode = (cur_addr.col == MAXCOL && user_charwise) ? kOmCharWise : cur_addr.mode;
+  } else {
+    eap->line1 = prev_addr.lnum;
+    eap->line2 = cur_addr.lnum;
+    if (eap->addr_type == ADDR_POSITIONS) {
+      if (have_visual) {
+        eap->col1 = prev_addr.col;
+        eap->col2 = cur_addr.col;
+      } else if (prev_addr.mode != kOmCharWise && cur_addr.mode != kOmCharWise) {
+        eap->col1 = 0;
+        eap->col2 = (eap->cmdidx == CMD_SIZE) ? 0 : MAXCOL;
+      } else if (eap->cmdidx == CMD_SIZE) {
+        eap->col1 = 0;
+        eap->col2 = MAXCOL;
+      } else {
+        eap->col1 = (prev_addr.mode == kOmCharWise) ? prev_addr.col : 0;
+        eap->col2 = cur_addr.col;
+      }
+    }
+    eap->addr_mode = (prev_addr.mode == kOmCharWise || cur_addr.mode == kOmCharWise)
+                     ? kOmCharWise : cur_addr.mode;
   }
   ret = OK;
 
@@ -3337,7 +3483,7 @@ uint32_t excmd_get_argt(cmdidx_T idx)
 /// Skip a range specifier of the form: addr [,addr] [;addr] ..
 ///
 /// Backslashed delimiters after / or ? will be skipped, and commands will
-/// not be expanded between /'s and ?'s or after "'".
+/// not be expanded between /'s and ?'s or after "'" or "`".
 ///
 /// Also skip white space and ":" characters.
 ///
@@ -3346,14 +3492,14 @@ uint32_t excmd_get_argt(cmdidx_T idx)
 /// @return the "cmd" pointer advanced to beyond the range.
 char *skip_range(const char *cmd, int *ctx)
 {
-  while (vim_strchr(" \t0123456789.$%'/?-+,;\\", (uint8_t)(*cmd)) != NULL) {
+  while (vim_strchr(" \t0123456789.$%`'/?-+,;\\", (uint8_t)(*cmd)) != NULL) {
     if (*cmd == '\\') {
       if (cmd[1] == '?' || cmd[1] == '/' || cmd[1] == '&') {
         cmd++;
       } else {
         break;
       }
-    } else if (*cmd == '\'') {
+    } else if (*cmd == '\'' || *cmd == '`') {
       if (*++cmd == NUL && ctx != NULL) {
         *ctx = EXPAND_NOTHING;
       }
@@ -3400,9 +3546,9 @@ static const char *addr_error(cmd_addr_T addr_type)
 /// @param address_count  1 for first, >1 after comma
 /// @param errormsg       Error message, if any
 ///
-/// @return               MAXLNUM when no Ex address was found.
-linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, bool silent,
-                     int to_other_file, int address_count, const char **errormsg)
+/// @return               MAXLNUM and MAXCOL when no Ex address was found.
+mpos_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, bool silent,
+                   int to_other_file, int address_count, const char **errormsg)
   FUNC_ATTR_NONNULL_ARG(2, 8)
 {
   int c;
@@ -3413,14 +3559,19 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
 
   char *cmd = skipwhite(*ptr);
   linenr_T lnum = MAXLNUM;
+  colnr_T cnum = MAXCOL;
+  mpos_T addr = { lnum, cnum, 0, kOmUnknown };
+
   do {
     switch (*cmd) {
     case '.':                               // '.' - Cursor position
       cmd++;
       switch (addr_type) {
-      case ADDR_LINES:
+      case ADDR_POSITIONS:
       case ADDR_OTHER:
         lnum = curwin->w_cursor.lnum;
+        cnum = MAXCOL;
+        addr.mode = kOmLineWise;
         break;
       case ADDR_WINDOWS:
         lnum = CURRENT_WIN_NR;
@@ -3454,9 +3605,11 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
     case '$':                               // '$' - last line
       cmd++;
       switch (addr_type) {
-      case ADDR_LINES:
+      case ADDR_POSITIONS:
       case ADDR_OTHER:
         lnum = curbuf->b_ml.ml_line_count;
+        cnum = MAXCOL;
+        addr.mode = kOmLineWise;
         break;
       case ADDR_WINDOWS:
         lnum = LAST_WIN_NR(eap);
@@ -3507,7 +3660,7 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
         cmd = NULL;
         goto error;
       }
-      if (addr_type != ADDR_LINES) {
+      if (addr_type != ADDR_POSITIONS) {
         *errormsg = addr_error(addr_type);
         cmd = NULL;
         goto error;
@@ -3524,6 +3677,8 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
           mark_move_to(fm, 0);
           // Jumped to another file.
           lnum = curwin->w_cursor.lnum;
+          cnum = MAXCOL;
+          addr.mode = kOmLineWise;
         } else {
           if (!mark_check(fm, errormsg)) {
             cmd = NULL;
@@ -3531,6 +3686,45 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
           }
           assert(fm != NULL);
           lnum = fm->mark.lnum;
+          cnum = MAXCOL;
+          addr.mode = kOmLineWise;
+        }
+      }
+      break;
+
+    case '`':                              // '`' - mark
+      if (*++cmd == NUL) {
+        cmd = NULL;
+        goto error;
+      }
+      if (addr_type != ADDR_POSITIONS) {
+        *errormsg = addr_error(addr_type);
+        cmd = NULL;
+        goto error;
+      }
+      if (skip) {
+        cmd++;
+      } else {
+        // Only accept a mark in another file when it is
+        // used by itself: ":`M".
+        MarkGet flag = to_other_file && cmd[1] == NUL ? kMarkAll : kMarkBufLocal;
+        fmark_T *fm = mark_get(curbuf, curwin, NULL, flag, *cmd);
+        cmd++;
+        if (fm != NULL && fm->fnum != curbuf->handle) {
+          mark_move_to(fm, 0);
+          // Jumped to another file.
+          lnum = curwin->w_cursor.lnum;
+          cnum = curwin->w_cursor.col;
+          addr.mode = kOmCharWise;
+        } else {
+          if (!mark_check(fm, errormsg)) {
+            cmd = NULL;
+            goto error;
+          }
+          assert(fm != NULL);
+          lnum = fm->mark.lnum;
+          cnum = fm->mark.col;
+          addr.mode = kOmCharWise;
         }
       }
       break;
@@ -3538,7 +3732,7 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
     case '/':
     case '?':                           // '/' or '?' - search
       c = (uint8_t)(*cmd++);
-      if (addr_type != ADDR_LINES) {
+      if (addr_type != ADDR_POSITIONS) {
         *errormsg = addr_error(addr_type);
         cmd = NULL;
         goto error;
@@ -3575,6 +3769,8 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
           goto error;
         }
         lnum = curwin->w_cursor.lnum;
+        cnum = MAXCOL;
+        addr.mode = kOmLineWise;
         curwin->w_cursor = pos;
         // adjust command string pointer
         cmd += Search.cmdlen;
@@ -3583,7 +3779,7 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
 
     case '\\':                      // "\?", "\/" or "\&", repeat search
       cmd++;
-      if (addr_type != ADDR_LINES) {
+      if (addr_type != ADDR_POSITIONS) {
         *errormsg = addr_error(addr_type);
         cmd = NULL;
         goto error;
@@ -3608,6 +3804,8 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
                      *cmd == '?' ? BACKWARD : FORWARD,
                      "", 0, 1, SEARCH_MSG, i, p_magic, NULL) != FAIL) {
           lnum = pos.lnum;
+          cnum = MAXCOL;
+          addr.mode = kOmLineWise;
         } else {
           cmd = NULL;
           goto error;
@@ -3624,16 +3822,21 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
 
     while (true) {
       cmd = skipwhite(cmd);
-      if (*cmd != '-' && *cmd != '+' && !ascii_isdigit(*cmd)) {
+      if (*cmd != '-'
+          && *cmd != '+'
+          && (*cmd != '.' || addr_type != ADDR_POSITIONS)
+          && !ascii_isdigit(*cmd)) {
         break;
       }
 
       if (lnum == MAXLNUM) {
         switch (addr_type) {
-        case ADDR_LINES:
+        case ADDR_POSITIONS:
         case ADDR_OTHER:
           // "+1" is same as ".+1"
           lnum = curwin->w_cursor.lnum;
+          addr.mode = kOmLineWise;
+          cnum = MAXCOL;
           break;
         case ADDR_WINDOWS:
           lnum = CURRENT_WIN_NR;
@@ -3667,12 +3870,17 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
       if (ascii_isdigit(*cmd)) {
         i = '+';                        // "number" is same as "+number"
       } else {
-        i = (uint8_t)(*cmd++);
+        i = (uint8_t)(*cmd++);          // '+', '-', '.'
       }
-      if (!ascii_isdigit(*cmd)) {       // '+' is '+1'
-        n = 1;
+      if (!ascii_isdigit(*cmd)) {
+        if (i == '.') {
+          *errormsg = _(e_invrange);
+          cmd = NULL;
+          goto error;
+        }
+        n = 1;  // '+' is '+1'
       } else {
-        // "number", "+number" or "-number"
+        // "number" or ".number" or "+number" or "-number"
         n = getdigits_int32(&cmd, false, MAXLNUM);
         if (n == MAXLNUM) {
           *errormsg = _(e_line_number_out_of_range);
@@ -3690,11 +3898,15 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
       } else {
         // Relative line addressing: need to adjust for lines in a
         // closed fold after the first address.
-        if (addr_type == ADDR_LINES && (i == '-' || i == '+')
+        if (addr_type == ADDR_POSITIONS
+            && (i == '-' || i == '+')
             && address_count >= 2) {
           hasFolding(curwin, lnum, NULL, &lnum);
         }
-        if (i == '-') {
+        if (i == '.') {
+          cnum = n;
+          addr.mode = kOmCharWise;
+        } else if (i == '-') {
           lnum -= n;
         } else {
           if (lnum >= 0 && n >= INT32_MAX - lnum) {
@@ -3708,9 +3920,12 @@ linenr_T get_address(exarg_T *eap, char **ptr, cmd_addr_T addr_type, bool skip, 
     }
   } while (*cmd == '/' || *cmd == '?');
 
+  addr.lnum = lnum;
+  addr.col = cnum;
+
 error:
   *ptr = cmd;
-  return lnum;
+  return addr;
 }
 
 /// Get flags from an Ex command argument.
@@ -3754,16 +3969,18 @@ static void ex_script_ni(exarg_T *eap)
 char *invalid_range(exarg_T *eap)
 {
   buf_T *buf;
-  if (eap->line1 < 0 || eap->line2 < 0 || eap->line1 > eap->line2) {
+  if (eap->line1 < 0 || eap->line2 < 0
+      || eap->line1 > eap->line2
+      || eap->col1 < 0 || eap->col2 < 0
+      || (eap->col1 > eap->col2 && eap->line1 == eap->line2)) {
     return _(e_invrange);
   }
 
   if (eap->argt & EX_RANGE) {
     switch (eap->addr_type) {
-    case ADDR_LINES:
-      if (eap->line2 >
-          (curbuf->b_ml.ml_line_count
-           + (eap->cmdidx == CMD_diffget || eap->cmdidx == CMD_diffput))) {
+    case ADDR_POSITIONS:
+      if (eap->line2 > (curbuf->b_ml.ml_line_count + (eap->cmdidx == CMD_diffget
+                                                      || eap->cmdidx == CMD_diffput))) {
         return _(e_invrange);
       }
       break;
@@ -6285,20 +6502,100 @@ static void ex_syncbind(exarg_T *eap)
   }
 }
 
+/// Return the exclusive end byte offset on `line` (of byte length `line_len`)
+/// for an inclusive 0-based `col2` (or `MAXCOL` for end-of-line), advancing
+/// past all bytes (including composing characters) of a UTF-8 character at `col2`.
+colnr_T ex_line_end_col(const char *line, colnr_T line_len, colnr_T col2)
+{
+  if (col2 < 0) {
+    return 0;
+  }
+  if (col2 == MAXCOL || col2 >= line_len) {
+    return line_len;
+  }
+  const char *p = line + col2;
+  p -= utf_head_off(line, p);
+  colnr_T end_excl = (colnr_T)(p - line) + utfc_ptr2len(p);
+  return MIN(end_excl, line_len);
+}
+
+/// Split line `lnum` at byte column `col` for character-wise insertion.
+/// Stores the suffix in `*split_line`, replaces `lnum` with the prefix,
+/// and notifies `changed_lines()`.
+///
+/// @return true if the line was split, false otherwise.
+bool ex_split_line_at(linenr_T lnum, colnr_T col, char **split_line)
+{
+  if (col == MAXCOL || lnum <= 0 || lnum > curbuf->b_ml.ml_line_count) {
+    *split_line = NULL;
+    return false;
+  }
+  char *line = ml_get(lnum);
+  colnr_T len = (colnr_T)strlen(line);
+  if (col > len) {
+    *split_line = NULL;
+    return false;
+  }
+  *split_line = xstrdup(line + col);
+  char *new_line = xstrnsave(line, (size_t)col);
+  ml_replace(lnum, new_line, false);
+  changed_lines(curbuf, lnum, 0, lnum + 1, 0, true);
+  return true;
+}
+
+/// Merge a previously split line back together after lines have been inserted
+/// after `split_lnum`. Does not free `split_line`.
+void ex_merge_split_lines(linenr_T split_lnum, linenr_T lines_before, char *split_line)
+{
+  if (split_line == NULL) {
+    return;
+  }
+  linenr_T lines_inserted = curbuf->b_ml.ml_line_count - lines_before;
+  if (lines_inserted > 0) {
+    char *prefix = xstrdup(ml_get(split_lnum));
+    char *merged_first = concat_str(prefix, ml_get(split_lnum + 1));
+    ml_replace(split_lnum, merged_first, false);
+    changed_lines(curbuf, split_lnum, 0, split_lnum + 1, 0, true);
+    xfree(prefix);
+
+    if (u_savedel(split_lnum + 1, 1) == OK) {
+      ml_delete(split_lnum + 1);
+      deleted_lines_mark(split_lnum + 1, 1);
+    }
+  }
+
+  linenr_T target_lnum = split_lnum + lines_inserted - (lines_inserted > 0 ? 1 : 0);
+  char *merged_last = concat_str(ml_get(target_lnum), split_line);
+  ml_replace(target_lnum, merged_last, false);
+  changed_lines(curbuf, target_lnum, 0, target_lnum + 1, 0, true);
+}
+
 static void ex_read(exarg_T *eap)
 {
   if (eap->usefilter) {  // :r!cmd
-    do_bang(1, eap, false, false, true);
+    do_bang(eap, false, false, true);
     return;
   }
 
-  if (u_save(eap->line2, (linenr_T)(eap->line2 + 1)) == FAIL) {
+  linenr_T u_top = (eap->col2 != MAXCOL && eap->line2 > 0
+                    && eap->line2 <= curbuf->b_ml.ml_line_count)
+                   ? eap->line2 - 1 : eap->line2;
+  if (u_save(u_top, (linenr_T)(eap->line2 + 1)) == FAIL) {
     return;
   }
 
+  char *split_line = NULL;
+  linenr_T split_lnum = eap->line2;
+  bool do_split = ex_split_line_at(split_lnum, eap->col2, &split_line);
+
+  linenr_T lines_before = curbuf->b_ml.ml_line_count;
   int i;
   if (*eap->arg == NUL) {
     if (check_fname() == FAIL) {       // check for no file name
+      if (do_split) {
+        ex_merge_split_lines(split_lnum, lines_before, split_line);
+        xfree(split_line);
+      }
       return;
     }
     i = readfile(curbuf->b_ffname, curbuf->b_fname,
@@ -6314,7 +6611,15 @@ static void ex_read(exarg_T *eap)
     if (!aborting()) {
       semsg(_(e_notopen), eap->arg);
     }
+    if (do_split) {
+      ex_merge_split_lines(split_lnum, lines_before, split_line);
+      xfree(split_line);
+    }
   } else {
+    if (do_split) {
+      ex_merge_split_lines(split_lnum, lines_before, split_line);
+      xfree(split_line);
+    }
     redraw_curbuf_later(UPD_VALID);
   }
 }
@@ -6562,7 +6867,12 @@ static void ex_equal(exarg_T *eap)
     ex_lua(eap);
   } else {
     eap->nextcmd = find_nextcmd(eap->arg);
-    smsg(0, "%" PRId64, (int64_t)eap->line2);
+    if (eap->addr_type == ADDR_POSITIONS
+        && (eap->addr_mode == kOmCharWise || eap->col2 != MAXCOL)) {
+      smsg(0, "%" PRId64 ".%" PRId64, (int64_t)eap->line2, (int64_t)eap->col2);
+    } else {
+      smsg(0, "%" PRId64, (int64_t)eap->line2);
+    }
   }
 }
 
@@ -6669,14 +6979,38 @@ static void ex_operators(exarg_T *eap)
   clear_oparg(&oa);
   oa.regname = eap->regname;
   oa.start.lnum = eap->line1;
+  oa.start.col = eap->col1;
   oa.end.lnum = eap->line2;
+  oa.end.col = eap->col2;
   oa.line_count = eap->line2 - eap->line1 + 1;
-  oa.motion_type = kMTLineWise;
+
+  if (ex_is_charwise(eap)) {
+    oa.motion_type = kMTCharWise;
+    colnr_T start_len = ml_get_len(oa.start.lnum);
+    if (oa.start.col > start_len) {
+      oa.start.col = start_len;
+    }
+    colnr_T end_len = ml_get_len(oa.end.lnum);
+    if (eap->col2 != MAXCOL && oa.end.col < end_len) {
+      colnr_T end_excl = ex_line_end_col(ml_get(oa.end.lnum), end_len, oa.end.col);
+      oa.end.col = end_excl > 0 ? end_excl - 1 : 0;
+    } else if (oa.end.col > end_len) {
+      oa.end.col = end_len;
+    }
+  } else {
+    oa.motion_type = kMTLineWise;
+  }
+  oa.inclusive = (oa.motion_type == kMTCharWise);
+
   virtual_op = kFalse;
   if (eap->cmdidx != CMD_yank) {  // position cursor for undo
     setpcmark();
     curwin->w_cursor.lnum = eap->line1;
-    beginline(BL_SOL | BL_FIX);
+    if (oa.motion_type == kMTCharWise) {
+      curwin->w_cursor.col = oa.start.col;
+    } else {
+      beginline(BL_SOL | BL_FIX);
+    }
   }
 
   if (Visual.active) {
@@ -6717,9 +7051,16 @@ static void ex_put(exarg_T *eap)
     eap->forceit = true;
   }
   curwin->w_cursor.lnum = eap->line2;
-  check_cursor_col(curwin);
-  do_put(eap->regname, NULL, eap->forceit ? BACKWARD : FORWARD, 1,
-         PUT_LINE|PUT_CURSLINE);
+  if (ex_is_charwise(eap)) {
+    curwin->w_cursor.col = eap->col2;
+    check_cursor_col(curwin);
+    do_put(eap->regname, NULL, eap->forceit ? BACKWARD : FORWARD, 1,
+           PUT_CURSLINE);
+  } else {
+    check_cursor_col(curwin);
+    do_put(eap->regname, NULL, eap->forceit ? BACKWARD : FORWARD, 1,
+           PUT_LINE | PUT_CURSLINE);
+  }
 }
 
 /// ":iput".
@@ -6731,16 +7072,63 @@ static void ex_iput(exarg_T *eap)
     eap->forceit = true;
   }
   curwin->w_cursor.lnum = eap->line2;
-  check_cursor_col(curwin);
-  do_put(eap->regname, NULL, eap->forceit ? BACKWARD : FORWARD, 1L,
-         PUT_LINE|PUT_CURSLINE|PUT_FIXINDENT);
+  if (ex_is_charwise(eap)) {
+    curwin->w_cursor.col = eap->col2;
+    check_cursor_col(curwin);
+    do_put(eap->regname, NULL, eap->forceit ? BACKWARD : FORWARD, 1L,
+           PUT_CURSLINE | PUT_FIXINDENT);
+  } else {
+    check_cursor_col(curwin);
+    do_put(eap->regname, NULL, eap->forceit ? BACKWARD : FORWARD, 1L,
+           PUT_LINE | PUT_CURSLINE | PUT_FIXINDENT);
+  }
+}
+
+char *get_text_in_range(pos_T start, pos_T end)
+{
+  garray_T ga;
+  ga_init(&ga, sizeof(char), 100);
+  for (linenr_T l = start.lnum; l <= end.lnum; l++) {
+    char *line = ml_get(l);
+    colnr_T len = (colnr_T)strlen(line);
+    colnr_T s_col = (l == start.lnum ? start.col : 0);
+    if (s_col > len) {
+      s_col = len;
+    }
+    colnr_T end_excl = (l == end.lnum) ? ex_line_end_col(line, len, end.col) : len;
+    if (s_col < end_excl) {
+      ga_concat_len(&ga, line + s_col, (size_t)(end_excl - s_col));
+    }
+    if (l < end.lnum) {
+      ga_append(&ga, '\n');
+    }
+  }
+  ga_append(&ga, NUL);
+  return (char *)ga.ga_data;
+}
+
+void insert_text_as_lines(linenr_T dest_lnum, const char *text)
+{
+  char *copy = xstrdup(text);
+  char *line = copy;
+  linenr_T cur_lnum = dest_lnum;
+  char *next;
+  while ((next = strchr(line, '\n')) != NULL) {
+    *next = NUL;
+    ml_append(cur_lnum++, line, 0, false);
+    line = next + 1;
+  }
+  ml_append(cur_lnum++, line, 0, false);
+  appended_lines_mark(dest_lnum, cur_lnum - dest_lnum);
+  xfree(copy);
 }
 
 /// Handle ":copy" and ":move".
 static void ex_copymove(exarg_T *eap)
 {
   const char *errormsg = NULL;
-  linenr_T n = get_address(eap, &eap->arg, eap->addr_type, false, false, false, 1, &errormsg);
+  mpos_T addr = get_address(eap, &eap->arg, eap->addr_type, false, false, false, 1, &errormsg);
+  linenr_T n = addr.lnum;
   if (eap->arg == NULL) {  // error detected
     if (errormsg != NULL) {
       emsg(errormsg);
@@ -6760,12 +7148,11 @@ static void ex_copymove(exarg_T *eap)
     return;
   }
 
-  if (eap->cmdidx == CMD_move) {
-    if (do_move(eap->line1, eap->line2, n) == FAIL) {
-      return;
-    }
-  } else {
-    ex_copy(eap->line1, eap->line2, n);
+  int status = (eap->cmdidx == CMD_move)
+               ? do_move(eap->line1, eap->col1, eap->line2, eap->col2, n, addr.col)
+               : ex_copy(eap->line1, eap->col1, eap->line2, eap->col2, n, addr.col);
+  if (status == FAIL) {
+    return;
   }
   u_clearline(curbuf);
   beginline(BL_SOL | BL_FIX);
@@ -6786,7 +7173,7 @@ static void ex_join(exarg_T *eap)
 {
   curwin->w_cursor.lnum = eap->line1;
   if (eap->line1 == eap->line2) {
-    if (eap->addr_count >= 2) {     // :2,2join does nothing
+    if (eap->addr_count >= 2) {
       return;
     }
     if (eap->line2 == curbuf->b_ml.ml_line_count) {
@@ -6795,7 +7182,12 @@ static void ex_join(exarg_T *eap)
     }
     eap->line2++;
   }
-  do_join((size_t)((ssize_t)eap->line2 - eap->line1 + 1), !eap->forceit, true, true, true);
+
+  size_t count = (size_t)(eap->line2 - eap->line1) + 1;
+  colnr_T col1 = (eap->addr_type == ADDR_POSITIONS) ? eap->col1 : 0;
+  colnr_T col2 = (eap->addr_type == ADDR_POSITIONS) ? eap->col2 : MAXCOL;
+
+  do_join(count, col1, col2, !eap->forceit, true, true, true);
   beginline(BL_WHITE | BL_FIX);
   ex_may_print(eap);
 }
@@ -6837,7 +7229,7 @@ static void ex_at(exarg_T *eap)
 /// ":!".
 static void ex_bang(exarg_T *eap)
 {
-  do_bang(eap->addr_count, eap, eap->forceit, true, true);
+  do_bang(eap, eap->forceit, true, true);
 }
 
 /// ":undo".
@@ -8160,7 +8552,7 @@ static void ex_folddo(exarg_T *eap)
     }
   }
 
-  global_exe(eap->arg);  // Execute the command on the marked lines.
+  global_exe(eap->arg, eap);  // Execute the command on the marked lines.
   ml_clearmarked();      // clear rest of the marks
 }
 
