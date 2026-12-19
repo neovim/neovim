@@ -3647,4 +3647,28 @@ func Test_as_file()
   filetype off
 endfunc
 
+" A backtick in the name must not be executed by the Hare module check.
+func Test_haredoc_backtick_dir()
+  CheckUnix
+  filetype on
+
+  call mkdir('Xhare`touch Xharepwned1`', 'pR')
+  call writefile([], 'Xhare`touch Xharepwned1`/README')
+  exe 'split ' .. fnameescape('Xhare`touch Xharepwned1`/README')
+  bwipe!
+  call assert_false(filereadable('Xharepwned1'))
+
+  call mkdir('Xhare2/`touch Xharepwned2`', 'pR')
+  call writefile([], 'Xhare2/README')
+  let g:filetype_haredoc = 2
+  split Xhare2/README
+  bwipe!
+  call assert_false(filereadable('Xharepwned2'))
+  unlet g:filetype_haredoc
+
+  call delete('Xharepwned1')
+  call delete('Xharepwned2')
+  filetype off
+endfunc
+
 " vim: shiftwidth=2 sts=2 expandtab
