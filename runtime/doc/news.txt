@@ -106,6 +106,9 @@ LSP
 LUA
 
 • todo
+• |vim.pos.extmark()| and |vim.range.extmark()| have alternate signatures
+  which accept `{extmark}` arguments (for use with |nvim_buf_get_extmarks()|
+  and |nvim_buf_get_extmark_by_id()|).
 
 OPTIONS
 
