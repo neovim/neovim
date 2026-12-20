@@ -6,7 +6,7 @@
 " 			Kevin Locke
 " 			LongJohnCoder
 " 			Devin Weaver
-" Last Change:		2026 Jun 07
+" Last Change:		2026 Dec 05
 
 " tuning parameters:
 " unlet javaScript_fold
@@ -73,7 +73,7 @@ syn keyword javaScriptDeprecated	escape unescape
 syn keyword javaScriptReserved		abstract as boolean byte char class const debugger double enum export extends final float from goto implements import int interface let long native package private protected public short super synchronized throws transient var void volatile async using
 syn keyword javaScriptModifier  static
 
-syn cluster  javaScriptEmbededExpr	contains=javaScriptBoolean,javaScriptNull,javaScriptIdentifier,javaScriptStringD,javaScriptStringS,javaScriptStringT
+syn cluster  javaScriptEmbededExpr	contains=javaScriptBoolean,javaScriptNull,javaScriptIdentifier,javaScriptStringD,javaScriptStringS,javaScriptStringT,javaScriptRegexpString
 
 if exists("javaScript_fold")
     syn match	javaScriptFunction	"\<function\>"
