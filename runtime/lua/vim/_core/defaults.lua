@@ -755,14 +755,16 @@ do
     )
   end)
 
-  -- Check if a TTY is attached
-  local tty = nil
-  for _, ui in ipairs(vim.api.nvim_list_uis()) do
-    if ui.stdout_tty then
-      tty = ui
-      break
+  -- UIs are listed in attachment order.
+  local function last_tty()
+    local uis = vim.api.nvim_list_uis()
+    for i = #uis, 1, -1 do
+      if uis[i].stdout_tty then
+        return uis[i]
+      end
     end
   end
+  local tty = last_tty()
 
   -- Shared TTY option detection used by two paths: the startup path (a TTY is
   -- present when Nvim starts) and the UIEnter path (a TTY attaches to a
@@ -770,15 +772,12 @@ do
   -- hoisted here so both paths share one implementation instead of duplicating
   -- it.
   --
-  -- Precedence: never override an explicit user setting. For 'background',
-  -- bg_user_set() treats only our own sets (SID_LUA, -8) as re-applicable; a
-  -- user set (real script SID, ":set", or API client) is preserved.
+  -- For 'background', our own writes use SID_LUA (-8), as can user Lua
+  -- code (#40631). A different SID takes precedence.
   -- 'termguicolors' is guarded by `was_set` and is only ever enabled here.
   --
-  -- Limitation: 'background' is global, the OSC 11 query is broadcast to every
-  -- attached terminal, and a |TermResponse| is not attributable to a UI, so the
-  -- value reflects whichever terminal answers last (decided by response speed),
-  -- not necessarily the most recently attached one.
+  -- 'background' is global. Queries reach all attached terminals, but only
+  -- replies from the selected channel set the option.
   local group = vim.api.nvim_create_augroup('nvim.tty')
 
   --- Set an option after startup (so that OptionSet is fired), but only if not
@@ -881,6 +880,8 @@ do
     return nil, nil, nil
   end
 
+  local bg_chan
+
   --- Guess value of 'background' based on terminal color.
   ---
   --- We write Operating System Command (OSC) 11 to the terminal to request the
@@ -894,22 +895,27 @@ do
   ---
   --- [1] https://en.wikipedia.org/wiki/Luma_%28video%29
   ---
-  --- In slow environments (e.g. SSH with high latency), this will increase
+  --- In slow environments (e.g. SSH with high latency), a synchronous probe can increase
   --- startup time and produce a warning, so users may want to disable it.
   ---
   --- The OSC 11 handler is PERSISTENT (timeout=0) so it also reacts to runtime
-  --- theme changes (a terminal in mode 2031 re-queries and forwards a fresh
-  --- |TermResponse|). Its augroup is cleared on each call so only the
-  --- most-recently-attached TUI's handler remains.
+  --- theme changes (on a mode 2031 notification the TUI re-queries and
+  --- forwards a fresh |TermResponse|).
   ---
   --- @param sync boolean When true (a TTY is present at startup), also send a
   --- DSR probe and synchronously wait so 'background' is set before user config,
   --- warning (E1568) if the terminal never answers the DSR.
-  --- @param chan integer
+  --- @param chan integer?
   local function detect_background(sync, chan)
-    -- Re-create (clear) the handler's augroup on each call so only the
-    -- most-recently-attached TUI's handler remains.
+    if chan == bg_chan then
+      return
+    end
+    bg_chan = chan
+    -- Clear the previous channel's handler even if no TTY remains.
     local bg_group = vim.api.nvim_create_augroup('nvim.tty.background')
+    if not chan then
+      return
+    end
 
     -- Send OSC 11 query. In the startup (sync) path also send a DSR probe: if
     -- the DSR response comes first, the terminal most likely doesn't support the
@@ -1065,9 +1071,7 @@ do
 
   if tty then
     -- A TTY is present at startup. Detect synchronously so 'background' is set
-    -- before user config runs, and detect 'termguicolors'. This path owns the
-    -- startup TTY (including runtime reactivity), so the UIEnter path below is
-    -- not registered for it (avoids double-detection).
+    -- before user config runs, and detect 'termguicolors'.
     if vim.o.ttyfast then
       detect_background(true, tty.chan)
     end
@@ -1094,39 +1098,21 @@ do
 
   -- Re-detect terminal options when a UI attaches, not only at startup: a
   -- |--headless| server (e.g. behind |--remote-ui|) has no UI when the block
-  -- above runs, and swapping a TUI between servers should pick up the current
-  -- terminal. Only handle TTYs that attach AFTER startup: if a TTY was present
-  -- at startup the block above already owns detection (incl. runtime
-  -- reactivity), so registering here too would double-detect.
-  if not tty then
-    --- The terminal UI that just attached (per |v:event| `chan`), or nil.
-    local function attaching_tty()
-      local chan = (vim.v.event or {}).chan
-      for _, ui in ipairs(vim.api.nvim_list_uis()) do
-        if ui.chan == chan then
-          return ui.stdout_tty and ui or nil
-        end
-      end
-      return nil
+  -- above runs. In that case, probe capabilities when a TTY attaches.
+  local attach_group = vim.api.nvim_create_augroup('nvim.tty.attach')
+  nvim_on({ 'UIEnter', 'UILeave' }, attach_group, function(ev)
+    if vim.v.exiting ~= vim.NIL then
+      return
     end
 
-    nvim_on('UIEnter', vim.api.nvim_create_augroup('nvim.tty.attach'), {}, function()
-      local ui = attaching_tty()
-      if not ui then
-        return
-      end
-
+    local ui = last_tty()
+    if not tty and ui and ev.event == 'UIEnter' and ui.chan == vim.v.event.chan then
       detect_termguicolors(ui) -- 'termguicolors'
       require('vim._core.mcursor').detect(ui) -- Kitty multicursor protocol.
+    end
 
-      -- 'background': (re)query OSC 11. The persistent handler also reacts to
-      -- runtime theme changes (mode 2031 -> TUI re-queries -> |TermResponse|);
-      -- the per-response bg_user_set() guard preserves an explicit user value.
-      if vim.o.ttyfast then
-        detect_background(false, ui.chan)
-      end
-    end)
-  end
+    detect_background(false, ui and vim.o.ttyfast and ui.chan or nil)
+  end)
 end
 
 --- Default options
