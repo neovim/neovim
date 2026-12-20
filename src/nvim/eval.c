@@ -4595,7 +4595,10 @@ static int eval_dict(char **arg, typval_T *rettv, evalarg_T *const evalarg, bool
       item->di_tv = tv;
       item->di_tv.v_lock = VAR_UNLOCKED;
       if (tv_dict_add(d, item) == FAIL) {
+        // also frees the value
         tv_dict_item_free(item);
+        tv_clear(&tvkey);
+        goto failret;
       }
     }
     tv_clear(&tvkey);
