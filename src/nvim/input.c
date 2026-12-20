@@ -1584,32 +1584,34 @@ int merge_modifiers(int c_arg, int *modifiers)
 }
 
 /// Append a single byte to 'showcmd' for a partially matched mapping.
-/// Call add_to_showcmd() if a full key has been received.
-static void add_byte_to_showcmd(uint8_t byte)
+/// Call add_to_showcmd_mod() if a full key has been received.
+static void add_byte_to_showcmd(gotchars_state_T *state, uint8_t byte)
+  FUNC_ATTR_NONNULL_ALL
 {
-  static gotchars_state_T state;
-
   if (!p_sc || msg_silent != 0) {
     return;
   }
 
-  if (!gotchars_add_byte(&state, byte)) {
+  if (!gotchars_add_byte(state, byte)) {
     return;
   }
 
-  state.buf[state.buflen] = NUL;
-  state.buflen = 0;
+  state->buf[state->buflen] = NUL;
+  state->buflen = 0;
 
   int modifiers = 0;
   int c = NUL;
 
-  const uint8_t *ptr = state.buf;
+  const uint8_t *ptr = state->buf;
   if (ptr[0] == K_SPECIAL && ptr[1] == KS_MODIFIER && ptr[2] != NUL) {
     modifiers = ptr[2];
     ptr += 3;
   }
 
-  if (*ptr != NUL) {
+  if (ptr[0] == K_SPECIAL && ptr[1] != NUL && ptr[2] != NUL) {
+    c = TO_SPECIAL(ptr[1], ptr[2]);
+    ptr += 3;
+  } else if (ptr[0] != NUL) {
     const char *mb_ptr = mb_unescape((const char **)&ptr);
     c = mb_ptr != NULL ? utf_ptr2char(mb_ptr) : *ptr++;
     if (c <= 0x7f) {
@@ -1623,16 +1625,11 @@ static void add_byte_to_showcmd(uint8_t byte)
     }
   }
 
-  // TODO(zeertzjq): is there a more readable and yet compact representation of
-  // modifiers and special keys?
-  if (modifiers != 0) {
-    add_to_showcmd(K_SPECIAL);
-    add_to_showcmd(KS_MODIFIER);
-    add_to_showcmd(modifiers);
+  if (c == NUL) {
+    return;
   }
-  if (c != NUL) {
-    add_to_showcmd(c);
-  }
+
+  add_to_showcmd_mod(c, modifiers);
   while (*ptr != NUL) {
     add_to_showcmd(*ptr++);
   }
@@ -3002,11 +2999,10 @@ static int vgetorpeek(bool advance)
             curwin->w_wcol = new_wcol;
             curwin->w_wrow = new_wrow;
             push_showcmd();
-            if (typebuf.tb_len > SHOWCMD_COLS) {
-              showcmd_idx = typebuf.tb_len - SHOWCMD_COLS;
-            }
+            gotchars_state_T showcmd_state = { 0 };
             while (showcmd_idx < typebuf.tb_len) {
-              add_byte_to_showcmd(typebuf.tb_buf[typebuf.tb_off + showcmd_idx++]);
+              add_byte_to_showcmd(&showcmd_state,
+                                  typebuf.tb_buf[typebuf.tb_off + showcmd_idx++]);
             }
             curwin->w_wcol = old_wcol;
             curwin->w_wrow = old_wrow;

@@ -913,7 +913,8 @@ static bool normal_get_command_count(NormalState *s)
          || (s->ca.count0 != 0 && (s->c == K_DEL || s->c == K_KDEL || s->c == '0'))) {
     if (s->c == K_DEL || s->c == K_KDEL) {
       s->ca.count0 /= 10;
-      del_from_showcmd(4);            // delete the digit and ~@%
+      // delete the digit and the key name
+      del_from_showcmd(1 + (int)strlen(get_special_key_name(s->c, 0)));
     } else if (s->ca.count0 > 99999999) {
       s->ca.count0 = 999999999;
     } else {
@@ -1900,10 +1901,52 @@ void clear_showcmd(void)
   display_showcmd();
 }
 
-/// Add 'c' to string of shown command chars.
+/// Append `str` to the 'showcmd' buffer, dropping the oldest characters if needed.
+///
+/// Keeps the buffer within SHOWCMD_BUFLEN bytes without splitting a multibyte
+/// character and, for UIs without ext_messages, within SHOWCMD_COLS cells.
+static void showcmd_append(const char *str)
+  FUNC_ATTR_NONNULL_ALL
+{
+  size_t add = strlen(str);
+  while (add > SHOWCMD_BUFLEN - 1) {
+    size_t clen = (size_t)utfc_ptr2len(str);
+    str += clen;
+    add -= clen;
+  }
+
+  char *keep = showcmd_buf;
+  size_t len = strlen(showcmd_buf);
+  while (len + add > SHOWCMD_BUFLEN - 1) {
+    size_t clen = (size_t)utfc_ptr2len(keep);
+    keep += clen;
+    len -= clen;
+  }
+  if (keep != showcmd_buf) {
+    memmove(showcmd_buf, keep, len);
+  }
+  memcpy(showcmd_buf + len, str, add + 1);
+
+  if (!ui_has(kUIMessages)) {
+    size_t cells = 0;
+    for (char *p = showcmd_buf; *p != NUL; p += utfc_ptr2len(p)) {
+      cells += (size_t)utf_ptr2cells(p);
+    }
+    char *p = showcmd_buf;
+    while (cells > SHOWCMD_COLS) {
+      cells -= (size_t)utf_ptr2cells(p);
+      p += utfc_ptr2len(p);
+    }
+    if (p != showcmd_buf) {
+      memmove(showcmd_buf, p, strlen(p) + 1);
+    }
+  }
+}
+
+/// Add 'c' with 'modifiers' to the 'showcmd' buffer.
 ///
 /// @return  true if output has been written (and setcursor() has been called).
-bool add_to_showcmd(int c)
+bool add_to_showcmd_mod(int c, int modifiers)
 {
   static int ignore[] = {
     K_IGNORE,
@@ -1912,6 +1955,9 @@ bool add_to_showcmd(int c)
     K_RIGHTMOUSE, K_RIGHTDRAG, K_RIGHTRELEASE,
     K_MOUSEDOWN, K_MOUSEUP, K_MOUSELEFT, K_MOUSERIGHT,
     K_X1MOUSE, K_X1DRAG, K_X1RELEASE, K_X2MOUSE, K_X2DRAG, K_X2RELEASE,
+    K_LEFTMOUSE_NM, K_LEFTRELEASE_NM,
+    K_MENU, K_TABLINE, K_TABMENU, K_VER_SCROLLBAR, K_HOR_SCROLLBAR, K_MOUSE,
+    K_PASTE_START, K_PASTE_END, K_SELECT, K_NOP, K_WILD, K_COMPLETE_DELAY,
     K_EVENT, K_COMMAND, K_LUA,
     0
   };
@@ -1938,23 +1984,29 @@ bool add_to_showcmd(int c)
 
   char *p;
   char mbyte_buf[MB_MAXCHAR + 1];
-  if (c <= 0x7f || !vim_isprintc(c)) {
-    p = transchar(c);
-    if (*p == ' ') {
-      STRCPY(p, "<20>");
+  char key_buf[16];
+  if (modifiers != 0 || c == ' ' || IS_SPECIAL(c)) {
+    // Use the same notation as ":map", e.g. "<S-Space>", "<C-Left>".
+    p = get_special_key_name(c, modifiers);
+    if (IS_SPECIAL(c)) {
+      for (char *s = p; *s != NUL; s++) {
+        if ((uint8_t)(*s) >= 0x80 || *s < 0x20 || *s == 0x7f) {
+          // Unknown special key: get_special_key_name() emits the raw termcap
+          // bytes, which are not valid UTF-8. Use a hex representation instead.
+          snprintf(key_buf, sizeof(key_buf), "<t_%02x%02x>",
+                   (uint8_t)KEY2TERMCAP0(c), (uint8_t)KEY2TERMCAP1(c));
+          p = key_buf;
+          break;
+        }
+      }
     }
+  } else if (c <= 0x7f || !vim_isprintc(c)) {
+    p = transchar(c);
   } else {
     mbyte_buf[utf_char2bytes(c, mbyte_buf)] = NUL;
     p = mbyte_buf;
   }
-  size_t old_len = strlen(showcmd_buf);
-  size_t extra_len = strlen(p);
-  size_t limit = ui_has(kUIMessages) ? SHOWCMD_BUFLEN - 1 : SHOWCMD_COLS;
-  if (old_len + extra_len > limit) {
-    size_t overflow = old_len + extra_len - limit;
-    memmove(showcmd_buf, showcmd_buf + overflow, old_len - overflow + 1);
-  }
-  strcat(showcmd_buf, p);
+  showcmd_append(p);
 
   if (char_avail()) {
     return false;
@@ -1963,6 +2015,14 @@ bool add_to_showcmd(int c)
   display_showcmd();
 
   return true;
+}
+
+/// Add 'c' to string of shown command chars.
+///
+/// @return  true if output has been written (and setcursor() has been called).
+bool add_to_showcmd(int c)
+{
+  return add_to_showcmd_mod(c, 0);
 }
 
 void add_to_showcmd_c(int c)

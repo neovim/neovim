@@ -703,9 +703,9 @@ func Test_statusline_showcmd_nop_map()
 
   let buf = RunVimInTerminal('-S XTest_statusline_showcmd_nop', {'rows': 6})
   call term_sendkeys(buf, ' ')
-  call WaitForAssert({-> assert_match('<20>', term_getline(buf, 5))}, 400)
+  call WaitForAssert({-> assert_match('<Space>', term_getline(buf, 5))}, 400)
   sleep 500m
-  call WaitForAssert({-> assert_notmatch('<20>', term_getline(buf, 5))}, 400)
+  call WaitForAssert({-> assert_notmatch('<Space>', term_getline(buf, 5))}, 400)
 
   call StopVimInTerminal(buf)
 endfunc
