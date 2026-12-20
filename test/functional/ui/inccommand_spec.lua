@@ -116,6 +116,31 @@ describe(':substitute, inccommand=split interactivity', function()
   end)
 end)
 
+describe(':substitute CTRL-L', function()
+  for _, inccommand in ipairs({ 'split', 'nosplit' }) do
+    it('extends the pattern with inccommand=' .. inccommand, function()
+      clear()
+      common_setup(nil, inccommand, 'sober\nsome\nsoup')
+      command([[let @/ = 'sober']])
+
+      feed(':2,3s/so')
+      eq('2,3s/so', fn.getcmdline())
+      feed('<C-L><C-L>')
+      eq('2,3s/some', fn.getcmdline())
+
+      feed('z')
+      eq('2,3s/somez', fn.getcmdline())
+      feed('<C-L>')
+      eq('2,3s/somez', fn.getcmdline())
+      feed('<Esc>')
+      eq('sober', fn.getreg('/'))
+
+      feed(':2,3s/so<C-L><C-L>')
+      eq('2,3s/some', fn.getcmdline())
+    end)
+  end
+end)
+
 describe(":substitute, 'inccommand' preserves", function()
   before_each(clear)
 

@@ -547,6 +547,26 @@ static void may_do_incsearch_highlighting(int firstc, int count, incsearch_state
   may_trigger_win_scrolled_resized();
 }
 
+static bool find_ex_match_end(int skiplen, int patlen, int delim, bool magic, pos_T *end)
+{
+  pos_T start = { .lnum = Search.first_line };
+  proftime_T tm = profile_setlimit(500);
+  searchit_arg_T sia = { .sa_stop_lnum = Search.last_line, .sa_tm = &tm };
+  char *pat = xstrnsave(ccline.cmdbuff + skiplen, (size_t)patlen);
+  char *pat_end = skip_regexp_ex(pat, delim, magic, &pat, NULL, NULL);
+
+  emsg_off++;
+  int found = searchit(curwin, curbuf, &start, end, FORWARD, pat, (size_t)(pat_end - pat), 1,
+                       SEARCH_START | SEARCH_KEEP, RE_LAST, magic, &sia);
+  emsg_off--;
+  xfree(pat);
+
+  bool matched = found != 0 && !got_int && start.lnum <= Search.last_line
+                 && end->lnum <= curbuf->b_ml.ml_line_count;
+  got_int = false;
+  return matched;
+}
+
 // When CTRL-L typed: add character from the match to the pattern.
 // May set "*c" to the added character.
 // Return OK when calling command_line_not_changed.
@@ -556,6 +576,7 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
   int skiplen, patlen;
   int search_delim;
   bool magic = p_magic;
+  const SearchState save_search = Search;
 
   // Parsing range may already set the last search pattern.
   // NOTE: must call restore_last_search_pattern() before returning!
@@ -567,10 +588,24 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
     restore_last_search_pattern();
     return FAIL;
   }
+  // The saved incsearch match can be stale during preview or with queued input.
+  const bool find_match = firstc == ':' && *p_icm != NUL && Search.first_line > 0
+                          && (cmdpreview || s->incsearch_postponed);
+  pos_T match_end = s->match_end;
+  bool matched = s->did_incsearch;
+  if (find_match) {
+    matched = ccline.cmdpos >= skiplen && ccline.cmdpos <= skiplen + patlen
+              && find_ex_match_end(skiplen, patlen, search_delim, magic, &match_end);
+  }
   restore_last_search_pattern();
+  if (find_match) {
+    Search = save_search;
+  }
 
-  if (s->did_incsearch) {
-    curwin->w_cursor = s->match_end;
+  int result = OK;
+  if (matched) {
+    const pos_T save_cursor = curwin->w_cursor;
+    curwin->w_cursor = match_end;
     *c = gchar_cursor();
     if (*c != NUL) {
       // If 'ignorecase' and 'smartcase' are set and the
@@ -596,10 +631,13 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
         }
         *c = save_c;
       }
-      return FAIL;
+      result = FAIL;
+    }
+    if (find_match) {
+      curwin->w_cursor = save_cursor;
     }
   }
-  return OK;
+  return result;
 }
 
 static void finish_incsearch_highlighting(bool gotesc, incsearch_state_T *s,
