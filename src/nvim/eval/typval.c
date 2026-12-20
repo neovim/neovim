@@ -3241,8 +3241,8 @@ void tv_blob_remove(typval_T *argvars, typval_T *rettv, const char *arg_errmsg)
         return;
       }
       blob_T *const blob = tv_blob_alloc();
-      blob->bv_ga.ga_len = (int)(end - idx + 1);
       ga_grow(&blob->bv_ga, (int)(end - idx + 1));
+      blob->bv_ga.ga_len = (int)(end - idx + 1);
 
       uint8_t *const p = (uint8_t *)b->bv_ga.ga_data;
       memmove(blob->bv_ga.ga_data, p + idx, (size_t)(end - idx + 1));
