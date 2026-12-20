@@ -1112,8 +1112,8 @@ sctx_T api_set_sctx(uint64_t channel_id)
   if (channel_id != VIML_INTERNAL_CALL) {
     current_sctx.sc_lnum = 0;
     if (channel_id == LUA_INTERNAL_CALL) {
-      // When the current script is a Lua script, don't override sc_sid.
-      if (!script_is_lua(current_sctx.sc_sid)) {
+      // When the current script is Lua or an API client, don't override sc_sid.
+      if (!script_is_lua(current_sctx.sc_sid) && current_sctx.sc_sid != SID_API_CLIENT) {
         current_sctx.sc_sid = SID_LUA;
       }
     } else {

@@ -18,7 +18,6 @@ local shallowcopy = t.shallowcopy
 local sleep = vim.uv.sleep
 
 local sid_api_client = -9
-local sid_lua = -8
 
 local mode_bits_map = {
   ['n'] = 0x01,
@@ -41,7 +40,7 @@ describe('nvim_get_keymap', function()
       silent = 0,
       expr = 0,
       replace_keycodes = 0,
-      sid = 0,
+      sid = sid_api_client,
       scriptversion = 1,
       buf = 0,
       buffer = 0, -- deprecated
@@ -412,7 +411,6 @@ describe('nvim_get_keymap', function()
       keymap_info({
         lhs = 'asdf',
         lhsraw = 'asdf',
-        sid = sid_lua,
         mode = 'n',
         mode_bits = 0x01,
         noremap = 0,
@@ -803,7 +801,7 @@ describe('nvim_set_keymap, nvim_del_keymap', function()
     'interprets control sequences in expr-quotes correctly when called ' .. 'inside vim',
     function()
       command([[call nvim_set_keymap('i', "\<space>", "\<tab>", {})]])
-      eq(generate_mapargs('i', '<Space>', '\t', { sid = 0 }), get_mapargs('i', '<Space>'))
+      eq(generate_mapargs('i', '<Space>', '\t'), get_mapargs('i', '<Space>'))
       feed('i ')
       eq({ '\t' }, api.nvim_buf_get_lines(0, 0, -1, 0))
     end
@@ -1027,7 +1025,7 @@ describe('nvim_set_keymap, nvim_del_keymap', function()
     mapargs.callback = nil
     mapargs.lhsraw = nil
     mapargs.lhsrawalt = nil
-    eq(generate_mapargs('n', 'asdf', nil, { sid = sid_lua }), mapargs)
+    eq(generate_mapargs('n', 'asdf', nil), mapargs)
 
     eq(
       1,

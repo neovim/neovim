@@ -28,7 +28,7 @@ describe('nvim_get_commands', function()
       range = NIL,
       register = false,
       keepscript = false,
-      script_id = 0,
+      script_id = -9, -- API client
     }, overrides)
   end
 

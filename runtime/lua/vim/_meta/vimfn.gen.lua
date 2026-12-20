@@ -11051,47 +11051,55 @@ function vim.fn.undofile(name) end
 --- Return the current state of the undo tree for the current
 --- buffer, or for a specific buffer if {buf} is given.  The
 --- result is a dictionary with the following items:
----   "seq_last"  The highest undo sequence number used.
+---   "entries"  A list of dictionaries with information about
+---     undo blocks.
+---   "save_cur"  Number of the current position in the undo
+---     tree.
+---   "save_last"  Number of the last file write.  Zero when no
+---     write yet.
 ---   "seq_cur"  The sequence number of the current position in
 ---     the undo tree.  This differs from "seq_last"
 ---     when some changes were undone.
----   "time_cur"  Time last used for |:earlier| and related
----     commands.  Use |strftime()| to convert to
----     something readable.
----   "save_last"  Number of the last file write.  Zero when no
----     write yet.
----   "save_cur"  Number of the current position in the undo
----     tree.
+---   "seq_last"  The highest undo sequence number used.
 ---   "synced"  Non-zero when the last undo block was synced.
 ---     This happens when waiting from input from the
 ---     user.  See |undo-blocks|.
----   "entries"  A list of dictionaries with information about
----     undo blocks.
+---   "time_cur"  Time last used for |:earlier| and related
+---     commands.  Use |strftime()| to convert to
+---     something readable.
 ---
 --- The first item in the "entries" list is the oldest undo item.
 --- Each List item is a |Dictionary| with these items:
 ---
 ---   Key    Description ~
----   "seq"    Undo sequence number.  Same as what appears in
----     |:undolist|.
----   "time"  Timestamp when the change happened.  Use
----     |strftime()| to convert to something readable.
----   "newhead"  Only appears in the item that is the last one
----     that was added.  This marks the last change
----     and where further changes will be added.
+---   "alt"    Alternate entry.  This is again a List of undo
+---     blocks.  Each item may again have an "alt"
+---     item.
+---   "chan"  RPC client channel, if "source" is "rpc" and there
+---     was only one client.  |nvim_get_chan_info()|
+---     Not stored in the undofile.
 ---   "curhead"  Only appears in the item that is the last one
 ---     that was undone.  This marks the current
 ---     position in the undo tree, the block that will
 ---     be used by a redo command.  When nothing was
 ---     undone after the last change this item will
 ---     not appear anywhere.
+---   "newhead"  Only appears in the item that is the last one
+---     that was added.  This marks the last change
+---     and where further changes will be added.
 ---   "save"  Only appears on the last block before a file
 ---     write.  The number is the write count.  The
 ---     first write has number 1, the last one the
 ---     "save_last" mentioned above.
----   "alt"    Alternate entry.  This is again a List of undo
----     blocks.  Each item may again have an "alt"
----     item.
+---   "seq"    Undo sequence number.  Same as what appears in
+---     |:undolist|.
+---   "source"  Cause of the change, if known:
+---     - "reload": Buffer was reloaded (|:checktime|,
+---       'autoread', ":edit!").
+---     - "rpc": Non-UI |RPC| clients made all changes of
+---       the block.
+---   "time"  Timestamp when the change happened.  Use
+---     |strftime()| to convert to something readable.
 ---
 --- @param buf? integer|string
 --- @return vim.fn.undotree.ret

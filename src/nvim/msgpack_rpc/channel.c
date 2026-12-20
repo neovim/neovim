@@ -394,7 +394,13 @@ static void request_event(void **argv)
     goto free_ret;
   }
 
+  const sctx_T save_current_sctx = current_sctx;
+  if (!remote_ui_attached(channel->id)) {  // UI is "the user", not a "client". E.g. nvim_paste().
+    api_set_sctx(channel->id);
+  }
   Object result = handler.fn(channel->id, e->args, &e->used_mem, &error);
+  current_sctx = save_current_sctx;
+
   if (e->type == kMessageTypeRequest || ERROR_SET(&error)) {
     // Send the response.
     serialize_response(channel, e->handler, e->type, e->request_id, &error, &result);

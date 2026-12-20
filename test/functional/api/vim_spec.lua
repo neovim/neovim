@@ -2027,7 +2027,13 @@ describe('API', function()
       api.nvim_exec_lua('vim.api.nvim_set_option_value("equalalways", true, {})', {})
       status, rv = pcall(command_output, 'verbose set equalalways?')
       eq(true, status)
-      eq('  equalalways\n\tLast set from Lua (run Nvim with -V1 for more details)', rv)
+      matches('  equalalways\n\tLast set from API client %(channel id %d+%)', rv)
+
+      feed(':lua vim.api.nvim_set_option_value("equalalways", false, {})<CR>')
+      eq(
+        'noequalalways\n\tLast set from Lua (run Nvim with -V1 for more details)',
+        command_output('verbose set equalalways?')
+      )
     end)
 
     it('updates whether the option has ever been set #25025', function()

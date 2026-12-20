@@ -1,5 +1,6 @@
 local t = require('test.testutil')
 local n = require('test.functional.testnvim')()
+local Screen = require('test.functional.ui.screen')
 
 local describe, it, before_each, after_each = t.describe, t.it, t.before_each, t.after_each
 local clear = n.clear
@@ -7,6 +8,7 @@ local command = n.command
 local expect = n.expect
 local eq = t.eq
 local feed = n.feed
+local api = n.api
 local insert = n.insert
 local fn = n.fn
 local exec = n.exec
@@ -299,6 +301,101 @@ describe(':undo! command', function()
       'Vim(undo):E5767: Cannot use :undo! to redo or move to a different undo branch',
       pcall_err(command, 'undo! 4')
     )
+  end)
+end)
+
+describe('undotree()', function()
+  before_each(clear)
+
+  --- Gets the `source` and `chan` of each undo entry.
+  local function sources(buf)
+    return vim.tbl_map(function(entry)
+      return { source = entry.source, chan = entry.chan }
+    end, fn.undotree(buf or fn.bufnr()).entries)
+  end
+
+  it('source="reload" on buffer reload', function()
+    local reload = { source = 'reload' }
+    local dir = t.tmpname(false)
+    local file = dir .. '/file'
+    n.mkdir_p(dir)
+    t.finally(function()
+      n.rmdir(dir)
+    end)
+
+    t.write_file(file, 'a\n')
+    command(('set autoread undofile undodir=%s | edit %s'):format(dir, file))
+    feed('Ab<Esc>')
+    command('write')
+    t.write_file(file, 'external\n')
+    command('checktime')
+    feed('Ac<Esc>')
+    eq({ {}, reload, {} }, sources())
+    feed('uuu<C-r><C-r><C-r>')
+    expect('externalc')
+    eq({ {}, reload, {} }, sources())
+    command('write | edit!')
+    eq({ {}, reload, {}, reload }, sources())
+
+    -- Restored from the undofile.
+    command(('write | enew | bwipeout # | edit %s'):format(file))
+    eq({ {}, reload, {}, reload }, sources())
+
+    -- Not an edit: updating the quickfix buffer (by RPC here) moves extmarks without saving undo.
+    command('copen')
+    fn.setqflist({ { text = 'a' }, { text = 'b' } })
+    fn.setqflist({ { text = 'c' } })
+    local qfbuf = fn.getqflist({ qfbufnr = 0 }).qfbufnr
+    eq({ {} }, sources(qfbuf))
+  end)
+
+  it('source="rpc" on edit by non-UI RPC clients', function()
+    local rpc = { source = 'rpc', chan = api.nvim_get_chan_info(0).id }
+
+    feed('ityped<Esc>')
+    api.nvim_buf_set_lines(0, -1, -1, true, { 'rpc1' })
+    exec_lua(function()
+      vim.cmd.normal('orpc2')
+    end)
+    eq({ {}, rpc, rpc }, sources())
+    feed('uuu<C-r><C-r><C-r>')
+    expect('typed\nrpc2\nrpc1')
+    eq({ {}, rpc, rpc }, sources())
+
+    -- Change is added to the entry of typed text.
+    feed('otyped')
+    api.nvim_buf_set_lines(0, -1, -1, true, { 'rpc3' })
+    feed('<Esc>')
+    eq({ {}, rpc, rpc, {} }, sources())
+
+    -- Autocmd triggered by the client runs as its definer.
+    feed(':autocmd User Foo call append("$", "user")<CR>')
+    command('doautocmd User Foo')
+    eq({ {}, rpc, rpc, {}, {} }, sources())
+
+    -- Undofile does not store "chan".
+    local undofile = t.tmpname(false)
+    t.finally(function()
+      os.remove(undofile)
+    end)
+    command('wundo! ' .. undofile)
+    command('rundo ' .. undofile)
+    eq({ {}, { source = 'rpc' }, { source = 'rpc' }, {}, {} }, sources())
+
+    -- Two clients share an entry, in a buffer that is not current.
+    local buf = api.nvim_create_buf(true, false)
+    local other = n.connect(fn.serverstart())
+    api.nvim_buf_set_lines(buf, 0, -1, true, { 'client1' })
+    eq({ rpc }, sources(buf))
+    eq(true, (other:request('nvim_buf_set_lines', buf, -1, -1, true, { 'client2' })))
+    eq({ { source = 'rpc' } }, sources(buf))
+
+    -- UI acts for the user.
+    Screen.new()
+    command('enew!')
+    api.nvim_paste('pasted', true, -1)
+    expect('pasted')
+    eq({ {} }, sources())
   end)
 end)
 

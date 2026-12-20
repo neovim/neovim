@@ -346,6 +346,12 @@ static inline void zero_fmark_additional_data(fmark_T *fmarks)
   }
 }
 
+/// Gets non-UI RPC channel that is making the current change, or 0.
+static uint64_t u_rpc_chan(void)
+{
+  return current_sctx.sc_sid == SID_API_CLIENT ? current_sctx.sc_chan : 0;
+}
+
 /// Common code for various ways to save text before a change.
 /// "top" is the line above the first changed line.
 /// "bot" is the line below the last changed line.
@@ -485,8 +491,10 @@ int u_savecommon(buf_T *buf, linenr_T top, linenr_T bot, linenr_T newbot, bool r
     clearpos(&uhp->uh_cursor_after);
 
     // save changed and buffer empty flag for undo
+    uhp->uh_chan = u_rpc_chan();
     uhp->uh_flags = (buf->b_changed ? UH_CHANGED : 0) +
-                    ((buf->b_ml.ml_flags & ML_EMPTY) ? UH_EMPTYBUF : 0);
+                    ((buf->b_ml.ml_flags & ML_EMPTY) ? UH_EMPTYBUF : 0) +
+                    (uhp->uh_chan != 0 ? UH_RPC : 0);
 
     // save named marks and Visual marks for undo
     zero_fmark_additional_data(buf->b_namedm);
@@ -503,6 +511,14 @@ int u_savecommon(buf_T *buf, linenr_T top, linenr_T bot, linenr_T newbot, bool r
   } else {
     if (get_undolevel(buf) < 0) {  // no undo at all
       return OK;
+    }
+
+    const uint64_t chan = u_rpc_chan();
+    if (chan != buf->b_u_newhead->uh_chan) {
+      buf->b_u_newhead->uh_chan = 0;  // Changes are not all from one client.
+    }
+    if (chan == 0) {
+      buf->b_u_newhead->uh_flags &= ~UH_RPC;  // Changes are not all RPC.
     }
 
     // When saving a single line, and it has been saved just before, it
@@ -2341,7 +2357,7 @@ static void u_undoredo(bool undo, bool do_buf_event)
   int old_flags = curhead->uh_flags;
   int new_flags = (curbuf->b_changed ? UH_CHANGED : 0)
                   | ((curbuf->b_ml.ml_flags & ML_EMPTY) ? UH_EMPTYBUF : 0)
-                  | (old_flags & UH_RELOAD);
+                  | (old_flags & (UH_RELOAD | UH_RPC));
   setpcmark();
 
   // save marks before undo/redo
@@ -3303,6 +3319,14 @@ static list_T *u_eval_tree(buf_T *const buf, const u_header_T *const first_uhp)
     if (uhp->uh_save_nr > 0) {
       tv_dict_add_nr(dict, S_LEN("save"), (varnumber_T)uhp->uh_save_nr);
     }
+    if (uhp->uh_flags & UH_RELOAD) {
+      tv_dict_add_str(dict, S_LEN("source"), "reload");
+    } else if (uhp->uh_flags & UH_RPC) {
+      tv_dict_add_str(dict, S_LEN("source"), "rpc");
+      if (uhp->uh_chan != 0) {
+        tv_dict_add_nr(dict, S_LEN("chan"), (varnumber_T)uhp->uh_chan);
+      }
+    }
 
     if (uhp->uh_alt_next.ptr != NULL) {
       // Recursive call to add alternate undo tree.
@@ -3395,6 +3419,11 @@ u_header_T *u_force_get_undo_header(buf_T *buf)
       if (get_undolevel(buf) > 0 && !uhp) {
         abort();
       }
+    }
+    if (uhp) {
+      // Holds only extmark changes, not an edit: `reload` only skips the 'modifiable' checks.
+      uhp->uh_flags &= ~(UH_RELOAD | UH_RPC);
+      uhp->uh_chan = 0;
     }
   }
   return uhp;
