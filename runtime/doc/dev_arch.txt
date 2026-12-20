@@ -223,7 +223,8 @@ State                                                              *dev-state*
   Overlaps shada for the buffer list and global variables.
 - context (`src/nvim/context.c`): |nvim_get_context()|. Interfaces shada and
   other state; also in-memory per-cursor state (`kCtxVisual`, `kCtxMarks`, …)
-  for |multicursor|. Needs more thought.
+  for |multicursor|. Needs more thought, multicursor state currently
+  unexposed.
 - scoped execution ("temporary state"): `ctx_switch()`, `vim._with()`,
   |nvim_win_call()|, |nvim_buf_call()|, `cmdmod_T`. Temporary switches, not
   snapshots. The C mechanisms overlap with each other; `vim._with()` is the
