@@ -397,6 +397,54 @@ static bool do_incsearch_highlighting(int firstc, int *search_delim, incsearch_s
   return retval;
 }
 
+// Find the match without drawing it. Leaves the cursor at the start of the match.
+static bool find_incsearch_match(int firstc, int count, int search_delim, String pattern,
+                                 bool magic, pos_T search_start)
+{
+  if (Search.first_line == 0) {
+    // start at the original cursor position
+    curwin->w_cursor = search_start;
+  } else if (Search.first_line > curbuf->b_ml.ml_line_count) {
+    // start after the last line
+    curwin->w_cursor.lnum = curbuf->b_ml.ml_line_count;
+    curwin->w_cursor.col = MAXCOL;
+  } else {
+    // start at the first line in the range
+    curwin->w_cursor.lnum = Search.first_line;
+    curwin->w_cursor.col = 0;
+  }
+
+  // Use the previous pattern for ":s//", but do not search a bare "/" or "?".
+  char next_char = pattern.data[pattern.size];
+  if (pattern.size == 0 && next_char != search_delim) {
+    return false;
+  }
+
+  int search_flags = SEARCH_OPT + SEARCH_NOOF + SEARCH_PEEK;
+  if (!p_hls) {
+    search_flags += SEARCH_KEEP;
+  }
+  if (Search.first_line != 0) {
+    search_flags += SEARCH_START;
+  }
+  // Set the time limit to half a second.
+  proftime_T tm = profile_setlimit(500);
+  searchit_arg_T sia = { .sa_tm = &tm };
+  pattern.data[pattern.size] = NUL;
+  emsg_off++;  // So it doesn't beep if bad expr
+  bool found = do_search(NULL, firstc == ':' ? '/' : firstc, search_delim,
+                         pattern.data, pattern.size, count, search_flags, magic, &sia) != 0;
+  emsg_off--;
+  pattern.data[pattern.size] = next_char;
+  if (curwin->w_cursor.lnum < Search.first_line
+      || curwin->w_cursor.lnum > Search.last_line) {
+    // match outside of address range
+    curwin->w_cursor = search_start;
+    return false;
+  }
+  return found;
+}
+
 // May do 'incsearch' highlighting if desired.
 static void may_do_incsearch_highlighting(int firstc, int count, incsearch_state_T *s)
 {
@@ -426,56 +474,20 @@ static void may_do_incsearch_highlighting(int firstc, int count, incsearch_state
   char next_char = ccline.cmdbuff[skiplen + patlen];
   bool use_last_pat = patlen == 0 && skiplen > 0
                       && ccline.cmdbuff[skiplen - 1] == next_char;
-
   if (patlen != 0 || use_last_pat) {
     ui_busy_start();
     ui_flush();
   }
 
-  if (Search.first_line == 0) {
-    // start at the original cursor position
-    curwin->w_cursor = s->search_start;
-  } else if (Search.first_line > curbuf->b_ml.ml_line_count) {
-    // start after the last line
-    curwin->w_cursor.lnum = curbuf->b_ml.ml_line_count;
-    curwin->w_cursor.col = MAXCOL;
-  } else {
-    // start at the first line in the range
-    curwin->w_cursor.lnum = Search.first_line;
-    curwin->w_cursor.col = 0;
-  }
-
-  int found = 0;  // do_search() result
+  bool found = find_incsearch_match(firstc, count, search_delim,
+                                    cbuf_as_string(ccline.cmdbuff + skiplen, (size_t)patlen),
+                                    magic, s->search_start);
 
   if (patlen != 0 || use_last_pat) {
-    int search_flags = SEARCH_OPT + SEARCH_NOOF + SEARCH_PEEK;
-    if (!p_hls) {
-      search_flags += SEARCH_KEEP;
-    }
-    if (Search.first_line != 0) {
-      search_flags += SEARCH_START;
-    }
-    // Set the time limit to half a second.
-    proftime_T tm = profile_setlimit(500);
-    searchit_arg_T sia = { .sa_tm = &tm };
-    ccline.cmdbuff[skiplen + patlen] = NUL;
-    emsg_off++;            // So it doesn't beep if bad expr
-    found = do_search(NULL, firstc == ':' ? '/' : firstc, search_delim,
-                      ccline.cmdbuff + skiplen, (size_t)patlen, count,
-                      search_flags, magic, &sia);
-    emsg_off--;
-    ccline.cmdbuff[skiplen + patlen] = next_char;
-    if (curwin->w_cursor.lnum < Search.first_line
-        || curwin->w_cursor.lnum > Search.last_line) {
-      // match outside of address range
-      found = 0;
-      curwin->w_cursor = s->search_start;
-    }
-
     // if interrupted while searching, behave like it failed
     if (got_int) {
       got_int = false;              // don't abandon the command line
-      found = 0;
+      found = false;
     } else if (char_avail()) {
       // cancelled searching because a char was typed
       s->incsearch_postponed = true;
@@ -486,7 +498,7 @@ static void may_do_incsearch_highlighting(int firstc, int count, incsearch_state
     redraw_all_later(UPD_SOME_VALID);
   }
 
-  Search.hl_match = found != 0;  // add or remove search match position
+  Search.hl_match = found;  // add or remove search match position
 
   // first restore the old curwin values, so the screen is
   // positioned in the same way as the actual search command
@@ -495,7 +507,7 @@ static void may_do_incsearch_highlighting(int firstc, int count, incsearch_state
   update_topline(curwin);
 
   pos_T end_pos = curwin->w_cursor;
-  if (found != 0) {
+  if (found) {
     s->match_start = curwin->w_cursor;
     set_search_match(&curwin->w_cursor);
     validate_cursor(curwin);
@@ -533,7 +545,7 @@ static void may_do_incsearch_highlighting(int firstc, int count, incsearch_state
   // end of the pattern, e.g. for ":s/pat/".
   if (ccline.cmdbuff[skiplen + patlen] != NUL) {
     curwin->w_cursor = s->search_start;
-  } else if (found != 0) {
+  } else if (found) {
     curwin->w_cursor = end_pos;
     curwin->w_valid_cursor = end_pos;  // mark as valid for cmdline_show redraw
     set_topline_valid(curwin);
@@ -550,7 +562,7 @@ static void may_do_incsearch_highlighting(int firstc, int count, incsearch_state
 // When CTRL-L typed: add character from the match to the pattern.
 // May set "*c" to the added character.
 // Return OK when calling command_line_not_changed.
-static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
+static int may_add_char_to_search(int firstc, int count, int *c, incsearch_state_T *s)
   FUNC_ATTR_NONNULL_ALL
 {
   int skiplen, patlen;
@@ -567,10 +579,30 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
     restore_last_search_pattern();
     return FAIL;
   }
+  const bool preview = cmdpreview;
+  const pos_T save_cursor = curwin->w_cursor;
+  bool have_match = s->did_incsearch;
+  if (preview) {
+    // Command preview bypasses incsearch highlighting and its saved match.
+    // Find the match on demand while the cursor is in the pattern.
+    have_match = ccline.cmdpos >= skiplen && ccline.cmdpos <= skiplen + patlen
+                 && find_incsearch_match(firstc, count, search_delim,
+                                         cbuf_as_string(ccline.cmdbuff + skiplen, (size_t)patlen),
+                                         magic, s->search_start);
+    if (got_int) {
+      got_int = false;
+      have_match = false;
+    }
+    if (have_match) {
+      set_search_match(&curwin->w_cursor);
+    }
+  } else if (have_match) {
+    curwin->w_cursor = s->match_end;
+  }
   restore_last_search_pattern();
 
-  if (s->did_incsearch) {
-    curwin->w_cursor = s->match_end;
+  int result = OK;
+  if (have_match) {
     *c = gchar_cursor();
     if (*c != NUL) {
       // If 'ignorecase' and 'smartcase' are set and the
@@ -596,10 +628,13 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
         }
         *c = save_c;
       }
-      return FAIL;
+      result = FAIL;
     }
   }
-  return OK;
+  if (preview) {
+    curwin->w_cursor = save_cursor;
+  }
+  return result;
 }
 
 static void finish_incsearch_highlighting(bool gotesc, incsearch_state_T *s,
@@ -2199,7 +2234,7 @@ static int command_line_handle_key(CommandLineState *s)
     return command_line_changed(s);
 
   case Ctrl_L:
-    if (may_add_char_to_search(s->firstc, &s->c, &s->is_state) == OK) {
+    if (may_add_char_to_search(s->firstc, s->count, &s->c, &s->is_state) == OK) {
       return command_line_not_changed(s);
     }
 

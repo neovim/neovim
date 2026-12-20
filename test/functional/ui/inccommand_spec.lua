@@ -82,6 +82,36 @@ local function common_setup(screen, inccommand, text)
   end
 end
 
+describe('CTRL-L in the substitute pattern', function()
+  for _, inccommand in ipairs({ 'nosplit', 'split' }) do
+    it('extends the match with inccommand=' .. inccommand, function()
+      clear()
+      common_setup(nil, inccommand, 'some sober soup\n')
+      command('set incsearch')
+
+      feed(':%s/so')
+      eq('%s/so', eval('getcmdline()'))
+      feed('<C-L>')
+      eq('%s/som', eval('getcmdline()'))
+      feed('<C-L>')
+      eq('%s/some', eval('getcmdline()'))
+      feed('<Esc>')
+      expect('some sober soup\n')
+    end)
+  end
+
+  it('keeps a previewed pattern with no match', function()
+    clear()
+    common_setup(nil, 'nosplit', 'some sober soup')
+    command('set incsearch')
+
+    feed(':%s/soz')
+    eq('%s/soz', eval('getcmdline()'))
+    feed('<C-L>')
+    eq('%s/soz', eval('getcmdline()'))
+  end)
+end)
+
 describe(':substitute, inccommand=split interactivity', function()
   before_each(function()
     clear()
