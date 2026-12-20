@@ -1096,6 +1096,7 @@ local extension = {
   pyi = 'python',
   ptl = 'python',
   ipy = 'python',
+  FCMacro = 'python',
   ql = 'ql',
   qll = 'ql',
   qml = 'qml',
