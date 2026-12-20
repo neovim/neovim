@@ -2516,6 +2516,103 @@ describe('ui/mouse/input', function()
       api.nvim_input_mouse('left', 'release', '', 0, 7, 0)
       eq(3, fn.line('.'))
     end)
+
+    describe("'mousefocus'", function()
+      it('does not switch windows on hover when disabled', function()
+        screen:try_resize(40, 10)
+        command('vnew')
+        local left = api.nvim_get_current_win()
+        api.nvim_input_mouse('move', '', '', 0, 2, 30)
+        poke_eventloop()
+        eq(left, api.nvim_get_current_win())
+      end)
+
+      it('switches focus between splits on hover without moving cursor', function()
+        screen:try_resize(40, 10)
+        command('set mouse=a mousefocus')
+        local right = api.nvim_get_current_win()
+        api.nvim_win_set_cursor(right, { 2, 3 })
+        command('vnew')
+        feed('ifirst<CR>second<esc>')
+        local left = api.nvim_get_current_win()
+        api.nvim_win_set_cursor(left, { 1, 2 })
+
+        api.nvim_input_mouse('move', '', '', 0, 2, 30)
+        poke_eventloop()
+        eq(right, api.nvim_get_current_win())
+        eq({ 2, 3 }, api.nvim_win_get_cursor(right))
+
+        -- Moving over the vertical separator does not switch back.
+        api.nvim_input_mouse('move', '', '', 0, 2, 19)
+        poke_eventloop()
+        eq(right, api.nvim_get_current_win())
+
+        api.nvim_input_mouse('move', '', '', 0, 2, 5)
+        poke_eventloop()
+        eq(left, api.nvim_get_current_win())
+        eq({ 1, 2 }, api.nvim_win_get_cursor(left))
+      end)
+
+      it('ignores non-focusable floats and works with mousemoveevent', function()
+        screen:try_resize(40, 10)
+        command('set mouse=a mousefocus mousemoveevent')
+        local right = api.nvim_get_current_win()
+        command('vnew')
+        local left = api.nvim_get_current_win()
+
+        local buf = api.nvim_create_buf(false, true)
+        local float_win = api.nvim_open_win(buf, false, {
+          relative = 'editor',
+          row = 1,
+          col = 2,
+          width = 10,
+          height = 3,
+          focusable = false,
+          mouse = true,
+        })
+        command('redraw')
+
+        api.nvim_input_mouse('move', '', '', 0, 2, 30)
+        poke_eventloop()
+        eq(right, api.nvim_get_current_win())
+        eq(right, fn.getmousepos().winid)
+
+        -- Hovering over a non-focusable float with mouse=true does not focus it.
+        api.nvim_input_mouse('move', '', '', 0, 2, 5)
+        poke_eventloop()
+        eq(right, api.nvim_get_current_win())
+        eq(float_win, fn.getmousepos().winid)
+
+        -- With mouse=false, hover passes through to the underlying split.
+        api.nvim_win_set_config(float_win, { mouse = false })
+        command('redraw')
+        api.nvim_input_mouse('move', '', '', 0, 2, 6)
+        poke_eventloop()
+        eq(left, api.nvim_get_current_win())
+        eq(left, fn.getmousepos().winid)
+      end)
+
+      it('switches focus in Insert mode', function()
+        screen:try_resize(40, 10)
+        command('set mouse=a mousefocus')
+        local right = api.nvim_get_current_win()
+        command('vnew')
+        local left = api.nvim_get_current_win()
+
+        feed('i')
+        eq({ mode = 'i', blocking = false }, api.nvim_get_mode())
+        api.nvim_input_mouse('move', '', '', 0, 2, 30)
+        poke_eventloop()
+        eq(right, api.nvim_get_current_win())
+        eq({ mode = 'i', blocking = false }, api.nvim_get_mode())
+
+        api.nvim_input_mouse('move', '', '', 0, 2, 5)
+        poke_eventloop()
+        eq(left, api.nvim_get_current_win())
+        eq({ mode = 'i', blocking = false }, api.nvim_get_mode())
+        feed('<Esc>')
+      end)
+    end)
   end
 
   describe('with ext_multigrid', function()
