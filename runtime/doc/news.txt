@@ -113,7 +113,8 @@ OPTIONS
 
 PERFORMANCE
 
-• todo
+• |vim.hl.range()| is faster when called many times, as it no longer switches
+  context.
 
 PLUGINS
 
