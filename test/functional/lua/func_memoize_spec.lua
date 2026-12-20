@@ -140,4 +140,23 @@ describe('vim.func._memoize', function()
 
     eq(2, exec_lua([[return _G.count]]))
   end)
+
+  it('never returns nil when the weak cache entry is collected', function()
+    -- Every call misses, and the allocation after it makes LuaJIT start a side trace with a GC
+    -- check right after the cache store. Without the fix this fails within a few thousand calls.
+    eq(
+      true,
+      exec_lua(function()
+        local memo = vim.func._memoize(1, function(k)
+          return k
+        end)
+        local ring = {}
+        for i = 1, 2e6 do
+          assert(memo(i) == i)
+          ring[i % 256] = { i }
+        end
+        return true
+      end)
+    )
+  end)
 end)
