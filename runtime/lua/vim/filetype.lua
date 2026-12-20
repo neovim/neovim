@@ -726,6 +726,7 @@ local extension = {
   webmanifest = 'json',
   ipynb = 'json',
   ['jupyterlab-settings'] = 'json',
+  sarif = 'json',
   ['sublime-project'] = 'json',
   ['sublime-settings'] = 'json',
   ['sublime-workspace'] = 'json',
