@@ -374,6 +374,22 @@ func Test_format_c_comment()
   bwipe!
 endfunc
 
+" Test for issue #22100: formatting must not join a non-comment line into a
+" "//" comment when 'comments' ends in "://".
+func Test_format_non_comment_after_line_comment()
+  new
+  setl comments=:// fo=q
+  let text =<< trim END
+      // A comment.
+      int x = 1;
+  END
+  call setline(1, text)
+  normal gqap
+  call assert_equal(text, getline(1, '$'))
+
+  bwipe!
+endfunc
+
 " Tests for :right, :center and :left on text with embedded TAB.
 func Test_format_align()
   enew!
