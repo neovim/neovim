@@ -2072,7 +2072,13 @@ void ex_luado(exarg_T *const eap)
 void ex_luafile(exarg_T *const eap)
   FUNC_ATTR_NONNULL_ALL
 {
+  const sctx_T save_current_sctx = current_sctx;
+  if (!script_is_lua(current_sctx.sc_sid)) {  // Treat the file (not the caller) as SID.
+    current_sctx.sc_sid = SID_LUA;
+    current_sctx.sc_lnum = 0;
+  }
   nlua_exec_file(eap->arg);
+  current_sctx = save_current_sctx;
 }
 
 /// Executes Lua code from a file or "-" (stdin).

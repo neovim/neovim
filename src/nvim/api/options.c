@@ -535,9 +535,7 @@ Object nvim_set_option_value(uint64_t channel_id, String name, Object value, Dic
       return NIL;
     }
   } else {
-    WITH_SCRIPT_CONTEXT(channel_id, {
-      set_option_value_for(opt_idx, merged_val, opt_flags, scope, to, operation == OP_NONE, err);
-    });
+    set_option_value_for(opt_idx, merged_val, opt_flags, scope, to, operation == OP_NONE, err);
   }
 
   // Return the value in its structured (list/map/set) form.

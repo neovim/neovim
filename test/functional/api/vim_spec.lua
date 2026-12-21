@@ -139,8 +139,9 @@ describe('API', function()
 
     it(':verbose set {option}?', function()
       api.nvim_exec2('set nowrap', { output = false })
+      local chan = api.nvim_get_chan_info(0).id
       eq(
-        { output = 'nowrap\n\tLast set from anonymous :source line 1' },
+        { output = ('nowrap\n\tLast set from API client (channel id %d) line 1'):format(chan) },
         api.nvim_exec2('verbose set wrap?', { output = true })
       )
 
@@ -242,6 +243,29 @@ describe('API', function()
           { output = false }
         )
       )
+
+      -- Requests other than nvim_exec2() have no script.
+      local nscripts = #fn.getscriptinfo()
+      eq('Vim(let):E461: Illegal variable name: s:x', pcall_err(command, 'let s:x = 1'))
+      eq('Vim:E121: Undefined variable: s:x', pcall_err(api.nvim_eval, 's:x'))
+      eq(nscripts, #fn.getscriptinfo())
+
+      -- Request handled while a function waits in getchar() is a bare request: E461 for s:.
+      n.exec([[
+        function Wait()
+          let g:waiting = 1
+          call getchar()
+        endfunction
+      ]])
+      feed(':call Wait()<CR>')
+      t.retry(nil, nil, function()
+        eq(1, api.nvim_get_var('waiting'))
+      end)
+      eq(
+        'function Wait[2]: Vim(let):E461: Illegal variable name: s:x',
+        pcall_err(command, 'let s:x = 1')
+      )
+      feed('x')
 
       -- Script items are created only on script var access
       eq(
@@ -2027,7 +2051,30 @@ describe('API', function()
       api.nvim_exec_lua('vim.api.nvim_set_option_value("equalalways", true, {})', {})
       status, rv = pcall(command_output, 'verbose set equalalways?')
       eq(true, status)
-      eq('  equalalways\n\tLast set from Lua (run Nvim with -V1 for more details)', rv)
+      matches('  equalalways\n\tLast set from API client %(channel id %d+%)', rv)
+
+      feed(':lua vim.api.nvim_set_option_value("equalalways", false, {})<CR>')
+      eq(
+        'noequalalways\n\tLast set from Lua (run Nvim with -V1 for more details)',
+        command_output('verbose set equalalways?')
+      )
+
+      command('set equalalways')
+      feed(':lua vim.api.nvim_command("set noequalalways")<CR>')
+      eq(
+        'noequalalways\n\tLast set from Lua (run Nvim with -V1 for more details)',
+        command_output('verbose set equalalways?')
+      )
+
+      -- User runs a command defined by the client.
+      command('command SetEqualalways set equalalways')
+      feed(':SetEqualalways<CR>')
+      eq(
+        ('  equalalways\n\tLast set from API client (channel id %d)'):format(
+          api.nvim_get_chan_info(0).id
+        ),
+        command_output('verbose set equalalways?')
+      )
     end)
 
     it('updates whether the option has ever been set #25025', function()
@@ -4512,6 +4559,7 @@ describe('API', function()
           local info = api.nvim_get_option_info2(unpack(test.args))
           eq(test.linenr, info.last_set_linenr)
           eq(test.sid, info.last_set_sid)
+          eq(0, info.last_set_chan) -- Set by the file, not by the client that sourced it.
         end)
       end
 

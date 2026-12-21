@@ -41,6 +41,8 @@ describe('API', function()
     it('validation', function()
       eq("Invalid 'detach': expected boolean", pcall_err(api.nvim_chan_set, 0, { detach = 'foo' }))
       eq("Invalid 'chan': 99", pcall_err(api.nvim_chan_set, 99, {}))
+      Screen.new()
+      -- UI code is "the user", not a client.
       eq("Invalid 'chan': 0", pcall_err(n.exec_lua, 'vim.api.nvim_chan_set(0, {})'))
     end)
 
@@ -53,7 +55,7 @@ describe('API', function()
       eq(false, api.nvim_get_chan_info(1).detach)
 
       -- `addr`, also on a non-RPC channel.
-      api.nvim_chan_set(1, { addr = '/tmp/tunnel.sock' })
+      exec_lua('vim.api.nvim_chan_set(0, { addr = "/tmp/tunnel.sock" })') -- 0: client that sent it.
       eq('/tmp/tunnel.sock', api.nvim_get_chan_info(1).addr)
       api.nvim_chan_set(1, { addr = '' }) --  Empty string clears it.
       eq(nil, api.nvim_get_chan_info(1).addr)
@@ -78,6 +80,10 @@ describe('API', function()
       eq({ [1] = testinfo, [2] = stderr }, api.nvim_list_chans())
       -- 0 should return current channel
       eq(testinfo, api.nvim_get_chan_info(0))
+      eq(testinfo, exec_lua('return vim.api.nvim_get_chan_info(0)'))
+      eq(testinfo, eval(api.nvim_exec2('echo nvim_get_chan_info(0)', { output = true }).output))
+      local echo = { cmd = 'echo', args = { 'nvim_get_chan_info(0)' } }
+      eq(testinfo, eval(api.nvim_cmd(echo, { output = true })))
       eq(testinfo, api.nvim_get_chan_info(1))
       eq(stderr, api.nvim_get_chan_info(2))
 
@@ -105,6 +111,15 @@ describe('API', function()
       eq({ info = info }, api.nvim_get_var('info_event'))
       eq({ [1] = info, [2] = stderr }, api.nvim_list_chans())
       eq(info, api.nvim_get_chan_info(1))
+
+      -- Request that serves our rpcrequest() runs as the caller (this client), not as client B.
+      local b = fn.jobstart({ n.nvim_prog, '--clean', '--embed', '--headless' }, { rpc = true })
+      local code = [[return vim.rpcrequest(1, 'nvim_eval', 'nvim_get_chan_info(0).id')]]
+      eq(1, fn.rpcrequest(b, 'nvim_exec_lua', code, {}))
+
+      Screen.new()
+      -- UI code is "the user", not a client.
+      eq({}, exec_lua('return vim.api.nvim_get_chan_info(0)'))
     end)
 
     it('stream=job channel', function()

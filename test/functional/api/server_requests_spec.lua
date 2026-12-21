@@ -88,11 +88,20 @@ describe('server -> client', function()
         eq(8, api.nvim_get_var('result2'))
         eq(16, api.nvim_get_var('result3'))
         eq(32, api.nvim_get_var('result4'))
+        -- Request during rpcrequest() runs in the caller's script context.
+        n.exec(('let s:x = "caller" | let g:result5 = rpcrequest(%d, "rcall", "s:x")'):format(cid))
+        eq('caller', api.nvim_get_var('result5'))
+        eq(0, api.nvim_get_var('notified'))
         stop()
       end
 
       local function on_request(method, args)
         eq('rcall', method)
+        if type(args[1]) == 'string' then
+          -- Notification doesn't serve the rpcrequest(): runs as the client, not the caller.
+          n.get_session():notify('nvim_command', 'let g:notified = exists("s:x")')
+          return eval(args[1])
+        end
         local _n = unpack(args) * 2
         if _n <= 16 then
           local cmd
