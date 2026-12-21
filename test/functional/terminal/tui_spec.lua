@@ -2160,6 +2160,42 @@ describe('TUI', function()
     ]])
   end)
 
+  it('treats orphan mouse drag events as <MouseMove>', function()
+    child_session:request(
+      'nvim_exec2',
+      [[
+        set mouse=a mousemoveevent
+        let g:events = []
+        nnoremap <MouseMove> <Cmd>call add(g:events, 'move')<CR>
+        nnoremap <RightMouse> <Cmd>call add(g:events, 'rdown')<CR>
+        nnoremap <RightDrag> <Cmd>call add(g:events, 'rdrag')<CR>
+        nnoremap <RightRelease> <Cmd>call add(g:events, 'rup')<CR>
+      ]],
+      {}
+    )
+
+    -- Orphan RightDrag without a preceding press becomes <MouseMove>.
+    feed_data('\027[<34;10;2M')
+    retry(nil, nil, function()
+      local _, events = child_session:request('nvim_get_var', 'events')
+      eq({ 'move' }, events)
+    end)
+
+    -- Real right press, drag, and release remain intact.
+    feed_data('\027[<2;10;2M\027[<34;11;2M\027[<2;11;2m')
+    retry(nil, nil, function()
+      local _, events = child_session:request('nvim_get_var', 'events')
+      eq({ 'move', 'rdown', 'rdrag', 'rup' }, events)
+    end)
+
+    -- Orphan RightDrag after release becomes <MouseMove> again.
+    feed_data('\027[<34;12;2M')
+    retry(nil, nil, function()
+      local _, events = child_session:request('nvim_get_var', 'events')
+      eq({ 'move', 'rdown', 'rdrag', 'rup', 'move' }, events)
+    end)
+  end)
+
   it('accepts keypad keys from kitty keyboard protocol #19180', function()
     feed_data('i')
     feed_data(fn.nr2char(57399)) -- KP_0
