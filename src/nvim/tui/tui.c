@@ -2284,12 +2284,7 @@ static void patch_terminfo_bugs(TUIData *tui, const char *term, const char *colo
     // claim to be xterm.  Or they would mimic xterm properly enough to be
     // treatable as xterm.
 
-    // 2017-04 terminfo.src lacks these.  Xterm-likes have them.
-    if (!hterm) {
-      // hterm doesn't have a status line.
-      terminfo_set_if_empty(tui, kTerm_to_status_line, "\x1b]0;");
-      terminfo_set_if_empty(tui, kTerm_from_status_line, "\x07");
-    }
+    // 2017-04 terminfo.src lacks italics.  Xterm-likes have them.
     terminfo_set_if_empty(tui, kTerm_enter_italics_mode, "\x1b[3m");
 
     // 2025: This are not supported by all xterm-alikes, but it is only
@@ -2480,6 +2475,10 @@ static void augment_terminfo(TUIData *tui, const char *term, int vte_version, in
                || terminfo_is_term_family(term, "iTerm2.app");
   bool alacritty = terminfo_is_term_family(term, "alacritty");
   bool kitty = terminfo_is_term_family(term, "xterm-kitty");
+  bool linuxvt = terminfo_is_term_family(term, "linux");
+  bool win32con = terminfo_is_term_family(term, "win32con");
+  bool conemu = terminfo_is_term_family(term, "conemu");
+
   // None of the following work over SSH; see :help TERM .
   bool iterm_pretending_xterm = xterm && iterm_env;
 
@@ -2556,6 +2555,13 @@ static void augment_terminfo(TUIData *tui, const char *term, int vte_version, in
     tui->set_cursor_color_as_str = strstr(tui->ti.defs[kTerm_set_cursor_color], "%s") != NULL;
 
     terminfo_set_if_empty(tui, kTerm_reset_cursor_color, "\x1b]112\x07");
+  }
+
+  // terminfo often lacks tsl/fsl (even for xterm), but nearly all terminals
+  // support OSC 0 for setting the title. #20706
+  if (!hterm && !linuxvt && !win32con && !conemu) {
+    terminfo_set_if_empty(tui, kTerm_to_status_line, "\x1b]0;");
+    terminfo_set_if_empty(tui, kTerm_from_status_line, "\x07");
   }
 
   if (tui->ti.defs[kTerm_to_status_line] != NULL && tui->ti.defs[kTerm_from_status_line] != NULL) {
