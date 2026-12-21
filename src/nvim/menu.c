@@ -37,6 +37,8 @@
 #include "nvim/option_vars.h"
 #include "nvim/popupmenu.h"
 #include "nvim/pos_defs.h"
+#include "nvim/runtime.h"
+#include "nvim/runtime_defs.h"
 #include "nvim/state.h"
 #include "nvim/state_defs.h"
 #include "nvim/strings.h"
@@ -1469,6 +1471,9 @@ void execute_menu(const exarg_T *eap, vimmenu_T *menu, int mode_idx)
   FUNC_ATTR_NONNULL_ARG(2)
 {
   int idx = mode_idx;
+  // Selected by the user or a bare non-UI RPC request, not by a script (also from `nvim_exec2()`).
+  const bool by_user = current_sctx.sc_sid == 0
+                       || (current_sctx.sc_sid == SID_API_CLIENT && SOURCING_TYPE == ETYPE_TOP);
 
   if (idx < 0) {
     if (State & MODE_TERMINAL) {
@@ -1480,7 +1485,7 @@ void execute_menu(const exarg_T *eap, vimmenu_T *menu, int mode_idx)
       // don't need to do any guesswork to figure out what the selection
       // is. Just execute the visual binding for the menu.
       idx = MENU_INDEX_VISUAL;
-    } else if (((State & MODE_INSERT) || restart_edit) && current_sctx.sc_sid == 0) {
+    } else if (((State & MODE_INSERT) || restart_edit) && by_user) {
       // Use the Insert mode entry when returning to Insert mode.
       idx = MENU_INDEX_INSERT;
     } else if (eap != NULL && eap->addr_count) {
@@ -1534,7 +1539,7 @@ void execute_menu(const exarg_T *eap, vimmenu_T *menu, int mode_idx)
     // When executing a script or function execute the commands right now.
     // Also for the window toolbar
     // Otherwise put them in the typeahead buffer.
-    if (eap == NULL || current_sctx.sc_sid != 0) {
+    if (eap == NULL || !by_user) {
       save_state_T save_state;
 
       ex_normal_busy++;

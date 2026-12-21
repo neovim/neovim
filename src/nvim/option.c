@@ -7189,7 +7189,8 @@ static Dict option_info_dict(vimoption_T *opt, int opt_flags, buf_T *buf, win_T 
 
   PUT_C(dict, "last_set_sid", INTEGER_OBJ(script_ctx.sc_sid));
   PUT_C(dict, "last_set_linenr", INTEGER_OBJ(script_ctx.sc_lnum));
-  PUT_C(dict, "last_set_chan", INTEGER_OBJ((int64_t)script_ctx.sc_chan));
+  PUT_C(dict, "last_set_chan",
+        INTEGER_OBJ(script_ctx.sc_sid == SID_API_CLIENT ? (int64_t)script_ctx.sc_chan : 0));
 
   PUT_C(dict, "type", CSTR_AS_OBJ(optval_type_name(options[get_opt_idx(opt)].type)));
   PUT_C(dict, "default", opt->def_val);

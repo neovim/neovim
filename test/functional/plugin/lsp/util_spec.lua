@@ -179,15 +179,23 @@ describe('vim.lsp.util', function()
       local new = tmpname(false)
 
       local undo_kept = exec_lua(function()
+        --- Gets undotree() without "chan", which the undofile does not store.
+        local function undotree()
+          local tree = vim.fn.undotree()
+          for _, entry in ipairs(tree.entries) do
+            entry.chan = nil
+          end
+          return tree
+        end
         vim.opt.undofile = true
         vim.cmd.split(old)
         vim.cmd.normal('dd')
         vim.cmd.write()
-        local undotree = vim.fn.undotree()
+        local before = undotree()
         vim.cmd.bdelete()
         vim.lsp.util.rename(old, new)
         vim.cmd.edit(new)
-        return vim.deep_equal(undotree, vim.fn.undotree())
+        return vim.deep_equal(before, undotree())
       end)
       eq(false, vim.uv.fs_stat(old) ~= nil)
       eq(true, vim.uv.fs_stat(new) ~= nil)

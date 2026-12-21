@@ -82,6 +82,7 @@
 
 #include "auto/config.h"
 #include "klib/kvec.h"
+#include "nvim/api/private/helpers.h"
 #include "nvim/ascii_defs.h"
 #include "nvim/autocmd.h"
 #include "nvim/buffer.h"
@@ -346,12 +347,6 @@ static inline void zero_fmark_additional_data(fmark_T *fmarks)
   }
 }
 
-/// Gets non-UI RPC channel that is making the current change, or 0.
-static uint64_t u_rpc_chan(void)
-{
-  return current_sctx.sc_sid == SID_API_CLIENT ? current_sctx.sc_chan : 0;
-}
-
 /// Common code for various ways to save text before a change.
 /// "top" is the line above the first changed line.
 /// "bot" is the line below the last changed line.
@@ -491,7 +486,7 @@ int u_savecommon(buf_T *buf, linenr_T top, linenr_T bot, linenr_T newbot, bool r
     clearpos(&uhp->uh_cursor_after);
 
     // save changed and buffer empty flag for undo
-    uhp->uh_chan = u_rpc_chan();
+    uhp->uh_chan = api_client_chan();
     uhp->uh_flags = (buf->b_changed ? UH_CHANGED : 0) +
                     ((buf->b_ml.ml_flags & ML_EMPTY) ? UH_EMPTYBUF : 0) +
                     (uhp->uh_chan != 0 ? UH_RPC : 0);
@@ -513,7 +508,7 @@ int u_savecommon(buf_T *buf, linenr_T top, linenr_T bot, linenr_T newbot, bool r
       return OK;
     }
 
-    const uint64_t chan = u_rpc_chan();
+    const uint64_t chan = api_client_chan();
     if (chan != buf->b_u_newhead->uh_chan) {
       buf->b_u_newhead->uh_chan = 0;  // Changes are not all from one client.
     }

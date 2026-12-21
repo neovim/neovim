@@ -355,7 +355,7 @@ describe('undotree()', function()
     feed('ityped<Esc>')
     api.nvim_buf_set_lines(0, -1, -1, true, { 'rpc1' })
     exec_lua(function()
-      vim.cmd.normal('orpc2')
+      vim.cmd('normal orpc2') -- Calls nvim_exec2().
     end)
     eq({ {}, rpc, rpc }, sources())
     feed('uuu<C-r><C-r><C-r>')
@@ -368,10 +368,14 @@ describe('undotree()', function()
     feed('<Esc>')
     eq({ {}, rpc, rpc, {} }, sources())
 
-    -- Autocmd triggered by the client runs as its definer.
+    -- Autocmd and user command triggered by the client run as their definer.
     feed(':autocmd User Foo call append("$", "user")<CR>')
+    feed(
+      ':lua vim.api.nvim_create_user_command("Foo", function() vim.fn.append("$", "lua") end, {})<CR>'
+    )
     command('doautocmd User Foo')
-    eq({ {}, rpc, rpc, {}, {} }, sources())
+    command('Foo')
+    eq({ {}, rpc, rpc, {}, {}, {} }, sources())
 
     -- Undofile does not store "chan".
     local undofile = t.tmpname(false)
@@ -380,7 +384,7 @@ describe('undotree()', function()
     end)
     command('wundo! ' .. undofile)
     command('rundo ' .. undofile)
-    eq({ {}, { source = 'rpc' }, { source = 'rpc' }, {}, {} }, sources())
+    eq({ {}, { source = 'rpc' }, { source = 'rpc' }, {}, {}, {} }, sources())
 
     -- Two clients share an entry, in a buffer that is not current.
     local buf = api.nvim_create_buf(true, false)
@@ -389,6 +393,18 @@ describe('undotree()', function()
     eq({ rpc }, sources(buf))
     eq(true, (other:request('nvim_buf_set_lines', buf, -1, -1, true, { 'client2' })))
     eq({ { source = 'rpc' } }, sources(buf))
+
+    -- Callback that runs while the client's request is waiting is not "rpc".
+    command('enew!')
+    exec_lua(function()
+      vim.schedule(function()
+        vim.api.nvim_buf_set_lines(0, 0, -1, true, { 'scheduled' })
+      end)
+      vim.wait(1000, function()
+        return vim.api.nvim_get_current_line() == 'scheduled'
+      end)
+    end)
+    eq({ {} }, sources())
 
     -- UI acts for the user.
     Screen.new()

@@ -1779,6 +1779,8 @@ void nvim_chan_set(uint64_t channel_id, Integer chan, Dict(chan_set) *config, Er
 {
   if (chan == 0 && !is_internal_call(channel_id)) {
     chan = (Integer)channel_id;
+  } else if (chan == 0) {  // Lua/Vimscript code sent by a non-UI RPC client.
+    chan = (Integer)api_client_chan();
   }
   Channel *channel = find_channel((uint64_t)chan);
   VALIDATE_INT(channel != NULL, "chan", chan, {
@@ -1861,6 +1863,8 @@ Dict nvim_get_chan_info(uint64_t channel_id, Integer chan, Arena *arena, Error *
   if (chan == 0 && !is_internal_call(channel_id)) {
     assert(channel_id <= INT64_MAX);
     chan = (Integer)channel_id;
+  } else if (chan == 0) {  // Lua/Vimscript code sent by a non-UI RPC client.
+    chan = (Integer)api_client_chan();
   }
   return channel_info((uint64_t)chan, arena);
 }

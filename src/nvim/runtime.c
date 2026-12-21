@@ -2350,9 +2350,10 @@ static int do_source_ext(char *const fname, const bool check_other, const int is
   // Sourcing a string doesn't allocate a script item immediately.
   assert((si != NULL) == (str == NULL));
 
-  // Don't change sc_sid to SID_STR when sourcing a string from a Lua script,
-  // as keeping the current sc_sid allows more useful :verbose messages.
-  if (str == NULL || !script_is_lua(current_sctx.sc_sid)) {
+  // Don't change sc_sid to SID_STR when sourcing a string from Lua or a non-UI RPC client, as
+  // keeping the current sc_sid allows more useful :verbose messages and undotree() "source".
+  if (str == NULL
+      || !(script_is_lua(current_sctx.sc_sid) || current_sctx.sc_sid == SID_API_CLIENT)) {
     current_sctx.sc_sid = sid;
     current_sctx.sc_lnum = 0;
   }

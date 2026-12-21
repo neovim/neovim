@@ -48,6 +48,7 @@
 
 #include "nvim/event/defs.h"
 #include "nvim/event/multiqueue.h"
+#include "nvim/globals.h"
 #include "nvim/lib/queue_defs.h"
 #include "nvim/memory.h"
 
@@ -154,11 +155,21 @@ void multiqueue_process_events(MultiQueue *self)
 {
   assert(self);
   while (!multiqueue_empty(self)) {
-    Event event = multiqueue_remove(self);
-    if (event.handler) {
-      event.handler(event.argv);
-    }
+    event_call(multiqueue_remove(self));
   }
+}
+
+/// Invokes the event handler in the top-level script context: an event (callback, RPC request) does
+/// not run on behalf of the code that is waiting, e.g. in `vim.wait()` or `:sleep`.
+void event_call(Event event)
+{
+  if (!event.handler) {
+    return;
+  }
+  const sctx_T save_current_sctx = current_sctx;
+  current_sctx = (sctx_T){ 0 };
+  event.handler(event.argv);
+  current_sctx = save_current_sctx;
 }
 
 /// Removes all events without processing them.
@@ -276,6 +287,7 @@ Event event_create_oneshot(Event ev, int num)
   data->refcount = num;
   return event_create(multiqueue_oneshot_event, data);
 }
+
 static void multiqueue_oneshot_event(void **argv)
 {
   MulticastEvent *data = argv[0];
