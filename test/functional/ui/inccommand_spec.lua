@@ -2968,3 +2968,103 @@ it("'inccommand' :substitute preview skips input() prompt #11940", function()
     :s/f/\=input("sub: ")^         |
   ]])
 end)
+
+describe("'inccommand' CTRL-L #43346", function()
+  it('extends match in nosplit/split preview and preserves search state', function()
+    clear()
+    local screen = Screen.new(30, 14)
+    common_setup(screen, 'nosplit')
+    api.nvim_buf_set_lines(0, 0, -1, false, {
+      'init long first line',
+      'some sober',
+      'foo init line',
+    })
+    command('1s/init/foo/')
+    command('set hlsearch')
+    feed('/foo<CR>gg15lj')
+    local saved_view = fn.winsaveview()
+    local hist_before = fn.histnr('/')
+    command('let g:search_wrapped = 0 | autocmd SearchWrapped * let g:search_wrapped += 1')
+
+    feed(':2s/so')
+    screen:expect([[
+      {10:foo} long first line           |
+      {20:so}me sober                    |
+      {10:foo} init line                 |
+      {1:~                             }|*10
+      :2s/so^                        |
+    ]])
+    feed('<C-L>')
+    screen:expect([[
+      foo long first line           |
+      {20:som}e sober                    |
+      foo init line                 |
+      {1:~                             }|*10
+      :2s/som^                       |
+    ]])
+    feed('<C-L>')
+    screen:expect([[
+      foo long first line           |
+      {20:some} sober                    |
+      foo init line                 |
+      {1:~                             }|*10
+      :2s/some^                      |
+    ]])
+    -- Out-of-range no-match followed by <Esc> restores hlsearch on lines 1 and 3
+    feed('<C-U>3s/so<C-L><Esc>')
+    screen:expect([[
+      {10:foo} long first line           |
+      some sobe^r                    |
+      {10:foo} init line                 |
+      {1:~                             }|*10
+                                    |
+    ]])
+    eq(saved_view, fn.winsaveview())
+    eq('foo', fn.getreg('/'))
+    eq(hist_before, fn.histnr('/'))
+    eq(0, eval('g:search_wrapped'))
+    command('3&')
+    eq('foo foo line', fn.getline(3))
+
+    -- split: buffered rapid <C-L><C-L> when line 1 does not match, then <CR>
+    command('set inccommand=split cmdwinheight=3')
+    feed(':%s/so<C-L><C-L>/X')
+    screen:expect([[
+      foo long first line           |
+      {20:X} sober                       |
+      foo foo line                  |
+      {1:~                             }|*5
+      {3:[No Name] [+]                 }|
+      |2| {20:X} sober                   |
+      {1:~                             }|*2
+      {2:[Preview]                     }|
+      :%s/some/X^                    |
+    ]])
+    feed('<CR>')
+    eq('X sober', fn.getline(2))
+  end)
+
+  it('only extends at the end of a non-empty search pattern', function()
+    clear()
+    common_setup(nil, 'nosplit')
+    api.nvim_buf_set_lines(0, 0, -1, false, { 'some sober' })
+    fn.setreg('/', 'so')
+
+    local function check_cmdline(keys, expected)
+      feed(keys)
+      poke_eventloop()
+      eq(expected, fn.getcmdline())
+      feed('<Esc>')
+      poke_eventloop()
+    end
+
+    check_cmdline(':%s/so/X<Left><Left><C-L>', '%s/som/X')
+    check_cmdline(':%s/so/X<C-L>', '%s/so/X')
+    check_cmdline(':%s/so<Left><C-L>', '%s/so')
+    check_cmdline(':%s//<C-L>', '%s//')
+    -- Recovers after a transiently invalid regex sets did_incsearch with no match
+    feed(':%s/\\(')
+    poke_eventloop()
+    check_cmdline('so\\)<C-L>', '%s/\\(so\\)m')
+  end)
+end)

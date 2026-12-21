@@ -567,10 +567,50 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
     restore_last_search_pattern();
     return FAIL;
   }
-  restore_last_search_pattern();
 
-  if (s->did_incsearch) {
-    curwin->w_cursor = s->match_end;
+  const bool use_incsearch_match = !cmdpreview && s->did_incsearch
+                                   && !s->incsearch_postponed && s->match_end.lnum != 0;
+  pos_T match_end = s->match_end;
+  bool has_match = use_incsearch_match;
+
+  // 'inccommand' preview skips incsearch highlighting (and buffered input skips
+  // preview), so find match_end on demand at the end of a non-empty pattern.
+  if (!has_match && (cmdpreview || (firstc == ':' && *p_icm != NUL))
+      && patlen > 0 && ccline.cmdpos == skiplen + patlen) {
+    pos_T pos = Search.first_line == 0
+                ? s->search_start : (pos_T){ Search.first_line, 0, 0 };
+    int search_flags = SEARCH_KEEP + (Search.first_line != 0 ? SEARCH_START : 0);
+    proftime_T tm = profile_setlimit(500);
+    searchit_arg_T sia = {
+      .sa_tm = &tm,
+      .sa_stop_lnum = Search.first_line != 0 ? Search.last_line : 0,
+    };
+    char next_char = ccline.cmdbuff[skiplen + patlen];
+    ccline.cmdbuff[skiplen + patlen] = NUL;
+    emsg_off++;
+    int found = searchit(curwin, curbuf, &pos, &match_end, FORWARD,
+                         ccline.cmdbuff + skiplen, (size_t)patlen, 1,
+                         search_flags, RE_LAST, magic, &sia);
+    emsg_off--;
+    ccline.cmdbuff[skiplen + patlen] = next_char;
+    if (got_int) {
+      got_int = false;  // don't abandon the command line
+      found = FAIL;
+    }
+    has_match = found != FAIL
+                && pos.lnum >= Search.first_line && pos.lnum <= Search.last_line;
+  }
+
+  restore_last_search_pattern();
+  if (!s->did_incsearch) {
+    Search.first_line = 0;
+    Search.last_line = MAXLNUM;
+  }
+
+  int retval = OK;
+  if (has_match && match_end.lnum > 0 && match_end.lnum <= curbuf->b_ml.ml_line_count) {
+    const pos_T save_cursor = curwin->w_cursor;
+    curwin->w_cursor = match_end;
     *c = gchar_cursor();
     if (*c != NUL) {
       // If 'ignorecase' and 'smartcase' are set and the
@@ -596,10 +636,13 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
         }
         *c = save_c;
       }
-      return FAIL;
+      retval = FAIL;
+    }
+    if (!use_incsearch_match) {
+      curwin->w_cursor = save_cursor;
     }
   }
-  return OK;
+  return retval;
 }
 
 static void finish_incsearch_highlighting(bool gotesc, incsearch_state_T *s,
