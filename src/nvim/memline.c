@@ -1516,6 +1516,25 @@ char *make_slug_swname(String dir, const char *name, const char *ext, bool find_
     XFREE_CLEAR(r);
   }
 
+#ifdef CASE_INSENSITIVE_FILENAME
+  // Use the same case folding as path_cmp() so case variants get the same slug hash.
+  StringBuilder folded = KV_INITIAL_VALUE;
+  for (const char *p = fname; *p != NUL;) {
+    CharInfo ci = utf_ptr2CharInfo(p);
+    if (ci.value < 0) {
+      kv_push(folded, *p);  // Preserve invalid UTF-8 bytes.
+    } else {
+      char buf[6];
+      int n = utf_char2bytes(utf_fold(ci.value), buf);
+      kv_concat_len(folded, buf, (size_t)n);
+    }
+    p += ci.len;
+  }
+  kv_push(folded, NUL);
+  xfree(fname);
+  fname = folded.items;
+#endif
+
   MAXSIZE_TEMP_ARRAY(args, 1);
   ADD_C(args, CSTR_AS_OBJ(fname));
   Error err = ERROR_INIT;

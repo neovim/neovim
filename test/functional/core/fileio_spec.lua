@@ -166,6 +166,9 @@ describe('fileio', function()
 
     -- Backup filename = slug of the full path.
     local path = ('%s/%s'):format(currentdir(), file)
+    if fn.has('fname_case') == 0 then
+      path = path:lower()
+    end
     local backup_file = ('%s/%s~'):format(bdir, vim.fs.slug(path, { maxlen = 64 }))
     local foo_contents = trim(read_file(backup_file) or '')
     local foobar_contents = trim(read_file(file) or '')
@@ -188,6 +191,9 @@ describe('fileio', function()
 
     -- Backup filename = slug of the full path.
     local path = ('%s/%s'):format(currentdir(), file)
+    if fn.has('fname_case') == 0 then
+      path = path:lower()
+    end
     local backup_file = ('%s/%s~'):format(bdir, vim.fs.slug(path, { maxlen = 64 }))
     local foo_contents = trim(read_file(backup_file) or '')
     local foobar_contents = trim(read_file(file) or '')

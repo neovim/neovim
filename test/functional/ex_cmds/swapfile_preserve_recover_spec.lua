@@ -33,6 +33,9 @@ local expect_exitcode = tt.expect_exitcode
 
 local function slug(file, ext)
   local path = fn.fnamemodify(file, ':p')
+  if fn.has('fname_case') == 0 then
+    path = path:lower()
+  end
   return ('%s%s'):format(vim.fs.slug(path, { maxlen = 64 }), ext or '.swp')
 end
 
@@ -643,6 +646,48 @@ describe('swapfile detection', function()
     test_swapfile_after_reboot(true, function(screen)
       screen:expect({ any = 'W325: Ignoring swapfile from Nvim process' })
     end)
+  end)
+
+  it('respects filesystem case sensitivity for :write! #42311', function()
+    local file, alias = 'Xtest_case', 'Xtest_CASE'
+    finally(function()
+      os.remove(file)
+      os.remove(alias)
+    end)
+    exec(init)
+    write_file(file, 'original')
+    command(('edit %s'):format(file))
+    local swap = fn.swapname('%')
+    command('bwipeout!')
+    write_file(swap, '')
+
+    command('edit Xtest_other')
+    feed('ireplacement<esc>')
+    if fn.filereadable(alias) == 1 then
+      t.matches(
+        ('E768: Swap file exists: %s'):format(pesc(swap)),
+        pcall_err(command, ('write! %s'):format(alias))
+      )
+    else
+      write_file(alias, 'different')
+      command(('write! %s'):format(alias))
+      eq({ 'replacement' }, fn.readfile(alias))
+    end
+    eq({ 'original' }, fn.readfile(file))
+  end)
+
+  it('folds Unicode characters in swap names #42311', function()
+    exec(init)
+    local function swapname(name)
+      command(('silent edit %s'):format(name))
+      local s = fn.swapname('%')
+      command('bwipeout!')
+      return s
+    end
+    local insensitive = fn.has('fname_case') == 0
+    eq(insensitive, swapname('Xtest_Σ') == swapname('Xtest_ς'))
+    eq(insensitive, swapname('Xtest_ſ') == swapname('Xtest_s'))
+    neq(swapname('Xtest_İ'), swapname('Xtest_i'))
   end)
 
   it('attention message for old "%" name #42311', function()
