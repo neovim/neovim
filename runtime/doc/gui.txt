@@ -104,6 +104,10 @@ Restart Nvim
                 2. Stops Nvim using `:qall` (or |+cmd|, if given).
                 3. Starts a new Nvim server using the same |v:argv| (except
                    `-- [file…]` files and `-S [file]`), and sets |v:startreason|.
+                   The new server takes over all addresses of the old server
+                   (|serverlist()|), including |v:servername|, except
+                   addresses in the temp dir (used if $XDG_RUNTIME_DIR is
+                   unset), which is deleted on exit.
                 4. Restores the saved session (unless [!] was given).
                 5. Attaches all UIs to the new Nvim server and runs `[command]`
                    on it.
@@ -117,9 +121,10 @@ Restart Nvim
 <
                 Note:
                 • UI connected to a remote machine (e.g. |remote-ssh|)
-                  reconnects only if using the server's |--listen| address.
+                  reconnects only if using an address in |serverlist()|.
                 • Windows limitation: During +cmd execution, |v:servername|
-                  refers to a temporary address. No remote restart.
+                  refers to a temporary address. Only the |--listen| address
+                  is taken over. No remote restart.
                 • If no UI handles the "restart" event, this leaves a dangling
                   process.
                 • To adjust what `:restart` restores, set 'sessionoptions'.

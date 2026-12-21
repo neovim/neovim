@@ -3725,6 +3725,18 @@ char *vim_gettempdir(void)
   return vim_tempdir;
 }
 
+/// Checks if `path` is inside Nvim's own temp dir. Doesn't create the temp dir.
+bool path_in_tempdir(const char *path)
+{
+  if (vim_tempdir == NULL) {
+    return false;
+  }
+  size_t len = strlen(vim_tempdir);
+  // Whole path components only: "/tmp/nvim.u/x" must not match "/tmp/nvim.u/xy".
+  return strncmp(path, vim_tempdir, len) == 0 && (after_pathsep(vim_tempdir, vim_tempdir + len)
+                                                  || vim_ispathsep(path[len]));
+}
+
 /// Sets Nvim's own temporary directory name to `tempdir`. This directory must
 /// already exist. Expands the name to a full path and put it in `vim_tempdir`.
 /// This avoids that using `:cd` would confuse us.

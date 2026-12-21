@@ -596,12 +596,138 @@ describe('TUI :restart', function()
     eq(3, exec_lua('return _G.proxied'))
     eq(proxy_pipe, chan_addr(chan))
 
-    -- Not through another address of the server (it exits with the server).
+    -- Not through the tunnel, if the UI's `addr` is another address of the server. The new server
+    -- takes that address over.
     local other = new_pipename()
     server_session:request('nvim_call_function', 'serverstart', { other })
     server_session:request('nvim_chan_set', chan, { addr = other })
     restart('restarted 3')
     eq(3, exec_lua('return _G.proxied'))
+    local _, addrs = server_session:request('nvim_call_function', 'serverlist', {})
+    ok(vim.list_contains(addrs, other))
+  end)
+
+  it('takes over all addresses of the server (v:servername, serverstart())', function()
+    t.skip(is_os('win'), 'new server takes over addresses only after the old server exits')
+    local addr_file = 'Xtest-restart-addr'
+    finally(function()
+      os.remove(addr_file)
+      os.remove(testlog)
+    end)
+    -- No --listen: the server only has the automatic address (v:servername).
+    local screen = tt.setup_child_nvim({
+      '--clean',
+      '--cmd',
+      ('call writefile([v:servername], "%s")'):format(addr_file),
+    }, {
+      env = vim.tbl_extend('force', env_notermguicolors, {
+        -- Ignore logs, because assert_restarted may log "connection refused" while it retries.
+        NVIM_LOG_FILE = testlog,
+      }),
+    })
+    screen:expect({ any = vim.pesc('[No Name]') })
+    local servername ---@type string
+    retry(nil, nil, function()
+      servername = vim.trim(read_file(addr_file) or '')
+      ok(servername ~= '')
+    end)
+    local server_session = n.connect(servername)
+    finally(function()
+      server_session:close()
+    end)
+    local _, starttime = server_session:request('nvim_eval', 'v:starttime')
+    local _, pipe = server_session:request('nvim_call_function', 'serverstart', { new_pipename() })
+    local _, tcp = server_session:request('nvim_call_function', 'serverstart', { '127.0.0.1:0' })
+    local _, addrs = server_session:request('nvim_call_function', 'serverlist', {})
+    eq(3, #addrs)
+    table.sort(addrs)
+
+    feed_data(':restart!\r')
+    starttime, server_session = assert_restarted(starttime, server_session, servername)
+    eq({ true, servername }, { server_session:request('nvim_get_vvar', 'servername') })
+    local _, addrs_after = server_session:request('nvim_call_function', 'serverlist', {})
+    table.sort(addrs_after)
+    eq(addrs, addrs_after)
+
+    -- The new server is reachable through each address.
+    for _, addr in ipairs({ pipe, tcp }) do
+      local session = n.connect(addr)
+      eq({ true, starttime }, { session:request('nvim_eval', 'v:starttime') })
+      session:close()
+    end
+  end)
+
+  it('does not take over addresses in the temp dir ($XDG_RUNTIME_DIR unset)', function()
+    t.skip(is_os('win'), 'new server takes over addresses only after the old server exits')
+    local addr_file = 'Xtest-restart-addr'
+    finally(function()
+      os.remove(addr_file)
+      os.remove(testlog)
+    end)
+    -- Without $XDG_RUNTIME_DIR the server address is in the server's temp dir, which is deleted
+    -- when the server exits.
+    local screen = tt.setup_screen(
+      nil,
+      {
+        'env',
+        '-u',
+        'XDG_RUNTIME_DIR',
+        nvim_prog,
+        '--clean',
+        '--cmd',
+        ('call writefile([v:servername], "%s")'):format(addr_file),
+      },
+      nil,
+      {
+        COLORTERM = 'xterm-256color',
+        VIMRUNTIME = os.getenv('VIMRUNTIME'),
+        NVIM_TEST = os.getenv('NVIM_TEST'),
+        NVIM_LOG_FILE = testlog,
+      }
+    )
+    screen:expect({ any = vim.pesc('[No Name]') })
+    local servername ---@type string
+    retry(nil, nil, function()
+      servername = vim.trim(read_file(addr_file) or '')
+      ok(servername ~= '')
+    end)
+    local server_session = n.connect(servername)
+    finally(function()
+      server_session:close()
+    end)
+    local _, starttime = server_session:request('nvim_eval', 'v:starttime')
+    local other = new_pipename()
+    server_session:request('nvim_call_function', 'serverstart', { other })
+    -- The UI would connect via its `addr`, but that address dies with the old server.
+    local _, uis = server_session:request('nvim_list_uis')
+    server_session:request('nvim_chan_set', uis[1].chan, { addr = servername })
+
+    feed_data(':restart!\r')
+    starttime, server_session = assert_restarted(starttime, server_session, other)
+    local _, addrs = server_session:request('nvim_call_function', 'serverlist', {})
+    ok(vim.list_contains(addrs, other))
+    ok(not vim.list_contains(addrs, servername))
+  end)
+
+  it('resumes listening on all addresses if :restart fails', function()
+    t.skip(is_os('win'), 'Windows keeps listening on its addresses')
+    local other = new_pipename()
+    fn.serverstart(other)
+    local addrs = fn.serverlist()
+    table.sort(addrs)
+    ok(vim.list_contains(addrs, other))
+
+    -- The new server started, but the old one can't quit.
+    pcall(command, 'restart! +nonexistentcmd')
+    local addrs_after = fn.serverlist()
+    table.sort(addrs_after)
+    eq(addrs, addrs_after)
+    -- Both addresses still work.
+    for _, addr in ipairs(addrs) do
+      local session = n.connect(addr)
+      eq({ true, 1 }, { session:request('nvim_eval', '1') })
+      session:close()
+    end
   end)
 
   it('ZR', function()
@@ -5359,7 +5485,8 @@ describe('TUI client', function()
   end)
 
   it(':restart! works when connecting to remote instance (--headless)', function()
-    local _, server_pipe, screen_client = start_headless_server_and_client(false)
+    local server, server_pipe, screen_client = start_headless_server_and_client(false)
+    local _, starttime = server:request('nvim_eval', 'v:starttime')
 
     -- The client should attach to the new server and the original server should exit.
     feed_data(':restart! +qall!\n')
@@ -5370,7 +5497,15 @@ describe('TUI client', function()
       {5:-- TERMINAL --}                                    |
     ]])
     retry(nil, nil, function()
-      eq(nil, vim.uv.fs_stat(server_pipe))
+      if is_os('win') then
+        eq(nil, vim.uv.fs_stat(server_pipe))
+      else
+        -- The new server took over the address of the original server.
+        local session = n.connect(server_pipe)
+        local _, new_starttime = session:request('nvim_eval', 'v:starttime')
+        session:close()
+        ok(new_starttime > starttime)
+      end
     end)
 
     feed_data(':echo "GUI Running: " .. has("gui_running")\013')

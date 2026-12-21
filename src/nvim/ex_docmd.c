@@ -182,6 +182,13 @@ struct dbg_stuff {
   except_T *current_exception;
 };
 
+/// An address of the server that ":restart" replaces.
+typedef struct {
+  char *addr;
+  bool stopped;  ///< This server stopped listening on it.
+  bool taken;    ///< The new server listens on it.
+} RestartAddr;
+
 #include "ex_docmd.c.generated.h"
 
 // Declare cmdnames[].
@@ -4891,6 +4898,71 @@ static void ex_exmode(exarg_T *eap)
   nlua_call_typval("vim._core.exmode", "open", args, NULL);
 }
 
+/// For ":restart": stops listening on the addresses of this server (serverlist()), so that the
+/// new server can take them over. Except addresses in the temp dir (default if $XDG_RUNTIME_DIR is
+/// unset), which is deleted when this server exits. Windows doesn't take over, because a named pipe
+/// can't be reused immediately.
+///
+/// @param[out] size  Number of addresses.
+/// @return  All addresses, to free with restart_resume_addrs().
+static RestartAddr *restart_stop_addrs(size_t *size)
+{
+  char **list = server_address_list(size);
+  RestartAddr *addrs = xcalloc(*size, sizeof(RestartAddr));
+  for (size_t j = 0; j < *size; j++) {
+    addrs[j].addr = list[j];
+#ifndef MSWIN
+    addrs[j].stopped = !path_in_tempdir(list[j]) && server_stop(list[j], true);
+#endif
+  }
+  xfree(list);
+  return addrs;
+}
+
+/// For ":restart": makes the new server (RPC channel `chan_id`) listen on the stopped addresses
+/// that it doesn't listen on yet. An address that it can't listen on is skipped with a warning.
+static void restart_take_over(uint64_t chan_id, const char *listen_addr, RestartAddr *addrs,
+                              size_t size)
+{
+  for (size_t j = 0; j < size; j++) {
+    if (!addrs[j].stopped) {
+      continue;
+    }
+    if (strequal(addrs[j].addr, listen_addr)) {
+      addrs[j].taken = true;
+      continue;
+    }
+    Error err = ERROR_INIT;
+    ArenaMem result_mem = NULL;
+    MAXSIZE_TEMP_ARRAY(params, 1);
+    ADD_C(params, CSTR_AS_OBJ(addrs[j].addr));
+    MAXSIZE_TEMP_ARRAY(args, 2);
+    ADD_C(args, CSTR_AS_OBJ("serverstart"));
+    ADD_C(args, ARRAY_OBJ(params));
+    rpc_send_call(chan_id, "nvim_call_function", args, -1, &result_mem, &err);
+    if (ERROR_SET(&err)) {
+      semsg("restart: new server can't listen on %s: %s", addrs[j].addr, err.msg);
+      api_clear_error(&err);
+    } else {
+      addrs[j].taken = true;
+    }
+    arena_mem_free(result_mem);
+  }
+}
+
+/// For ":restart": resumes listening on the stopped addresses (the restart failed, or the new
+/// server runs), and frees `addrs`.
+static void restart_resume_addrs(RestartAddr *addrs, size_t size)
+{
+  for (size_t j = 0; j < size; j++) {
+    if (addrs[j].stopped && server_start(addrs[j].addr) != 0) {
+      semsg("couldn't resume listening on %s", addrs[j].addr);
+    }
+    xfree(addrs[j].addr);
+  }
+  xfree(addrs);
+}
+
 /// ":restart": restart the Nvim server (using ":qall!").
 /// ":restart +cmd": restart the Nvim server using ":cmd".
 /// ":restart +cmd <command>": restart the Nvim server using ":cmd" and runs <command> in the new server.
@@ -4928,9 +5000,13 @@ static void ex_restart(exarg_T *eap)
   const list_T *l = get_vim_var_list(VV_ARGV);
   int argc = tv_list_len(l);
 
-  char **argv = xcalloc((size_t)argc + 3, sizeof(char *));
+  char **argv = xcalloc((size_t)argc + 5, sizeof(char *));
   size_t i = 0;
+#ifdef MSWIN
   const char *listen_arg = NULL;  // --listen arg given by user, if any.
+#else
+  char *user_listen = NULL;  // --listen arg given by user, if any.
+#endif
 
   // Build args to start the new Nvim, based on the current v:argv.
   for (const listitem_T *li = l->lv_first; li != NULL; li = li->li_next) {
@@ -4954,6 +5030,7 @@ static void ex_restart(exarg_T *eap)
       li = li->li_next;
       continue;
     }
+#ifdef MSWIN
     // The address after --listen may be in use by the current server.
     if (i > 0 && strequal(arg, "--listen")) {
       const listitem_T *next_li = li->li_next;
@@ -4962,15 +5039,24 @@ static void ex_restart(exarg_T *eap)
         if (strstr(addr, ":") || strstr(addr, "/") || strstr(addr, "\\")) {
           XFREE_CLEAR(listen_arg);
           listen_arg = TO_SLASH_SAVE(addr);
-#ifdef MSWIN
           // On Windows, don't pass --listen to new server (named pipe can't be reused immediately).
           // Instead pass the address via RPC; new server rebinds after startup.
           li = next_li;
           continue;
-#endif
         }
       }
     }
+#else
+    // Drop "--listen {addr}": the new server is given the current server's addresses below.
+    if (i > 0 && strequal(arg, "--listen")) {
+      if (li->li_next != NULL) {
+        li = li->li_next;
+        xfree(user_listen);
+        user_listen = xstrdup(tv_get_string(TV_LIST_ITEM_TV(li)));
+      }
+      continue;
+    }
+#endif
     // Replace `--embed` OR `--headless` with `--embed` or `--embed --headless` once.
     // Drop stdin ("-") argument.
     if (i == 0
@@ -5001,10 +5087,25 @@ static void ex_restart(exarg_T *eap)
     api_free_object(rv);
     api_clear_error(&lua_err);
   }
-  bool server_stopped = false;
-#else
-  // Stop listening on the --listen address so that the new server can listen.
-  bool server_stopped = listen_arg ? server_stop(listen_arg, true) : false;
+#endif
+
+  // Take over the addresses of this server. The new server starts on v:servername.
+  size_t naddrs = 0;
+  RestartAddr *addrs = restart_stop_addrs(&naddrs);
+#ifndef MSWIN
+  // Start the new server on v:servername. If this server didn't stop listening on it, pass the
+  // user's --listen instead.
+  const char *new_listen = user_listen;
+  for (size_t j = 0; j < naddrs; j++) {
+    if (addrs[j].stopped && strequal(addrs[j].addr, get_vim_var_str(VV_SEND_SERVER))) {
+      new_listen = addrs[j].addr;
+    }
+  }
+  if (new_listen != NULL) {
+    argv[i++] = xstrdup("--listen");
+    argv[i++] = xstrdup(new_listen);
+  }
+  XFREE_CLEAR(user_listen);
 #endif
 
   dict_T *env = create_environment(NULL, false, false, false, NULL);
@@ -5075,10 +5176,12 @@ static void ex_restart(exarg_T *eap)
     emsg("restart failed: could not get listen address from new server");
     goto fail_2;
   }
-  // New server's self-generated address.
+  // New server's initial address.
   char *listen_addr = xmemdupz(result.data.string.data, result.data.string.size);
   arena_mem_free(result_mem);
   result_mem = NULL;
+
+  restart_take_over(channel->id, listen_addr, addrs, naddrs);
 
 #ifdef MSWIN
   if (listen_arg != NULL) {
@@ -5101,10 +5204,24 @@ static void ex_restart(exarg_T *eap)
 #endif
 
   // Send restart event with new listen address to all UIs.
-  // If the new server reused the --listen address (TODO: not on Windows, it rebinds on exit), UI
+  // If the new server reused the old addresses (TODO: not on Windows, it rebinds on exit), UI
   // reconnects through the `addr` (e.g. a tunnel) stored on its channel (nvim_chan_set).
-  bool reuse_addr = listen_arg != NULL && strequal(listen_addr, listen_arg);
-  remote_ui_restart(cstr_as_string(listen_addr), reuse_addr);
+  // Except if that is an old address that the new server doesn't listen on.
+  size_t nlost = 0;
+  const char **lost = xcalloc(naddrs, sizeof(char *));
+  bool reuse_addr = false;
+  for (size_t j = 0; j < naddrs; j++) {
+    if (addrs[j].taken) {
+      reuse_addr = true;
+    } else {
+      lost[nlost++] = addrs[j].addr;
+    }
+  }
+#ifdef MSWIN
+  reuse_addr = listen_arg != NULL && strequal(listen_addr, listen_arg);
+#endif
+  remote_ui_restart(cstr_as_string(listen_addr), reuse_addr, lost, nlost);
+  xfree(lost);
   ui_flush();
   xfree(listen_addr);
 
@@ -5153,11 +5270,10 @@ fail_2:
   }
 
 fail_1:
-  // Restart listening on the --listen address.
-  if (server_stopped && server_start(listen_arg) != 0) {
-    semsg("couldn't resume listening on %s", listen_arg);
-  }
+#ifdef MSWIN
   XFREE_CLEAR(listen_arg);
+#endif
+  restart_resume_addrs(addrs, naddrs);
 }
 
 /// ":close": close current window, unless it is the last one

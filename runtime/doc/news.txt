@@ -141,7 +141,8 @@ TUI
 
 UI
 
-• todo
+• |:restart| takes over all addresses of the server (|serverlist()|), not only
+  |--listen|, so remote UIs and clients can reconnect through any of them.
 
 VIMSCRIPT
 
