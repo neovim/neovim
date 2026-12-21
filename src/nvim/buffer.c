@@ -4334,7 +4334,7 @@ void buf_set_changedtick(buf_T *const buf, const varnumber_T changedtick)
 }
 
 /// Read the given buffer contents into a string.
-void read_buffer_into(buf_T *buf, linenr_T start, linenr_T end, StringBuilder *sb)
+void read_buffer_into(buf_T *buf, pos_T *start_pos, pos_T *end_pos, StringBuilder *sb)
   FUNC_ATTR_NONNULL_ALL
 {
   assert(buf);
@@ -4346,9 +4346,19 @@ void read_buffer_into(buf_T *buf, linenr_T start, linenr_T end, StringBuilder *s
 
   size_t written = 0;
   size_t len = 0;
-  linenr_T lnum = start;
-  char *lp = ml_get_buf(buf, lnum);
-  size_t lplen = (size_t)ml_get_buf_len(buf, lnum);
+  linenr_T lnum = start_pos->lnum;
+  size_t line_len = (size_t)ml_get_buf_len(buf, lnum);
+  size_t start_col = (size_t)start_pos->col;
+  if (start_col > line_len) {
+    start_col = line_len;
+  }
+  char *line_ptr = ml_get_buf(buf, lnum);
+  char *lp = line_ptr + start_col;
+  size_t lplen = line_len - start_col;
+  if (start_pos->lnum == end_pos->lnum) {
+    size_t end_excl = (size_t)ex_line_end_col(line_ptr, (colnr_T)line_len, end_pos->col);
+    lplen = end_excl > start_col ? end_excl - start_col : 0;
+  }
 
   while (true) {
     if (lplen == 0) {
@@ -4365,18 +4375,27 @@ void read_buffer_into(buf_T *buf, linenr_T start, linenr_T end, StringBuilder *s
 
     if (len == lplen - written) {
       // Finished a line, add a NL, unless this line should not have one.
-      if (lnum != end
-          || (!buf->b_p_bin && buf->b_p_fixeol)
+      bool is_end = lnum == end_pos->lnum;
+      size_t actual_line_len = (size_t)ml_get_buf_len(buf, lnum);
+      bool is_charwise = is_end && end_pos->col < (colnr_T)actual_line_len;
+      if (!is_end
+          || (!buf->b_p_bin && buf->b_p_fixeol && !is_charwise)
           || (lnum != buf->b_no_eol_lnum
-              && (lnum != buf->b_ml.ml_line_count || buf->b_p_eol))) {
+              && (lnum != buf->b_ml.ml_line_count || buf->b_p_eol)
+              && !is_charwise)) {
         kv_push(*sb, NL);
       }
       lnum++;
-      if (lnum > end) {
+      if (lnum > end_pos->lnum) {
         break;
       }
       lp = ml_get_buf(buf, lnum);
-      lplen = (size_t)ml_get_buf_len(buf, lnum);
+      size_t cur_len = (size_t)ml_get_buf_len(buf, lnum);
+      if (lnum == end_pos->lnum) {
+        lplen = (size_t)ex_line_end_col(lp, (colnr_T)cur_len, end_pos->col);
+      } else {
+        lplen = cur_len;
+      }
       written = 0;
     } else if (len > 0) {
       written += len;

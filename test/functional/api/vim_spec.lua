@@ -5068,11 +5068,12 @@ describe('API', function()
       }, api.nvim_parse_cmd('echo foo', {}))
     end)
     it('works with ranges', function()
+      local maxcol = api.nvim_get_vvar('maxcol')
       eq_cmd({
         cmd = 'substitute',
         args = { '/math.random/math.max/' },
         bang = false,
-        range = { 4, 6 },
+        range = { 4, 6, 0, maxcol },
         addr = 'line',
         magic = {
           file = false,
@@ -5082,6 +5083,165 @@ describe('API', function()
         nextcmd = '',
       }, api.nvim_parse_cmd('4,6s/math.random/math.max/', {}))
     end)
+    it('works with marker charwise ranges', function()
+      insert(('xxxxxxxxx\n'):rep(6))
+      local buf = api.nvim_get_current_buf()
+      api.nvim_buf_set_mark(buf, '<', 4, 5, {})
+      api.nvim_buf_set_mark(buf, '>', 6, 9, {})
+      eq({
+        cmd = 'substitute',
+        args = { '/math.random/math.max/' },
+        bang = false,
+        range = { 4, 6, 5, 9 },
+        addr = 'char',
+        magic = {
+          file = false,
+          bar = false,
+        },
+        nargs = '*',
+        nextcmd = '',
+        mods = {
+          browse = false,
+          confirm = false,
+          emsg_silent = false,
+          filter = {
+            pattern = '',
+            force = false,
+          },
+          hide = false,
+          horizontal = false,
+          keepalt = false,
+          keepjumps = false,
+          keepmarks = false,
+          keeppatterns = false,
+          lockmarks = false,
+          noautocmd = false,
+          noswapfile = false,
+          sandbox = false,
+          silent = false,
+          split = '',
+          tab = -1,
+          unsilent = false,
+          verbose = -1,
+          vertical = false,
+        },
+      }, api.nvim_parse_cmd('`<,`>s/math.random/math.max/', {}))
+    end)
+    it('works with explicit charwise ranges', function()
+      eq({
+        cmd = 'substitute',
+        args = { '/math.random/math.max/' },
+        bang = false,
+        range = { 4, 6, 5, 9 },
+        addr = 'char',
+        magic = {
+          file = false,
+          bar = false,
+        },
+        nargs = '*',
+        nextcmd = '',
+        mods = {
+          browse = false,
+          confirm = false,
+          emsg_silent = false,
+          filter = {
+            pattern = '',
+            force = false,
+          },
+          hide = false,
+          horizontal = false,
+          keepalt = false,
+          keepjumps = false,
+          keepmarks = false,
+          keeppatterns = false,
+          lockmarks = false,
+          noautocmd = false,
+          noswapfile = false,
+          sandbox = false,
+          silent = false,
+          split = '',
+          tab = -1,
+          unsilent = false,
+          verbose = -1,
+          vertical = false,
+        },
+      }, api.nvim_parse_cmd('4.5,6.9s/math.random/math.max/', {}))
+    end)
+    it('works with explicit charwise ranges', function()
+      eq({
+        cmd = 'delete',
+        args = {},
+        bang = false,
+        range = { 4, 8, 5, 9 },
+        count = 8,
+        addr = 'char',
+        magic = {
+          file = false,
+          bar = true,
+        },
+        nargs = '0',
+        nextcmd = '',
+        reg = '',
+        mods = {
+          browse = false,
+          confirm = false,
+          emsg_silent = false,
+          filter = {
+            pattern = '',
+            force = false,
+          },
+          hide = false,
+          horizontal = false,
+          keepalt = false,
+          keepjumps = false,
+          keepmarks = false,
+          keeppatterns = false,
+          lockmarks = false,
+          noautocmd = false,
+          noswapfile = false,
+          sandbox = false,
+          silent = false,
+          split = '',
+          tab = -1,
+          unsilent = false,
+          verbose = -1,
+          vertical = false,
+        },
+      }, api.nvim_parse_cmd('4.5,8.9delete', {}))
+    end)
+    -- oldtest: Test_gN_then_gn()
+    it('test gN then gn', function()
+      insert('this list is a list with a list of a last.')
+      feed('/l.st<CR>')
+      feed('$gNgN:<CR>')
+      local buf = api.nvim_get_current_buf()
+      eq({ 1, 27 }, api.nvim_buf_get_mark(buf, '<'))
+      eq({ 1, 40 }, api.nvim_buf_get_mark(buf, '>'))
+      clear()
+      insert('this list is a list with a list of a last.')
+      feed('/l.st<CR>')
+      feed('$gNgNgnx')
+      eq('last', fn.getreg('@'))
+      clear()
+      insert('this list is a list with a lust of a last.')
+      feed('/l.st<CR>')
+      feed('$gNgNgNgnx')
+      eq('lust of a last', fn.getreg('@'))
+    end)
+
+    -- oldtest: Test_shell_filter_buffer_with_nul_bytes()
+    it('test shell filter buffer with NUL bytes', function()
+      -- " \n is a NUL byte
+      insert([[
+        aaa\nbbb\nccc\nddd\neee
+        fff\nggg\nhhh\niii\njjj]])
+      command('%!cat')
+      eq({
+        'aaa\\nbbb\\nccc\\nddd\\neee',
+        'fff\\nggg\\nhhh\\niii\\njjj',
+      }, fn.getline(1, '$'))
+    end)
+
     it('works with count', function()
       eq_cmd({
         cmd = 'buffer',
@@ -5127,11 +5287,12 @@ describe('API', function()
       }, api.nvim_parse_cmd('put', {}))
     end)
     it('works with range, count and register', function()
+      local maxcol = api.nvim_get_vvar('maxcol')
       eq_cmd({
         cmd = 'delete',
         args = {},
         bang = false,
-        range = { 3, 7 },
+        range = { 3, 7, 0, maxcol },
         count = 7,
         reg = '*',
         addr = 'line',
@@ -5219,11 +5380,12 @@ describe('API', function()
     end)
     it('works with user commands', function()
       command('command -bang -nargs=+ -range -addr=lines MyCommand echo foo')
+      local maxcol = api.nvim_get_vvar('maxcol')
       eq_cmd({
         cmd = 'MyCommand',
         args = { 'test', 'it' },
         bang = true,
-        range = { 4, 6 },
+        range = { 4, 6, 0, maxcol },
         addr = 'line',
         magic = {
           file = false,
@@ -5335,7 +5497,7 @@ describe('API', function()
         cmd = 'normal',
         args = { 'x' },
         bang = true,
-        range = { 3, 4 },
+        range = { 3, 4, 0, 2147483647 },
         addr = 'line',
         magic = {
           file = false,
@@ -5397,7 +5559,7 @@ describe('API', function()
       feed('VG:')
       n.poke_eventloop()
       res = api.nvim_parse_cmd("'<,'>", {})
-      eq({ 1, 5 }, res.range)
+      eq({ 1, 5, 0, 0 }, res.range)
     end)
     it('parses modifier-only cmdline (:aboveleft)', function()
       local res = api.nvim_parse_cmd('aboveleft', {})
@@ -5443,8 +5605,12 @@ describe('API', function()
         pcall_err(api.nvim_cmd, { cmd = 'print', args = {}, range = true }, {})
       )
       eq(
-        "Invalid 'range': expected <=2 elements",
-        pcall_err(api.nvim_cmd, { cmd = 'print', args = {}, range = { 1, 2, 3, 4 } }, {})
+        "Invalid 'range': expected 0, 1, 2, or 4 elements",
+        pcall_err(api.nvim_cmd, { cmd = 'print', args = {}, range = { 1, 2, 3 } }, {})
+      )
+      eq(
+        "Invalid 'range': expected 0, 1, 2, or 4 elements",
+        pcall_err(api.nvim_cmd, { cmd = 'print', args = {}, range = { 1, 2, 3, 4, 5 } }, {})
       )
       eq(
         'Invalid range element: expected non-negative Integer',
@@ -5543,6 +5709,982 @@ describe('API', function()
       ]]
     end)
 
+    it('works with |substitute| and charwise range', function()
+      insert [[
+        line1
+        line2
+        line3text that is
+        selected by charwise range
+        selection line5
+        line6
+      ]]
+      api.nvim_cmd({
+        cmd = 'substitute',
+        addr = 'char',
+        args = { '/.*/foo/' },
+        range = { 3, 5, 5, 9 },
+      }, {})
+      expect [[
+        line1
+        line2
+        line3foo
+        foo
+        fooline5
+        line6
+      ]]
+    end)
+
+    it('works with |global| and charwise range', function()
+      insert [[
+        line1
+        line2
+        line3text that is
+        selected by charwise range
+        selection line5
+        line6
+      ]]
+      command('3.5,5.9g/.*/delete')
+      expect [[
+        line1
+        line2
+        line3line5
+        line6
+      ]]
+      clear()
+      insert [[
+        line1
+        line2
+        line3text that is
+        selected by charwise range
+        selection line5
+        line6
+      ]]
+      api.nvim_cmd({
+        cmd = 'global',
+        addr = 'char',
+        args = { '/.*/delete' },
+        range = { 3, 5, 5, 9 },
+      }, {})
+      expect [[
+        line1
+        line2
+        line3line5
+        line6
+      ]]
+    end)
+
+    it('works with |delete| and charwise range', function()
+      insert [[
+        line1
+        line2
+        line3text that is
+        selected by charwise range
+        selection line5
+        line6
+      ]]
+      api.nvim_cmd({
+        cmd = 'delete',
+        addr = 'char',
+        range = { 3, 5, 5, 9 },
+      }, {})
+      expect [[
+        line1
+        line2
+        line3line5
+        line6
+      ]]
+      clear()
+      insert [[
+        line1
+        line2
+        line3text that is
+        selected by charwise range
+        selection line5
+        line6
+      ]]
+      api.nvim_cmd({
+        cmd = 'delete',
+        addr = 'char',
+        range = { 3, 5, 0, 0 },
+      }, {})
+      expect [[
+        line1
+        line2
+        election line5
+        line6
+      ]]
+    end)
+
+    it('works with charwise range before |delete| command', function()
+      insert [[
+        line1
+        line2
+        line3text that is
+        selected by charwise range
+        selection line5
+        line6
+      ]]
+      api.nvim_input([[:3.5,5.9delete<CR>]])
+      expect [[
+        line1
+        line2
+        line3line5
+        line6
+      ]]
+    end)
+
+    -- TODO(616b2f): document different expected addresses ranges
+    -- 3.5,0.0 -> single position e.g. cursor position (currently abandoned)
+    -- 3.5,3.5 -> smallest possible range both ends always inclusive
+    it('works with charwise range before |read| command with filter', function()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      if is_os('win') then
+        api.nvim_input(':3.5read !pwsh -Command "Write-Host \'abc\'"<CR>')
+      else
+        api.nvim_input(':3.5read !printf "abc\\n"<CR>')
+      end
+      expect [[
+        line1
+        line2
+        line3abc
+
+        line4
+        line5
+        line6
+      ]]
+      clear()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      if is_os('win') then
+        api.nvim_input([[:3.5read !pwsh -Command "Write-Host -NoNewline 'abc'"<CR>]])
+      else
+        api.nvim_input([[:3.5read !printf "abc"<CR>]])
+      end
+      expect [[
+        line1
+        line2
+        line3abc
+        line4
+        line5
+        line6
+      ]]
+      clear()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      if is_os('win') then
+        api.nvim_input([[:3.0read !pwsh -Command "Write-Host -NoNewline 'abc'"<CR>]])
+      else
+        api.nvim_input([[:3.0read !printf "abc"<CR>]])
+      end
+      expect [[
+        line1
+        line2
+        abcline3
+        line4
+        line5
+        line6
+      ]]
+      clear()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      if is_os('win') then
+        api.nvim_input(
+          [[:3.2read !pwsh -Command "Write-Host 'abc'; Write-Host -NoNewline 'abc'"<CR>]]
+        )
+      else
+        api.nvim_input([[:3.2read !printf 'abc\nabc'<CR>]])
+      end
+      expect [[
+        line1
+        line2
+        liabc
+        abcne3
+        line4
+        line5
+        line6
+      ]]
+    end)
+
+    it('works with charwise range before |read| command reading from file', function()
+      local filename = tmpname()
+      local f = io.open(filename, 'w')
+      f:write('abc\ndef\n')
+      f:close()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      command('3.2read ' .. filename)
+      expect [[
+        line1
+        line2
+        liabc
+        defne3
+        line4
+        line5
+        line6
+      ]]
+      os.remove(filename)
+    end)
+
+    it('works with charwise range before |write| command writing to file', function()
+      local filename = tmpname()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      command('3.2,5.3write! ' .. filename)
+      local f = assert(io.open(filename, 'r'))
+      local content = f:read('*a')
+      f:close()
+      os.remove(filename)
+      local ff = api.nvim_get_option_value('fileformat', {})
+      local eol = (ff == 'dos') and '\r\n' or '\n'
+      eq('ne3' .. eol .. 'line4' .. eol .. 'line' .. eol, content)
+    end)
+
+    it('works with charwise range before |append| command (inline)', function()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      command('3.2append|foo')
+      expect [[
+        line1
+        line2
+        linfooe3
+        line4
+        line5
+        line6
+      ]]
+    end)
+
+    it('works with charwise range before |append| command (multiline)', function()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      feed(':3.2append<CR>foo<CR>bar<CR>.<CR>')
+      expect [[
+        line1
+        line2
+        linfoo
+        bare3
+        line4
+        line5
+        line6
+      ]]
+    end)
+
+    it('works with charwise range before |insert| command (inline)', function()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      command('3.2insert|foo')
+      expect [[
+        line1
+        line2
+        lifoone3
+        line4
+        line5
+        line6
+      ]]
+    end)
+
+    it('works with charwise range before |insert| command (multiline)', function()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      feed(':3.2insert<CR>foo<CR>bar<CR>.<CR>')
+      expect [[
+        line1
+        line2
+        lifoo
+        barne3
+        line4
+        line5
+        line6
+      ]]
+    end)
+
+    it('works with charwise range before |change| command (multiline)', function()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      feed(':3.2,5.3change<CR>foo<CR>bar<CR>.<CR>')
+      expect [[
+        line1
+        line2
+        lifoo
+        bar5
+        line6
+      ]]
+    end)
+
+    it('works with charwise range at the end of line for |insert| command', function()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      command('3.5insert|foo')
+      expect [[
+        line1
+        line2
+        line3foo
+        line4
+        line5
+        line6
+      ]]
+    end)
+
+    it('works with charwise range at the end of line for |append| command', function()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      command('3.4append|foo')
+      expect [[
+        line1
+        line2
+        line3foo
+        line4
+        line5
+        line6
+      ]]
+    end)
+
+    it(
+      'works with charwise range beyond the end of line for |append| command (falls back to linewise)',
+      function()
+        insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+        command('3.5append|foo')
+        expect [[
+        line1
+        line2
+        line3
+        foo
+        line4
+        line5
+        line6
+      ]]
+      end
+    )
+
+    it('works with charwise range at the end of line for |read| command', function()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      local filename = 'Xtest_charwise_read_eol'
+      local f = io.open(filename, 'w')
+      f:write('foo\nbar\n')
+      f:close()
+      command('3.5read ' .. filename)
+      os.remove(filename)
+      expect [[
+        line1
+        line2
+        line3foo
+        bar
+        line4
+        line5
+        line6
+      ]]
+    end)
+
+    it('works with charwise range before |copy| command', function()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      command('3.2,5.3copy 1.3')
+      expect [[
+        linne3
+        line4
+        linee1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+    end)
+
+    it('works with charwise range before |move| command', function()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+        line6
+      ]]
+      command('3.2,5.3move 1.3')
+      expect [[
+        linne3
+        line4
+        linee1
+        line2
+        li5
+        line6
+      ]]
+    end)
+
+    it('works with charwise range before |put| and |iput| command', function()
+      insert [[
+        line1
+        line2
+        line3
+      ]]
+      fn.setreg('a', 'xyz')
+      command('2.2put a')
+      expect [[
+        line1
+        linxyze2
+        line3
+      ]]
+      command('undo')
+      command('2.2put! a')
+      expect [[
+        line1
+        lixyzne2
+        line3
+      ]]
+      command('undo')
+      command('2.2iput a')
+      expect [[
+        line1
+        linxyze2
+        line3
+      ]]
+      command('undo')
+      command('2.2iput! a')
+      expect [[
+        line1
+        lixyzne2
+        line3
+      ]]
+    end)
+
+    it('works with charwise range before |center| and |right| command', function()
+      insert [[PREFIX hello SUFFIX]]
+      command('1.7,1.11center 15')
+      expect [[PREFIX      hello SUFFIX]]
+
+      command('1.7,1.18right 15')
+      expect [[PREFIX         hello SUFFIX]]
+    end)
+
+    it('works with charwise range before |sort| command', function()
+      insert [[
+        PREFIX 999 SUFFIX
+        PREFIX 111 SUFFIX
+        PREFIX 555 SUFFIX
+      ]]
+      command('1.7,3.9sort n')
+      expect [[
+        PREFIX 111 SUFFIX
+        PREFIX 555 SUFFIX
+        PREFIX 999 SUFFIX
+      ]]
+    end)
+
+    it('works with charwise range before |retab| command', function()
+      insert [[
+        line1    foo    bar    baz
+        line2    abc    def    ghi]]
+      api.nvim_set_option_value('expandtab', false, {})
+      api.nvim_set_option_value('tabstop', 4, {})
+      command('1.0,2.17retab!')
+      eq(
+        { 'line1\t foo\tbar    baz', 'line2\t abc\tdef    ghi' },
+        api.nvim_buf_get_lines(0, 0, -1, false)
+      )
+    end)
+
+    it('works with charwise shift right and left (> and <)', function()
+      insert [[PREFIX hello SUFFIX]]
+      api.nvim_win_set_cursor(0, { 1, 7 })
+      api.nvim_set_option_value('shiftwidth', 4, {})
+      command('normal! v4l>')
+      expect [[PREFIX     hello SUFFIX]]
+
+      api.nvim_win_set_cursor(0, { 1, 7 })
+      command('normal! v8l<')
+      expect [[PREFIX hello SUFFIX]]
+    end)
+
+    it('works with charwise range before |uniq| command', function()
+      insert [[
+        PREFIX 111 SUFFIX
+        PREFIX 111 OTHER
+        PREFIX 222 SUFFIX
+      ]]
+      command('1.7,3.9uniq')
+      expect [[
+        PREFIX 111 SUFFIX
+        PREFIX 222 SUFFIX
+      ]]
+    end)
+
+    it('works with charwise range before |:=| command', function()
+      insert [[hello world]]
+      local res = api.nvim_exec2('1.7=', { output = true })
+      eq('1.7', res.output)
+    end)
+
+    it('works with charwise range before |join| command', function()
+      insert [[
+        START foo
+          bar END
+      ]]
+      command('1.6,2.4join')
+      expect [[
+        START foo bar END
+      ]]
+    end)
+
+    it('works with charwise range before |join!| command', function()
+      insert [[
+        START foo
+          bar END
+      ]]
+      command('1.6,2.4join!')
+      expect [[
+        START foo  bar END
+      ]]
+    end)
+
+    it('works with multiline charwise range before |join| command', function()
+      insert [[
+        line 1
+        line 2
+          line 3 END
+      ]]
+      command('1.2,3.7join')
+      expect [[
+        line 1 line 2 line 3 END
+      ]]
+    end)
+
+    it('works with charwise range before |luado| command', function()
+      insert [[PREFIX hello SUFFIX]]
+      command('1.7,1.11luado return line:upper()')
+      expect [[PREFIX HELLO SUFFIX]]
+    end)
+
+    it('preserves col1 with mixed charwise/linewise range', function()
+      insert [[
+        abcdefgh
+        12345678
+        zzzzzzzz
+      ]]
+      command('1.5,2d')
+      expect [[
+        abcde
+        zzzzzzzz
+      ]]
+    end)
+
+    it('respects charwise stopcol in |:substitute| with /g, col 0, and re=1', function()
+      insert [[xxaaxaxaa]]
+      command('1.2,1.6s/a/X/g')
+      expect [[xxXXxXxaa]]
+
+      api.nvim_buf_set_lines(0, 0, -1, false, { 'abca' })
+      command('1.0,1.0s/a/X/')
+      expect [[Xbca]]
+
+      api.nvim_buf_set_lines(0, 0, -1, false, { 'baca' })
+      matches('E486:', pcall_err(command, '1.0,1.0s/a/X/'))
+      expect [[baca]]
+
+      command('set re=1')
+      api.nvim_buf_set_lines(0, 0, -1, false, { 'xxaaxaxaa' })
+      command('1.2,1.6s/a/X/g')
+      expect [[xxXXxXxaa]]
+    end)
+
+    it('handles same-line charwise |:move| and rejects move into self', function()
+      insert [[0123456789]]
+      command('1.2,1.4m 1.8')
+      expect [[0156723489]]
+
+      matches('E134:', pcall_err(command, '1.2,1.6m 1.4'))
+    end)
+
+    it('rejects backwards range with line2 = 0', function()
+      insert [[
+        line1
+        line2
+        line3
+        line4
+        line5
+      ]]
+      matches('E493:', pcall_err(command, '5,0d'))
+    end)
+
+    it('works with charwise |:yank| and Ex charwise shift (|>| and |<|)', function()
+      api.nvim_buf_set_lines(0, 0, -1, false, { '0123456789' })
+      command('1.2,1.5yank')
+      eq('2345', fn.getreg('"'))
+      eq('v', fn.getregtype('"'))
+
+      command('1.2yank')
+      eq('2', fn.getreg('"'))
+      eq('v', fn.getregtype('"'))
+
+      api.nvim_buf_set_lines(0, 0, -1, false, { 'PREFIX hello SUFFIX' })
+      api.nvim_set_option_value('shiftwidth', 4, {})
+      command('1.7,1.11>')
+      eq({ 'PREFIX     hello SUFFIX' }, api.nvim_buf_get_lines(0, 0, -1, false))
+
+      command('1.7,1.15<')
+      eq({ 'PREFIX hello SUFFIX' }, api.nvim_buf_get_lines(0, 0, -1, false))
+    end)
+
+    it(
+      'restores original line intact on undo after charwise |:read|, |:append|, and |:insert|',
+      function()
+        local filename = tmpname()
+        local f = assert(io.open(filename, 'w'))
+        f:write('abc\ndef\n')
+        f:close()
+
+        api.nvim_buf_set_lines(0, 0, -1, false, { 'line1', 'line2', 'line3' })
+        command('let &undolevels = &undolevels')
+        command('2.2read ' .. filename)
+        os.remove(filename)
+        eq({ 'line1', 'liabc', 'defne2', 'line3' }, api.nvim_buf_get_lines(0, 0, -1, false))
+        feed('u')
+        eq({ 'line1', 'line2', 'line3' }, api.nvim_buf_get_lines(0, 0, -1, false))
+
+        command('let &undolevels = &undolevels')
+        feed(':2.2append<CR>foo<CR>bar<CR>.<CR>')
+        eq({ 'line1', 'linfoo', 'bare2', 'line3' }, api.nvim_buf_get_lines(0, 0, -1, false))
+        feed('u')
+        eq({ 'line1', 'line2', 'line3' }, api.nvim_buf_get_lines(0, 0, -1, false))
+
+        command('let &undolevels = &undolevels')
+        feed(':2.2insert<CR>foo<CR>bar<CR>.<CR>')
+        eq({ 'line1', 'lifoo', 'barne2', 'line3' }, api.nvim_buf_get_lines(0, 0, -1, false))
+        feed('u')
+        eq({ 'line1', 'line2', 'line3' }, api.nvim_buf_get_lines(0, 0, -1, false))
+      end
+    )
+
+    it(
+      'multiline charwise |:luado| avoids embedded NUL/NL at EOL and preserves extmarks before col1',
+      function()
+        api.nvim_buf_set_lines(
+          0,
+          0,
+          -1,
+          false,
+          { 'PREFIX hello', 'middle world', 'start end SUFFIX' }
+        )
+        local ns = api.nvim_create_namespace('test_charwise_luado')
+        local mark_id = api.nvim_buf_set_extmark(0, ns, 0, 1, { end_col = 5 })
+
+        command([[1.7,3.4luado assert(not line:find('[%z\n]')); return '[' .. line:upper() .. ']']])
+        eq(
+          { 'PREFIX [HELLO]', '[MIDDLE WORLD]', '[START] end SUFFIX' },
+          api.nvim_buf_get_lines(0, 0, -1, false)
+        )
+
+        local pos = api.nvim_buf_get_extmark_by_id(0, ns, mark_id, { details = true })
+        eq(0, pos[1])
+        eq(1, pos[2])
+        eq(5, pos[3].end_col)
+      end
+    )
+
+    it(
+      'preserves UTF-8 characters in multi-byte charwise |:move|, |:copy|, |:change|, |:append|, and |:substitute|',
+      function()
+        api.nvim_buf_set_lines(0, 0, -1, false, { 'xäöüy', 'zßz' })
+        command('normal! 1G0lma')
+        command('normal! lmb')
+        command('normal! 2G0lmc')
+        command('`a,`bmove `c')
+        eq({ 'xüy', 'zäößz' }, api.nvim_buf_get_lines(0, 0, -1, false))
+
+        api.nvim_buf_set_lines(0, 0, -1, false, { 'xäöüy', 'zßz' })
+        command('normal! 1G0lma')
+        command('normal! lmb')
+        command('normal! 2G0lmc')
+        command('`a,`bcopy `c')
+        eq({ 'xäöüy', 'zäößz' }, api.nvim_buf_get_lines(0, 0, -1, false))
+
+        api.nvim_buf_set_lines(0, 0, -1, false, { 'xäöüy' })
+        command('normal! 1G0lma')
+        command('normal! lmb')
+        feed(':`a,`bchange<CR>ß<CR>.<CR>')
+        eq({ 'xßüy' }, api.nvim_buf_get_lines(0, 0, -1, false))
+
+        api.nvim_buf_set_lines(0, 0, -1, false, { 'xäöüy' })
+        command('normal! 1G0lma')
+        command('`aappend|ß')
+        eq({ 'xäßöüy' }, api.nvim_buf_get_lines(0, 0, -1, false))
+
+        for _, re in ipairs({ 0, 1 }) do
+          api.nvim_set_option_value('regexpengine', re, {})
+          api.nvim_buf_set_lines(0, 0, -1, false, { 'äöää' })
+          command('normal! 1G0ma')
+          command('normal! lmb')
+          command('`a,`bs/[äö]/ß/g')
+          eq({ 'ßßää' }, api.nvim_buf_get_lines(0, 0, -1, false))
+        end
+        api.nvim_set_option_value('regexpengine', 0, {})
+      end
+    )
+
+    it(
+      'emits consistent on_bytes for charwise |:join| when last line has leading spaces wider than col2',
+      function()
+        api.nvim_buf_set_lines(0, 0, -1, false, { 'START foo', '      bar END' })
+        command('let &undolevels = &undolevels')
+        exec_lua([[
+        _G.shadow = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, true), '\n') .. '\n'
+        _G.join_events = 0
+        vim.api.nvim_buf_attach(0, false, {
+          on_bytes = function(_, _, _, _, _, start_byte, _, _, old_byte, _, _, new_byte)
+            _G.join_events = _G.join_events + 1
+            _G.shadow = _G.shadow:sub(1, start_byte)
+              .. string.rep('\255', new_byte)
+              .. _G.shadow:sub(start_byte + old_byte + 1)
+          end,
+        })
+        function _G.verify_shadow()
+          local actual = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, true), '\n') .. '\n'
+          if #actual ~= #_G.shadow then
+            return string.format('len mismatch: actual=%d shadow=%d', #actual, #_G.shadow)
+          end
+          for i = 1, #_G.shadow do
+            local sb = _G.shadow:sub(i, i)
+            if sb ~= '\255' and sb ~= actual:sub(i, i) then
+              return string.format('byte mismatch at %d', i)
+            end
+          end
+          return 'ok'
+        end
+      ]])
+
+        command('1.2,2.2join')
+        eq({ 'START foo   bar END' }, api.nvim_buf_get_lines(0, 0, -1, false))
+        eq(true, exec_lua('return _G.join_events >= 1'))
+        eq('ok', exec_lua('return _G.verify_shadow()'))
+
+        command('undo')
+        eq({ 'START foo', '      bar END' }, api.nvim_buf_get_lines(0, 0, -1, false))
+        eq('ok', exec_lua('return _G.verify_shadow()'))
+      end
+    )
+
+    it('updates extmarks and emits single on_bytes for inline charwise |:copy|', function()
+      api.nvim_buf_set_lines(0, 0, -1, false, { 'abcdef', '012345' })
+      local ns = api.nvim_create_namespace('test_charwise_copy')
+      local mark_id = api.nvim_buf_set_extmark(0, ns, 1, 4, {})
+      exec_lua([[
+        _G.copy_events = {}
+        vim.api.nvim_buf_attach(0, false, {
+          on_bytes = function(_, _, _, start_row, start_col, _, old_row, old_col, old_byte, new_row, new_col, new_byte)
+            table.insert(_G.copy_events, {
+              start_row, start_col, old_row, old_col, old_byte, new_row, new_col, new_byte,
+            })
+          end,
+        })
+      ]])
+
+      command('1.0,1.2t2.1')
+      eq({ 'abcdef', '0abc12345' }, api.nvim_buf_get_lines(0, 0, -1, false))
+      eq({ { 1, 1, 0, 0, 0, 0, 3, 3 } }, exec_lua('return _G.copy_events'))
+      eq({ 1, 7 }, api.nvim_buf_get_extmark_by_id(0, ns, mark_id, {}))
+    end)
+
+    it('handles charwise shell filter with empty stdout cleanly', function()
+      api.nvim_buf_set_lines(0, 0, -1, false, { '0123456789' })
+      local ns = api.nvim_create_namespace('test_charwise_filter_empty')
+      local mark_id = api.nvim_buf_set_extmark(0, ns, 0, 6, {})
+      exec_lua([[
+        _G.shadow = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, true), '\n') .. '\n'
+        vim.api.nvim_buf_attach(0, false, {
+          on_bytes = function(_, _, _, _, _, start_byte, _, _, old_byte, _, _, new_byte)
+            _G.shadow = _G.shadow:sub(1, start_byte)
+              .. string.rep('\255', new_byte)
+              .. _G.shadow:sub(start_byte + old_byte + 1)
+          end,
+        })
+        function _G.verify_shadow()
+          local actual = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, true), '\n') .. '\n'
+          if #actual ~= #_G.shadow then
+            return string.format('len mismatch: actual=%d shadow=%d', #actual, #_G.shadow)
+          end
+          for i = 1, #_G.shadow do
+            local sb = _G.shadow:sub(i, i)
+            if sb ~= '\255' and sb ~= actual:sub(i, i) then
+              return string.format('byte mismatch at %d', i)
+            end
+          end
+          return 'ok'
+        end
+      ]])
+
+      command('1.1,1.3!true')
+      eq({ '0456789' }, api.nvim_buf_get_lines(0, 0, -1, false))
+      eq('ok', exec_lua('return _G.verify_shadow()'))
+      eq({ 0, 3 }, api.nvim_buf_get_extmark_by_id(0, ns, mark_id, {}))
+    end)
+
+    it(
+      'handles charwise |:global| with non-range, explicit-range, and |-chained subcommands',
+      function()
+        api.nvim_buf_set_lines(0, 0, -1, false, { 'a123', '456a', 'a789' })
+        command('let g:hits = 0')
+        command('1.0,2.2g/a/let g:hits += 1')
+        eq(1, api.nvim_get_var('hits'))
+
+        api.nvim_buf_set_lines(0, 0, -1, false, { 'a123', '4a6a' })
+        command('let g:chained = 0')
+        command('1.0,2.2g/a/s/a/X/ | let g:chained += 1')
+        eq({ 'X123', '4X6a' }, api.nvim_buf_get_lines(0, 0, -1, false))
+        eq(1, api.nvim_get_var('chained'))
+
+        api.nvim_buf_set_lines(0, 0, -1, false, { 'a123', 'xxxx', '4a6a' })
+        command('1.0,3.2g/a/s/a/X/ | let g:chained += 1')
+        eq({ 'X123', 'xxxx', '4X6a' }, api.nvim_buf_get_lines(0, 0, -1, false))
+        eq(3, api.nvim_get_var('chained'))
+
+        api.nvim_buf_set_lines(0, 0, -1, false, { 'a123', '4567', 'delete_me', 'keep_me' })
+        command('1.0,2.2g/a/3,3d')
+        eq({ 'a123', '4567', 'keep_me' }, api.nvim_buf_get_lines(0, 0, -1, false))
+      end
+    )
+
+    it('validates .col address syntax and rejects backwards same-line charwise range', function()
+      api.nvim_buf_set_lines(0, 0, -1, false, { '0123456789' })
+      assert(pcall_err(command, '1.p') ~= nil)
+      assert(pcall_err(command, '1.+2') ~= nil)
+      assert(pcall_err(command, '1.2bdelete') ~= nil)
+      matches('E493: Backwards range given', pcall_err(command, '1.4,1.1d'))
+      command('silent 1.4,1.1d')
+      eq({ '056789' }, api.nvim_buf_get_lines(0, 0, -1, false))
+    end)
+
+    it(
+      'handles multiline partial |:move| to MAXCOL and multiline \\n |:substitute| bounded by col2',
+      function()
+        api.nvim_buf_set_lines(0, 0, -1, false, { '01234', 'abcde', 'line3' })
+        command('1.2,2.1m3')
+        eq({ '01cde', 'line3', '234', 'ab' }, api.nvim_buf_get_lines(0, 0, -1, false))
+        eq(4, api.nvim_win_get_cursor(0)[1])
+
+        api.nvim_buf_set_lines(0, 0, -1, false, { 'xxa', 'bbbx' })
+        matches('E486:', pcall_err(command, '1.0,2.1s/a\\nbbb/Z/'))
+        eq({ 'xxa', 'bbbx' }, api.nvim_buf_get_lines(0, 0, -1, false))
+
+        api.nvim_buf_set_lines(0, 0, -1, false, { 'xxa', 'bbx' })
+        command('1.0,2.1s/a\\nbb/Z/')
+        eq({ 'xxZx' }, api.nvim_buf_get_lines(0, 0, -1, false))
+      end
+    )
+
+    it('keeps nested linewise |:global| linewise for |:put|', function()
+      api.nvim_buf_set_lines(0, 0, -1, false, { 'foo bar', 'foo baz', 'other bar' })
+      fn.setreg('a', 'INSERTED')
+      command('g/foo/g/bar/put a')
+      eq({ 'foo bar', 'INSERTED', 'foo baz', 'other bar' }, api.nvim_buf_get_lines(0, 0, -1, false))
+    end)
+
+    it('deletes charwise with 4-element range in nvim_cmd without explicit addr', function()
+      api.nvim_buf_set_lines(0, 0, -1, false, { '0123456789' })
+      api.nvim_cmd({ cmd = 'delete', range = { 1, 1, 2, 5 } }, {})
+      eq({ '016789' }, api.nvim_buf_get_lines(0, 0, -1, false))
+
+      api.nvim_buf_set_lines(0, 0, -1, false, { 'abcdef', '012345' })
+      api.nvim_cmd({ cmd = 'delete', range = { 1, 2, 3, 2 } }, {})
+      eq({ 'abc345' }, api.nvim_buf_get_lines(0, 0, -1, false))
+    end)
+
     it('uses the same default range as Ex', function()
       api.nvim_buf_set_lines(0, 0, -1, false, { 'a', 'b', 'c' })
       api.nvim_win_set_cursor(0, { 2, 0 })
@@ -5602,6 +6744,111 @@ describe('API', function()
       eq('!', api.nvim_cmd({ cmd = 'Foo', bang = true }, { output = true }))
       eq('', api.nvim_cmd({ cmd = 'Foo', bang = false }, { output = true }))
     end)
+
+    it('works with |:!| and charwise selection into shell command', function()
+      insert [[
+        line1
+        line2
+        aaaaaline3aaa
+        aaaaaaa
+        aaaaaaaaaaaaaaaaa
+        line5
+      ]]
+      local buf = api.nvim_get_current_buf()
+      api.nvim_buf_set_mark(buf, '<', 3, 2, {})
+      api.nvim_buf_set_mark(buf, '>', 5, 10, {})
+      command("`<,`>!tr 'a' 'b'")
+      expect [[
+        line1
+        line2
+        aabbbline3bbb
+        bbbbbbb
+        bbbbbbbbbbbaaaaaa
+        line5
+      ]]
+      eq({ 3, 2 }, api.nvim_win_get_cursor(0))
+      clear()
+      insert [[
+        line1
+        line2
+        bbbbbbbbbbbb
+        line4
+      ]]
+      buf = api.nvim_get_current_buf()
+      api.nvim_buf_set_mark(buf, '<', 3, 4, {})
+      api.nvim_buf_set_mark(buf, '>', 3, 8, {})
+      command("`<,`>!tr 'b' 'g'")
+      expect [[
+        line1
+        line2
+        bbbbgggggbbb
+        line4
+      ]]
+      eq({ 3, 4 }, api.nvim_win_get_cursor(0))
+      command('undo')
+      expect [[
+        line1
+        line2
+        bbbbbbbbbbbb
+        line4
+      ]]
+    end)
+
+    it(
+      'emits on_bytes and preserves treesitter AST for charwise filter replacement and undo',
+      function()
+        insert [[
+        local function hello()
+          print("world")
+        end
+      ]]
+        local buf = api.nvim_get_current_buf()
+        api.nvim_buf_set_option(buf, 'filetype', 'lua')
+
+        exec_lua(
+          [[
+        local buf = ...
+        _G.on_bytes_events = {}
+        vim.api.nvim_buf_attach(buf, false, {
+          on_bytes = function(...)
+            table.insert(_G.on_bytes_events, { ... })
+          end,
+        })
+        _G.parser = vim.treesitter.get_parser(buf, 'lua')
+        _G.parser:parse()
+      ]],
+          buf
+        )
+
+        eq(
+          true,
+          exec_lua(
+            [[ return _G.parser:trees()[1]:root():sexpr():find('function_declaration') ~= nil ]]
+          )
+        )
+
+        api.nvim_buf_set_mark(buf, '<', 1, 0, {})
+        api.nvim_buf_set_mark(buf, '>', 3, 3, {})
+        command("`<,`>!tr 'a-z' 'A-Z'")
+
+        local num_events_filter = exec_lua([[ return #_G.on_bytes_events ]])
+        eq(true, num_events_filter >= 1)
+
+        command('undo')
+
+        local num_events_undo = exec_lua([[ return #_G.on_bytes_events ]])
+        eq(true, num_events_undo > num_events_filter)
+
+        -- Verify treesitter parse tree restores cleanly when re-parsed after undo
+        eq(
+          true,
+          exec_lua([[
+        _G.parser:parse()
+        return _G.parser:trees()[1]:root():sexpr():find('function_declaration') ~= nil
+      ]])
+        )
+      end
+    )
 
     it('works with modifiers', function()
       -- with silent = true output is still captured

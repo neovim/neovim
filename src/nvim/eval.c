@@ -2946,11 +2946,11 @@ static int call_func_rettv(char **const arg, evalarg_T *const evalarg, typval_T 
       funcname = is_lua ? lua_funcname : partial_name(pt);
     } else {
       funcname = functv.vval.v_string;
-      if (funcname == NULL || *funcname == NUL) {
-        emsg(_(e_empty_function_name));
-        ret = FAIL;
-        goto theend;
-      }
+    }
+    if (funcname == NULL || *funcname == NUL) {
+      emsg(_(e_empty_function_name));
+      ret = FAIL;
+      goto theend;
     }
   } else {
     funcname = "";
@@ -5530,9 +5530,9 @@ pos_T *var2fpos(const typval_T *const tv, const bool dollar_lnum, int *const ret
     } else {
       pos.lnum = wp->w_cursor.lnum;
       if (charcol) {
-        pos.col = (colnr_T)mb_charlen(ml_get_buf(bp, wp->w_cursor.lnum));
+        pos.col = (colnr_T)mb_charlen(ml_get_buf(bp, pos.lnum));
       } else {
-        pos.col = ml_get_buf_len(bp, wp->w_cursor.lnum);
+        pos.col = ml_get_buf_len(bp, pos.lnum);
       }
     }
     return &pos;
@@ -6383,7 +6383,7 @@ void ex_execute(exarg_T *eap)
         did_emsg = save_did_emsg;
       }
     } else if (eap->cmdidx == CMD_execute) {
-      do_cmdline(ga.ga_data, eap->ea_getline, eap->cookie, DOCMD_NOWAIT|DOCMD_VERBOSE);
+      do_cmdline(ga.ga_data, eap->ea_getline, eap->cookie, DOCMD_NOWAIT | DOCMD_VERBOSE);
     }
   }
 

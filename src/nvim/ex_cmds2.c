@@ -899,11 +899,14 @@ void ex_drop(exarg_T *eap)
 
       // execute [+cmd]
       if (eap->do_ecmd_cmd) {
-        bool did_set_swapcommand = set_swapcommand(eap->do_ecmd_cmd, 0);
-        do_cmdline(eap->do_ecmd_cmd, NULL, NULL, DOCMD_VERBOSE);
+        char *cmd = xstrdup(eap->do_ecmd_cmd);
+        bool did_set_swapcommand = set_swapcommand(cmd, 0);
+        do_cmdline(cmd, NULL, NULL, DOCMD_VERBOSE);
+
         if (did_set_swapcommand) {
           set_vim_var_string(VV_SWAPCOMMAND, NULL, -1);
         }
+        XFREE_CLEAR(cmd);
       }
 
       // no need to execute [++opts] - they only apply for newly loaded buffers.
