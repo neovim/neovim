@@ -209,10 +209,12 @@ function M.get_range(node, source, metadata)
 end
 
 ---@param buf integer
----@param range Range
+---@param start_row integer
+---@param start_col integer
+---@param end_row integer
+---@param end_col integer
 ---@return string
-local function buf_range_get_text(buf, range)
-  local start_row, start_col, end_row, end_col = M._range.unpack4(range)
+local function buf_range_get_text(buf, start_row, start_col, end_row, end_col)
   local append_newline = end_col == 0 and start_row ~= end_row
 
   if end_col == 0 then
@@ -241,14 +243,16 @@ end
 ---            set to `metadata[capture_id]` when using |vim.treesitter.query.add_directive()|.
 ---@return string
 function M.get_node_text(node, source, opts)
-  opts = opts or {}
-  local metadata = opts.metadata or {}
+  local metadata = opts and opts.metadata
 
-  if metadata.text then
+  if metadata and metadata.text then
     return metadata.text
   elseif type(source) == 'number' then
-    local range = M.get_range(node, source, metadata)
-    return buf_range_get_text(source, range)
+    if metadata and (metadata.range or metadata.offset) then
+      return buf_range_get_text(source, M._range.unpack4(M.get_range(node, source, metadata)))
+    end
+    -- Hot path (e.g. query predicates): avoid allocating a range table.
+    return buf_range_get_text(source, node:range())
   end
 
   ---@cast source string
