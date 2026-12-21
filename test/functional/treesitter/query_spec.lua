@@ -898,6 +898,31 @@ void ui_refresh(void)
 
       eq({ 2, { 1, 1, 2, 2 } }, result)
     end)
+
+    it('passes captures to an overridden set! in patterns with only set!', function()
+      insert([[
+        int x;
+      ]])
+
+      local result = exec_lua(function()
+        local query = vim.treesitter.query.parse('c', '((identifier) @id (#set! key "value"))')
+        local root = vim.treesitter.get_parser(0, 'c'):parse()[1]:root()
+        local res = {} --- @type string[]
+        for _, _, metadata in query:iter_captures(root, 0) do
+          res[#res + 1] = metadata.key
+        end
+
+        vim.treesitter.query.add_directive('set!', function(match, _, source, pred, metadata)
+          metadata[pred[2]] = vim.treesitter.get_node_text(match[1][1], source)
+        end, { force = true })
+        for _, _, metadata in query:iter_captures(root, 0) do
+          res[#res + 1] = metadata.key
+        end
+        return res
+      end)
+
+      eq({ 'value', 'x' }, result)
+    end)
   end)
 
   describe('TSQuery', function()
