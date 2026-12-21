@@ -33,6 +33,9 @@ describe(':file', function()
     -- Before #6487 this gave "E301: Oops, lost the swap file !!!" on Windows.
     command('file ' .. testfile_renamed)
     local path = fn.fnamemodify(testfile_renamed, ':p')
+    if fn.has('fname_case') == 0 then
+      path = path:lower()
+    end
     local slug = vim.fs.slug(path, { maxlen = 64 })
     eq(('%s.swp'):format(slug), fn.swapname('%'):match('[^/]+$'))
   end)

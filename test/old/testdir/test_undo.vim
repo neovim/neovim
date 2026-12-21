@@ -605,7 +605,7 @@ funct Test_undofile()
   call mkdir('Xundodir')
   set undodir=Xundodir
   if has('persistent_undo')
-    call assert_match('Xundodir/.*Xundofoo-\x\{8}', undofile('Xundofoo'))
+    call assert_match('Xundodir/.*[Xx]undofoo-\x\{8}', undofile('Xundofoo'))
   else
     call assert_equal('', undofile('Xundofoo'))
   endif
