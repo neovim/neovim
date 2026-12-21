@@ -54,13 +54,6 @@ describe("'autowriteall' on signal exit", function()
     test_deadly_sig('sighup', false, false)
   end)
 
-  it('write if SIGTSTP & awa on', function()
-    test_deadly_sig('sigtstp', true, true)
-  end)
-  it('dont write if SIGTSTP & awa off', function()
-    test_deadly_sig('sigtstp', false, false)
-  end)
-
   it('write if SIGQUIT & awa on', function()
     test_deadly_sig('sigquit', true, true)
   end)

@@ -1824,10 +1824,9 @@ static void tui_suspend_cb(TUIData *tui)
   // while still running and then exit instead of waiting for us when resumed.
   pid_t ppid = getppid();
   if (getpgid(ppid) == getpgrp()) {
-    kill(ppid, SIGSTOP);
+    kill(ppid, SIGTSTP);
   }
-  // Avoid os/signal.c SIGTSTP handler. ex_stop calls auto_writeall. #33258
-  kill(0, SIGSTOP);
+  kill(0, SIGTSTP);
 
   tui_terminal_start(tui);
   tui_terminal_after_startup(tui);
