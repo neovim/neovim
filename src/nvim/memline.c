@@ -1516,20 +1516,16 @@ char *make_slug_swname(String dir, const char *name, const char *ext, bool find_
     XFREE_CLEAR(r);
   }
 
-  dict_T *dict = tv_dict_alloc();
+  MAXSIZE_TEMP_ARRAY(args, 1);
+  ADD_C(args, CSTR_AS_OBJ(fname));
+  Error err = ERROR_INIT;
   // 64 is well under ecryptfs's 143-byte filename limit (#8137).
-  tv_dict_add_nr(dict, S_LEN("maxlen"), 64);
-  typval_T args[] = {
-    { .v_type = VAR_STRING, .vval.v_string = fname },
-    { .v_type = VAR_DICT, .vval.v_dict = dict },
-    { .v_type = VAR_UNKNOWN },
-  };
-  typval_T rettv = TV_INITIAL_VALUE;
-  nlua_call_typval("vim.fs", "slug", args, &rettv);
+  Object result = NLUA_EXEC_STATIC("return require('vim.fs').slug(..., { maxlen = 64 })",
+                                   args, kRetObject, NULL, &err);
   xfree(fname);
-  tv_dict_free(dict);
-  if (rettv.v_type != VAR_STRING || rettv.vval.v_string == NULL) {
-    tv_clear(&rettv);
+  if (ERROR_SET(&err) || result.type != kObjectTypeString) {
+    api_clear_error(&err);
+    api_free_object(result);
     return NULL;
   }
 
@@ -1537,8 +1533,8 @@ char *make_slug_swname(String dir, const char *name, const char *ext, bool find_
   while (dir.size > 1 && vim_ispathsep_nocolon(dir.data[dir.size - 1])) {
     dir.size--;
   }
-  String d = concat_fnames(dir, cstr_as_string(rettv.vval.v_string), true);
-  tv_clear(&rettv);
+  String d = concat_fnames(dir, result.data.string, true);
+  api_free_object(result);
   if (has_ext) {
     char *r = modname(d.data, ext, false);
     xfree(d.data);
