@@ -87,8 +87,6 @@ String exec_impl(uint64_t channel_id, String src, Dict(exec_opts) *opts, Error *
       msg_col = 0;  // prevent leading spaces
     }
 
-    const sctx_T save_current_sctx = api_set_sctx(channel_id);
-
     do_source_str(src.data, "nvim_exec2()");
     if (opts->output) {
       capture_ga = save_capture_ga;
@@ -97,8 +95,6 @@ String exec_impl(uint64_t channel_id, String src, Dict(exec_opts) *opts, Error *
       // Put msg_col back where it was, since nothing should have been written.
       msg_col = save_msg_col;
     }
-
-    current_sctx = save_current_sctx;
   });
 
   if (ERROR_SET(err)) {
@@ -234,11 +230,9 @@ static Object _call_function(uint64_t channel_id, String fn, Array args, dict_T 
   funcexe.fe_selfdict = self;
 
   TRY_WRAP(err, {
-    const sctx_T save_current_sctx = api_set_sctx(channel_id);
     // call_func() retval is deceptive, ignore it.  Instead TRY_WRAP sets `msg_list` to capture
     // abort-causing non-exception errors.
     (void)call_func(fn.data, (int)fn.size, &rettv, (int)args.size, vim_args, &funcexe);
-    current_sctx = save_current_sctx;
   });
 
   if (!ERROR_SET(err)) {
