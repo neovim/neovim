@@ -215,6 +215,9 @@ char *estack_sfile(estack_arg_T which)
 
       size_t len = es_name.size + type_name.size + 26;
       ga_grow(&ga, (int)len);
+      if (ga.ga_len > 0) {
+        GA_CONCAT_LITERAL(&ga, "..");  // Between named entries, see event_call().
+      }
       ga_concat_len(&ga, type_name.data, type_name.size);
       ga_concat_len(&ga, es_name.data, es_name.size);
       // For the bottom entry of <sfile>: do not add the line number, it is used in
@@ -223,9 +226,6 @@ char *estack_sfile(estack_arg_T which)
         ga.ga_len += (int)vim_snprintf_safelen((char *)ga.ga_data + ga.ga_len,
                                                (size_t)(ga.ga_maxlen - ga.ga_len),
                                                "[%" PRIdLINENR "]", lnum);
-      }
-      if (idx != exestack.ga_len - 1) {
-        GA_CONCAT_LITERAL(&ga, "..");
       }
     }
   }

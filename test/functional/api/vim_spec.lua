@@ -250,6 +250,23 @@ describe('API', function()
       eq('Vim:E121: Undefined variable: s:x', pcall_err(api.nvim_eval, 's:x'))
       eq(nscripts, #fn.getscriptinfo())
 
+      -- Request handled while a function waits in getchar() is a bare request: E461 for s:.
+      n.exec([[
+        function Wait()
+          let g:waiting = 1
+          call getchar()
+        endfunction
+      ]])
+      feed(':call Wait()<CR>')
+      t.retry(nil, nil, function()
+        eq(1, api.nvim_get_var('waiting'))
+      end)
+      eq(
+        'function Wait[2]: Vim(let):E461: Illegal variable name: s:x',
+        pcall_err(command, 'let s:x = 1')
+      )
+      feed('x')
+
       -- Script items are created only on script var access
       eq(
         { output = '1\n0' },

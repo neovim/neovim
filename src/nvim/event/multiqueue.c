@@ -51,6 +51,7 @@
 #include "nvim/globals.h"
 #include "nvim/lib/queue_defs.h"
 #include "nvim/memory.h"
+#include "nvim/runtime.h"
 
 typedef struct multiqueue_item MultiQueueItem;
 struct multiqueue_item {
@@ -159,8 +160,8 @@ void multiqueue_process_events(MultiQueue *self)
   }
 }
 
-/// Invokes the event handler in the top-level script context: an event (callback, RPC request) does
-/// not run on behalf of the code that is waiting, e.g. in `vim.wait()` or `:sleep`.
+/// Invokes the event handler at top level (`current_sctx`, `exestack`): an event (callback, RPC)
+/// does not run on behalf of the code that is waiting, e.g. in `vim.wait()` or `:sleep`.
 void event_call(Event event)
 {
   if (!event.handler) {
@@ -168,7 +169,9 @@ void event_call(Event event)
   }
   const sctx_T save_current_sctx = current_sctx;
   current_sctx = (sctx_T){ 0 };
+  estack_push(ETYPE_TOP, NULL, 0);
   event.handler(event.argv);
+  estack_pop();
   current_sctx = save_current_sctx;
 }
 
