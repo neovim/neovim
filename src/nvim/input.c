@@ -1585,25 +1585,24 @@ int merge_modifiers(int c_arg, int *modifiers)
 
 /// Append a single byte to 'showcmd' for a partially matched mapping.
 /// Call add_to_showcmd() if a full key has been received.
-static void add_byte_to_showcmd(uint8_t byte)
+static void add_byte_to_showcmd(gotchars_state_T *state, uint8_t byte)
+  FUNC_ATTR_NONNULL_ALL
 {
-  static gotchars_state_T state;
-
   if (!p_sc || msg_silent != 0) {
     return;
   }
 
-  if (!gotchars_add_byte(&state, byte)) {
+  if (!gotchars_add_byte(state, byte)) {
     return;
   }
 
-  state.buf[state.buflen] = NUL;
-  state.buflen = 0;
+  state->buf[state->buflen] = NUL;
+  state->buflen = 0;
 
   int modifiers = 0;
   int c = NUL;
 
-  const uint8_t *ptr = state.buf;
+  const uint8_t *ptr = state->buf;
   if (ptr[0] == K_SPECIAL && ptr[1] == KS_MODIFIER && ptr[2] != NUL) {
     modifiers = ptr[2];
     ptr += 3;
@@ -3002,11 +3001,10 @@ static int vgetorpeek(bool advance)
             curwin->w_wcol = new_wcol;
             curwin->w_wrow = new_wrow;
             push_showcmd();
-            if (typebuf.tb_len > SHOWCMD_COLS) {
-              showcmd_idx = typebuf.tb_len - SHOWCMD_COLS;
-            }
+            gotchars_state_T showcmd_state = { 0 };
             while (showcmd_idx < typebuf.tb_len) {
-              add_byte_to_showcmd(typebuf.tb_buf[typebuf.tb_off + showcmd_idx++]);
+              add_byte_to_showcmd(&showcmd_state,
+                                  typebuf.tb_buf[typebuf.tb_off + showcmd_idx++]);
             }
             curwin->w_wcol = old_wcol;
             curwin->w_wrow = old_wrow;

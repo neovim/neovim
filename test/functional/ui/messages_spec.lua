@@ -1075,6 +1075,31 @@ describe('ui/ext_messages', function()
     ]])
   end)
 
+  it("'showcmd' does not split a multibyte char when truncating", function()
+    command('set showcmd notimeout')
+
+    -- 2-byte UTF-8: 19*2 + 1 + 2 = 41 > SHOWCMD_BUFLEN - 1 (40), drops first 'β'
+    local lhs = ('β'):rep(19) .. 'xβ'
+    command('nnoremap ' .. lhs .. 'a x')
+    feed(lhs)
+    screen:expect { showcmd = { { ('β'):rep(18) .. 'xβ' } } }
+    feed('a')
+
+    -- 3-byte UTF-8: 13*3 + 1 + 3 = 43 > 40, drops first 'あ' (12*3 + 1 + 3 = 40 bytes)
+    lhs = ('あ'):rep(13) .. 'xあ'
+    command('nnoremap ' .. lhs .. 'a x')
+    feed(lhs)
+    screen:expect { showcmd = { { ('あ'):rep(12) .. 'xあ' } } }
+    feed('a')
+
+    -- 4-byte UTF-8: 10*4 + 1 + 4 = 45 > 40, drops first two '😂' (37 bytes)
+    lhs = ('😂'):rep(10) .. 'x😂'
+    command('nnoremap ' .. lhs .. 'a x')
+    feed(lhs)
+    screen:expect { showcmd = { { ('😂'):rep(8) .. 'x😂' } } }
+    feed('a')
+  end)
+
   it('keeps history of message of different kinds', function()
     feed(':echomsg "howdy"<cr>')
     screen:expect {
@@ -1716,6 +1741,37 @@ describe('ui/builtin messages', function()
       [101] = { background = Screen.colors.Grey20 },
       [102] = { foreground = Screen.colors.Magenta1, bold = true },
     }
+  end)
+
+  it("'showcmd' truncates to SHOWCMD_COLS cells without splitting multibyte chars", function()
+    command('set showcmd notimeout')
+    command('nnoremap ' .. ('β'):rep(11) .. 'a x')
+    feed(('β'):rep(11))
+    screen:expect([[
+      ^                                                            |
+      {1:~                                                           }|*5
+                                                       ββββββββββ |
+    ]])
+    feed('a')
+
+    -- UTF-8 char containing 0x80 (K_SPECIAL, escaped in typebuf)
+    command('nnoremap ' .. ('À'):rep(11) .. 'a x')
+    feed(('À'):rep(11))
+    screen:expect([[
+      ^                                                            |
+      {1:~                                                           }|*5
+                                                       ÀÀÀÀÀÀÀÀÀÀ |
+    ]])
+    feed('a')
+
+    command('nnoremap ' .. ('あ'):rep(5) .. 'xa x')
+    feed(('あ'):rep(5) .. 'x')
+    screen:expect([[
+      ^                                                            |
+      {1:~                                                           }|*5
+                                                       ああああx  |
+    ]])
+    feed('a')
   end)
 
   it('supports multiline messages from rpc', function()

@@ -1900,6 +1900,48 @@ void clear_showcmd(void)
   display_showcmd();
 }
 
+/// Append `str` to the 'showcmd' buffer, dropping the oldest characters if needed.
+///
+/// Keeps the buffer within SHOWCMD_BUFLEN bytes without splitting a multibyte
+/// character and, for UIs without ext_messages, within SHOWCMD_COLS cells.
+static void showcmd_append(const char *str)
+  FUNC_ATTR_NONNULL_ALL
+{
+  size_t add = strlen(str);
+  while (add > SHOWCMD_BUFLEN - 1) {
+    size_t clen = (size_t)utfc_ptr2len(str);
+    str += clen;
+    add -= clen;
+  }
+
+  char *keep = showcmd_buf;
+  size_t len = strlen(showcmd_buf);
+  while (len + add > SHOWCMD_BUFLEN - 1) {
+    size_t clen = (size_t)utfc_ptr2len(keep);
+    keep += clen;
+    len -= clen;
+  }
+  if (keep != showcmd_buf) {
+    memmove(showcmd_buf, keep, len);
+  }
+  memcpy(showcmd_buf + len, str, add + 1);
+
+  if (!ui_has(kUIMessages)) {
+    size_t cells = 0;
+    for (char *p = showcmd_buf; *p != NUL; p += utfc_ptr2len(p)) {
+      cells += (size_t)utf_ptr2cells(p);
+    }
+    char *p = showcmd_buf;
+    while (cells > SHOWCMD_COLS) {
+      cells -= (size_t)utf_ptr2cells(p);
+      p += utfc_ptr2len(p);
+    }
+    if (p != showcmd_buf) {
+      memmove(showcmd_buf, p, strlen(p) + 1);
+    }
+  }
+}
+
 /// Add 'c' to string of shown command chars.
 ///
 /// @return  true if output has been written (and setcursor() has been called).
@@ -1947,14 +1989,7 @@ bool add_to_showcmd(int c)
     mbyte_buf[utf_char2bytes(c, mbyte_buf)] = NUL;
     p = mbyte_buf;
   }
-  size_t old_len = strlen(showcmd_buf);
-  size_t extra_len = strlen(p);
-  size_t limit = ui_has(kUIMessages) ? SHOWCMD_BUFLEN - 1 : SHOWCMD_COLS;
-  if (old_len + extra_len > limit) {
-    size_t overflow = old_len + extra_len - limit;
-    memmove(showcmd_buf, showcmd_buf + overflow, old_len - overflow + 1);
-  }
-  strcat(showcmd_buf, p);
+  showcmd_append(p);
 
   if (char_avail()) {
     return false;
