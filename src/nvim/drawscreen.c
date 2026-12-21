@@ -1420,6 +1420,14 @@ static void win_redr_init(win_T *wp)
   init_search_hl(wp, &screen_search_hl);
 }
 
+/// Whether line "lnum" takes no rows in "wp": it is concealed and none of its
+/// filler lines are drawn. For w_topline only w_topfill filler lines are drawn.
+static bool win_line_skipped(win_T *wp, linenr_T lnum)
+{
+  return decor_conceal_line(wp, lnum - 1, false)
+         && (lnum == wp->w_topline ? wp->w_topfill : win_get_fill(wp, lnum)) == 0;
+}
+
 /// Update a single window.
 ///
 /// This may cause the windows below it also to be redrawn (when clearing the
@@ -1710,8 +1718,7 @@ static void win_update(win_T *wp)
   // incurring scrolling even though wp->w_topline is still the same.
   // Compare against an adjusted topline instead:
   linenr_T topline_conceal = wp->w_topline;
-  while (topline_conceal < buf->b_ml.ml_line_count
-         && decor_conceal_line(wp, topline_conceal - 1, false)) {
+  while (topline_conceal < buf->b_ml.ml_line_count && win_line_skipped(wp, topline_conceal)) {
     topline_conceal++;
     hasFolding(wp, topline_conceal, NULL, &topline_conceal);
   }
@@ -1742,7 +1749,7 @@ static void win_update(win_T *wp)
         // of folded lines as one, and skip concealed lines.
         j = 0;
         for (linenr_T ln = wp->w_topline; ln < wp->w_lines[0].wl_lnum; ln++) {
-          j += !decor_conceal_line(wp, ln - 1, false);
+          j += !win_line_skipped(wp, ln);
           if (j >= wp->w_view_height - 2) {
             break;
           }
@@ -2123,7 +2130,7 @@ static void win_update(win_T *wp)
 
       // If the line is concealed and has no filler lines, go to the next line.
       bool concealed = decor_conceal_line(wp, lnum - 1, false);
-      if (concealed && win_get_fill(wp, lnum) == 0) {
+      if (win_line_skipped(wp, lnum)) {
         if (lnum == mod_top && lnum < mod_bot) {
           mod_top += foldinfo.fi_lines ? foldinfo.fi_lines : 1;
         }
@@ -2498,6 +2505,12 @@ redr_statuscol:
   // Reset the type of redrawing required, the window has been updated.
   wp->w_redr_type = 0;
   wp->w_old_topfill = wp->w_topfill;
+  // When w_topline is concealed (without filler lines of its own), the first
+  // line drawn is a later line, and all of its filler lines were drawn.
+  if (wp->w_lines_valid > 0 && wp->w_lines[0].wl_valid
+      && wp->w_lines[0].wl_lnum != wp->w_topline) {
+    wp->w_old_topfill = win_get_fill(wp, wp->w_lines[0].wl_lnum);
+  }
   wp->w_old_botfill = wp->w_botfill;
 
   // Send win_extmarks if needed
