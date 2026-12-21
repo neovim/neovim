@@ -4032,6 +4032,52 @@ describe('extmark decorations', function()
     ]])
   end)
 
+  it('<C-Y> from concealed topline above virt_lines_above does not duplicate lines', function()
+    api.nvim_buf_set_lines(0, 0, -1, true, fn.map(fn.range(1, 20), '"line " .. v:val'))
+    command('set conceallevel=2')
+    api.nvim_buf_set_extmark(0, ns, 1, 0, { end_row = 3, end_col = 6, conceal_lines = '' })
+    api.nvim_buf_set_extmark(0, ns, 4, 0, {
+      virt_lines = { { { 'virt 1' } }, { { 'virt 2' } }, { { 'virt 3' } } },
+      virt_lines_above = true,
+    })
+    fn.winrestview({ topline = 2, lnum = 5, topfill = 0 })
+    screen:expect([[
+      virt 1                                            |
+      virt 2                                            |
+      virt 3                                            |
+      ^line 5                                            |
+      line 6                                            |
+      line 7                                            |
+      line 8                                            |
+      line 9                                            |
+      line 10                                           |
+      line 11                                           |
+      line 12                                           |
+      line 13                                           |
+      line 14                                           |
+      line 15                                           |
+                                                        |
+    ]])
+    feed('<C-Y>')
+    screen:expect([[
+      line 1                                            |
+      virt 1                                            |
+      virt 2                                            |
+      virt 3                                            |
+      ^line 5                                            |
+      line 6                                            |
+      line 7                                            |
+      line 8                                            |
+      line 9                                            |
+      line 10                                           |
+      line 11                                           |
+      line 12                                           |
+      line 13                                           |
+      line 14                                           |
+                                                        |
+    ]])
+  end)
+
   it('<C-E> scrolls past conceal_lines above virt_lines_above that fill the window', function()
     api.nvim_buf_set_lines(0, 0, -1, true, fn.map(fn.range(1, 100), '"line " .. v:val'))
     command('set conceallevel=2 concealcursor=n scrolloff=5')

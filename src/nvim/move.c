@@ -1498,8 +1498,8 @@ bool scrolldown(win_T *wp, linenr_T line_count, int byfold)
   hasFolding(wp, wp->w_topline, &wp->w_topline, NULL);
   validate_cursor(wp);            // w_wrow needs to be valid
   for (int todo = line_count; todo > 0; todo--) {
-    bool can_fill = wp->w_topfill < wp->w_view_height - 1
-                    && wp->w_topfill < win_get_fill(wp, wp->w_topline);
+    int fill = win_get_fill(wp, wp->w_topline);
+    bool can_fill = wp->w_topfill < wp->w_view_height - 1 && wp->w_topfill < fill;
     // break when at the very top
     if (wp->w_topline == 1 && !can_fill && (!do_sms || wp->w_skipcol < width1)) {
       break;
@@ -1518,6 +1518,9 @@ bool scrolldown(win_T *wp, linenr_T line_count, int byfold)
       done++;
     } else {
       // scroll a text line down
+      // Filler lines of the old top line that did not fit in the window are
+      // displayed once it is no longer the top line.
+      done += MAX(fill - wp->w_topfill, 0);
       wp->w_topline--;
       wp->w_skipcol = 0;
       wp->w_topfill = 0;
