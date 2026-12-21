@@ -913,8 +913,7 @@ static bool normal_get_command_count(NormalState *s)
          || (s->ca.count0 != 0 && (s->c == K_DEL || s->c == K_KDEL || s->c == '0'))) {
     if (s->c == K_DEL || s->c == K_KDEL) {
       s->ca.count0 /= 10;
-      // delete the digit and the key name
-      del_from_showcmd(1 + (int)strlen(get_special_key_name(s->c, 0)));
+      del_from_showcmd(4);            // delete the digit and ~@%
     } else if (s->ca.count0 > 99999999) {
       s->ca.count0 = 999999999;
     } else {
@@ -1943,10 +1942,10 @@ static void showcmd_append(const char *str)
   }
 }
 
-/// Add 'c' with 'modifiers' to the 'showcmd' buffer.
+/// Add 'c' to string of shown command chars.
 ///
 /// @return  true if output has been written (and setcursor() has been called).
-bool add_to_showcmd_mod(int c, int modifiers)
+bool add_to_showcmd(int c)
 {
   static int ignore[] = {
     K_IGNORE,
@@ -1955,9 +1954,6 @@ bool add_to_showcmd_mod(int c, int modifiers)
     K_RIGHTMOUSE, K_RIGHTDRAG, K_RIGHTRELEASE,
     K_MOUSEDOWN, K_MOUSEUP, K_MOUSELEFT, K_MOUSERIGHT,
     K_X1MOUSE, K_X1DRAG, K_X1RELEASE, K_X2MOUSE, K_X2DRAG, K_X2RELEASE,
-    K_LEFTMOUSE_NM, K_LEFTRELEASE_NM,
-    K_MENU, K_TABLINE, K_TABMENU, K_VER_SCROLLBAR, K_HOR_SCROLLBAR, K_MOUSE,
-    K_PASTE_START, K_PASTE_END, K_SELECT, K_NOP, K_WILD, K_COMPLETE_DELAY,
     K_EVENT, K_COMMAND, K_LUA,
     0
   };
@@ -1984,24 +1980,11 @@ bool add_to_showcmd_mod(int c, int modifiers)
 
   char *p;
   char mbyte_buf[MB_MAXCHAR + 1];
-  char key_buf[16];
-  if (modifiers != 0 || c == ' ' || IS_SPECIAL(c)) {
-    // Use the same notation as ":map", e.g. "<S-Space>", "<C-Left>".
-    p = get_special_key_name(c, modifiers);
-    if (IS_SPECIAL(c)) {
-      for (char *s = p; *s != NUL; s++) {
-        if ((uint8_t)(*s) >= 0x80 || *s < 0x20 || *s == 0x7f) {
-          // Unknown special key: get_special_key_name() emits the raw termcap
-          // bytes, which are not valid UTF-8. Use a hex representation instead.
-          snprintf(key_buf, sizeof(key_buf), "<t_%02x%02x>",
-                   (uint8_t)KEY2TERMCAP0(c), (uint8_t)KEY2TERMCAP1(c));
-          p = key_buf;
-          break;
-        }
-      }
-    }
-  } else if (c <= 0x7f || !vim_isprintc(c)) {
+  if (c <= 0x7f || !vim_isprintc(c)) {
     p = transchar(c);
+    if (*p == ' ') {
+      STRCPY(p, "<20>");
+    }
   } else {
     mbyte_buf[utf_char2bytes(c, mbyte_buf)] = NUL;
     p = mbyte_buf;
@@ -2015,14 +1998,6 @@ bool add_to_showcmd_mod(int c, int modifiers)
   display_showcmd();
 
   return true;
-}
-
-/// Add 'c' to string of shown command chars.
-///
-/// @return  true if output has been written (and setcursor() has been called).
-bool add_to_showcmd(int c)
-{
-  return add_to_showcmd_mod(c, 0);
 }
 
 void add_to_showcmd_c(int c)

@@ -1075,60 +1075,29 @@ describe('ui/ext_messages', function()
     ]])
   end)
 
-  it("'showcmd' uses readable key names for pending mappings", function()
-    command('set showcmd notimeout')
-    command('nnoremap <Space>a x')
-    command('nnoremap <Left>b x')
-    command('nnoremap <C-Left>c x')
-    command('nnoremap <M-Left>d x')
-    command('nnoremap <S-Space>e x')
-    command('nnoremap <M-β>f x')
-    command('nnoremap <M-é>g x')
-
-    feed('<Space>')
-    screen:expect { showcmd = { { '<Space>' } } }
-    feed('a')
-
-    feed('<Left>')
-    screen:expect { showcmd = { { '<Left>' } } }
-    feed('b')
-
-    feed('<C-Left>')
-    screen:expect { showcmd = { { '<C-Left>' } } }
-    feed('c')
-
-    feed('<M-Left>')
-    screen:expect { showcmd = { { '<M-Left>' } } }
-    feed('d')
-
-    feed('<S-Space>')
-    screen:expect { showcmd = { { '<S-Space>' } } }
-    feed('e')
-
-    feed('<M-β>')
-    screen:expect { showcmd = { { '<M-β>' } } }
-    feed('f')
-
-    feed('<M-é>')
-    screen:expect { showcmd = { { '<M-é>' } } }
-    feed('g')
-  end)
-
   it("'showcmd' does not split a multibyte char when truncating", function()
     command('set showcmd notimeout')
+
+    -- 2-byte UTF-8: 19*2 + 1 + 2 = 41 > SHOWCMD_BUFLEN - 1 (40), drops first 'β'
     local lhs = ('β'):rep(19) .. 'xβ'
     command('nnoremap ' .. lhs .. 'a x')
     feed(lhs)
     screen:expect { showcmd = { { ('β'):rep(18) .. 'xβ' } } }
     feed('a')
-  end)
 
-  it("'showcmd' count editing with <Del>", function()
-    command('set showcmd')
-    feed('12<Del>')
-    screen:expect { showcmd = { { '1' } } }
-    feed('34<kDel>')
-    screen:expect { showcmd = { { '13' } } }
+    -- 3-byte UTF-8: 13*3 + 1 + 3 = 43 > 40, drops first 'あ' (12*3 + 1 + 3 = 40 bytes)
+    lhs = ('あ'):rep(13) .. 'xあ'
+    command('nnoremap ' .. lhs .. 'a x')
+    feed(lhs)
+    screen:expect { showcmd = { { ('あ'):rep(12) .. 'xあ' } } }
+    feed('a')
+
+    -- 4-byte UTF-8: 10*4 + 1 + 4 = 45 > 40, drops first two '😂' (37 bytes)
+    lhs = ('😂'):rep(10) .. 'x😂'
+    command('nnoremap ' .. lhs .. 'a x')
+    feed(lhs)
+    screen:expect { showcmd = { { ('😂'):rep(8) .. 'x😂' } } }
+    feed('a')
   end)
 
   it('keeps history of message of different kinds', function()
@@ -1785,6 +1754,16 @@ describe('ui/builtin messages', function()
     ]])
     feed('a')
 
+    -- UTF-8 char containing 0x80 (K_SPECIAL, escaped in typebuf)
+    command('nnoremap ' .. ('À'):rep(11) .. 'a x')
+    feed(('À'):rep(11))
+    screen:expect([[
+      ^                                                            |
+      {1:~                                                           }|*5
+                                                       ÀÀÀÀÀÀÀÀÀÀ |
+    ]])
+    feed('a')
+
     command('nnoremap ' .. ('あ'):rep(5) .. 'xa x')
     feed(('あ'):rep(5) .. 'x')
     screen:expect([[
@@ -1792,6 +1771,7 @@ describe('ui/builtin messages', function()
       {1:~                                                           }|*5
                                                        ああああx  |
     ]])
+    feed('a')
   end)
 
   it('supports multiline messages from rpc', function()

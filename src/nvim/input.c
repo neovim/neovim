@@ -1584,7 +1584,7 @@ int merge_modifiers(int c_arg, int *modifiers)
 }
 
 /// Append a single byte to 'showcmd' for a partially matched mapping.
-/// Call add_to_showcmd_mod() if a full key has been received.
+/// Call add_to_showcmd() if a full key has been received.
 static void add_byte_to_showcmd(gotchars_state_T *state, uint8_t byte)
   FUNC_ATTR_NONNULL_ALL
 {
@@ -1608,10 +1608,7 @@ static void add_byte_to_showcmd(gotchars_state_T *state, uint8_t byte)
     ptr += 3;
   }
 
-  if (ptr[0] == K_SPECIAL && ptr[1] != NUL && ptr[2] != NUL) {
-    c = TO_SPECIAL(ptr[1], ptr[2]);
-    ptr += 3;
-  } else if (ptr[0] != NUL) {
+  if (*ptr != NUL) {
     const char *mb_ptr = mb_unescape((const char **)&ptr);
     c = mb_ptr != NULL ? utf_ptr2char(mb_ptr) : *ptr++;
     if (c <= 0x7f) {
@@ -1625,11 +1622,16 @@ static void add_byte_to_showcmd(gotchars_state_T *state, uint8_t byte)
     }
   }
 
-  if (c == NUL) {
-    return;
+  // TODO(zeertzjq): is there a more readable and yet compact representation of
+  // modifiers and special keys?
+  if (modifiers != 0) {
+    add_to_showcmd(K_SPECIAL);
+    add_to_showcmd(KS_MODIFIER);
+    add_to_showcmd(modifiers);
   }
-
-  add_to_showcmd_mod(c, modifiers);
+  if (c != NUL) {
+    add_to_showcmd(c);
+  }
   while (*ptr != NUL) {
     add_to_showcmd(*ptr++);
   }
