@@ -1562,6 +1562,45 @@ describe('vim.lsp.completion: integration', function()
     assert_cleanup_after_detach(client_id)
   end)
 
+  it('keeps the prefix when accepting a snippet with a later edit start', function()
+    local completion_list = {
+      isIncomplete = false,
+      items = {
+        {
+          label = 'method',
+          insertTextFormat = 2,
+          textEdit = {
+            newText = 'method($0);',
+            range = { start = { line = 0, character = 7 }, ['end'] = { line = 0, character = 7 } },
+          },
+        },
+        {
+          label = 'var',
+          filterText = 'object.var',
+          insertTextFormat = 2,
+          textEdit = {
+            newText = 'var name = object;$0',
+            range = { start = { line = 0, character = 0 }, ['end'] = { line = 0, character = 7 } },
+          },
+        },
+      },
+    }
+    exec_lua(function()
+      vim.o.completeopt = 'menuone,noselect'
+    end)
+    create_server('dummy', completion_list)
+    feed('Aobject.<C-x><C-o>')
+    wait_for_pum()
+    feed('<C-n><C-y>')
+    eq('object.method();', n.api.nvim_get_current_line())
+    eq({ 1, #'object.method(' }, n.api.nvim_win_get_cursor(0))
+
+    feed('<Esc>Sobject.<C-x><C-o>')
+    wait_for_pum()
+    feed('<C-n><C-n><C-y>')
+    eq('var name = object;', n.api.nvim_get_current_line())
+  end)
+
   it('does not empty server start boundary', function()
     local completion_list = {
       isIncomplete = false,

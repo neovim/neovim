@@ -619,6 +619,7 @@ function M._lsp_to_complete_items(
               info_kind = info_kind,
               completion_item_needs_resolving = server_supports_resolve and not info_complete,
               client_id = client_id,
+              padding = pad ~= '' and pad or nil,
             },
           },
         },
@@ -1006,15 +1007,13 @@ local function on_complete_done()
       return nil
     end
 
-    -- Remove the already inserted word.
-    api.nvim_buf_set_text(
-      bufnr,
-      context_cursor[1] - 1,
-      context_cursor[2] - 1,
-      cursor_row,
-      cursor_col,
-      { '' }
-    )
+    -- Keep the padding from the shared menu start to the chosen item's edit start.
+    local start_col = context_cursor[2] - 1
+    local padding = user_data.padding
+    if padding and vim.startswith(completed_item.word, padding) then
+      start_col = start_col + #padding
+    end
+    api.nvim_buf_set_text(bufnr, context_cursor[1] - 1, start_col, cursor_row, cursor_col, { '' })
   end
 
   local function exec_command()
