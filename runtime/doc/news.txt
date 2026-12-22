@@ -135,7 +135,7 @@ TERMINAL
 
 TREESITTER
 
-• todo
+• |Query:iter_matches()| supports specifying starting and ending columns.
 
 TUI
 
