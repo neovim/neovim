@@ -1,7 +1,7 @@
 " Creator:    Charles E Campbell
 " Previous Maintainer: Luca Saccarola <github.e41mv@aleeas.com>
 " Maintainer: This runtime file is looking for a new maintainer.
-" Last Change: 2026 Dec 18
+" Last Change: 2026 Dec 21
 " Copyright:  Copyright (C) 2016 Charles E. Campbell {{{1
 "             Permission is hereby granted to use and distribute this code,
 "             with or without modifications, provided that this copyright
@@ -4318,12 +4318,12 @@ endfunction
 "    NetrwKeepj [keepalt] <OPT> <CMD> <FILENAME>
 function s:NetrwEditFile(cmd,opt,fname)
     if exists("g:netrw_altfile") && g:netrw_altfile && &ft == "netrw"
-        exe "NetrwKeepj noswapfile keepalt ".a:opt." ".a:cmd." ".fnameescape(a:fname)
+        exe "NetrwKeepj keepalt ".a:opt." ".a:cmd." ".fnameescape(a:fname)
     else
         if a:cmd =~# 'e\%[new]!' && !&hidden && getbufvar(bufname('%'), '&modified', 0)
             call setbufvar(bufname('%'), '&bufhidden', 'hide')
         endif
-        exe "NetrwKeepj noswapfile ".a:opt." ".a:cmd." ".fnameescape(a:fname)
+        exe "NetrwKeepj ".a:opt." ".a:cmd." ".fnameescape(a:fname)
     endif
 endfunction
 
@@ -9226,7 +9226,7 @@ function s:NetrwEnew(...)
     " COMBAK: this causes a problem, see P43
     "  setl nobl
     let netrw_keepdiff= &l:diff
-    call s:NetrwEditFile("enew!","","")
+    call s:NetrwEditFile("enew!","noswapfile","")
     let &l:diff= netrw_keepdiff
     NetrwKeepj call s:NetrwOptionsSave("w:")
 
