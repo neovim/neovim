@@ -109,6 +109,15 @@ typedef struct {
   pos_T match_end;
   bool did_incsearch;
   bool incsearch_postponed;
+  bool hl_saved;
+  bool hl_match;
+  bool hl_p_hls;
+  linenr_T match_lines;
+  colnr_T match_endcol;
+  varnumber_T changedtick;
+  SearchPattern hl_spat;
+  int hl_last_idx;
+  bool hl_no_hlsearch;
 } incsearch_state_T;
 
 typedef struct {
@@ -208,8 +217,93 @@ static void trigger_cmd_autocmd(int typechar, event_T evt)
   apply_autocmds(evt, typestr, typestr, false, curbuf);
 }
 
+static CommandLineState *cur_cmdline_state = NULL;
+
+static void clear_incsearch_hl_state(incsearch_state_T *s)
+{
+  XFREE_CLEAR(s->hl_spat.pat);
+  s->hl_spat.patlen = 0;
+  s->hl_spat.additional_data = NULL;
+  s->hl_saved = false;
+  s->hl_match = false;
+}
+
+static void save_incsearch_hl_state(incsearch_state_T *s)
+{
+  clear_incsearch_hl_state(s);
+  get_search_pattern(&s->hl_spat);
+  s->hl_spat.additional_data = NULL;
+  if (s->hl_spat.pat != NULL) {
+    s->hl_spat.pat = xstrnsave(s->hl_spat.pat, s->hl_spat.patlen);
+  }
+  s->hl_last_idx = search_was_last_used() ? RE_SEARCH : RE_SUBST;
+  s->hl_no_hlsearch = Search.no_hlsearch;
+  s->hl_match = Search.hl_match;
+  s->match_lines = Search.match_lines;
+  s->match_endcol = Search.match_endcol;
+  s->changedtick = buf_get_changedtick(curbuf);
+  s->hl_p_hls = p_hls;
+  s->hl_saved = true;
+}
+
+/// Temporarily apply the active 'incsearch' highlight state during update_screen()
+/// so that an explicit :redraw does not briefly show the previous search pattern.
+void incsearch_redraw_start(IncsearchRedrawState *rs)
+{
+  rs->active = false;
+  if (!(State & MODE_CMDLINE) || cur_cmdline_state == NULL) {
+    return;
+  }
+  incsearch_state_T *s = &cur_cmdline_state->is_state;
+  if (!p_is || !s->did_incsearch || !s->hl_saved
+      || s->winid != curwin->handle
+      || curwin->w_redr_type == 0
+      || buf_get_changedtick(curbuf) != s->changedtick) {
+    return;
+  }
+
+  rs->active = true;
+  rs->saved_hl_match = Search.hl_match;
+  rs->saved_match_lines = Search.match_lines;
+  rs->saved_match_endcol = Search.match_endcol;
+  rs->saved_cursor = false;
+
+  swap_search_hl_pattern(&s->hl_spat, &s->hl_last_idx, &s->hl_no_hlsearch);
+  Search.hl_match = s->hl_match;
+  Search.match_lines = s->match_lines;
+  Search.match_endcol = s->match_endcol;
+  if (s->hl_match
+      && s->match_start.lnum >= 1
+      && s->match_start.lnum <= curbuf->b_ml.ml_line_count
+      && !equalpos(curwin->w_cursor, s->match_start)) {
+    rs->saved_cursor = true;
+    rs->save_cursor = curwin->w_cursor;
+    rs->save_valid_cursor = curwin->w_valid_cursor;
+    curwin->w_cursor = s->match_start;
+  }
+}
+
+/// Restore search highlight state saved by incsearch_redraw_start().
+void incsearch_redraw_end(IncsearchRedrawState *rs)
+{
+  if (!rs->active) {
+    return;
+  }
+  incsearch_state_T *s = &cur_cmdline_state->is_state;
+  if (rs->saved_cursor && curwin->handle == s->winid) {
+    curwin->w_cursor = rs->save_cursor;
+    curwin->w_valid_cursor = rs->save_valid_cursor;
+    curwin->w_valid &= ~(VALID_WCOL | VALID_WROW | VALID_VIRTCOL | VALID_CROW | VALID_CHEIGHT);
+  }
+  Search.hl_match = rs->saved_hl_match;
+  Search.match_lines = rs->saved_match_lines;
+  Search.match_endcol = rs->saved_match_endcol;
+  swap_search_hl_pattern(&s->hl_spat, &s->hl_last_idx, &s->hl_no_hlsearch);
+}
+
 static void init_incsearch_state(incsearch_state_T *s)
 {
+  clear_incsearch_hl_state(s);
   s->winid = curwin->handle;
   s->match_start = curwin->w_cursor;
   s->did_incsearch = false;
@@ -524,8 +618,10 @@ static void may_do_incsearch_highlighting(int firstc, int count, incsearch_state
     curwin->w_redr_status = true;
   }
 
+  s->hl_saved = false;
   redraw_later(curwin, UPD_SOME_VALID);
   update_screen();
+  save_incsearch_hl_state(s);
   Search.hl_match = false;
   restore_last_search_pattern();
 
@@ -605,6 +701,7 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
 static void finish_incsearch_highlighting(bool gotesc, incsearch_state_T *s,
                                           bool call_update_screen)
 {
+  clear_incsearch_hl_state(s);
   if (!s->did_incsearch) {
     return;
   }
@@ -698,6 +795,8 @@ static uint8_t *command_line_enter(int firstc, int count, int indent, bool clear
     .ignore_drag_release = true,
   };
   CommandLineState *s = &state;
+  CommandLineState *save_cmdline_state = cur_cmdline_state;
+  cur_cmdline_state = s;
   s->save_p_icm = xstrdup(p_icm);
   init_incsearch_state(&s->is_state);
   CmdlineInfo save_ccline;
@@ -962,6 +1061,8 @@ static uint8_t *command_line_enter(int firstc, int count, int indent, bool clear
   sb_text_end_cmdline();
 
 theend:
+  clear_incsearch_hl_state(&s->is_state);
+  cur_cmdline_state = save_cmdline_state;
   xfree(s->save_p_icm);
   xfree(ccline.last_colors.cmdbuff);
   kv_destroy(ccline.last_colors.colors);
@@ -1283,8 +1384,11 @@ static int command_line_execute(VimState *state, int key)
     if (s->is_state.winid != curwin->handle) {
       init_incsearch_state(&s->is_state);
     }
-    // Re-apply 'incsearch' highlighting in case it was cleared.
-    if (curwin->w_display_tick > display_tick_saved && s->is_state.did_incsearch) {
+    // Re-apply 'incsearch' highlighting if it could not be preserved during redraw.
+    if (curwin->w_display_tick > display_tick_saved && s->is_state.did_incsearch
+        && (!p_is || !s->is_state.hl_saved
+            || p_hls != s->is_state.hl_p_hls
+            || buf_get_changedtick(curbuf) != s->is_state.changedtick)) {
       may_do_incsearch_highlighting(s->firstc, s->count, &s->is_state);
     }
     // If f_setcmdline() changed the cmdline treat it as such.
@@ -1630,8 +1734,10 @@ static int may_do_command_line_next_incsearch(int firstc, int count, incsearch_s
     validate_cursor(curwin);
     Search.hl_match = true;
     save_viewstate(curwin, &s->old_viewstate);
+    s->hl_saved = false;
     redraw_later(curwin, UPD_NOT_VALID);
     update_screen();
+    save_incsearch_hl_state(s);
     Search.hl_match = false;
     redrawcmdline();
     curwin->w_cursor = s->match_end;
