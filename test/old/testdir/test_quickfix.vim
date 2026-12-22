@@ -6911,6 +6911,56 @@ func Test_hardlink_fname()
   call Xtest_hardlink_fname('l')
 endfunc
 
+" A relative file name in a new list is resolved in the current directory, not
+" in the one of the previous list.
+func Xtest_relative_fname_after_cd(cchar)
+  call s:setup_commands(a:cchar)
+  call mkdir('Xqfcd/a', 'pR')
+  call mkdir('Xqfcd/b', 'p')
+  let save_cwd = getcwd()
+  set efm=%f:%l:%m
+  cd Xqfcd/a
+  Xexpr 'Xfile:1:a'
+  cd ../b
+  Xexpr 'Xfile:1:b'
+  call assert_equal("\n 1 Xfile:1: b", "\n" .. execute('Xlist'))
+  call g:Xsetlist([#{filename: 'Xother', lnum: 1}])
+  cd ../a
+  call g:Xsetlist([#{filename: 'Xother', lnum: 1, text: 'a'}])
+  call assert_equal("\n 1 Xother:1: a", "\n" .. execute('Xlist'))
+  set efm&
+  exe 'cd ' .. save_cwd
+  call g:Xsetlist([], 'f')
+endfunc
+
+func Test_relative_fname_after_cd()
+  call Xtest_relative_fname_after_cd('c')
+  call Xtest_relative_fname_after_cd('l')
+endfunc
+
+" A file name added by an autocommand in another directory while :vimgrep
+" loads a file does not change the file name of the matches.
+func Test_vimgrep_fname_after_autocmd_cd()
+  call mkdir('Xvgrcd/a', 'pR')
+  call mkdir('Xvgrcd/b', 'p')
+  call writefile(['match'], 'Xvgrcd/a/Xfile')
+  call writefile(['match'], 'Xvgrcd/b/Xfile')
+  let save_cwd = getcwd()
+  cd Xvgrcd/a
+  augroup QF_Test
+    au!
+    au BufReadPost Xfile lcd ../b | call setqflist([#{filename: 'Xfile', lnum: 1}])
+  augroup END
+  lvimgrep /match/ Xfile
+  call assert_equal("\n 1 Xfile:1 col 1-6: match", "\n" .. execute('llist'))
+  augroup QF_Test
+    au!
+  augroup END
+  exe 'cd ' .. save_cwd
+  call setqflist([], 'f')
+  call setloclist(0, [], 'f')
+endfunc
+
 " Test for checking if correct number of tests are deleted
 " and current list stays the same after setting Xhistory
 " to a smaller number. Do roughly the same for growing the stack.
