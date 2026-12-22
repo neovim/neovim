@@ -302,7 +302,9 @@ function M._get_urls()
     local query = vim.treesitter.query.get(lang, 'highlights')
     if query then
       local tree = assert(ltree:tree_for_range(range))
-      for _, match, metadata in query:iter_matches(tree:root(), bufnr, row, row + 1) do
+      -- Start one column early: a URL also counts if it ends at the cursor.
+      local opts = { start_col = math.max(col - 1, 0), end_col = col + 1 }
+      for _, match, metadata in query:iter_matches(tree:root(), bufnr, row, row, opts) do
         for id, nodes in pairs(match) do
           for _, node in ipairs(nodes) do
             if vim.treesitter.node_contains(node, range) then

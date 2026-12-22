@@ -202,6 +202,30 @@ describe('vim.ui', function()
       )
     end)
 
+    it('gx finds treesitter URLs at the cursor', function()
+      local function urls(lang, line, col)
+        return exec_lua(function()
+          vim.api.nvim_buf_set_lines(0, 0, -1, false, { line })
+          vim.treesitter.start(0, lang)
+          vim.treesitter.get_parser(0, lang):parse(true)
+          vim.api.nvim_win_set_cursor(0, { 1, col })
+          return vim.ui._get_urls()
+        end)
+      end
+
+      local md = '[a](https://a.b) [c](https://d.e) f'
+      eq({ 'https://a.b' }, urls('markdown', md, 1)) -- "a"
+      eq({ 'https://a.b' }, urls('markdown', md, 4)) -- start of the URL
+      eq({ 'https://d.e' }, urls('markdown', md, 18)) -- "c"
+      eq({ 'f' }, urls('markdown', md, 34)) -- no URL
+
+      local help = 'see https://a.b foo'
+      eq({ 'see' }, urls('vimdoc', help, 0))
+      eq({ 'https://a.b' }, urls('vimdoc', help, 4))
+      eq({ 'https://a.b' }, urls('vimdoc', help, 15)) -- right after the URL
+      eq({ 'foo' }, urls('vimdoc', help, 16))
+    end)
+
     it('gx on a help tag opens URL', function()
       n.command('helptags $VIMRUNTIME/doc')
       n.command('help nvim.txt')
