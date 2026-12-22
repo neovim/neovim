@@ -150,6 +150,10 @@ end
 ---
 --- Command used to open the path or URL.
 ---@field cmd? string[]
+---
+--- Callback invoked asynchronously when the command exits and its output pipes close.
+--- May be delayed if descendants inherit output pipes. See |vim.system()|.
+---@field on_exit? fun(out: vim.SystemCompleted)
 
 --- Opens `path` with the system default handler (macOS `open`, Windows `explorer.exe`, Linux
 --- `xdg-open`, …), or returns (but does not show) an error message on failure.
@@ -208,7 +212,7 @@ function M.open(path, opt)
     cmd = vim.list_extend(open_cmd, { path })
   end
 
-  return vim.system(cmd, job_opt), nil
+  return vim.system(cmd, job_opt, opt.on_exit), nil
 end
 
 --- Get an available command used to open the path or URL.

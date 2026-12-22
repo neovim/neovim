@@ -159,15 +159,21 @@ do
   do
     --- @param uri string
     local function do_open(uri)
-      local cmd, err = vim.ui.open(uri)
-      local rv = cmd and cmd:wait(1000) or nil
-      if cmd and rv and rv.code ~= 0 then
-        err = ('vim.ui.open: command %s (%d): %s'):format(
-          (rv.code == 124 and 'timeout' or 'failed'),
-          rv.code,
-          vim.inspect(cmd.cmd)
-        )
-      end
+      local cmd ---@type vim.SystemObj?
+      local err ---@type string?
+      cmd, err = vim.ui.open(uri, {
+        on_exit = function(rv)
+          if rv.code ~= 0 then
+            vim.schedule(function()
+              local msg = ('vim.ui.open: command failed (%d): %s'):format(
+                rv.code,
+                vim.inspect(cmd and cmd.cmd or { uri })
+              )
+              vim.notify(msg, vim.log.levels.ERROR)
+            end)
+          end
+        end,
+      })
       return err
     end
 
