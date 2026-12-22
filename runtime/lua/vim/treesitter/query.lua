@@ -1078,11 +1078,13 @@ end
 ---@param node TSNode under which the search will occur
 ---@param source (integer|string) Source buffer or string to search
 ---@param start? integer Starting line for the search. Defaults to `node:start()`.
----@param stop? integer Stopping line for the search (end-exclusive). Defaults to `node:end_()`.
+---@param stop? integer Stopping line for the search (end-exclusive, unless `end_col` is provided). Defaults to `node:end_()`.
 ---@param opts? table Optional keyword arguments:
+---   - end_col (integer) Stopping column for the search (end-exclusive).
 ---   - match_limit (integer) Set the maximum number of in-progress matches (Default: none).
 ---   - max_start_depth (integer) if non-zero, sets the maximum start depth
 ---     for each match. This is used to prevent traversing too deep into a tree.
+---   - start_col (integer) Starting column for the search.
 ---
 ---@return (fun(): integer, table<integer, TSNode[]>, vim.treesitter.query.TSMetadata, TSTree): pattern-id, match, metadata, tree
 function Query:iter_matches(node, source, start, stop, opts)
@@ -1097,9 +1099,9 @@ function Query:iter_matches(node, source, start, stop, opts)
   local tree = node:tree()
   local cursor = vim._create_ts_querycursor(node, self.query, {
     start_row = start,
-    start_col = 0,
+    start_col = opts.start_col or 0,
     end_row = stop,
-    end_col = 0,
+    end_col = opts.end_col or 0,
     max_start_depth = opts.max_start_depth,
     match_limit = opts.match_limit,
   })

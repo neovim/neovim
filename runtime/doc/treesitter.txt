@@ -1847,14 +1847,17 @@ Query:iter_matches({node}, {source}, {start}, {stop}, {opts})  *Query:iter_match
       • {source}  (`integer|string`) Source buffer or string to search
       • {start}   (`integer?`) Starting line for the search. Defaults to
                   `node:start()`.
-      • {stop}    (`integer?`) Stopping line for the search (end-exclusive).
-                  Defaults to `node:end_()`.
+      • {stop}    (`integer?`) Stopping line for the search (end-exclusive,
+                  unless `end_col` is provided). Defaults to `node:end_()`.
       • {opts}    (`table?`) Optional keyword arguments:
+                  • end_col (integer) Stopping column for the search
+                    (end-exclusive).
                   • match_limit (integer) Set the maximum number of
                     in-progress matches (Default: none).
                   • max_start_depth (integer) if non-zero, sets the maximum
                     start depth for each match. This is used to prevent
                     traversing too deep into a tree.
+                  • start_col (integer) Starting column for the search.
 
     Return: ~
         (`fun(): integer, table<integer, TSNode[]>, vim.treesitter.query.TSMetadata, TSTree`)
