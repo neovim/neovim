@@ -201,6 +201,7 @@ static int cedit_key = -1;  ///< key value of 'cedit' option
 
 static handle_T cmdpreview_bufnr = 0;
 static int cmdpreview_ns = 0;
+static pos_T cmdpreview_match_end;
 
 static void trigger_cmd_autocmd(int typechar, event_T evt)
 {
@@ -567,40 +568,6 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
     restore_last_search_pattern();
     return FAIL;
   }
-
-  const bool use_incsearch_match = !cmdpreview && s->did_incsearch
-                                   && !s->incsearch_postponed && s->match_end.lnum != 0;
-  pos_T match_end = s->match_end;
-  bool has_match = use_incsearch_match;
-
-  // 'inccommand' preview skips incsearch highlighting (and buffered input skips
-  // preview), so find match_end on demand at the end of a non-empty pattern.
-  if (!has_match && (cmdpreview || (firstc == ':' && *p_icm != NUL))
-      && patlen > 0 && ccline.cmdpos == skiplen + patlen) {
-    pos_T pos = Search.first_line == 0
-                ? s->search_start : (pos_T){ Search.first_line, 0, 0 };
-    int search_flags = SEARCH_KEEP + (Search.first_line != 0 ? SEARCH_START : 0);
-    proftime_T tm = profile_setlimit(500);
-    searchit_arg_T sia = {
-      .sa_tm = &tm,
-      .sa_stop_lnum = Search.first_line != 0 ? Search.last_line : 0,
-    };
-    char next_char = ccline.cmdbuff[skiplen + patlen];
-    ccline.cmdbuff[skiplen + patlen] = NUL;
-    emsg_off++;
-    int found = searchit(curwin, curbuf, &pos, &match_end, FORWARD,
-                         ccline.cmdbuff + skiplen, (size_t)patlen, 1,
-                         search_flags, RE_LAST, magic, &sia);
-    emsg_off--;
-    ccline.cmdbuff[skiplen + patlen] = next_char;
-    if (got_int) {
-      got_int = false;  // don't abandon the command line
-      found = FAIL;
-    }
-    has_match = found != FAIL
-                && pos.lnum >= Search.first_line && pos.lnum <= Search.last_line;
-  }
-
   restore_last_search_pattern();
   if (!s->did_incsearch) {
     Search.first_line = 0;
@@ -608,9 +575,10 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
   }
 
   int retval = OK;
-  if (has_match && match_end.lnum > 0 && match_end.lnum <= curbuf->b_ml.ml_line_count) {
+  if ((s->did_incsearch || cmdpreview)
+      && s->match_end.lnum > 0 && s->match_end.lnum <= curbuf->b_ml.ml_line_count) {
     const pos_T save_cursor = curwin->w_cursor;
-    curwin->w_cursor = match_end;
+    curwin->w_cursor = s->match_end;
     *c = gchar_cursor();
     if (*c != NUL) {
       // If 'ignorecase' and 'smartcase' are set and the
@@ -638,9 +606,7 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
       }
       retval = FAIL;
     }
-    if (!use_incsearch_match) {
-      curwin->w_cursor = save_cursor;
-    }
+    curwin->w_cursor = save_cursor;
   }
   return retval;
 }
@@ -2449,6 +2415,11 @@ int cmdpreview_get_ns(void)
   return cmdpreview_ns;
 }
 
+void cmdpreview_set_match_end(pos_T pos)
+{
+  cmdpreview_match_end = pos;
+}
+
 /// Sets up command preview buffer.
 ///
 /// @return Pointer to command preview buffer if succeeded, NULL if failed.
@@ -2726,6 +2697,7 @@ static bool cmdpreview_may_show(CommandLineState *s)
 
   // Set cmdpreview state.
   cmdpreview = true;
+  clearpos(&cmdpreview_match_end);
 
   // Execute the preview callback and use its return value to determine whether to show preview or
   // open the preview window. The preview callback also handles doing the changes and highlights for
@@ -2737,6 +2709,9 @@ static bool cmdpreview_may_show(CommandLineState *s)
   if (ERROR_SET(&err)) {
     api_clear_error(&err);
     cmdpreview_type = 0;
+  }
+  if (cmdpreview_type != 0) {
+    s->is_state.match_end = cmdpreview_match_end;
   }
 
   // If inccommand=split and preview callback returns 2, open preview window.
@@ -2813,6 +2788,7 @@ static int command_line_changed(CommandLineState *s)
       && !vpeekc_any()
       && cmdpreview_may_show(s)) {
     // 'inccommand' preview has been shown.
+    s->is_state.incsearch_postponed = false;
   } else {
     cmdpreview = false;
     if (prev_cmdpreview) {
