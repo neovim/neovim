@@ -523,6 +523,7 @@ TREESITTER
 • The `diff` treesitter parser is bundled.
 • |LanguageTree:register_cbs()| returns a function that unregisters the
   callbacks.
+• |Query:iter_matches()| supports specifying starting and ending columns.
 
 TUI
 

@@ -735,6 +735,35 @@ void ui_refresh(void)
     eq({ { 1, 4, 1, 7 }, { 1, 13, 1, 16 } }, ret)
   end)
 
+  it('iter_matches supports columns', function()
+    local function test(opts)
+      local txt = 'int aaa = 1;\nint bbb = 2, ccc = 3;\nint ddd = 4, eee = 5;'
+      local query = vim.treesitter.query.parse(
+        'c',
+        '(init_declarator (identifier) @name (number_literal) @value)'
+      )
+      local root = vim.treesitter.get_string_parser(txt, 'c'):parse()[1]:root()
+
+      local ret = {}
+      for _, match in query:iter_matches(root, txt, 1, 2, opts) do
+        local texts = {}
+        for id, nodes in ipairs(match) do
+          texts[id] = vim.treesitter.get_node_text(nodes[1], txt)
+        end
+        table.insert(ret, table.concat(texts, '='))
+      end
+      return ret
+    end
+
+    eq({ 'bbb=2', 'ccc=3' }, exec_lua(test))
+    eq({ 'bbb=2', 'ccc=3' }, exec_lua(test, {}))
+    eq({ 'ccc=3' }, exec_lua(test, { start_col = 13 }))
+    -- Matches are complete even if some of their nodes are outside of the range.
+    eq({ 'bbb=2', 'ccc=3' }, exec_lua(test, { start_col = 9 }))
+    eq({ 'bbb=2', 'ccc=3', 'ddd=4' }, exec_lua(test, { end_col = 7 }))
+    eq({ 'ccc=3', 'ddd=4' }, exec_lua(test, { start_col = 13, end_col = 7 }))
+  end)
+
   it('fails to load queries', function()
     local function test(exp, cquery)
       eq(exp, pcall_err(exec_lua, "vim.treesitter.query.parse('c', ...)", cquery))
