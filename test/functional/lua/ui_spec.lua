@@ -254,19 +254,42 @@ describe('vim.ui', function()
       if is_os('win') then
         return
       end
-      local res = exec_lua([[
-        local notices = {}
-        local orig_notify = vim.notify
-        local orig_get_open_cmd = vim.ui._get_open_cmd
-        local orig_open = vim.ui.open
 
-        local function run_gx(uri, sh_cmd, wait_ms)
-          local called = 0
-          local exited = false
-          local spawn_cmd, spawn_err
+      exec_lua([[
+        _G._gx_test = {
+          notices = {},
+          orig_notify = vim.notify,
+          orig_get_open_cmd = vim.ui._get_open_cmd,
+          orig_open = vim.ui.open,
+        }
+        vim.notify = function(msg, level)
+          table.insert(_G._gx_test.notices, { msg = msg, level = level })
+        end
+      ]])
 
+      local function restore()
+        exec_lua([[
+          local s = _G._gx_test
+          if s then
+            vim.ui.open = s.orig_open
+            vim.ui._get_open_cmd = s.orig_get_open_cmd
+            vim.notify = s.orig_notify
+            _G._gx_test = nil
+          end
+        ]])
+      end
+
+      local function run_gx(uri, sh_cmd, wait_ms)
+        exec_lua(
+          [[
+          local uri, sh_cmd = ...
+          local s = _G._gx_test
+          s.called = 0
+          s.exited = false
+          s.spawn_cmd = nil
+          s.spawn_err = nil
           vim.ui.open = function(path, opt)
-            called = called + 1
+            s.called = s.called + 1
             opt = opt or {}
             local orig_on_exit = opt.on_exit
             opt.cmd = { 'sh', '-c', sh_cmd }
@@ -274,69 +297,82 @@ describe('vim.ui', function()
               if orig_on_exit then
                 orig_on_exit(rv)
               end
-              exited = true
+              s.exited = true
             end
-            spawn_cmd, spawn_err = orig_open(path, opt)
-            return spawn_cmd, spawn_err
+            s.spawn_cmd, s.spawn_err = s.orig_open(path, opt)
+            return s.spawn_cmd, s.spawn_err
           end
-
           vim.api.nvim_buf_set_lines(0, 0, -1, false, { uri })
           vim.api.nvim_win_set_cursor(0, { 1, 0 })
-          vim.cmd('normal gx')
-          assert(called == 1, 'expected vim.ui.open called once, got ' .. called .. ' for ' .. uri)
-          assert(spawn_cmd and not spawn_err, 'vim.ui.open failed: ' .. tostring(spawn_err))
-          local ok = vim.wait(wait_ms, function() return exited end, 25)
-          assert(ok, 'opener did not exit in time for: ' .. sh_cmd)
+        ]],
+          uri,
+          sh_cmd
+        )
+
+        feed('gx')
+
+        return exec_lua(
+          [[
+          local uri, sh_cmd, wait_ms = ...
+          local s = _G._gx_test
+          assert(s.called == 1, 'expected vim.ui.open called once, got ' .. s.called .. ' for ' .. uri)
+          assert(s.spawn_cmd and not s.spawn_err, 'vim.ui.open failed: ' .. tostring(s.spawn_err))
+          local waited = vim.wait(wait_ms, function() return s.exited end, 25)
+          assert(waited, 'opener did not exit in time for: ' .. sh_cmd)
           -- Drain scheduled notification callbacks.
           vim.wait(100, function() return false end)
-        end
+          return {
+            count = #s.notices,
+            last = s.notices[#s.notices] and s.notices[#s.notices].msg or '',
+          }
+        ]],
+          uri,
+          sh_cmd,
+          wait_ms
+        )
+      end
 
-        vim.notify = function(msg, level)
-          table.insert(notices, { msg = msg, level = level })
-        end
+      local ok_run, err_run = pcall(function()
+        local res_ok = run_gx('https://example.com/ok', 'exit 0', 2000)
+        eq(0, res_ok.count)
 
-        local ok, test_err = pcall(function()
-          run_gx('https://example.com/ok', 'exit 0', 2000)
-          local after_ok = #notices
+        local res_fail = run_gx('https://example.com/fail', 'exit 3', 2000)
+        eq(1, res_fail.count)
+        ok(res_fail.last:find('command failed %(3%)') ~= nil, 'expected failed (3)', res_fail.last)
 
-          run_gx('https://example.com/fail', 'exit 3', 2000)
-          local after_fail = #notices
-          local fail_msg = notices[after_fail] and notices[after_fail].msg or ''
+        local res_slow = run_gx('https://example.com/slow', 'sleep 1.2; exit 0', 4000)
+        eq(1, res_slow.count)
 
-          run_gx('https://example.com/slow', 'sleep 1.2; exit 0', 4000)
-          local after_slow = #notices
-
-          -- Preserve immediate handler-not-found error without calling on_exit.
-          vim.ui.open = orig_open
+        -- Preserve immediate handler-not-found error without calling on_exit.
+        exec_lua([[
+          local s = _G._gx_test
+          vim.ui.open = s.orig_open
           vim.ui._get_open_cmd = function()
             return nil, 'vim.ui.open: no handler found'
           end
           vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'https://example.com/missing' })
           vim.api.nvim_win_set_cursor(0, { 1, 0 })
-          vim.cmd('normal gx')
+        ]])
 
+        feed('gx')
+
+        local res_missing = exec_lua([[
+          local s = _G._gx_test
           return {
-            after_ok = after_ok,
-            after_fail = after_fail,
-            fail_msg = fail_msg,
-            after_slow = after_slow,
-            final_count = #notices,
-            last_msg = notices[#notices] and notices[#notices].msg or '',
+            count = #s.notices,
+            last = s.notices[#s.notices] and s.notices[#s.notices].msg or '',
           }
-        end)
+        ]])
+        eq(2, res_missing.count)
+        ok(
+          res_missing.last:find('no handler found') ~= nil,
+          'expected no handler found',
+          res_missing.last
+        )
+      end)
 
-        vim.ui.open = orig_open
-        vim.ui._get_open_cmd = orig_get_open_cmd
-        vim.notify = orig_notify
-        assert(ok, test_err)
-        return test_err
-      ]])
-      eq(0, res.after_ok)
-      eq(1, res.after_fail)
-      ok(res.fail_msg:find('command failed %(3%)') ~= nil, 'expected failed (3)', res.fail_msg)
-      eq(1, res.after_slow)
-      eq(2, res.final_count)
-      ok(res.last_msg:find('no handler found') ~= nil, 'expected no handler found', res.last_msg)
+      restore()
+      assert(ok_run, err_run)
     end)
   end)
 end)
