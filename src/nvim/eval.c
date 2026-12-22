@@ -223,8 +223,11 @@ varnumber_T num_divide(varnumber_T n1, varnumber_T n2)
 varnumber_T num_modulus(varnumber_T n1, varnumber_T n2)
   FUNC_ATTR_CONST FUNC_ATTR_WARN_UNUSED_RESULT
 {
-  // Give an error when n2 is 0?
-  return (n2 == 0) ? 0 : (n1 % n2);
+  // VARNUMBER_MIN % -1 would cause an FPE, the result is always zero
+  if (n2 == 0 || n2 == -1) {
+    return 0;
+  }
+  return n1 % n2;
 }
 
 /// Initialize the global and v: variables.
