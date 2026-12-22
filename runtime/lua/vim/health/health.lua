@@ -120,7 +120,7 @@ local function check_config()
     })
   end
 
-  if vim.v.ctype == 'C' then
+  if vim.v.ctype == 'C' and vim.fn.has('win32') == 0 then
     ok = false
     health.error(
       'Locale does not support UTF-8. Unicode characters may not display correctly.'
