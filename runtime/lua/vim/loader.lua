@@ -135,16 +135,20 @@ end
 --- @param hash vim.loader.CacheHash
 --- @param chunk function
 local function write_cachefile(cname, hash, chunk)
-  local f = assert(uv.fs_open(cname, 'w', 438))
   local header = {
     VERSION,
     hash.size,
     hash.mtime.sec,
     hash.mtime.nsec,
   }
-  uv.fs_write(f, table.concat(header, ',') .. '\0')
-  uv.fs_write(f, string.dump(chunk))
+  local data = table.concat(header, ',') .. '\0' .. string.dump(chunk)
+  -- Write a temp file and rename it, so that other Nvim instances never read a partial file.
+  local f, tmp = assert(uv.fs_mkstemp(M.path .. '/XXXXXX'))
+  local written = uv.fs_write(f, data)
   uv.fs_close(f)
+  if written ~= #data or not uv.fs_rename(tmp, cname) then
+    uv.fs_unlink(tmp)
+  end
 end
 
 --- @param path string

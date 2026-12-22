@@ -76,6 +76,36 @@ describe('vim.loader', function()
     )
   end)
 
+  it('replaces a stale cache file instead of modifying it', function()
+    local root = t.tmpname(false)
+    assert(t.mkdir(root))
+    t.finally(function()
+      n.rmdir(root)
+    end)
+    clear({ env = { XDG_CACHE_HOME = root } })
+    local mod = root .. '/mod.lua'
+    local link = root .. '/link'
+
+    local function load_mod(text)
+      t.write_file(mod, text)
+      return exec_lua(function()
+        vim.loader.enable()
+        return loadfile(mod)()
+      end)
+    end
+
+    eq(1, load_mod('return 1'))
+    local cached = exec_lua([[return vim.fn.glob(vim.loader.path .. '/*', true, true)]])
+    eq(1, #cached)
+    -- The link keeps the old file, like another Nvim that is still reading it.
+    assert(vim.uv.fs_link(cached[1], link))
+    local old = t.read_file(link)
+
+    eq(22, load_mod('return 22'))
+    assert(old ~= t.read_file(cached[1]), 'cache file was not updated')
+    assert(old == t.read_file(link), 'cache file was modified in place')
+  end)
+
   it('handles % signs in modpath #24491', function()
     exec_lua [[
       vim.loader.enable()
