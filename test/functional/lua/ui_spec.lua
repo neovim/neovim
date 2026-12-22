@@ -257,15 +257,16 @@ describe('vim.ui', function()
       local res = exec_lua([[
         local notices = {}
         local orig_notify = vim.notify
-        vim.notify = function(msg, level)
-          table.insert(notices, { msg = msg, level = level })
-        end
-
         local orig_get_open_cmd = vim.ui._get_open_cmd
+        local orig_open = vim.ui.open
+
         local function run_gx(uri, sh_cmd, wait_ms)
+          local called = 0
           local exited = false
-          local orig_open = vim.ui.open
+          local spawn_cmd, spawn_err
+
           vim.ui.open = function(path, opt)
+            called = called + 1
             opt = opt or {}
             local orig_on_exit = opt.on_exit
             opt.cmd = { 'sh', '-c', sh_cmd }
@@ -275,47 +276,60 @@ describe('vim.ui', function()
               end
               exited = true
             end
-            return orig_open(path, opt)
+            spawn_cmd, spawn_err = orig_open(path, opt)
+            return spawn_cmd, spawn_err
           end
 
           vim.api.nvim_buf_set_lines(0, 0, -1, false, { uri })
           vim.api.nvim_win_set_cursor(0, { 1, 0 })
           vim.cmd('normal gx')
+          assert(called == 1, 'expected vim.ui.open called once, got ' .. called .. ' for ' .. uri)
+          assert(spawn_cmd and not spawn_err, 'vim.ui.open failed: ' .. tostring(spawn_err))
           local ok = vim.wait(wait_ms, function() return exited end, 25)
-          vim.ui.open = orig_open
           assert(ok, 'opener did not exit in time for: ' .. sh_cmd)
           -- Drain scheduled notification callbacks.
           vim.wait(100, function() return false end)
         end
 
-        run_gx('https://example.com/ok', 'exit 0', 1000)
-        local after_ok = #notices
-
-        run_gx('https://example.com/fail', 'exit 3', 1000)
-        local after_fail = #notices
-        local fail_msg = notices[after_fail] and notices[after_fail].msg or ''
-
-        run_gx('https://example.com/slow', 'sleep 1.2; exit 0', 3000)
-        local after_slow = #notices
-
-        -- Preserve immediate handler-not-found error without calling on_exit.
-        vim.ui._get_open_cmd = function()
-          return nil, 'vim.ui.open: no handler found'
+        vim.notify = function(msg, level)
+          table.insert(notices, { msg = msg, level = level })
         end
-        vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'https://example.com/missing' })
-        vim.api.nvim_win_set_cursor(0, { 1, 0 })
-        vim.cmd('normal gx')
+
+        local ok, test_err = pcall(function()
+          run_gx('https://example.com/ok', 'exit 0', 2000)
+          local after_ok = #notices
+
+          run_gx('https://example.com/fail', 'exit 3', 2000)
+          local after_fail = #notices
+          local fail_msg = notices[after_fail] and notices[after_fail].msg or ''
+
+          run_gx('https://example.com/slow', 'sleep 1.2; exit 0', 4000)
+          local after_slow = #notices
+
+          -- Preserve immediate handler-not-found error without calling on_exit.
+          vim.ui.open = orig_open
+          vim.ui._get_open_cmd = function()
+            return nil, 'vim.ui.open: no handler found'
+          end
+          vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'https://example.com/missing' })
+          vim.api.nvim_win_set_cursor(0, { 1, 0 })
+          vim.cmd('normal gx')
+
+          return {
+            after_ok = after_ok,
+            after_fail = after_fail,
+            fail_msg = fail_msg,
+            after_slow = after_slow,
+            final_count = #notices,
+            last_msg = notices[#notices] and notices[#notices].msg or '',
+          }
+        end)
+
+        vim.ui.open = orig_open
         vim.ui._get_open_cmd = orig_get_open_cmd
         vim.notify = orig_notify
-
-        return {
-          after_ok = after_ok,
-          after_fail = after_fail,
-          fail_msg = fail_msg,
-          after_slow = after_slow,
-          final_count = #notices,
-          last_msg = notices[#notices] and notices[#notices].msg or '',
-        }
+        assert(ok, test_err)
+        return test_err
       ]])
       eq(0, res.after_ok)
       eq(1, res.after_fail)
