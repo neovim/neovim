@@ -3328,6 +3328,9 @@ bool check_secure(void)
 /// Previous substitute replacement string
 static SubReplacementString old_sub = { NULL, 0, NULL };
 
+/// Previous substitute flags, used for ":&&"
+static subflags_T old_subflags = { .do_error = true, .do_ic = kSubHonorOptions };
+
 static int global_need_beginline;       // call beginline() after ":g"
 
 /// Get old substitute replacement string
@@ -3579,16 +3582,7 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
 
   int i = 0;
   regmmatch_T regmatch;
-  static subflags_T subflags = {
-    .do_all = false,
-    .do_ask = false,
-    .do_count = false,
-    .do_error = true,
-    .do_print = false,
-    .do_list = false,
-    .do_number = false,
-    .do_ic = kSubHonorOptions
-  };
+  subflags_T subflags = old_subflags;
   char *sub = NULL;  // init for GCC
   String pat = STRING_INIT;
   int delimiter;
@@ -3690,6 +3684,9 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
   }
 
   cmd = sub_parse_flags(cmd, &subflags, &which_pat);
+  if (!eap->skip && cmdpreview_ns <= 0) {
+    old_subflags = subflags;
+  }
 
   bool save_do_all = subflags.do_all;  // remember user specified 'g' flag
   bool save_do_ask = subflags.do_ask;  // remember user specified 'c' flag
@@ -4149,10 +4146,6 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
             curbuf->b_p_ma = false;
             sandbox++;
           }
-          // Save flags for recursion.  They can change for e.g.
-          // :s/^/\=execute("s#^##gn")
-          subflags_T subflags_save = subflags;
-
           // Disallow changing text or switching window in an expression.
           textlock++;
           // Get length of substitution part, including the NUL.
@@ -4166,8 +4159,6 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
 
           // If getting the substitute string caused an error, don't do
           // the replacement.
-          // Don't keep flags set by a recursive call
-          subflags = subflags_save;
           if (sublen == 0 || aborting() || subflags.do_count) {
             curbuf->b_p_ma = save_ma;
             sandbox = save_sandbox;
@@ -4550,8 +4541,13 @@ skip:
   xfree(sub);
 
   // Restore the flag values, they can be used for ":&&".
+  // Do this again here, because a recursive call may have changed them, e.g.:
+  // :s/^/\=execute("s#^##gn")
   subflags.do_all = save_do_all;
   subflags.do_ask = save_do_ask;
+  if (cmdpreview_ns <= 0) {
+    old_subflags = subflags;
+  }
 
   int retv = 0;
 
