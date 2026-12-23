@@ -2246,13 +2246,12 @@ int expand_wildcards(int num_pat, char **pat, int *num_files, char ***files, int
 
   // Remove names that match 'wildignore'.
   if (*p_wig) {
-    // check all files in (*files)[]
+    // check all files in (*files)[]; match_file_list() expands the full
+    // path lazily only when a 'wildignore' pattern contains a directory.
     assert(*num_files == 0 || *files != NULL);
     for (int i = 0; i < *num_files; i++) {
-      char *ffname = FullName_save((*files)[i], false);
       assert((*files)[i] != NULL);
-      assert(ffname != NULL);
-      if (match_file_list(p_wig, (*files)[i], ffname)) {
+      if (match_file_list(p_wig, (*files)[i], NULL)) {
         // remove this matching file from the list
         xfree((*files)[i]);
         for (int j = i; j + 1 < *num_files; j++) {
@@ -2261,7 +2260,6 @@ int expand_wildcards(int num_pat, char **pat, int *num_files, char ***files, int
         (*num_files)--;
         i--;
       }
-      xfree(ffname);
     }
   }
 
