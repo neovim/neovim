@@ -330,6 +330,7 @@ Commands:
 - |:packupdate|
 - |:restart|
 - |:source| works with Lua
+- |:substitute| can be restricted to treesitter captures. |:s_@|
 - |:trust|
 - User commands can support |:command-preview| to show results as you type
 - |:write| with "++p" flag creates parent directories.

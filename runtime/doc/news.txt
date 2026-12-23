@@ -158,6 +158,8 @@ TREESITTER
 • |matchit| can find words with `match.scm` queries, which are included for C,
   Lua, Vimscript, and code blocks in help files. |treesitter-match|
 • |vim.treesitter.get_captures()| can be used without active highlighting.
+• |:substitute| can be restricted to treesitter captures, for example
+  `:%s/foo/bar/g@comment`. |:s_@|
 
 TUI
 
