@@ -3001,14 +3001,19 @@ describe('multicursor', function()
       feed('x')
       eq({ 'a ', 'c ', 'e ' }, get_lines())
 
-      -- matchit "%" mapping (uses ":call" to move the cursor).
-      command('packadd matchit')
-      clear_cursors()
-      cursors({ '(aa)', '(bb)', '(cc)' }, 'QjQj') -- All cursors on "(".
-      feed('q=')
-      feed('%') -- Every cursor jumps to its ")".
-      feed('x')
-      eq({ '(aa', '(bb', '(cc' }, get_lines())
+      -- matchit "%" mapping (the Vimscript plugin uses ":call" to move the cursor).
+      for _, cmd in ipairs({
+        'packadd matchit',
+        'unlet g:loaded_matchit | runtime plugin/matchit.lua',
+      }) do
+        command(cmd)
+        clear_cursors()
+        cursors({ '(aa)', '(bb)', '(cc)' }, 'QjQj') -- All cursors on "(".
+        feed('q=')
+        feed('%') -- Every cursor jumps to its ")".
+        feed('x')
+        eq({ '(aa', '(bb', '(cc' }, get_lines())
+      end
     end)
 
     it("is decided at a mapping's first move #41836", function()

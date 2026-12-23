@@ -160,11 +160,6 @@ local redirects = {
   ['tui.txt'] = 'term.txt',
 }
 
--- TODO: These known invalid |links| require an update to the relevant docs.
-local exclude_invalid = {
-  matchit = 'vim_diff.txt',
-}
-
 -- False-positive "invalid URLs".
 local exclude_invalid_urls = {
   ['http://aspell.net/man-html/Affix-Compression.html'] = 'spell.txt',
@@ -459,13 +454,9 @@ end
 
 --- Returns true if the given invalid tagname is a false positive.
 local function ignore_invalid(s)
-  return not not (
-    exclude_invalid[s]
-    -- Strings like |~/====| appear in various places and the parser thinks they are links, but they
-    -- are just table borders.
-    or s:find('===')
-    or s:find('%-%-%-')
-  )
+  -- Strings like |~/====| appear in various places and the parser thinks they are links, but they
+  -- are just table borders.
+  return not not (s:find('===') or s:find('%-%-%-'))
 end
 
 local function ignore_parse_error(fname, s)

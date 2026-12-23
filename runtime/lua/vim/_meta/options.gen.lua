@@ -4357,8 +4357,7 @@ vim.go.mp = vim.go.makeprg
 --- ```vim
 --- 	au FileType c,cpp,java set mps+==:;
 --- ```
---- For a more advanced way of using "%", see the matchit.vim plugin in
---- the $VIMRUNTIME/plugin directory. `add-local-help`
+--- For a more advanced way of using "%", see `matchit`.
 ---
 --- @type string
 vim.o.matchpairs = "(:),{:},[:]"

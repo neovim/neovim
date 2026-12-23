@@ -5870,8 +5870,7 @@ local options = {
         assignment, useful for languages like C and Java: >vim
         	au FileType c,cpp,java set mps+==:;
 
-        <	For a more advanced way of using "%", see the matchit.vim plugin in
-        the $VIMRUNTIME/plugin directory. |add-local-help|
+        <	For a more advanced way of using "%", see |matchit|.
       ]=],
       full_name = 'matchpairs',
       list = 'onecomma',
