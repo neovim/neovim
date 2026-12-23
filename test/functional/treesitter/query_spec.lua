@@ -1001,4 +1001,86 @@ void ui_refresh(void)
       eq({ { id = 1, pattern = 1 } }, result)
     end)
   end)
+  describe('TSQueryCursor', function()
+    local function setup_large_c_buffer(nlines)
+      api.nvim_buf_set_lines(
+        0,
+        0,
+        -1,
+        true,
+        vim.split(string.rep('int x = 1;\n', nlines), '\n', { trimempty = true })
+      )
+    end
+
+    local function drain_cursor(mode, timeout_ns)
+      local parser = assert(vim.treesitter.get_parser(0, 'c'))
+      local root = parser:parse()[1]:root()
+      local q = vim.treesitter.query.parse('c', '(identifier) @id')
+      local sr, sc, er, ec = root:range()
+      local cursor = vim._create_ts_querycursor(root, q.query, {
+        start_row = sr,
+        start_col = sc,
+        end_row = er,
+        end_col = ec,
+        timeout_ns = timeout_ns,
+      })
+      local before = cursor:timed_out()
+      local count = 0
+      if mode == 'capture' then
+        while cursor:next_capture() do
+          count = count + 1
+        end
+      else
+        while cursor:next_match() do
+          count = count + 1
+        end
+      end
+      return { before = before, after = cursor:timed_out(), count = count }
+    end
+
+    it('halts next_capture and next_match when timeout_ns expires', function()
+      local nlines = 2000
+      setup_large_c_buffer(nlines)
+
+      for _, mode in ipairs({ 'capture', 'match' }) do
+        local res = exec_lua(drain_cursor, mode, 1)
+        eq(false, res.before)
+        eq(true, res.after)
+        t.ok(res.count < nlines)
+      end
+    end)
+
+    it('halts on CTRL-C without setting timed_out', function()
+      local nlines = 2000
+      setup_large_c_buffer(nlines)
+
+      local res = exec_lua(function()
+        local parser = assert(vim.treesitter.get_parser(0, 'c'))
+        local root = parser:parse()[1]:root()
+        local q = vim.treesitter.query.parse('c', '(identifier) @id')
+        local sr, sc, er, ec = root:range()
+        local cursor = vim._create_ts_querycursor(root, q.query, {
+          start_row = sr,
+          start_col = sc,
+          end_row = er,
+          end_col = ec,
+        })
+        local timer = assert(vim.uv.new_timer())
+        timer:start(0, 0, function()
+          timer:close()
+          vim.api.nvim_input('<C-c>')
+        end)
+        -- Ensure line_breakcheck()'s 20ms poll interval has elapsed before stepping.
+        vim.uv.sleep(25)
+        local count = 0
+        while cursor:next_capture() do
+          count = count + 1
+        end
+        return { timed_out = cursor:timed_out(), count = count }
+      end)
+
+      eq(false, res.timed_out)
+      t.ok(res.count < nlines)
+    end)
+  end)
 end)
