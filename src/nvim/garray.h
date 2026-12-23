@@ -16,8 +16,7 @@
     (gap)->ga_len++; \
   } while (0)
 
-#define GA_APPEND_VIA_PTR(item_type, gap) \
-  ga_append_via_ptr(gap, sizeof(item_type))
+#define GA_APPEND_VIA_PTR(item_type, gap) ga_append_via_ptr(gap, sizeof(item_type))
 
 #include "garray.h.generated.h"
 
