@@ -1083,4 +1083,76 @@ void ui_refresh(void)
       t.ok(res.count < nlines)
     end)
   end)
+  describe('Query iterator timeouts', function()
+    it('halts iter_captures and iter_matches and invokes on_timeout once', function()
+      local nlines = 2000
+      api.nvim_buf_set_lines(
+        0,
+        0,
+        -1,
+        true,
+        vim.split(string.rep('int x = 1;\n', nlines), '\n', { trimempty = true })
+      )
+
+      for _, method in ipairs({ 'iter_captures', 'iter_matches' }) do
+        local res = exec_lua(function(iter_method)
+          local parser = assert(vim.treesitter.get_parser(0, 'c'))
+          local root = parser:parse()[1]:root()
+          local q = vim.treesitter.query.parse('c', '(identifier) @id')
+          local timeouts = 0
+          local iter = q[iter_method](q, root, 0, nil, nil, {
+            timeout = 1e-6, -- 1ns
+            on_timeout = function()
+              timeouts = timeouts + 1
+            end,
+          })
+          local count = 0
+          while iter() do
+            count = count + 1
+          end
+          -- Calling the exhausted iterator again must not fire on_timeout twice.
+          iter()
+          return { count = count, timeouts = timeouts }
+        end, method)
+
+        eq(1, res.timeouts)
+        t.ok(res.count < nlines)
+      end
+    end)
+
+    it('halts when Lua predicates exceed timeout', function()
+      api.nvim_buf_set_lines(
+        0,
+        0,
+        -1,
+        true,
+        vim.split(string.rep('int x = 1;\n', 20), '\n', { trimempty = true })
+      )
+
+      local res = exec_lua(function()
+        vim.treesitter.query.add_predicate('slow-false?', function()
+          vim.uv.sleep(5)
+          return false
+        end, { force = true })
+        local parser = assert(vim.treesitter.get_parser(0, 'c'))
+        local root = parser:parse()[1]:root()
+        local q = vim.treesitter.query.parse('c', '((identifier) @id (#slow-false? @id))')
+        local timeouts = 0
+        local count = 0
+        for _ in
+          q:iter_captures(root, 0, nil, nil, {
+            timeout = 10,
+            on_timeout = function()
+              timeouts = timeouts + 1
+            end,
+          })
+        do
+          count = count + 1
+        end
+        return { timeouts = timeouts, count = count }
+      end)
+
+      eq({ timeouts = 1, count = 0 }, res)
+    end)
+  end)
 end)
