@@ -67,4 +67,27 @@ describe('matchparen', function()
       )
     end
   end)
+
+  it('uses the treesitter tree', function()
+    -- The bracket in the macro is not in a string or comment.
+    api.nvim_buf_set_lines(0, 0, -1, false, { 'void f(void) {', '#define X {', '}' })
+    n.exec_lua(function()
+      vim.treesitter.start(0, 'c')
+      vim.treesitter.get_parser():parse(true)
+    end)
+    --- @return integer[][]
+    local function highlighted(row, col)
+      api.nvim_win_set_cursor(0, { row, col })
+      return n.exec_lua(function()
+        require('nvim.matchparen').highlight_matching_pair()
+        local match = vim.fn.getmatches()[1] or {}
+        return { match.pos1, match.pos2 }
+      end)
+    end
+    eq({ { 1, 14, 1 }, { 3, 1, 1 } }, highlighted(1, 13))
+    eq({ { 3, 1, 1 }, { 1, 14, 1 } }, highlighted(3, 0))
+    -- Only 'matchpairs' are highlighted.
+    command('set matchpairs=(:)')
+    eq({}, highlighted(1, 13))
+  end)
 end)
