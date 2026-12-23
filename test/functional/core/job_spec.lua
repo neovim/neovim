@@ -1525,3 +1525,150 @@ describe('pty process teardown', function()
     ]])
   end)
 end)
+
+describe('PTY drain limits', function()
+  before_each(function()
+    skip(is_os('win'), 'requires POSIX PTY behavior')
+    clear()
+    skip(fn.executable('python3') == 0, 'missing python3 command')
+  end)
+
+  local function run_detached_pty(opts)
+    local pid_file = t.tmpname(false)
+    local done = false
+    local function read_pid()
+      local file = io.open(pid_file, 'r')
+      if not file then
+        return nil
+      end
+      local pid = tonumber(file:read('*a'))
+      file:close()
+      return pid and pid > 0 and pid or nil
+    end
+
+    finally(function()
+      local pid = read_pid()
+      if pid then
+        pcall(vim.uv.kill, pid, 9)
+      end
+      if not done then
+        n.get_session():close('kill', true)
+        n.set_session(nil)
+      end
+    end)
+
+    local writer = t.dedent(([[
+      import os, signal, sys, time
+      r_fd, w_fd = os.pipe()
+      if os.fork() == 0:
+          os.close(r_fd)
+          signal.signal(signal.SIGHUP, signal.SIG_IGN)
+          signal.signal(signal.SIGPIPE, signal.SIG_IGN)
+          os.setsid()
+          signal.alarm(10)
+          with open(sys.argv[1], 'w') as f:
+              f.write(str(os.getpid()))
+          os.write(1, b'START_MARKER\n')
+          os.write(w_fd, b'1')
+          os.close(w_fd)
+          while True:
+              try:
+                  os.write(1, b'foobar\n')
+                  time.sleep(0.0001)
+              except OSError:
+                  break
+          os._exit(0)
+      os.close(w_fd)
+      os.read(r_fd, 1)
+      os.close(r_fd)
+      time.sleep(0.01)
+      os._exit(%d)
+    ]]):format(opts.exit_code or 0))
+
+    exec_lua(function(code, pf, o)
+      local chunks, events = {}, {}
+      local tmr = assert(vim.uv.new_timer())
+      tmr:start(0, 1, function()
+        vim.uv.sleep(4)
+      end)
+      vim.fn.jobstart({ 'python3', '-c', code, pf }, {
+        term = o.term,
+        pty = not o.term or nil,
+        stdout_buffered = o.buffered,
+        on_stdout = not o.term and function(_, data)
+          if #data == 1 and data[1] == '' then
+            events[#events + 1] = 'eof'
+          else
+            if o.buffered or events[#events] ~= 'data' then
+              events[#events + 1] = 'data'
+            end
+            chunks[#chunks + 1] = table.concat(data, '\n')
+          end
+        end or nil,
+        on_exit = function(_, exit_code)
+          tmr:close()
+          events[#events + 1] = 'exit:' .. exit_code
+          vim.rpcnotify(0, 'done', {
+            events = events,
+            has_marker = table.concat(chunks):find('^START_MARKER\r?\n') ~= nil,
+          })
+        end,
+      })
+    end, writer, pid_file, opts)
+
+    local msg = next_msg(3000)
+    eq({ 'notification', 'done' }, { msg and msg[1], msg and msg[2] })
+    done = true
+    ok(read_pid() ~= nil)
+    return msg[3][1]
+  end
+
+  it('recovers automatically when detached writer outlives PTY child', function()
+    local res = run_detached_pty({ term = true, exit_code = 7 })
+    eq({ 'exit:7' }, res.events)
+    assert_alive()
+  end)
+
+  it('delivers buffered stdout once before on_exit on detached PTY cutoff', function()
+    local res = run_detached_pty({ buffered = true })
+    eq({ events = { 'data', 'exit:0' }, has_marker = true }, res)
+  end)
+
+  it('delivers standalone EOF once before on_exit for unbuffered stdout on cutoff', function()
+    local res = run_detached_pty({ buffered = false })
+    eq({ events = { 'data', 'eof', 'exit:0' }, has_marker = true }, res)
+  end)
+
+  it('preserves exact finite PTY output exceeding 1 MiB and final partial line', function()
+    local size = 1024 * 1024 + 100
+    exec_lua(function(nbytes)
+      local chunks, events = {}, {}
+      local cmd = 'import sys; b = sys.stdout.buffer; b.write(b"X" * %d + b"TAIL"); b.flush()'
+      vim.fn.jobstart({ 'python3', '-c', cmd:format(nbytes) }, {
+        pty = true,
+        on_stdout = function(_, data)
+          if #data == 1 and data[1] == '' then
+            events[#events + 1] = 'eof'
+          else
+            if events[#events] ~= 'data' then
+              events[#events + 1] = 'data'
+            end
+            chunks[#chunks + 1] = table.concat(data, '\n')
+          end
+        end,
+        on_exit = function(_, code)
+          events[#events + 1] = 'exit:' .. code
+          vim.rpcnotify(0, 'done', {
+            exact = table.concat(chunks) == ('X'):rep(nbytes) .. 'TAIL',
+            events = events,
+          })
+        end,
+      })
+    end, size)
+
+    eq(
+      { 'notification', 'done', { { exact = true, events = { 'data', 'eof', 'exit:0' } } } },
+      next_msg(5000)
+    )
+  end)
+end)

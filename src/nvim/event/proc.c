@@ -28,6 +28,11 @@
 // For PTY processes SIGTERM is sent first (in case SIGHUP was not enough).
 #define KILL_TIMEOUT_MS 2000
 
+// Bound draining a normal Unix PTY master after the direct child exits (#38014),
+// while preserving finite output (#3030, #38011).
+#define PTY_FLUSH_TIMEOUT_NS (NS_PER_SEC / 10)
+#define PTY_FLUSH_MAX_BYTES ((size_t)1024 * 1024)
+
 /// Externally defined with gcov.
 #ifdef USE_GCOV
 void __gcov_flush(void);
@@ -357,12 +362,13 @@ static void flush_stream(Proc *proc, RStream *stream)
 
   size_t max_bytes = SIZE_MAX;
 #ifdef MSWIN
-  if (true) {
+  const bool use_pty_flush_limits = false;
 #else
-  // Don't limit remaining data size of PTY master unless when tearing down, as it may
-  // have more remaining data than system buffer size (at least on Linux). #3030
-  if (proc->type != kProcTypePty || proc_is_tearing_down) {
+  // Don't limit a normal PTY master to system_buffer_size, as it may have more
+  // remaining data than ARENA_BLOCK_SIZE (at least on Linux). #3030
+  const bool use_pty_flush_limits = proc->type == kProcTypePty && !proc_is_tearing_down;
 #endif
+  if (!use_pty_flush_limits) {
     // Maximal remaining data size of terminated process is system buffer size.
     // Also helps with a child process that keeps the output streams open. If it
     // keeps sending data, we only accept as much data as the system buffer size.
@@ -375,6 +381,9 @@ static void flush_stream(Proc *proc, RStream *stream)
     }
     max_bytes = stream->num_bytes + (size_t)system_buffer_size;
   }
+
+  const uint64_t start_time = use_pty_flush_limits ? os_hrtime() : 0;
+  const size_t start_bytes = stream->num_bytes;
 
   // Read remaining data.
   while (!stream->s.closed && stream->num_bytes < max_bytes && !got_int) {
@@ -390,11 +399,21 @@ static void flush_stream(Proc *proc, RStream *stream)
       multiqueue_process_events(stream->s.events);
     }
 
-    // Stream can be closed if it is empty.
-    if (num_bytes == stream->num_bytes) {
+    const bool empty = num_bytes == stream->num_bytes;
+    const bool cutoff = !empty && !stream->s.closed && use_pty_flush_limits
+                        && (stream->num_bytes - start_bytes >= PTY_FLUSH_MAX_BYTES
+                            || (os_hrtime() - start_time >= PTY_FLUSH_TIMEOUT_NS
+                                && !pty_proc_has_hangup((PtyProc *)proc)));
+    if (empty || cutoff) {
+      if (cutoff) {
+        rstream_stop(stream);
+      }
       if (stream->read_cb && !stream->did_eof) {
         // Stream callback could miss EOF handling if a child keeps the stream
         // open. But only send EOF if we haven't already.
+        if (cutoff) {
+          stream->did_eof = true;
+        }
         stream->read_cb(stream, stream->buffer, 0, stream->s.cb_data, true);
       }
       break;
