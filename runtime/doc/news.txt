@@ -121,7 +121,10 @@ PERFORMANCE
 
 PLUGINS
 
-• todo
+• |matchit| is now written in Lua, and is faster. To use the legacy Vimscript
+  plugin instead: >vim
+    packadd matchit
+<
 
 LIFECYCLE
 

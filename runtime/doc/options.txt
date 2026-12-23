@@ -4378,8 +4378,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	assignment, useful for languages like C and Java: >vim
 		au FileType c,cpp,java set mps+==:;
 
-<	For a more advanced way of using "%", see the matchit.vim plugin in
-	the $VIMRUNTIME/plugin directory. |add-local-help|
+<	For a more advanced way of using "%", see |matchit|.
 
 						*'matchtime'* *'mat'*
 'matchtime' 'mat'	number	(default 5)
