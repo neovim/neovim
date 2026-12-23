@@ -984,7 +984,7 @@ foldexpr({lnum})                                   *vim.treesitter.foldexpr()*
     Return: ~
         (`string`)
 
-get_captures({buf}, {start}, {stop})           *vim.treesitter.get_captures()*
+get_captures({buf}, {start}, {stop}, {opts})   *vim.treesitter.get_captures()*
     Returns highlight captures at a position, on a line, or overlapping a
     range.
 
@@ -999,7 +999,8 @@ get_captures({buf}, {start}, {stop})           *vim.treesitter.get_captures()*
 
     Each result includes the full captured node range, adjusted by directives
     such as `#offset!`, which may extend outside the requested range. Returns
-    an empty list if treesitter highlighting is not active in {buf}.
+    an empty list if treesitter highlighting is not active in {buf}, unless
+    `force` is set.
 
     Attributes: ~
         Since: 0.13.0
@@ -1009,6 +1010,9 @@ get_captures({buf}, {start}, {stop})           *vim.treesitter.get_captures()*
       • {start}  (`integer|[integer,integer]`) Start row or `{row, col}`
       • {stop}   (`integer|[integer,integer]?`) Stop row or `{row, col}`
                  (excluded)
+      • {opts}   (`table?`) Optional keyword arguments:
+                 • force (boolean) Use the parser of {buf} if highlighting is
+                   not active. (default: false)
 
     Return: ~
         (`vim.treesitter.CaptureInfo[]`)

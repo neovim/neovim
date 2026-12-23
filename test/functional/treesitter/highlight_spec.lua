@@ -2053,6 +2053,19 @@ describe('treesitter get_captures', function()
     }, captures(0, { 1, 7 }))
   end)
 
+  it('uses the parser with "force" if highlighting is not active', function()
+    command('set filetype=lua | lua vim.treesitter.stop()')
+    eq({}, captures(0, 1))
+    eq(
+      { 'variable', 'number' },
+      exec_lua(function()
+        return vim.tbl_map(function(c)
+          return c.capture
+        end, vim.treesitter.get_captures(0, 0, 1, { force = true }))
+      end)
+    )
+  end)
+
   it('applies range directives', function()
     exec_lua(function()
       vim.treesitter.stop()

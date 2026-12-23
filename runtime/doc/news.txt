@@ -136,6 +136,7 @@ TERMINAL
 TREESITTER
 
 • |Query:iter_matches()| supports specifying starting and ending columns.
+• |vim.treesitter.get_captures()| can be used without active highlighting.
 
 TUI
 
