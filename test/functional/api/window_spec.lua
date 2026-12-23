@@ -4170,5 +4170,98 @@ describe('API/win', function()
       exec_lua('vim.api.nvim_win_call(..., function() vim.cmd.wincmd "J" end)', t2_move_win)
       eq({ 'col', { { 'leaf', t2_other_win }, { 'leaf', t2_move_win } } }, fn.winlayout(2))
     end)
+
+    it('preserves tabpage curwin across nested nvim_buf_call and nvim_win_call #43432', function()
+      local tab1 = api.nvim_get_current_tabpage()
+      local win1 = api.nvim_get_current_win()
+      command('vsplit')
+      local win1_other = api.nvim_get_current_win()
+      api.nvim_set_current_win(win1)
+      command('tabnew')
+      local tab2 = api.nvim_get_current_tabpage()
+      local win2 = api.nvim_get_current_win()
+      local hidden = api.nvim_create_buf(false, true)
+
+      -- Cross-tab nvim_win_call -> nvim_buf_call(hidden) -> cross-tab nvim_win_call.
+      local inside = exec_lua(function(w1_other, w2, b, t1)
+        local got
+        vim.api.nvim_win_call(w1_other, function()
+          vim.api.nvim_buf_call(b, function()
+            vim.api.nvim_win_call(w2, function()
+              got = vim.api.nvim_tabpage_get_win(t1)
+            end)
+          end)
+        end)
+        return got
+      end, win1_other, win2, hidden, tab1)
+      eq(win1, inside)
+      eq(win1, api.nvim_tabpage_get_win(tab1))
+
+      -- Cross-tab nvim_win_call -> nvim_buf_call(hidden) -> same-tab nvim_win_call.
+      exec_lua(function(w1, b)
+        vim.api.nvim_win_call(w1, function()
+          vim.api.nvim_buf_call(b, function()
+            vim.api.nvim_win_call(w1, function() end)
+          end)
+        end)
+      end, win1, hidden)
+      eq(win1, api.nvim_tabpage_get_win(tab1))
+
+      -- Cross-tab nvim_win_call -> nvim_buf_call(hidden) -> :tabnext.
+      exec_lua(function(w1, b)
+        vim.api.nvim_win_call(w1, function()
+          vim.api.nvim_buf_call(b, function()
+            vim.cmd('tabnext')
+          end)
+        end)
+      end, win1, hidden)
+      eq(win1, api.nvim_tabpage_get_win(tab1))
+
+      -- Active tab nvim_buf_call(hidden) -> cross-tab nvim_win_call does not store temp ctx_win.
+      local tab2_inside = exec_lua(function(w1, b, t2)
+        local got
+        vim.api.nvim_buf_call(b, function()
+          vim.api.nvim_win_call(w1, function()
+            got = vim.api.nvim_tabpage_get_win(t2)
+          end)
+        end)
+        return got
+      end, win1, hidden, tab2)
+      eq(win2, tab2_inside)
+      eq(win2, api.nvim_tabpage_get_win(tab2))
+
+      -- Cross-tab statusline evaluation calling nvim_win_call does not corrupt curtab->tp_curwin.
+      local stl_inside = exec_lua(function(w1, t2)
+        local got
+        _G.test_stl_win_call = function()
+          vim.api.nvim_win_call(w1, function()
+            got = vim.api.nvim_tabpage_get_win(t2)
+          end)
+          return 'ok'
+        end
+        vim.api.nvim_eval_statusline('%{v:lua.test_stl_win_call()}', { winid = w1 })
+        _G.test_stl_win_call = nil
+        return got
+      end, win1, tab2)
+      eq(win2, stl_inside)
+      eq(win2, api.nvim_tabpage_get_win(tab2))
+
+      -- Closing an intermediate tabpage inside nested cross-tab nvim_win_call preserves tp_curwin.
+      command('tabnew')
+      local tab3 = api.nvim_get_current_tabpage()
+      local win3 = api.nvim_get_current_win()
+      command('vsplit')
+      local win3_other = api.nvim_get_current_win()
+      api.nvim_set_current_win(win3)
+      api.nvim_set_current_tabpage(tab1)
+      exec_lua(function(w2, w3_other)
+        vim.api.nvim_win_call(w2, function()
+          vim.api.nvim_win_call(w3_other, function()
+            vim.api.nvim_win_close(w2, true)
+          end)
+        end)
+      end, win2, win3_other)
+      eq(win3, api.nvim_tabpage_get_win(tab3))
+    end)
   end)
 end)

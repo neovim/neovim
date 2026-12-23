@@ -125,6 +125,7 @@ typedef struct {
   bool cs_curwin_xtab;        ///< cs_curwin was outside curtab (e.g. for cross-tab 'statusline').
   handle_T cs_prevwin;        ///< saved prevwin (ctx_switch())
   tabpage_T *cs_curtab;       ///< saved curtab (NULL: tabpage unchanged)
+  handle_T cs_nodisplay_tab;  ///< saved _ctx_nodisplay_tab
   bool cs_same_win;           ///< Visual.active was not reset
   bool cs_visual_active;      ///< saved Visual.active
   int cs_prompt_insert;       ///< saved b_prompt_insert

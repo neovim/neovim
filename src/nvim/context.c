@@ -68,6 +68,12 @@ static int _ctx_switch_depth = 0;
 /// curwin saved by the outermost curwin-changing ctx_switch() (0: none).
 static handle_T _ctx_saved_curwin = 0;
 
+/// Tabpage temporarily entered by the innermost cross-tab kCtxNoDisplay ctx_switch() (0: none).
+static handle_T _ctx_nodisplay_tab = 0;
+
+/// Nesting depth of kCtxNoDisplay ctx_switch() calls with a tabpage argument.
+static int _ctx_nodisplay_depth = 0;
+
 /// Namespace for the extmarks tracking a Context's kCtxVisual/kCtxMarks positions.
 static uint32_t ctx_marks_ns(void)
 {
@@ -574,6 +580,40 @@ win_T *ctx_saved_curwin(void)
   return _ctx_saved_curwin == 0 ? NULL : win_find_by_handle(_ctx_saved_curwin);
 }
 
+/// Returns a valid non-ctx_win window in `curtab` to store as `tp_curwin`, preferring `preferred`.
+static win_T *ctx_tab_curwin(win_T *preferred)
+{
+  if (!is_ctx_win(preferred) && win_valid(preferred)) {
+    return preferred;
+  }
+  win_T *saved = ctx_saved_curwin();
+  if (saved != NULL && !is_ctx_win(saved)) {
+    return saved;
+  }
+  if (curtab->tp_curwin != preferred
+      && !is_ctx_win(curtab->tp_curwin) && win_valid(curtab->tp_curwin)) {
+    return curtab->tp_curwin;
+  }
+  FOR_ALL_WINDOWS_IN_TAB(wp, curtab) {
+    if (!is_ctx_win(wp)) {
+      return wp;
+    }
+  }
+  return firstwin;
+}
+
+/// Switches curtab to `tp` without display side-effects, keeping a valid non-ctx_win `tp_curwin`
+/// on the tabpage being left (preserving `curtab->tp_curwin` if it was temporarily visited).
+static void ctx_switch_tabpage(tabpage_T *tp)
+{
+  win_T *const tp_curwin = curtab->handle == _ctx_nodisplay_tab
+                           ? ctx_tab_curwin(curtab->tp_curwin)
+                           : ctx_tab_curwin(curwin);
+  unuse_tabpage(curtab);
+  curtab->tp_curwin = tp_curwin;
+  use_tabpage(tp);
+}
+
 /// Prepares a temporary execution context. ctx_restore() MUST be called afterwards, also when this
 /// returns false.
 ///
@@ -650,9 +690,13 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
   if (tp != NULL) {
     cs->cs_curtab = curtab;
     if (flags & kCtxNoDisplay) {
-      unuse_tabpage(curtab);
-      use_tabpage(tp);
-    } else {
+      cs->cs_nodisplay_tab = _ctx_nodisplay_tab;
+      _ctx_nodisplay_depth++;
+      if (tp != curtab) {
+        ctx_switch_tabpage(tp);
+        _ctx_nodisplay_tab = tp->handle;
+      }
+    } else if (tp != curtab) {
       goto_tabpage_tp(tp, false, false);
     }
   }
@@ -728,15 +772,20 @@ void ctx_restore(CtxSwitch *cs)
 
   if (cs->cs_mode == kCtxSwitchWin) {
     // Window target: restore tabpage and curwin.
-    if (cs->cs_curtab != NULL && valid_tabpage(cs->cs_curtab)) {
+    if (cs->cs_curtab != NULL) {
       if (cs->cs_flags & kCtxNoDisplay) {
-        win_T *const old_tp_curwin = curtab->tp_curwin;
-
-        unuse_tabpage(curtab);
-        // Don't change the curwin of the tabpage we temporarily visited.
-        curtab->tp_curwin = old_tp_curwin;
-        use_tabpage(cs->cs_curtab);
-      } else {
+        assert(_ctx_nodisplay_depth > 0);
+        _ctx_nodisplay_depth--;
+        if (curtab == cs->cs_curtab) {
+          _ctx_nodisplay_tab = cs->cs_nodisplay_tab;
+        } else if (valid_tabpage(cs->cs_curtab)) {
+          // Don't change the curwin of a tabpage we temporarily visited.
+          ctx_switch_tabpage(cs->cs_curtab);
+          _ctx_nodisplay_tab = cs->cs_nodisplay_tab;
+        } else if (_ctx_nodisplay_depth == 0) {
+          _ctx_nodisplay_tab = 0;
+        }
+      } else if (curtab != cs->cs_curtab && valid_tabpage(cs->cs_curtab)) {
         goto_tabpage_tp(cs->cs_curtab, false, false);
       }
     }
@@ -746,6 +795,9 @@ void ctx_restore(CtxSwitch *cs)
     win_T *cwp = ctx_win_rest(cs);
 
     ctx_restore_curwin(cs, firstwin);
+    if (curtab->tp_curwin == cwp) {
+      curtab->tp_curwin = ctx_tab_curwin(curwin);
+    }
     // May need to restore insert-mode for a prompt buffer.
     // Pairs with the leaving_window() in ctx_switch().
     entering_window(curwin);
