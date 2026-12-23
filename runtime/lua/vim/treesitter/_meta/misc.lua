@@ -78,8 +78,11 @@ function TSQueryCursor:next_capture() end
 --- @return TSQueryMatch match
 function TSQueryCursor:next_match() end
 
+--- @return boolean
+function TSQueryCursor:timed_out() end
+
 --- @param node TSNode
 --- @param query TSQuery
---- @param opts? { start_row: integer, start_col: integer, end_row: integer, end_col: integer, max_start_depth?: integer, match_limit?: integer }
+--- @param opts? { start_row: integer, start_col: integer, end_row: integer, end_col: integer, max_start_depth?: integer, match_limit?: integer, timeout_ns?: number }
 --- @return TSQueryCursor
 function vim._create_ts_querycursor(node, query, opts) end
