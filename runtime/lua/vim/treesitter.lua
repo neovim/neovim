@@ -306,6 +306,30 @@ function M.get_captures_at_pos(buf, row, col)
   return M.get_captures(buf, { row, col })
 end
 
+--- Gets the parser used for highlighting, which can have another language than the filetype, or else
+--- the one for the filetype.
+---
+---@param buf integer
+---@return vim.treesitter.LanguageTree?
+local function get_highlights_parser(buf)
+  local highlighter = M.highlighter.active[buf]
+  if highlighter then
+    return highlighter.tree
+  end
+  return (M.get_parser(buf))
+end
+
+---@param buf integer
+---@param lang string
+---@return vim.treesitter.Query?
+local function get_highlights_query(buf, lang)
+  local highlighter = M.highlighter.active[buf]
+  if highlighter then
+    return highlighter:get_query(lang):query()
+  end
+  return M.query.get(lang, 'highlights')
+end
+
 --- Returns highlight captures at a position, on a line, or overlapping a range.
 ---
 --- {start} and {stop} can be a row number or a `{row, col}` pair. All rows and
@@ -319,14 +343,16 @@ end
 ---
 --- Each result includes the full captured node range, adjusted by directives such as
 --- `#offset!`, which may extend outside the requested range. Returns an empty list if
---- treesitter highlighting is not active in {buf}.
+--- treesitter highlighting is not active in {buf}, unless `force` is set.
 ---
 ---@since 15
 ---@param buf integer Buffer number (0 for current buffer)
 ---@param start integer|[integer,integer] Start row or `{row, col}`
 ---@param stop? integer|[integer,integer] Stop row or `{row, col}` (excluded)
+---@param opts? table Optional keyword arguments:
+---   - force (boolean) Use the parser of {buf} if highlighting is not active. (default: false)
 ---@return vim.treesitter.CaptureInfo[]
-function M.get_captures(buf, start, stop)
+function M.get_captures(buf, start, stop, opts)
   buf = vim._resolve_bufnr(buf)
 
   --- @type integer, integer, integer, integer
@@ -346,9 +372,9 @@ function M.get_captures(buf, start, stop)
     end_row, end_col = stop[1], stop[2]
   end
 
-  local buf_highlighter = M.highlighter.active[buf]
-
-  if not buf_highlighter or M._range.cmp_pos.ge(start_row, start_col, end_row, end_col) then
+  local force = opts and opts.force
+  local parser = (M.highlighter.active[buf] or force) and get_highlights_parser(buf)
+  if not parser or M._range.cmp_pos.ge(start_row, start_col, end_row, end_col) then
     return {}
   end
 
@@ -356,8 +382,8 @@ function M.get_captures(buf, start, stop)
   local query_range = { start_row, start_col, end_row, end_col } --- @type Range4
 
   -- Highlighting only parses visible ranges, so offscreen injections may be missing.
-  buf_highlighter.tree:parse(query_range)
-  buf_highlighter.tree:for_each_tree(function(tstree, tree)
+  parser:parse(query_range)
+  parser:for_each_tree(function(tstree, tree)
     if not tstree then
       return
     end
@@ -367,15 +393,14 @@ function M.get_captures(buf, start, stop)
       return
     end
 
-    local q = buf_highlighter:get_query(tree:lang())
-    local query = q:query()
+    local query = get_highlights_query(buf, tree:lang())
 
     -- Some injected languages may not have highlight queries.
     if not query then
       return
     end
 
-    local iter = query:iter_captures(root, buf_highlighter.bufnr, start_row, end_row, {
+    local iter = query:iter_captures(root, buf, start_row, end_row, {
       start_col = start_col,
       end_col = end_col,
     })
