@@ -144,7 +144,7 @@ function M.check_targets()
 
       if type == 'pager' then
         -- Close pager with `q`, same as `checkhealth`
-        api.nvim_buf_set_keymap(M.bufs.pager, 'n', 'q', '<Cmd>wincmd c<CR>')
+        api.nvim_buf_set_keymap(M.bufs.pager, 'n', 'q', '<Cmd>wincmd c<CR>', { nowait = true })
       elseif M.msg[type] then
         M.msg[type].prev_msg = '' -- Will no longer be visible.
       end
