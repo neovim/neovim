@@ -901,8 +901,8 @@ Example: >
 
 All expressions within one level are parsed from left to right.
 
-Expression nesting is limited to 1000 levels deep (300 when build with MSVC)
-to avoid running out of stack and crashing. *E1169*
+Expression nesting is limited to 1000 levels deep (300 on MS-Windows) to
+avoid running out of stack and crashing. *E1169*
 
 
 ------------------------------------------------------------------------------
