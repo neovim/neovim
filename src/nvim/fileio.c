@@ -3833,12 +3833,16 @@ bool match_file_pat(char *pattern, regprog_T **prog, char *fname, char *sfname, 
 ///
 /// @param list list of patterns to match
 /// @param sfname short file name
-/// @param ffname full file name
+/// @param ffname full file name, or NULL to expand from "sfname"
 ///
 /// @return true if there was a match
 bool match_file_list(char *list, char *sfname, char *ffname)
-  FUNC_ATTR_WARN_UNUSED_RESULT FUNC_ATTR_NONNULL_ARG(1, 3)
+  FUNC_ATTR_WARN_UNUSED_RESULT FUNC_ATTR_NONNULL_ARG(1)
 {
+  assert(ffname != NULL || sfname != NULL);
+
+  bool match = false;
+  char *ffname_alloc = NULL;
   char *tail = path_tail(sfname);
 
   // try all patterns in 'wildignore'
@@ -3851,13 +3855,19 @@ bool match_file_list(char *list, char *sfname, char *ffname)
     if (regpat == NULL) {
       break;
     }
-    bool match = match_file_pat(regpat, NULL, ffname, sfname, tail, (int)allow_dirs);
+    if (allow_dirs && ffname == NULL) {
+      ffname_alloc = FullName_save(sfname, false);
+      assert(ffname_alloc != NULL);
+      ffname = ffname_alloc;
+    }
+    match = match_file_pat(regpat, NULL, ffname, sfname, tail, (int)allow_dirs);
     xfree(regpat);
     if (match) {
-      return true;
+      break;
     }
   }
-  return false;
+  xfree(ffname_alloc);
+  return match;
 }
 
 /// Convert the given pattern "pat" which has shell style wildcards in it, into
