@@ -317,9 +317,9 @@ end
 --- With {stop}, return captures that overlap the range. The stop position is
 --- excluded; a row number excludes that row. Empty ranges return no captures.
 ---
---- Each result includes the full captured node range, which may extend outside the
---- requested range. Returns an empty list if treesitter highlighting is not active
---- in {buf}.
+--- Each result includes the full captured node range, adjusted by directives such as
+--- `#offset!`, which may extend outside the requested range. Returns an empty list if
+--- treesitter highlighting is not active in {buf}.
 ---
 ---@since 15
 ---@param buf integer Buffer number (0 for current buffer)
@@ -381,6 +381,9 @@ function M.get_captures(buf, start, stop)
     })
     for id, node, metadata, match in iter do
       local nsrow, nscol, nerow, necol = node:range()
+      if metadata[id] then
+        nsrow, nscol, nerow, necol = M._range.unpack4(M.get_range(node, buf, metadata[id]))
+      end
       if M._range.intercepts({ nsrow, nscol, nerow, necol }, query_range) then
         ---@diagnostic disable-next-line: invisible
         local capture = query.captures[id] -- name of the capture in the query

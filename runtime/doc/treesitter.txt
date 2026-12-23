@@ -997,9 +997,9 @@ get_captures({buf}, {start}, {stop})           *vim.treesitter.get_captures()*
     With {stop}, return captures that overlap the range. The stop position is
     excluded; a row number excludes that row. Empty ranges return no captures.
 
-    Each result includes the full captured node range, which may extend
-    outside the requested range. Returns an empty list if treesitter
-    highlighting is not active in {buf}.
+    Each result includes the full captured node range, adjusted by directives
+    such as `#offset!`, which may extend outside the requested range. Returns
+    an empty list if treesitter highlighting is not active in {buf}.
 
     Attributes: ~
         Since: 0.13.0
