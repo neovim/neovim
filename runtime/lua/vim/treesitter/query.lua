@@ -958,7 +958,9 @@ end
 ---   - match_limit (integer) Set the maximum number of in-progress matches (Default: none).
 ---   - max_start_depth (integer) if non-zero, sets the maximum start depth
 ---     for each match. This is used to prevent traversing too deep into a tree.
+---   - on_timeout (fun()) Callback invoked once if iteration halts due to `timeout`.
 ---   - start_col (integer) Starting column for the search.
+---   - timeout (number) Maximum time in milliseconds before iteration halts (`0` or `nil` for no limit).
 ---
 ---@return (fun(end_line: integer|nil, end_col: integer|nil): integer, TSNode, vim.treesitter.query.TSMetadata, TSQueryMatch, TSTree):
 ---        capture-id, capture-node, metadata, match, tree
@@ -973,6 +975,10 @@ function Query:iter_captures(node, source, start_row, end_row, opts)
 
   start_row, end_row = value_or_node_range(start_row, end_row, node)
 
+  vim.validate('timeout', opts.timeout, 'number', true)
+  vim.validate('on_timeout', opts.on_timeout, 'function', true)
+  local on_timeout = opts.on_timeout
+
   local tree = node:tree()
   local cursor = vim._create_ts_querycursor(node, self.query, {
     start_row = start_row,
@@ -981,12 +987,14 @@ function Query:iter_captures(node, source, start_row, end_row, opts)
     end_col = opts.end_col or 0,
     max_start_depth = opts.max_start_depth,
     match_limit = opts.match_limit,
+    timeout_ns = opts.timeout and opts.timeout * 1e6,
   })
 
   -- For faster checks that a match is not in the cache.
   local highest_cached_match_id = -1
   ---@type table<integer, vim.treesitter.query.TSMetadata>
   local match_cache = {}
+  local notified_timeout = false
 
   ---@param end_line? integer
   ---@param end_col? integer
@@ -994,6 +1002,10 @@ function Query:iter_captures(node, source, start_row, end_row, opts)
     local capture, captured_node, match = cursor:next_capture()
 
     if not capture then
+      if on_timeout and not notified_timeout and cursor:timed_out() then
+        notified_timeout = true
+        on_timeout()
+      end
       return
     end
 
@@ -1084,7 +1096,9 @@ end
 ---   - match_limit (integer) Set the maximum number of in-progress matches (Default: none).
 ---   - max_start_depth (integer) if non-zero, sets the maximum start depth
 ---     for each match. This is used to prevent traversing too deep into a tree.
+---   - on_timeout (fun()) Callback invoked once if iteration halts due to `timeout`.
 ---   - start_col (integer) Starting column for the search.
+---   - timeout (number) Maximum time in milliseconds before iteration halts (`0` or `nil` for no limit).
 ---
 ---@return (fun(): integer, table<integer, TSNode[]>, vim.treesitter.query.TSMetadata, TSTree): pattern-id, match, metadata, tree
 function Query:iter_matches(node, source, start, stop, opts)
@@ -1096,6 +1110,10 @@ function Query:iter_matches(node, source, start, stop, opts)
 
   start, stop = value_or_node_range(start, stop, node)
 
+  vim.validate('timeout', opts.timeout, 'number', true)
+  vim.validate('on_timeout', opts.on_timeout, 'function', true)
+  local on_timeout = opts.on_timeout
+
   local tree = node:tree()
   local cursor = vim._create_ts_querycursor(node, self.query, {
     start_row = start,
@@ -1104,12 +1122,19 @@ function Query:iter_matches(node, source, start, stop, opts)
     end_col = opts.end_col or 0,
     max_start_depth = opts.max_start_depth,
     match_limit = opts.match_limit,
+    timeout_ns = opts.timeout and opts.timeout * 1e6,
   })
+
+  local notified_timeout = false
 
   local function iter()
     local match = cursor:next_match()
 
     if not match then
+      if on_timeout and not notified_timeout and cursor:timed_out() then
+        notified_timeout = true
+        on_timeout()
+      end
       return
     end
 
