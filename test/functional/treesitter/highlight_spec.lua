@@ -2101,3 +2101,65 @@ describe('treesitter get_captures', function()
     eq({}, captures({ 99, 18 }, { 99, 19 }))
   end)
 end)
+
+describe('treesitter highlighting redrawtime', function()
+  it('disables highlighting on timeout without regex fallback and re-enables on CTRL-L', function()
+    clear()
+    local screen = Screen.new(65, 6)
+    exec_lua(function()
+      vim.g._ts_force_sync_parsing = true
+      vim.o.redrawtime = 10
+      _G.pred_calls = 0
+      _G.notifications = {}
+      vim.notify = function(msg, level)
+        _G.notifications[#_G.notifications + 1] = { msg, level }
+      end
+      vim.treesitter.query.add_predicate('slow?', function()
+        _G.pred_calls = _G.pred_calls + 1
+        vim.uv.sleep(15)
+        return true
+      end, { force = true })
+      vim.treesitter.query.set('c', 'highlights', '((identifier) @type (#slow? @type))')
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'int a = 1;', 'int b = 2;', 'int c = 3;' })
+      vim.treesitter.start(0, 'c')
+    end)
+
+    screen:expect([[
+      ^int {6:a} = 1;                                                       |
+      int b = 2;                                                       |
+      int c = 3;                                                       |
+      {1:~                                                                }|*2
+                                                                       |
+    ]])
+    eq(
+      { { "'redrawtime' exceeded, treesitter highlighting disabled", vim.log.levels.WARN } },
+      exec_lua('return _G.notifications')
+    )
+    eq(true, api.nvim_buf_get_var(0, 'ts_highlight'))
+    eq('', api.nvim_get_option_value('syntax', { buf = 0 }))
+
+    local calls_after_timeout = exec_lua('return _G.pred_calls')
+    -- Subsequent redraws stay disabled (preserving already-drawn highlights on non-dirty lines).
+    feed('j')
+    screen:expect([[
+      int {6:a} = 1;                                                       |
+      ^int b = 2;                                                       |
+      int c = 3;                                                       |
+      {1:~                                                                }|*2
+                                                                       |
+    ]])
+    eq(calls_after_timeout, exec_lua('return _G.pred_calls'))
+
+    -- Setting redrawtime=0 (unlimited) and pressing <C-l> re-enables highlighting.
+    command('set redrawtime=0')
+    feed('<C-l>')
+    screen:expect([[
+      int {6:a} = 1;                                                       |
+      ^int {6:b} = 2;                                                       |
+      int {6:c} = 3;                                                       |
+      {1:~                                                                }|*2
+                                                                       |
+    ]])
+    eq(calls_after_timeout + 3, exec_lua('return _G.pred_calls'))
+  end)
+end)

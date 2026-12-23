@@ -421,6 +421,7 @@ error('Cannot require a meta file')
 --- @field on_range? fun(_: "range", winid: integer, bufnr: integer, start_row: integer, start_col: integer, end_row: integer, end_col: integer): boolean?
 --- @field on_start? fun(_: "start", tick: integer): boolean?
 --- @field on_win? fun(_: "win", winid: integer, bufnr: integer, toprow: integer, botrow: integer): boolean?
+--- @field _on_clear? fun(_: "clear")
 --- @field _on_conceal? fun(_: "conceal", winid: integer, bufnr: integer, row: integer)
 --- @field _on_conceal_line? fun(_: "conceal_line", winid: integer, bufnr: integer, row: integer)
 --- @field _on_hl_def? fun(_: "hl_def")

@@ -298,6 +298,17 @@ void decor_providers_invoke_end(void)
   decor_check_to_be_deleted();
 }
 
+/// Invokes the `_on_clear` callback when the screen is cleared with CTRL-L.
+void decor_providers_invoke_clear(void)
+{
+  for (size_t i = 0; i < kv_size(decor_providers); i++) {
+    DecorProvider *p = &kv_A(decor_providers, i);
+    if (p->state != kDecorProviderDisabled && p->clear != LUA_NOREF) {
+      decor_provider_invoke((int)i, "clear", p->clear, (Array)ARRAY_DICT_INIT, true, NULL);
+    }
+  }
+}
+
 /// Mark all cached state of per-namespace highlights as invalid. Revalidate
 /// current namespace.
 ///
@@ -350,6 +361,7 @@ void decor_provider_clear(DecorProvider *p)
   NLUA_CLEAR_REF(p->spell_nav);
   NLUA_CLEAR_REF(p->conceal_line);
   NLUA_CLEAR_REF(p->conceal);
+  NLUA_CLEAR_REF(p->clear);
   p->state = kDecorProviderDisabled;
 }
 
