@@ -1730,4 +1730,80 @@ describe('treesitter parser API', function()
       )
     end)
   end)
+
+  it(
+    'aborts async parse on injection query timeout without committing partial injections',
+    function()
+      insert(dedent [[
+      >lua
+        local a = 1
+      <
+
+      >lua
+        local b = 2
+      <
+    ]])
+
+      local res = exec_lua(function()
+        vim.o.redrawtime = 10
+        vim.treesitter.query.add_predicate('slow-false?', function()
+          vim.uv.sleep(15)
+          return false
+        end, { force = true })
+
+        local parser = require('vim.treesitter.languagetree').new(0, 'vimdoc', {
+          injections = {
+            vimdoc = [[
+            ((codeblock) @_cb (#slow-false? @_cb))
+            ((codeblock (language) @injection.language (code) @injection.content)
+              (#set! injection.include-children))
+          ]],
+          },
+        })
+
+        local first_err, first_trees
+        local done = false
+        parser:parse(true, function(err, trees)
+          first_err, first_trees = err, trees
+          done = true
+        end)
+        vim.wait(1000, function()
+          return done
+        end)
+
+        local children_after_timeout = vim.tbl_keys(parser:children())
+        local valid_after_timeout = parser:is_valid()
+
+        -- With redrawtime=0 (unlimited), re-running async parse completes and adds injections.
+        vim.o.redrawtime = 0
+        local second_err
+        done = false
+        parser:parse(true, function(err)
+          second_err = err
+          done = true
+        end)
+        vim.wait(1000, function()
+          return done
+        end)
+
+        return {
+          first_err = first_err,
+          first_trees_nil = first_trees == nil,
+          children_after_timeout = children_after_timeout,
+          valid_after_timeout = valid_after_timeout,
+          second_err = second_err,
+          lua_trees = #parser:children().lua:trees(),
+        }
+      end)
+
+      eq({
+        first_err = 'TIMEOUT',
+        first_trees_nil = true,
+        children_after_timeout = {},
+        valid_after_timeout = false,
+        second_err = nil,
+        lua_trees = 2,
+      }, res)
+    end
+  )
 end)
