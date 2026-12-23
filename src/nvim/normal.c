@@ -29,6 +29,7 @@
 #include "nvim/cmdhist.h"
 #include "nvim/cursor.h"
 #include "nvim/decoration.h"
+#include "nvim/decoration_provider.h"
 #include "nvim/diff.h"
 #include "nvim/digraph.h"
 #include "nvim/drawscreen.h"
@@ -3254,6 +3255,7 @@ static void nv_clear(cmdarg_T *cap)
   FOR_ALL_WINDOWS_IN_TAB(wp, curtab) {
     wp->w_s->b_syn_slow = false;
   }
+  decor_providers_invoke_clear();
   redraw_later(curwin, UPD_CLEAR);
 }
 

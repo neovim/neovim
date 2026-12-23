@@ -5278,11 +5278,11 @@ vim.go.redrawdebug = vim.o.redrawdebug
 vim.go.rdb = vim.go.redrawdebug
 
 --- Time in milliseconds for redrawing the display.  Applies to
---- 'hlsearch', 'inccommand', `:match` highlighting, syntax highlighting,
---- and async `LanguageTree:parse()`.
+--- 'hlsearch', 'inccommand', `:match` highlighting, syntax and
+--- treesitter highlighting, and async `LanguageTree:parse()`.
 --- When redrawing takes more than this many milliseconds no further
 --- matches will be highlighted.
---- For syntax highlighting the time applies per window.  When over the
+--- For syntax and treesitter highlighting the time applies per window.  When over the
 --- limit syntax highlighting is disabled until `CTRL-L` is used.
 --- This is used to avoid that Vim hangs when using a very complicated
 --- pattern.
