@@ -250,6 +250,16 @@ describe(":substitute, 'inccommand' preserves", function()
     end)
   end
 
+  it('flags of :&&', function()
+    command('set inccommand=nosplit')
+    feed('ia a<CR>a a<Esc>:1s/a/b/<CR>:2s/a/c/g')
+    poke_eventloop()
+    feed('<Esc>:2&&<CR>')
+    expect([[
+      b a
+      b a]])
+  end)
+
   for _, case in pairs { '', 'split', 'nosplit' } do
     it('b:changedtick (inccommand=' .. case .. ')', function()
       command('set inccommand=' .. case)
