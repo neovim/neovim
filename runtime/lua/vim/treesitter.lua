@@ -411,6 +411,57 @@ function M.get_captures(buf, start, stop, opts)
   return matches
 end
 
+--- 'inccommand' restores the text and changedtick after each key, so caching makes previews cheap.
+local get_regions = vim.func._memoize('concat', function(buf, first, last, _changedtick, _source)
+  local size = api.nvim_buf_get_offset(buf, api.nvim_buf_line_count(buf))
+  local regions = vim.defaulttable() --- @type table<string, [integer, integer][]>
+  for _, c in ipairs(M.get_captures(buf, first, last, { force = true })) do
+    local range = M._range.add_bytes(buf, { c.row, c.col, c.end_row, c.end_col })
+    table.insert(regions[c.capture .. '.'], { range[3] - size, range[6] - size })
+  end
+  return regions
+end)
+
+--- Gets a function that checks if a |:substitute| match is in {scope}, see |:s_@|. Positions are byte
+--- offsets relative to the end of the buffer, because the text before a match may have changed.
+---
+---@param scope string As typed: "@foo" includes "@foo.bar", "@foo." does not, "!@foo" is the inverse.
+---  "(" is reserved for nodes, see `sub_parse_flags()`.
+---@param first integer First row
+---@param last integer Last row (excluded)
+---@return (fun(start: integer, stop: integer): boolean)? # nil if there is no parser
+function M._sub_scope(scope, first, last)
+  local buf = api.nvim_get_current_buf()
+  local source = M.highlighter.active[buf] or M.get_parser(buf)
+  if not source then
+    return
+  end
+
+  local name = assert(scope:match('@(.*)'))
+  local matching = {} --- @type [integer, integer][]
+  for capture, regions in pairs(get_regions(buf, first, last, vim.b.changedtick, tostring(source))) do
+    if capture == name or vim.startswith(capture, name .. '.') then
+      vim.list_extend(matching, regions)
+    end
+  end
+  table.sort(matching, function(a, b)
+    return a[1] < b[1]
+  end)
+
+  -- Regions can overlap, so get the largest end up to each region.
+  local starts, stops = {}, { [0] = -math.huge } --- @type integer[], table<integer, number>
+  for i, region in ipairs(matching) do
+    starts[i], stops[i] = region[1], math.max(region[2], stops[i - 1])
+  end
+
+  return function(start, stop)
+    if vim.startswith(scope, '!') then
+      return stops[vim.list.bisect(starts, stop) - 1] <= start
+    end
+    return stop <= stops[vim.list.bisect(starts, start + 1) - 1]
+  end
+end
+
 --- Returns a list of highlight capture names under the cursor
 ---
 ---@param win integer|nil # |window-ID| or 0 for current window (default)
