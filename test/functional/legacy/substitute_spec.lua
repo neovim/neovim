@@ -227,4 +227,16 @@ describe(':substitute', function()
       {6:E)/down(^Y)}^                                                 |
     ]])
   end)
+
+  it('that is skipped does not change the flags of :&&', function()
+    insert('a a\na a')
+    exec([[
+      1s/a/b/
+      if 0
+        2s/a/b/g
+      endif
+      2&&
+    ]])
+    expect('b a\nb a')
+  end)
 end)

@@ -3328,6 +3328,9 @@ bool check_secure(void)
 /// Previous substitute replacement string
 static SubReplacementString old_sub = { NULL, 0, NULL };
 
+/// Previous substitute flags, used for ":&&"
+static subflags_T old_subflags = { .do_error = true, .do_ic = kSubHonorOptions };
+
 static int global_need_beginline;       // call beginline() after ":g"
 
 /// Get old substitute replacement string
@@ -3579,16 +3582,7 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
 
   int i = 0;
   regmmatch_T regmatch;
-  static subflags_T subflags = {
-    .do_all = false,
-    .do_ask = false,
-    .do_count = false,
-    .do_error = true,
-    .do_print = false,
-    .do_list = false,
-    .do_number = false,
-    .do_ic = kSubHonorOptions
-  };
+  subflags_T subflags = old_subflags;
   char *sub = NULL;  // init for GCC
   String pat = STRING_INIT;
   int delimiter;
@@ -3690,9 +3684,9 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
   }
 
   cmd = sub_parse_flags(cmd, &subflags, &which_pat);
-
-  bool save_do_all = subflags.do_all;  // remember user specified 'g' flag
-  bool save_do_ask = subflags.do_ask;  // remember user specified 'c' flag
+  if (!eap->skip) {
+    old_subflags = subflags;
+  }
 
   // check for a trailing count
   cmd = skipwhite(cmd);
@@ -4151,7 +4145,7 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
           }
           // Save flags for recursion.  They can change for e.g.
           // :s/^/\=execute("s#^##gn")
-          subflags_T subflags_save = subflags;
+          subflags_T subflags_save = old_subflags;
 
           // Disallow changing text or switching window in an expression.
           textlock++;
@@ -4167,7 +4161,7 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
           // If getting the substitute string caused an error, don't do
           // the replacement.
           // Don't keep flags set by a recursive call
-          subflags = subflags_save;
+          old_subflags = subflags_save;
           if (sublen == 0 || aborting() || subflags.do_count) {
             curbuf->b_p_ma = save_ma;
             sandbox = save_sandbox;
@@ -4548,10 +4542,6 @@ skip:
 
   vim_regfree(regmatch.regprog);
   xfree(sub);
-
-  // Restore the flag values, they can be used for ":&&".
-  subflags.do_all = save_do_all;
-  subflags.do_ask = save_do_ask;
 
   int retv = 0;
 
@@ -4995,7 +4985,10 @@ int ex_substitute_preview(exarg_T *eap, int cmdpreview_ns, handle_T cmdpreview_b
   // Only preview once the pattern delimiter has been typed
   if (*eap->arg && !ASCII_ISALNUM(*eap->arg)) {
     char *save_eap = eap->arg;
+    // Also restores flags changed by a ":s" in the replacement expression.
+    subflags_T save_subflags = old_subflags;
     int retv = do_sub(eap, profile_setlimit(p_rdt), cmdpreview_ns, cmdpreview_bufnr);
+    old_subflags = save_subflags;
     eap->arg = save_eap;
     return retv;
   }
