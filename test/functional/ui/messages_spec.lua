@@ -2299,20 +2299,22 @@ describe('ui/builtin messages', function()
     feed([[:echo "one\ntwo\nthree"<CR>]])
     screen:expect({ any = 'Press ENTER' })
     exec_lua(function()
-      _G.prompts = 0
+      _G.messages = {}
       local ns = vim.api.nvim_create_namespace('')
       vim.ui_attach(ns, { ext_messages = true }, function(event, _, content)
-        if event == 'msg_show' and content[#content][2]:find('Press ENTER') then
-          _G.prompts = _G.prompts + 1
+        if event == 'msg_show' then
+          table.insert(_G.messages, content[#content][2])
         end
       end)
+      vim.schedule(function()
+        print('from event')
+      end)
     end)
-    for _ = 1, 3 do
-      eq('r', api.nvim_get_mode().mode)
-    end
+    poke_eventloop()
+    eq('r', api.nvim_get_mode().mode)
     feed('<CR>')
     eq('n', api.nvim_get_mode().mode)
-    eq(0, exec_lua('return _G.prompts'))
+    eq({ 'from event' }, exec_lua('return _G.messages'))
   end)
 
   it('pending hit-enter prompt is not cleared by a forced redraw', function()

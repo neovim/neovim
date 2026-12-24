@@ -1412,7 +1412,8 @@ void wait_return(int redraw)
     redraw_all_later(UPD_NOT_VALID);
   }
 
-  if (ui_has(kUIMessages)) {
+  // A message UI may attach while state_wait_key() is processing events.
+  if (ui_has(kUIMessages) && !no_wait_return) {
     prompt_for_input("Press any key to continue", HLF_M, true, NULL);
     return;
   }
