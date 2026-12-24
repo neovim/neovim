@@ -171,12 +171,11 @@ function M.indent(size, text, opts)
   --- Minimum common indent shared by all lines.
   local old_indent --- @type integer?
   local prefix = tabspaces and ' ' or nil -- Indent char (space or tab).
+  local line_pat = '\r?[^\r\n][^\n]*' -- Non-empty line.
   --- Check all non-empty lines, capturing leading whitespace (if any).
-  --- @diagnostic disable-next-line: no-unknown
-  for line_ws, extra in text:gmatch('([\t ]*)([^\n]+)') do
-    line_ws = tabspaces and line_ws:gsub('[\t]', tabspaces) or line_ws
-    -- XXX: blank line will miss the last whitespace char in `line_ws`, so we need to check `extra`.
-    line_ws = line_ws .. (extra:match('^%s+$') or '')
+  for line in text:gmatch(line_pat) do
+    local line_ws = assert(line:match('^[\t ]*'))
+    line_ws = tabspaces and line_ws:gsub('\t', tabspaces) or line_ws
     if 0 == #line_ws then
       -- Optimization: If any non-empty line has indent=0, there is no common indent.
       old_indent = 0
@@ -212,7 +211,7 @@ function M.indent(size, text, opts)
     return new_indent .. line_text
   end
 
-  return (text:gsub('[^\n]+', replace_line)), old_indent
+  return (text:gsub(line_pat, replace_line)), old_indent
 end
 
 return M
