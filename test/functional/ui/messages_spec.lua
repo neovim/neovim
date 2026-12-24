@@ -2295,6 +2295,26 @@ describe('ui/builtin messages', function()
     ]])
   end)
 
+  it('does not repeat the hit-enter prompt when a message UI attaches #43448', function()
+    feed([[:echo "one\ntwo\nthree"<CR>]])
+    screen:expect({ any = 'Press ENTER' })
+    exec_lua(function()
+      _G.prompts = 0
+      local ns = vim.api.nvim_create_namespace('')
+      vim.ui_attach(ns, { ext_messages = true }, function(event, _, content)
+        if event == 'msg_show' and content[#content][2]:find('Press ENTER') then
+          _G.prompts = _G.prompts + 1
+        end
+      end)
+    end)
+    for _ = 1, 3 do
+      eq('r', api.nvim_get_mode().mode)
+    end
+    feed('<CR>')
+    eq('n', api.nvim_get_mode().mode)
+    eq(0, exec_lua('return _G.prompts'))
+  end)
+
   it('pending hit-enter prompt is not cleared by a forced redraw', function()
     command('normal! ix')
     command('enew | au BufUnload <buffer> redrawstatus')

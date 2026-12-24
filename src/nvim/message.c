@@ -1482,10 +1482,14 @@ void wait_return(int redraw)
         const int prompt_row = msg_row;
         const int prompt_col = msg_col;
         if (!state_wait_key()) {
-          if (msg_row != prompt_row || msg_col != prompt_col) {
-            hit_return_msg(false);  // Show the prompt again, below the messages.
+          // An event may have attached a message UI. Redrawing the grid prompt
+          // would send a new msg_show event on every iteration.
+          if (!ui_has(kUIMessages)) {
+            if (msg_row != prompt_row || msg_col != prompt_col) {
+              hit_return_msg(false);  // Show the prompt again, below the messages.
+            }
+            msg_cursor_goto(msg_row, msg_col);  // Events may move the cursor.
           }
-          msg_cursor_goto(msg_row, msg_col);  // Events may move the cursor.
           c = K_IGNORE;
           continue;
         }
