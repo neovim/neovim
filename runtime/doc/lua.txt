@@ -1054,7 +1054,8 @@ Option:append({value})                                      *vim.opt:append()*
 <
 
     Parameters: ~
-      • {value}  (`string`) Value to append
+      • {value}  (`string|string[]|table<string,string|integer|boolean>`)
+                 Value to append
 
 Option:get()                                                   *vim.opt:get()*
     Returns a Lua-representation of the option. Boolean, number and string
@@ -1112,7 +1113,8 @@ Option:prepend({value})                                    *vim.opt:prepend()*
 <
 
     Parameters: ~
-      • {value}  (`string`) Value to prepend
+      • {value}  (`string|string[]|table<string,string|integer|boolean>`)
+                 Value to prepend
 
 Option:remove({value})                                      *vim.opt:remove()*
     Remove a value from string-style options. See |:set-=|
@@ -1123,7 +1125,8 @@ Option:remove({value})                                      *vim.opt:remove()*
 <
 
     Parameters: ~
-      • {value}  (`string`) Value to remove
+      • {value}  (`string|string[]|table<string,string|integer|boolean>`)
+                 Value to remove
 
 vim.bo[{bufnr}]                                                       *vim.bo*
     Gets or sets buffer-scoped |options| on buffer {bufnr} (or "current
