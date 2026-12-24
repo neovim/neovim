@@ -7239,6 +7239,18 @@ bool set_ref_in_quickfix(int64_t copyID)
     return true;
   }
 
+  // Location list stacks that are waiting to be freed are no longer used
+  // by a window, but they are still freed later.
+  for (qf_delq_T *q = qf_delq_head; q != NULL; q = q->next) {
+    if (mark_quickfix_ctx(q->qi, copyID)) {
+      return true;
+    }
+
+    if (mark_quickfix_user_data(q->qi, copyID)) {
+      return true;
+    }
+  }
+
   FOR_ALL_TAB_WINDOWS(tp, win) {
     if (win->w_llist != NULL) {
       if (mark_quickfix_ctx(win->w_llist, copyID)
