@@ -1930,7 +1930,7 @@ static void topline_back(win_T *wp, lineoff_T *lp)
 // a (wrapped) text line.  Uses and sets "lp->fill".
 // Returns the height of the added line in "lp->height".
 // Lines below the last one are incredibly high.
-static void botline_forw(win_T *wp, lineoff_T *lp)
+static void botline_forw_winheight(win_T *wp, lineoff_T *lp, bool winheight)
 {
   if (lp->fill < win_get_fill(wp, lp->lnum + 1)) {
     // Add a filler line.
@@ -1940,15 +1940,110 @@ static void botline_forw(win_T *wp, lineoff_T *lp)
     lp->lnum++;
     lp->fill = 0;
     assert(wp->w_buffer != 0);
+    linenr_T first = lp->lnum;
     if (lp->lnum > wp->w_buffer->b_ml.ml_line_count) {
       lp->height = MAXCOL;
-    } else if (hasFolding(wp, lp->lnum, NULL, &lp->lnum)) {
+    } else if (hasFolding(wp, lp->lnum, &first, &lp->lnum)) {
       // Add a closed fold unless concealed.
-      lp->height = !decor_conceal_line(wp, lp->lnum - 1, false);
+      lp->height = !decor_conceal_line(wp, first - 1, false);
     } else {
-      lp->height = plines_win_nofill(wp, lp->lnum, true);
+      lp->height = plines_win_nofill(wp, lp->lnum, winheight);
     }
   }
+}
+
+static void botline_forw(win_T *wp, lineoff_T *lp)
+{
+  botline_forw_winheight(wp, lp, true);
+}
+
+static void step_topline_up(win_T *wp, lineoff_T *lo, int *skipp, int rows, bool do_sms)
+{
+  int take = MIN(rows, *skipp);
+  *skipp -= take;
+  rows -= take;
+  while (rows > 0) {
+    lineoff_T prev = *lo;
+    topline_back_winheight(wp, &prev, false);
+    if (prev.height > rows) {
+      if (do_sms && prev.height < MAXCOL && prev.fill == 0) {
+        *lo = prev;
+        *skipp = prev.height - rows;
+      }
+      break;
+    }
+    rows -= prev.height;
+    *lo = prev;
+  }
+}
+
+static void apply_topline(win_T *wp, lineoff_T lo, colnr_T skipcol)
+{
+  set_topline(wp, lo.lnum);
+  wp->w_topfill = lo.fill;
+  wp->w_skipcol = skipcol;
+  check_topfill(wp, false);
+}
+
+/// Shift `wp`'s top screen line by `delta` screen rows for 'splitkeep=screen'.
+void win_shift_topline(win_T *wp, int delta)
+{
+  if (wp->w_view_height <= 0 || (wp->w_p_scb && wp != curwin)) {
+    return;
+  }
+
+  const bool do_sms = wp->w_p_wrap && wp->w_p_sms;
+  const colnr_T prev_skipcol = wp->w_skipcol;
+  int skip = adjust_plines_for_skipcol(wp);
+  const bool down = delta > 0;
+  lineoff_T lo = { .lnum = wp->w_topline, .fill = wp->w_topfill };
+  hasFolding(wp, lo.lnum, &lo.lnum, NULL);
+  const int fill = win_get_fill(wp, lo.lnum);
+  lo.fill = MIN(lo.fill, fill);
+  int moved = 0;
+
+  if (down) {
+    int rem = delta + skip;
+    skip = 0;
+    lo = (lineoff_T){ .lnum = lo.lnum - 1, .fill = fill - lo.fill };
+    while (rem > 0) {
+      lineoff_T next = lo;
+      botline_forw_winheight(wp, &next, false);
+      if (next.height > rem) {
+        if (do_sms && next.height < MAXCOL && next.fill == 0) {
+          skip = rem;
+        }
+        break;
+      }
+      if (next.fill == 0 && next.lnum >= wp->w_buffer->b_ml.ml_line_count) {
+        break;
+      }
+      rem -= next.height;
+      lo = next;
+    }
+    lo.lnum++;
+    lo.fill = win_get_fill(wp, lo.lnum) - lo.fill;
+    moved = delta - rem + skip;
+  } else {
+    step_topline_up(wp, &lo, &skip, -delta, do_sms);
+  }
+
+  const colnr_T new_skipcol = skip > 0 ? skipcol_from_plines(wp, skip) : 0;
+  if (lo.lnum == wp->w_topline && lo.fill == wp->w_topfill && new_skipcol == prev_skipcol) {
+    return;
+  }
+
+  apply_topline(wp, lo, new_skipcol);
+  if (down && moved > 0) {
+    validate_botline_win(wp);
+    int back = MIN(wp->w_empty_rows, moved);
+    if (back > 0) {
+      lo = (lineoff_T){ .lnum = wp->w_topline, .fill = wp->w_topfill };
+      step_topline_up(wp, &lo, &skip, back, do_sms);
+      apply_topline(wp, lo, skip > 0 ? skipcol_from_plines(wp, skip) : 0);
+    }
+  }
+  redraw_later(wp, wp->w_skipcol != prev_skipcol ? UPD_NOT_VALID : UPD_SOME_VALID);
 }
 
 // Recompute topline to put the cursor at the top of the window.

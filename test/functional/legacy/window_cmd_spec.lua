@@ -391,6 +391,235 @@ describe('splitkeep', function()
     eq(65, fn.line('.'))
     eq(50, fn.line('w0'))
   end)
+
+  for nvirt = 1, 2 do
+    it(('keeps screen rows across splits with %d virtual lines'):format(nvirt), function()
+      screen:try_resize(40, 20)
+      local win = exec_lua(function(count)
+        vim.o.laststatus = 3
+        vim.o.wrap = false
+        vim.o.splitkeep = 'screen'
+        local buf = vim.api.nvim_get_current_buf()
+        vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.fn['repeat']({ 'text' }, 100))
+        local ns = vim.api.nvim_create_namespace('splitkeep_filler')
+        local virtual = vim.fn['repeat']({ { { 'virtual', 'Comment' } } }, count)
+        for row = 0, 99 do
+          vim.api.nvim_buf_set_extmark(buf, ns, row, 0, {
+            virt_lines = virtual,
+            virt_lines_above = true,
+          })
+        end
+        vim.api.nvim_win_set_cursor(0, { 50, 0 })
+        vim.cmd('normal! zz')
+        vim.cmd('redraw')
+        return vim.api.nvim_get_current_win()
+      end, nvirt)
+
+      local function position()
+        return exec_lua(function(id)
+          local view = vim.api.nvim_win_call(id, vim.fn.winsaveview)
+          return { row = vim.fn.screenpos(id, 50, 1).row, top = view.topline, fill = view.topfill }
+        end, win)
+      end
+
+      local initial = position()
+      eq(9, initial.row)
+      for _ = 1, 4 do
+        local split = exec_lua(function(id)
+          local new_win = vim.api.nvim_win_call(id, function()
+            vim.cmd('aboveleft 6new')
+            return vim.api.nvim_get_current_win()
+          end)
+          vim.cmd('redraw')
+          return new_win
+        end, win)
+        local open = position()
+        eq(initial.row, open.row)
+        eq(1, open.fill)
+        api.nvim_win_close(split, true)
+        command('redraw')
+        eq(initial, position())
+      end
+    end)
+  end
+
+  it('keeps screen rows with wrapped lines, smoothscroll, and hidden BOF filler', function()
+    -- Wrapped top line taller than the shrunk window height (10 -> 3 -> 10).
+    screen:try_resize(12, 12)
+    exec_lua(function()
+      vim.o.laststatus = 3
+      vim.o.wrap = true
+      vim.o.splitkeep = 'screen'
+      local lines = { string.rep('a', 60) }
+      for i = 2, 20 do
+        lines[i] = tostring(i)
+      end
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+      vim.cmd('redraw')
+    end)
+    local win = api.nvim_get_current_win()
+    command('aboveleft 6new')
+    command('redraw')
+    eq(
+      4,
+      exec_lua(function(id)
+        return vim.api.nvim_win_call(id, vim.fn.winsaveview).topline
+      end, win)
+    )
+    command('close')
+    command('redraw')
+    eq(
+      1,
+      exec_lua(function(id)
+        return vim.api.nvim_win_call(id, vim.fn.winsaveview).topline
+      end, win)
+    )
+
+    -- Smoothscroll with initial skipcol > 0.
+    command('set smoothscroll')
+    exec_lua(function()
+      vim.fn.winrestview({ topline = 1, skipcol = 12, lnum = 2 })
+      vim.cmd('redraw')
+    end)
+    local before_sms = exec_lua(function(id)
+      local v = vim.api.nvim_win_call(id, vim.fn.winsaveview)
+      return { topline = v.topline, skipcol = v.skipcol, row2 = vim.fn.screenpos(id, 2, 1).row }
+    end, win)
+    eq(5, before_sms.row2)
+    command('aboveleft 2new')
+    command('redraw')
+    local open_sms = exec_lua(function(id)
+      local v = vim.api.nvim_win_call(id, vim.fn.winsaveview)
+      return { topline = v.topline, skipcol = v.skipcol, row2 = vim.fn.screenpos(id, 2, 1).row }
+    end, win)
+    eq(1, open_sms.topline)
+    eq(48, open_sms.skipcol)
+    eq(before_sms.row2, open_sms.row2)
+    command('close')
+    command('redraw')
+    local after_sms = exec_lua(function(id)
+      local v = vim.api.nvim_win_call(id, vim.fn.winsaveview)
+      return { topline = v.topline, skipcol = v.skipcol, row2 = vim.fn.screenpos(id, 2, 1).row }
+    end, win)
+    eq(before_sms, after_sms)
+
+    -- Short buffer with hidden BOF filler must not reveal filler on split.
+    exec_lua(function()
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'one', 'two', 'three' })
+      local ns = vim.api.nvim_create_namespace('bof_filler')
+      vim.api.nvim_buf_set_extmark(0, ns, 0, 0, {
+        virt_lines = { { { 'bof', 'Comment' } } },
+        virt_lines_above = true,
+      })
+      vim.fn.winrestview({ topline = 1, topfill = 0, skipcol = 0, lnum = 1 })
+      vim.cmd('redraw')
+    end)
+    command('aboveleft 2new')
+    command('redraw')
+    local bof_view = exec_lua(function(id)
+      return vim.api.nvim_win_call(id, vim.fn.winsaveview)
+    end, win)
+    eq(1, bof_view.topline)
+    eq(0, bof_view.topfill)
+    command('close')
+  end)
+
+  it('keeps screen rows across splits when crossing a closed fold', function()
+    screen:try_resize(40, 20)
+    local win = exec_lua(function()
+      vim.o.laststatus = 3
+      vim.o.wrap = false
+      vim.o.splitkeep = 'screen'
+      local lines = {}
+      for i = 1, 40 do
+        lines[i] = tostring(i)
+      end
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+      vim.wo.foldmethod = 'manual'
+      vim.cmd('5,10fold')
+      vim.fn.winrestview({ topline = 3, lnum = 15 })
+      vim.cmd('redraw')
+      return vim.api.nvim_get_current_win()
+    end)
+
+    local function position()
+      return exec_lua(function(id)
+        local v = vim.api.nvim_win_call(id, vim.fn.winsaveview)
+        return { row = vim.fn.screenpos(id, 15, 1).row, top = v.topline }
+      end, win)
+    end
+
+    local initial = position()
+    eq({ row = 8, top = 3 }, initial)
+
+    local split = exec_lua(function(id)
+      local new_win = vim.api.nvim_win_call(id, function()
+        vim.cmd('aboveleft 2new')
+        return vim.api.nvim_get_current_win()
+      end)
+      vim.cmd('redraw')
+      return new_win
+    end, win)
+    eq({ row = 8, top = 11 }, position())
+
+    api.nvim_win_close(split, true)
+    command('redraw')
+    eq(initial, position())
+  end)
+
+  it('keeps screen rows across splits with diff filler lines', function()
+    screen:try_resize(60, 20)
+    local win = exec_lua(function()
+      vim.o.laststatus = 3
+      vim.o.wrap = false
+      vim.o.splitkeep = 'screen'
+      local base = {}
+      for i = 1, 30 do
+        base[i] = tostring(i)
+      end
+      local with_extra = vim.deepcopy(base)
+      table.insert(with_extra, 6, 'extra1')
+      table.insert(with_extra, 7, 'extra2')
+
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, with_extra)
+      vim.cmd('diffthis')
+      vim.cmd('vnew')
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, base)
+      vim.cmd('diffthis')
+      -- Disable scrollbind so win_shift_topline() runs on this non-current window.
+      vim.wo.scrollbind = false
+      -- Disable diff folding so the buffer stays taller than the window and
+      -- EOF rollback does not undo the shift.
+      vim.wo.foldenable = false
+      vim.fn.winrestview({ topline = 4, lnum = 10 })
+      vim.cmd('redraw')
+      return vim.api.nvim_get_current_win()
+    end)
+
+    local function position()
+      return exec_lua(function(id)
+        local v = vim.api.nvim_win_call(id, vim.fn.winsaveview)
+        return { row = vim.fn.screenpos(id, 10, 1).row, top = v.topline, fill = v.topfill }
+      end, win)
+    end
+
+    local initial = position()
+    eq({ row = 9, top = 4, fill = 0 }, initial)
+
+    local split = exec_lua(function(id)
+      local new_win = vim.api.nvim_win_call(id, function()
+        vim.cmd('aboveleft 2new')
+        return vim.api.nvim_get_current_win()
+      end)
+      vim.cmd('redraw')
+      return new_win
+    end, win)
+    eq({ row = 9, top = 6, fill = 1 }, position())
+
+    api.nvim_win_close(split, true)
+    command('redraw')
+    eq(initial, position())
+  end)
 end)
 
 -- oldtest: Test_winfixsize_vsep_statusline()
