@@ -26,7 +26,9 @@ DIAGNOSTICS
 
 EDITOR
 
-• todo
+• |:undo| takes a line range, so ":{N}undo" undoes in line {N} instead of
+  jumping to change {N} (use ":undo {N}"), and its {N} is an argument, not a
+  count: use `vim.cmd.undo(N)` instead of `vim.cmd.undo({ count = N })`.
 
 EVENTS
 
@@ -86,6 +88,7 @@ EDITOR
 
 • Completion for |:find| and |:cd| now handles the "**N" depth limiter in
   'path' and 'cdpath'.
+• |:range-undo| undoes the latest change in a range of lines.
 
 EVENTS
 

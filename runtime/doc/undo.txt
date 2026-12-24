@@ -33,6 +33,12 @@ u							*u* *undo*
 			branch, not to redo or switch to a different undo
 			branch.
 
+							*:range-undo* *E5812*
+:{range}u[ndo]		Undo the latest change in {range}, keeping later
+			changes elsewhere. The undo is a new change, so |u|
+			reverts it. Repeat to undo older changes in {range}.
+			Fails if a later change modified the same lines.
+
 CTRL-R							*CTRL-R*
 			Redo [count] changes which were undone.
 

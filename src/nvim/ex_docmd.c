@@ -6843,7 +6843,23 @@ static void ex_bang(exarg_T *eap)
 /// ":undo".
 static void ex_undo(exarg_T *eap)
 {
-  if (eap->addr_count != 1) {
+  char *p = eap->arg;
+  int step = getdigits_int(&p, false, 0);
+  if (*skipwhite(p) != NUL || (p != eap->arg && eap->addr_count > 0)) {
+    semsg(_(e_trailing_arg), eap->arg);
+    return;
+  }
+
+  if (eap->addr_count > 0) {  // :{range}undo
+    if (eap->forceit) {
+      emsg(_(e_nobang));
+    } else {
+      u_undo_range(eap->line1, eap->line2);
+    }
+    return;
+  }
+
+  if (p == eap->arg) {
     if (eap->forceit) {
       u_undo_and_forget(1, true);   // :undo!
     } else {
@@ -6851,8 +6867,6 @@ static void ex_undo(exarg_T *eap)
     }
     return;
   }
-
-  linenr_T step = eap->line2;
 
   if (eap->forceit) {             // undo! 123
     // change number for "undo!" must be lesser than current change number

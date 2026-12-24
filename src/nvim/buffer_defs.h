@@ -507,6 +507,12 @@ struct file_buffer {
   time_t b_u_time_cur;         // uh_time of header below which we are now
   int b_u_save_nr_cur;         // file write nr after which we are now
 
+  // state of repeated ":{range}undo", see u_undo_range()
+  kvec_t(int) b_u_range_seqs;  // uh_seq of the changes undone so far
+  int b_u_range_base;          // b_u_seq_last before the first one
+  varnumber_T b_u_range_tick;  // b:changedtick after the last one
+  linenr_T b_u_range_lnum[6];  // first range, range as marks adjust it, lines to search
+
   // variables for "U" command in undo.c
   char *b_u_line_ptr;           // saved line for "U" command
   linenr_T b_u_line_lnum;       // line number of line in u_line
