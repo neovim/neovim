@@ -2707,7 +2707,7 @@ static void mirror_scrollback_rows(Terminal *term, buf_T *buf, size_t row, size_
         ml_replace_buf(buf, linenr, term->textbuf, true, false);
       } else {
         ml_append_buf(buf, buf->b_ml.ml_line_count, term->textbuf, 0, false);
-        appended_lines_buf(buf, buf->b_ml.ml_line_count, 1);
+        appended_lines_buf(buf, buf->b_ml.ml_line_count - 1, 1);
       }
       row++;
     }
@@ -3017,7 +3017,7 @@ static void refresh_scrollback(Terminal *term, buf_T *buf, bool resized)
     }
     while (buf->b_ml.ml_line_count < target_line_count) {
       ml_append_buf(buf, buf->b_ml.ml_line_count, "", 0, false);
-      appended_lines_buf(buf, buf->b_ml.ml_line_count, 1);
+      appended_lines_buf(buf, buf->b_ml.ml_line_count - 1, 1);
     }
     term->opts.read_pause_cb(false, term->opts.data);
     return;
@@ -3043,7 +3043,7 @@ static void refresh_scrollback(Terminal *term, buf_T *buf, bool resized)
   linenr_T target_line_count = (linenr_T)(scrollback_rows + (size_t)height);
   while (buf->b_ml.ml_line_count < target_line_count) {
     ml_append_buf(buf, buf->b_ml.ml_line_count, "", 0, false);
-    appended_lines_buf(buf, buf->b_ml.ml_line_count, 1);
+    appended_lines_buf(buf, buf->b_ml.ml_line_count - 1, 1);
   }
   if (resized && scrollback_rows >= old_scrollback_rows) {
     // The active screen shrank while history was preserved. Remove obsolete

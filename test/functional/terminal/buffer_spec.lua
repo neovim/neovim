@@ -1651,8 +1651,11 @@ describe('on_lines does not emit out-of-bounds line indexes when', function()
       function _G.register_callback(bufnr)
         _G.cb_error = ''
         vim.api.nvim_buf_attach(bufnr, false, {
-          on_lines = function(_, bufnr, _, firstline, _, _)
+          on_lines = function(_, bufnr, _, firstline, _, new_lastline)
             local status, msg = pcall(vim.api.nvim_buf_get_offset, bufnr, firstline)
+            if status then
+              status, msg = pcall(vim.api.nvim_buf_get_lines, bufnr, firstline, new_lastline, true)
+            end
             if not status then
               _G.cb_error = msg
             end
@@ -1678,6 +1681,17 @@ describe('on_lines does not emit out-of-bounds line indexes when', function()
       return _G.cb_error
     ]])
     eq('', cb_error)
+  end)
+
+  it('resizing a terminal window', function()
+    command('terminal')
+    sleep(500)
+    exec_lua([[_G.register_callback(0)]])
+    command('split')
+    sleep(200)
+    command('close')
+    sleep(200)
+    eq('', exec_lua([[return _G.cb_error]]))
   end)
 end)
 
