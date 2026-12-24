@@ -780,6 +780,11 @@ void getout(int exitval)
   set_vim_var_type(VV_EXITING, VAR_NUMBER);
   set_vim_var_nr(VV_EXITING, exitval);
 
+#ifdef UV_NVIM_FSEVENTS_SHUTDOWN
+  // Exit autocommands may stop watchers before loop_close() runs.
+  uv_nvim_begin_shutdown(&main_loop.uv);
+#endif
+
   // Set v:exitreason if not already set (e.g. by :restart).
   if (*get_vim_var_str(VV_EXITREASON) == NUL) {
     set_vim_var_string(VV_EXITREASON, S_LEN("quit"));
