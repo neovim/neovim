@@ -7422,4 +7422,30 @@ func Test_resize_stack_while_jumping()
   call Xtest_resize_stack_while_jumping('l')
 endfunc
 
+" Test for garbage collection while a location list stack is waiting to be
+" freed.  The use of freed memory was only detected with valgrind or ASan.
+func Test_gc_deferred_loclist_free()
+  let lines =<< trim END
+    let wincount = winnr('$')
+    new
+    call setloclist(0, [], ' ', {'title': 'old',
+          \ 'context': {'key': ['a', 'b']},
+          \ 'items': [{'filename': 'Xa', 'lnum': 1, 'user_data': {'u': [1]}}]})
+    augroup QfGcFree
+      au!
+      au QuickFixCmdPost lgetexpr ++once close | call test_garbagecollect_now()
+    augroup END
+    " Use a String, a List for :lgetexpr would be freed by the garbage
+    " collection
+    lgetexpr 'Xa:1:one'
+    call assert_equal(wincount, winnr('$'))
+    augroup QfGcFree
+      au!
+    augroup END
+    augroup! QfGcFree
+  END
+  call CheckSourceSuccess(lines)
+  %bw!
+endfunc
+
 " vim: shiftwidth=2 sts=2 expandtab
