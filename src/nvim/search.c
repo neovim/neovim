@@ -2778,22 +2778,15 @@ static void update_search_stat(int dirc, pos_T *pos, pos_T *cursor_pos, searchst
       && (dirc == 0 || dirc == '/' ? cur < cnt : cur > 1)) {
     cur += dirc == 0 ? 0 : dirc == '/' ? 1 : -1;
   } else {
-    proftime_T start;
+    proftime_T tm = profile_setlimit(timeout);
+    searchit_arg_T sia = { .sa_tm = &tm };
     bool done_search = false;
     pos_T endpos = { 0, 0, 0 };
     p_ws = false;
-    if (timeout > 0) {
-      start = profile_setlimit(timeout);
-    }
     while (!got_int && searchit(curwin, curbuf, &lastpos, &endpos,
                                 FORWARD, NULL, 0, 1, SEARCH_KEEP, RE_LAST,
-                                p_magic, NULL) != FAIL) {
+                                p_magic, &sia) != FAIL) {
       done_search = true;
-      // Stop after passing the time limit.
-      if (timeout > 0 && profile_passed_limit(start)) {
-        incomplete = 1;
-        break;
-      }
       cnt++;
       if (ltoreq(lastpos, p)) {
         cur = cnt;
@@ -2806,6 +2799,10 @@ static void update_search_stat(int dirc, pos_T *pos, pos_T *cursor_pos, searchst
         incomplete = 2;    // max count exceeded
         break;
       }
+    }
+    // searchit() fails after passing the time limit.
+    if (incomplete == 0 && profile_passed_limit(tm)) {
+      incomplete = 1;
     }
     if (got_int) {
       cur = -1;  // abort
