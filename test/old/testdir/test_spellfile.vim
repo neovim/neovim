@@ -1425,12 +1425,12 @@ func Test_spell_sug_tree_count_words_index_overflow()
   " VIMsug + v1, matching ts, SUGWORDTREE{node:1,BY_INDEX->1,'A'}, empty
   " SUGTABLE
   let sug = 0z56494D7375670100000000650000010000000201010000014100000000
-  call writefile(spl, 'Xrtp/spell/xx.utf-8.spl', 'b')
-  call writefile(sug, 'Xrtp/spell/xx.utf-8.sug', 'b')
+  call writefile(spl, 'Xrtp/spell/Xoverflow.utf-8.spl', 'b')
+  call writefile(sug, 'Xrtp/spell/Xoverflow.utf-8.sug', 'b')
 
   new
   set runtimepath+=./Xrtp
-  set spelllang=xx
+  set spelllang=Xoverflow
   set spell
   call assert_fails("call spellsuggest('helllo')", 'E782:')
 
@@ -1595,6 +1595,55 @@ func Test_aff_prefix_flags_repeated()
     set spell& spelllang&
     %bw!
   endtry
+endfunc
+
+" A zero length LWORDTREE in a spell file is valid: spell_read_tree() returns
+" without setting "byts".  Loading the matching .sug file still called
+" tree_count_words() for that tree and dereferenced the NULL pointer.
+func Test_spell_sug_tree_count_words_empty_wordtree()
+  call mkdir('Xemptytree/spell', 'pR')
+  " VIMspell v50, SN_SUGFILE(timestamp), SN_END, empty LWORDTREE,
+  " KWORDTREE and PREFIXTREE
+  let spl = 0z56494D7370656C6C320B00000000080102030405060708FF000000000000000000000000
+  " VIMsug v1, matching timestamp, empty SUGWORDTREE and empty SUGTABLE
+  let sug = 0z56494D7375670101020304050607080000000000000000
+  call writefile(spl, 'Xemptytree/spell/xx.utf-8.spl', 'b')
+  call writefile(sug, 'Xemptytree/spell/xx.utf-8.sug', 'b')
+
+  new
+  set runtimepath+=./Xemptytree
+  set spelllang=xx
+  set spell
+  " Unpatched: SEGV in tree_count_words() when the .sug file is loaded.
+  call assert_equal(v:t_list, type(spellsuggest('helloo')))
+
+  set spell& spelllang& runtimepath&
+  bwipe!
+  call delete('Xemptytree', 'rf')
+endfunc
+
+" The same for a zero length SUGWORDTREE in the suggest file, with a spell file
+" that does have a word tree.
+func Test_spell_sug_tree_count_words_empty_sugtree()
+  call mkdir('Xemptysug/spell', 'pR')
+  " VIMspell v50, SN_SUGFILE(timestamp), SN_END, LWORDTREE with word "a",
+  " empty KWORDTREE and PREFIXTREE
+  let spl = eval('0z56494D7370656C6C320B000000000800000000650000'
+        \ .. '01FF00000004016101000000000000000000')
+  " VIMsug v1, matching timestamp, empty SUGWORDTREE and empty SUGTABLE
+  let sug = 0z56494D7375670100000000650000010000000000000000
+  call writefile(spl, 'Xemptysug/spell/Xempty.utf-8.spl', 'b')
+  call writefile(sug, 'Xemptysug/spell/Xempty.utf-8.sug', 'b')
+
+  new
+  set runtimepath+=./Xemptysug
+  set spelllang=Xempty
+  set spell
+  " Unpatched: SEGV in tree_count_words() when the .sug file is loaded.
+  call assert_equal(v:t_list, type(spellsuggest('helloo')))
+
+  set spell& spelllang& runtimepath&
+  bwipe!
 endfunc
 
 " vim: shiftwidth=2 sts=2 expandtab
