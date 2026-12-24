@@ -7517,9 +7517,10 @@ static void prepare_preview_window(void)
 static void back_to_current_window(win_T *curwin_save)
 {
   if (curwin != curwin_save && win_valid(curwin_save)) {
-    // Return cursor to where we were
+    // Return cursor to where we were without letting 'splitkeep' move it.
     validate_cursor(curwin);
     redraw_later(curwin, UPD_VALID);
+    curwin_save->w_do_win_fix_cursor = false;
     win_enter(curwin_save, true);
   }
   g_do_tagpreview = 0;
