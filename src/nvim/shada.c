@@ -1011,6 +1011,8 @@ static void shada_read(FileDescriptor *const sd_reader, const int flags)
 
       if (cur_entry.data.search_pattern.is_last_used) {
         set_last_used_pattern(cur_entry.data.search_pattern.is_substitute_pattern);
+        // The other pattern is not the value of "/.
+        register_changed('/', kRegChangedShada, NULL);
         set_no_hlsearch(!cur_entry.data.search_pattern.highlighted);
       }
       // Do not free shada entry: its allocated memory was saved above.
