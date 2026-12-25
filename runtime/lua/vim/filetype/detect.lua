@@ -1955,16 +1955,21 @@ function M.tex(path, bufnr)
     local cpat =
       [[start\a\+\|setup\a\+\|usemodule\|enablemode\|enableregime\|setvariables\|useencoding\|usesymbols\|stelle\a\+\|verwende\a\+\|stel\a\+\|gebruik\a\+\|usa\a\+\|imposta\a\+\|regle\a\+\|utilisemodule\>]]
 
+    -- Find first non-comment line.
+    local firstNC = 0
     for i, l in ipairs(getlines(bufnr, 1, 1000)) do
-      -- Find first non-comment line
-      if not l:find('^%s*%%%S') then
-        -- Check the next thousand lines for a LaTeX or ConTeXt keyword.
-        for _, line in ipairs(getlines(bufnr, i, i + 1000)) do
-          if matchregex(line, [[\c^\s*\\\%(]] .. lpat .. [[\)]]) then
-            return 'tex'
-          elseif matchregex(line, [[\c^\s*\\\%(]] .. cpat .. [[\)]]) then
-            return 'context'
-          end
+      if l:find('^%s*[^%s%%]') then
+        firstNC = i
+        break
+      end
+    end
+    if firstNC > 0 then
+      -- Check the next thousand lines for a LaTeX or ConTeXt keyword.
+      for _, line in ipairs(getlines(bufnr, firstNC, firstNC + 1000)) do
+        if matchregex(line, [[\c^\s*\\\%(]] .. lpat .. [[\)]]) then
+          return 'tex'
+        elseif matchregex(line, [[\c^\s*\\\%(]] .. cpat .. [[\)]]) then
+          return 'context'
         end
       end
     end
