@@ -383,6 +383,18 @@ describe(':terminal buffer', function()
     command('bd!')
   end)
 
+  it('deleting buffer with a pending write does not hang #42508', function()
+    feed([[<C-\><C-N>]])
+    exec_lua(function()
+      vim.fn.chansend(vim.bo.channel, 'pending write\n')
+      vim.api.nvim_buf_delete(0, { force = true })
+      vim.wait(1, function()
+        return false
+      end)
+    end)
+    assert_alive()
+  end)
+
   it('correct size when switching buffers', function()
     local term_buf = api.nvim_get_current_buf()
     command('file foo | enew | vsplit')
