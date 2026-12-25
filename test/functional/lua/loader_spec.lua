@@ -95,6 +95,118 @@ describe('vim.loader', function()
     eq(2, exec_lua('return loadfile(...)()', tmp2))
   end)
 
+  local function setup_cache(dirlen)
+    local root = vim.fs.abspath(t.tmpname(false))
+    assert(t.mkdir(root))
+    t.finally(function()
+      n.rmdir(root)
+    end)
+    local dir = 'cache'
+    if dirlen and t.is_os('win') then
+      dir = ('x'):rep(math.max(1, dirlen - #root - 1))
+    end
+    exec_lua(function(path, cache)
+      local cwd = vim.fn.chdir(path)
+      vim.loader.path = cache
+      vim.loader.enable()
+      vim.fn.chdir(cwd)
+    end, root, dir)
+    return root, root .. '/' .. dir
+  end
+
+  it('bounds cache paths for long module names #25008 #29372', function()
+    -- On Windows leave less than 143 bytes for the filename under MAX_PATH.
+    local root, cache = setup_cache(160)
+    assert(t.mkdir(root .. '/lua'))
+    -- Percent encoding expands each '%' to three bytes. Only the middle differs.
+    local part = ('%'):rep(45)
+    for i = 1, 2 do
+      local path = root .. '/lua/' .. part .. i .. part .. '.lua'
+      t.write_file(path, 'return ' .. i, true)
+      assert(vim.uv.fs_utime(path, 0, 0))
+      eq(i, exec_lua('return assert(loadfile(...))()', path))
+      -- Binary-only mode cannot load the source, so this must hit the cache.
+      eq(i, exec_lua("return assert(loadfile(..., 'b'))()", path))
+    end
+
+    -- A size change must invalidate the shortened entry even with the same mtime.
+    local name = part .. '1' .. part
+    local path = root .. '/lua/' .. name .. '.lua'
+    t.write_file(path, 'return 42', true)
+    assert(vim.uv.fs_utime(path, 0, 0))
+    eq(
+      42,
+      exec_lua(function(dir, mod)
+        vim.opt.rtp:prepend(dir)
+        return require(mod)
+      end, root, name)
+    )
+
+    local files = vim.fn.readdir(cache)
+    eq(2, #files)
+    for _, file in ipairs(files) do
+      assert(#file <= 143, file)
+      if t.is_os('win') then
+        assert(#cache + 1 + #file < 260, file)
+      end
+    end
+  end)
+
+  it('checks the source path when two modules have the same slug', function()
+    local root = setup_cache()
+    exec_lua(function()
+      vim.fs.slug = function()
+        return 'same'
+      end
+    end)
+    for i = 1, 2 do
+      local path = root .. '/' .. ('%'):rep(50) .. i .. '.lua'
+      t.write_file(path, 'return ' .. i, true)
+      assert(vim.uv.fs_utime(path, 0, 0))
+      eq(i, exec_lua('return assert(loadfile(...))()', path))
+    end
+  end)
+
+  it('loads the source when the cache directory disappears', function()
+    local root, cache = setup_cache()
+    assert(vim.uv.fs_rmdir(cache))
+    local path = root .. '/module.lua'
+    t.write_file(path, 'return 42', true)
+    eq(42, exec_lua('return assert(loadfile(...))()', path))
+  end)
+
+  it('skips caching when the minimum slug would exceed MAX_PATH', function()
+    t.skip(not t.is_os('win'), 'N/A for non-Windows')
+    local root, cache = setup_cache(245)
+    local path = root .. '/module.lua'
+    t.write_file(path, 'return 42', true)
+    eq(42, exec_lua('return assert(loadfile(...))()', path))
+    eq({}, vim.fn.readdir(cache))
+  end)
+
+  it('can load long paths in a fast event', function()
+    local root, cache = setup_cache()
+    local path = root .. '/' .. ('%'):rep(50) .. '.lua'
+    t.write_file(path, 'return 42', true)
+    eq(
+      42,
+      exec_lua(function(name)
+        local ok, result
+        vim.uv.fs_stat(name, function()
+          ok, result = pcall(function()
+            return assert(loadfile(name))()
+          end)
+        end)
+        assert(vim.wait(1000, function()
+          return ok ~= nil
+        end))
+        assert(ok, result)
+        return result
+      end, path)
+    )
+    eq({}, vim.fn.readdir(cache))
+  end)
+
   it('indents error message #29809', function()
     local errmsg = exec_lua [[
       vim.loader.enable()

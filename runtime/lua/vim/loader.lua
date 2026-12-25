@@ -7,6 +7,7 @@ local loaders = package.loaders
 local _loadfile = loadfile
 
 local VERSION = 4
+local is_win = vim.fn.has('win32') == 1
 local is_appimage = (os.getenv('APPIMAGE') ~= nil)
 
 local M = {}
@@ -118,7 +119,8 @@ end
 
 --- Returns the cache file name
 --- @param name string can be a module name, or a file name
---- @return string file_name
+--- @return string? file_name
+--- @return string? key Source path for shortened names.
 local function cache_filename(name)
   if is_appimage then
     -- Avoid cache pollution caused by AppImage randomizing the program root. #31165
@@ -126,23 +128,41 @@ local function cache_filename(name)
     name = name:match('(/usr/.*)') or name
   end
 
-  local ret = ('%s/%s'):format(M.path, uri_encode(name, 'rfc2396'))
-  return ret:sub(-4) == '.lua' and (ret .. 'c') or (ret .. '.luac')
+  local encoded = uri_encode(name, 'rfc2396')
+  local file = encoded:sub(-4) == '.lua' and (encoded .. 'c') or (encoded .. '.luac')
+  -- eCryptfs limits each filename to 143 bytes. Windows also limits the full path. #29372 #25008
+  local limit = is_win and math.min(143, 259 - #M.path - 1) or 143
+  if #file <= limit then
+    return M.path .. '/' .. file
+  end
+
+  -- "=" distinguishes slugs from URI-encoded names. slug() needs Vimscript.
+  local maxlen = limit - #'=.luac'
+  if maxlen < 8 or vim.in_fast_event() then
+    return nil
+  end
+  file = '=' .. fs.slug(encoded, { maxlen = maxlen }) .. '.luac'
+  -- Slugs are not unique. Include the original path in the cache header.
+  return M.path .. '/' .. file, name .. '\0'
 end
 
 --- Saves the cache entry for a given module or file
 --- @param cname string cache filename
 --- @param hash vim.loader.CacheHash
 --- @param chunk function
-local function write_cachefile(cname, hash, chunk)
-  local f = assert(uv.fs_open(cname, 'w', 438))
+--- @param key? string
+local function write_cachefile(cname, hash, chunk, key)
+  local f = uv.fs_open(cname, 'w', 438)
+  if not f then
+    return
+  end
   local header = {
     VERSION,
     hash.size,
     hash.mtime.sec,
     hash.mtime.nsec,
   }
-  uv.fs_write(f, table.concat(header, ',') .. '\0')
+  uv.fs_write(f, table.concat(header, ',') .. '\0' .. (key or ''))
   uv.fs_write(f, string.dump(chunk))
   uv.fs_close(f)
 end
@@ -162,9 +182,10 @@ end
 
 --- Loads the cache entry for a given module or file
 --- @param cname string cache filename
+--- @param key? string
 --- @return vim.loader.CacheHash? hash
 --- @return string? chunk
-local function read_cachefile(cname)
+local function read_cachefile(cname, key)
   local data = readfile(cname, 438)
   if not data then
     return
@@ -193,9 +214,14 @@ local function read_cachefile(cname)
     mtime = { sec = sec, nsec = nsec },
   }
 
-  local chunk = data:sub(zero + 1)
+  if key then
+    if data:sub(zero + 1, zero + #key) ~= key then
+      return
+    end
+    zero = zero + #key
+  end
 
-  return hash, chunk
+  return hash, data:sub(zero + 1)
 end
 
 --- The `package.loaders` loader for Lua files using the cache.
@@ -214,8 +240,6 @@ local function loader_cached(modname)
   fs_stat_cache = nil
   return ("\n\tcache_loader: module '%s' not found"):format(modname)
 end
-
-local is_win = vim.fn.has('win32') == 1
 
 --- The `package.loaders` loader for libs
 --- @param modname string module name
@@ -260,10 +284,13 @@ end
 --- @return_overload nil, string error_message
 local function loadfile_cached(filename, mode, env)
   local modpath = normalize(assert(filename))
+  local cname, key = cache_filename(modpath)
+  if not cname then
+    return _loadfile(modpath, mode, env)
+  end
   local stat = fs_stat_cached(modpath)
-  local cname = cache_filename(modpath)
   if stat then
-    local e_hash, e_chunk = read_cachefile(cname)
+    local e_hash, e_chunk = read_cachefile(cname, key)
     if hash_eq(e_hash, stat) and e_chunk then
       -- found in cache and up to date
       local chunk, err = load(e_chunk, '@' .. modpath, mode, env)
@@ -275,7 +302,7 @@ local function loadfile_cached(filename, mode, env)
 
   local chunk, err = _loadfile(modpath, mode, env)
   if chunk and stat then
-    write_cachefile(cname, stat, chunk)
+    write_cachefile(cname, stat, chunk, key)
   end
   return chunk, err
 end
@@ -440,7 +467,8 @@ function M.enable(enable)
   M.enabled = enable
 
   if enable then
-    vim.fn.mkdir(fs.abspath(M.path), 'p')
+    M.path = fs.abspath(M.path)
+    vim.fn.mkdir(M.path, 'p')
     ---@diagnostic disable-next-line: global-in-non-module
     _G.loadfile = loadfile_cached
     -- add Lua loader
