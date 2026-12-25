@@ -306,6 +306,20 @@ func Test_blob_index_assign()
       LET b[3 : 4] = 0z3344
   END
   call CheckLegacyAndVim9Failure(lines, 'E979:')
+
+  " A value that is not a Blob, through "any" in a compiled function, must
+  " not be used as a Blob.  Only detected with ASan for some values.
+  for v in ["'ab'", '7', '1.5', 'true', '(1, 2)', '[1, 2]', '{a: 1}',
+        \ 'null_blob']
+    let lines =<< trim eval END
+      var b: any = 0z00112233
+      var v: any = {v}
+      b[1 : 2] = v
+    END
+    call CheckDefExecFailure(lines, 'E709: [:] requires a List or Blob value', 3)
+  endfor
+  call CheckLegacyAndVim9Failure(['VAR b = 0z0011', 'LET b[0 : 1] = v:_null_blob'],
+        \ 'E709: [:] requires a List or Blob value')
 endfunc
 
 func Test_blob_for_loop()
