@@ -210,7 +210,7 @@ msgstr ""
 msgid ""
 "\n"
 "Note: process STILL RUNNING: "
-msgstr ""
+msgstr "\n注意：程序仍在執行："
 
 #, fuzzy, c-format
 msgid ""
@@ -224,12 +224,12 @@ msgstr ""
 msgid ""
 "\n"
 "See \":help startup-options\" for all options.\n"
-msgstr ""
+msgstr "\n所有選項請見 \":help startup-options\"。\n"
 
 msgid ""
 "\n"
 "Type Name Content"
-msgstr ""
+msgstr "\n類型 名稱 內容"
 
 msgid ""
 "\n"
@@ -257,7 +257,7 @@ msgstr ""
 msgid ""
 "\n"
 "shell failed to start: "
-msgstr ""
+msgstr "\nshell 啟動失敗："
 
 msgid ""
 "\n"
@@ -286,7 +286,7 @@ msgid "         [from Vim version 3.0]"
 msgstr "              [從 Vim 版本 3.0]"
 
 msgid "         [garbled strings (not nul terminated)]"
-msgstr ""
+msgstr "         [字串損壞（未以 nul 結尾）]"
 
 msgid "         file name: "
 msgstr "              檔名: "
@@ -332,13 +332,13 @@ msgstr "--\t\t\t只有在這之後的檔案"
 
 #, c-format
 msgid "  --api-info            Write msgpack-encoded API metadata to stdout\n"
-msgstr ""
+msgstr "  --api-info            將 msgpack 編碼的 API 中繼資料寫到 stdout\n"
 
 #, c-format
 msgid ""
 "  --clean               \"Factory defaults\" (skip user config and plugins, "
 "shada)\n"
-msgstr ""
+msgstr "  --clean               「原廠預設值」（略過使用者設定、外掛程式與 shada）\n"
 
 #, fuzzy, c-format
 msgid "  --cmd <cmd>           Execute <cmd> before any config\n"
@@ -346,23 +346,23 @@ msgstr "--cmd <command>\t載入任何 vimrc 前執行 <command>"
 
 #, c-format
 msgid "  --embed               Use stdin/stdout as a msgpack-rpc channel\n"
-msgstr ""
+msgstr "  --embed               使用 stdin/stdout 作為 msgpack-rpc 通道\n"
 
 #, c-format
 msgid "  --headless            Don't start a user interface\n"
-msgstr ""
+msgstr "  --headless            不啟動使用者介面\n"
 
 #, c-format
 msgid "  --listen <address>    Serve RPC API from this address\n"
-msgstr ""
+msgstr "  --listen <address>    在此位址提供 RPC API\n"
 
 #, c-format
 msgid "  --remote[-subcommand] Execute commands remotely on a server\n"
-msgstr ""
+msgstr "  --remote[-subcommand] 在伺服器上遠端執行命令\n"
 
 #, c-format
 msgid "  --server <address>    Connect to this Nvim server\n"
-msgstr ""
+msgstr "  --server <address>    連線到此 Nvim 伺服器\n"
 
 #, fuzzy, c-format
 msgid "  --startuptime <file>  Write startup timing messages to <file>\n"
@@ -383,7 +383,7 @@ msgstr "-S <session>\t\t載入第一個檔案後載入 Session 檔 <session>"
 
 #, c-format
 msgid "  -V[N][file]           Verbose [level][file]\n"
-msgstr ""
+msgstr "  -V[N][file]           詳細模式 [等級][檔案]\n"
 
 #, fuzzy, c-format
 msgid "  -d                    Diff mode\n"
@@ -391,19 +391,19 @@ msgstr "                              兩種模式           "
 
 #, c-format
 msgid "  -es, -Es              Silent (batch) mode\n"
-msgstr ""
+msgstr "  -es, -Es              靜默（批次）模式\n"
 
 #, c-format
 msgid "  -h, --help            Print this help message\n"
-msgstr ""
+msgstr "  -h, --help            顯示此說明訊息\n"
 
 #, c-format
 msgid "  -i <shada>            Use this shada file\n"
-msgstr ""
+msgstr "  -i <shada>            使用此 shada 檔案\n"
 
 #, c-format
 msgid "  -l <script> [args...] Execute Lua <script> (with optional args)\n"
-msgstr ""
+msgstr "  -l <script> [args...] 執行 Lua <script>（可附引數）\n"
 
 #, fuzzy, c-format
 msgid "  -n                    No swap file, use memory only\n"
@@ -423,7 +423,7 @@ msgstr "-s <scriptin>\t從 <scriptin> 讀入一般模式命令"
 
 #, c-format
 msgid "  -u <config>           Use this config file\n"
-msgstr ""
+msgstr "  -u <config>           使用此設定檔\n"
 
 #, fuzzy, c-format
 msgid "  -v, --version         Print version information\n"
@@ -445,15 +445,15 @@ msgstr "              $VIM 預設值: \""
 
 #, c-format
 msgid "  group=%s"
-msgstr ""
+msgstr "  群組=%s"
 
 #, c-format
 msgid "  name=%s"
-msgstr ""
+msgstr "  名稱=%s"
 
 #, c-format
 msgid "  nvim [options] [file ...]\n"
-msgstr ""
+msgstr "  nvim [選項] [檔案 ...]\n"
 
 #, fuzzy, c-format
 msgid " (%d of %d)"
@@ -467,7 +467,7 @@ msgid " (Interrupted)"
 msgstr " (已中斷)"
 
 msgid " (STILL RUNNING)"
-msgstr ""
+msgstr "（仍在執行）"
 
 msgid " (includes previously listed match)"
 msgstr " (包括前次列出符合項)"
@@ -494,10 +494,10 @@ msgid " (replace) Scroll (^E/^Y)"
 msgstr " (取代) Scroll (^E/^Y)"
 
 msgid " (run Nvim with -V1 for more details)"
-msgstr ""
+msgstr "（以 -V1 執行 Nvim 可查看更多詳細資訊）"
 
 msgid " (terminal)"
-msgstr ""
+msgstr "（終端機）"
 
 msgid " (vreplace)"
 msgstr " (v-取代)"
@@ -569,7 +569,7 @@ msgid " Spelling suggestion (^S^N^P)"
 msgstr " 整行自動完成 (^L^N^P)"
 
 msgid " TERMINAL"
-msgstr ""
+msgstr " 終端機"
 
 msgid " Tag completion (^]^N^P)"
 msgstr " 標籤自動完成 (^]^N^P)"
@@ -634,7 +634,7 @@ msgstr " 訊息"
 
 #, c-format
 msgid " into \"%c"
-msgstr ""
+msgstr " 到 \"%c"
 
 msgid " kind file\n"
 msgstr "類檔案\n"
@@ -677,28 +677,28 @@ msgstr ""
 "    來救回修改資料 (詳細說明請看 \":help recovery\").\n"
 
 msgid "\"            A boolean option will be toggled."
-msgstr ""
+msgstr "\"            布林選項將被切換。"
 
 msgid ""
 "\"            For other options you can edit the value before hitting "
 "<Enter>."
-msgstr ""
+msgstr "\"            其他選項可在按下 <Enter> 前編輯其值。"
 
 msgid ""
 "\" Each \"set\" line shows the current value of an option (on the left)."
-msgstr ""
+msgstr "\" 每個 \"set\" 行會顯示選項的目前值（在左側）。"
 
 msgid "\" Hit <Enter> on a \"set\" line to execute it."
-msgstr ""
+msgstr "\" 在 \"set\" 行上按 <Enter> 即可執行它。"
 
 msgid "\" Hit <Enter> on a help line to open a help window on this option."
-msgstr ""
+msgstr "\" 在說明行上按 <Enter> 即可開啟此選項的說明視窗。"
 
 msgid "\" Hit <Enter> on an index line to jump there."
-msgstr ""
+msgstr "\" 在索引行上按 <Enter> 即可跳到該處。"
 
 msgid "\" Hit <Space> on a \"set\" line to refresh it."
-msgstr ""
+msgstr "\" 在 \"set\" 行上按 <Space> 即可重新整理它。"
 
 msgid "\" already exists!"
 msgstr "\" 已經存在了!"
@@ -706,47 +706,47 @@ msgstr "\" 已經存在了!"
 msgid ""
 "\"alpha\", \"octal\", \"hex\", \"bin\" and/or \"unsigned\"; number formats\n"
 "recognized for CTRL-A and CTRL-X commands"
-msgstr ""
+msgstr "\"alpha\"、\"octal\"、\"hex\"、\"bin\" 和／或 \"unsigned\"；CTRL-A 與 CTRL-X 命令\n可辨識的數字格式"
 
 msgid "\"dark\" or \"light\"; the background color brightness"
-msgstr ""
+msgstr "\"dark\" 或 \"light\"；背景色彩的明暗"
 
 msgid ""
 "\"extend\", \"popup\" or \"popup_setpos\"; what the right\n"
 "mouse button is used for"
-msgstr ""
+msgstr "\"extend\"、\"popup\" 或 \"popup_setpos\"；滑鼠右鍵\n的用途"
 
 msgid ""
 "\"last\", \"buffer\" or \"current\": which directory used for\n"
 "the file browser"
-msgstr ""
+msgstr "\"last\"、\"buffer\" 或 \"current\"：檔案瀏覽器\n使用的目錄"
 
 msgid ""
 "\"mouse\", \"key\" and/or \"cmd\"; when to start Select mode\n"
 "instead of Visual mode"
-msgstr ""
+msgstr "\"mouse\"、\"key\" 和／或 \"cmd\"；何時改為啟動選取模式\n而非可視模式"
 
 msgid "\"no\", \"yes\" or \"menu\"; how to use the ALT key"
-msgstr ""
+msgstr "\"no\"、\"yes\" 或 \"menu\"；ALT 鍵的用法"
 
 msgid "\"old\", \"inclusive\" or \"exclusive\"; how selecting text behaves"
-msgstr ""
+msgstr "\"old\"、\"inclusive\" 或 \"exclusive\"；選取文字的行為方式"
 
 msgid "\"startsel\" and/or \"stopsel\"; what special keys can do"
-msgstr ""
+msgstr "\"startsel\" 和／或 \"stopsel\"；特殊鍵可執行哪些操作"
 
 msgid ""
 "\"unnamed\" to use the * register like unnamed register\n"
 "\"autoselect\" to always put selected text on the clipboard"
-msgstr ""
+msgstr "\"unnamed\"：將 * 暫存器當作無名暫存器使用\n\"autoselect\"：一律將選取的文字放上剪貼簿"
 
 msgid ""
 "\"useopen\" and/or \"split\"; which window to use when jumping\n"
 "to a buffer"
-msgstr ""
+msgstr "\"useopen\" 和／或 \"split\"；跳到緩衝區時\n要使用哪個視窗"
 
 msgid "\"ver\", \"hor\" and/or \"jump\"; list of options for 'scrollbind'"
-msgstr ""
+msgstr "\"ver\"、\"hor\" 和／或 \"jump\"；'scrollbind' 的選項清單"
 
 #, c-format
 msgid "%3d  %s %s  line %<PRId64>"
@@ -754,11 +754,11 @@ msgstr "%3d  %s %s  第 %<PRId64> 行 "
 
 #, c-format
 msgid "%3d  expr %s"
-msgstr ""
+msgstr "%3d  運算式 %s"
 
 #, c-format
 msgid "%3s"
-msgstr ""
+msgstr "%3s"
 
 #, fuzzy, c-format
 msgid "%<PRId64> %s; %s #%<PRId64>  %s"
@@ -848,7 +848,7 @@ msgstr[0] "取代 %<PRId64> 組 "
 
 #, no-c-format
 msgid "%a %b %d %H:%M:%S %Y"
-msgstr ""
+msgstr "%a %b %d %H:%M:%S %Y"
 
 #, fuzzy, c-format
 msgid "%d buffer deleted"
@@ -886,11 +886,11 @@ msgstr[0] "還有一行 "
 
 #, c-format
 msgid "%d%%"
-msgstr ""
+msgstr "%d%%"
 
 #, c-format
 msgid "%s (y/n)?"
-msgstr ""
+msgstr "%s（是／否）？"
 
 #, c-format
 msgid "%s Autocommands for \"%s\""
@@ -902,7 +902,7 @@ msgstr "%s 被強制中斷執行 "
 
 #, lua-format
 msgid "%s days"
-msgstr ""
+msgstr "%s 天"
 
 #, c-format
 msgid "%s discarded"
@@ -910,7 +910,7 @@ msgstr "%s 已丟棄"
 
 #, lua-format
 msgid "%s hours"
-msgstr ""
+msgstr "%s 小時"
 
 #, fuzzy, c-format
 msgid "%s line %<PRId64>"
@@ -922,7 +922,7 @@ msgstr "%s 造成 pending"
 
 #, lua-format
 msgid "%s minutes"
-msgstr ""
+msgstr "%s 分鐘"
 
 #, c-format
 msgid "%s resumed"
@@ -938,7 +938,7 @@ msgstr "%s 傳回值 \"%s\""
 
 #, lua-format
 msgid "%s seconds"
-msgstr ""
+msgstr "%s 秒"
 
 #, c-format
 msgid "%s value differs from what is used in another .aff file"
@@ -965,7 +965,7 @@ msgid ""
 "&OK\n"
 "&Load File\n"
 "Load File &and Options"
-msgstr ""
+msgstr "&確定\n&載入檔案\n載入檔案&與選項"
 
 msgid "&Ok"
 msgstr "確定(&O)"
@@ -1042,7 +1042,7 @@ msgstr ""
 "確定要覆寫嗎？"
 
 msgid "'redrawtime' exceeded, syntax highlighting disabled"
-msgstr ""
+msgstr "'redrawtime' 已逾時，已停用語法醒目提示"
 
 msgid "'thesaurus' option is empty"
 msgstr "選項 'thesaurus' 未設定"
@@ -1068,13 +1068,13 @@ msgid "(Invalid)"
 msgstr "(不正確)"
 
 msgid "(global or local to buffer)"
-msgstr ""
+msgstr "（全域或緩衝區區域）"
 
 msgid "(global or local to window)"
-msgstr ""
+msgstr "（全域或視窗區域）"
 
 msgid "(local to buffer)"
-msgstr ""
+msgstr "（緩衝區區域）"
 
 #, fuzzy
 msgid "(local to window)"
@@ -1117,7 +1117,7 @@ msgid "--cmd argument"
 msgstr "vim [參數] "
 
 msgid "--embed conflicts with -es/-Es/-l"
-msgstr ""
+msgstr "--embed 與 -es/-Es/-l 衝突"
 
 #, fuzzy
 msgid "-c argument"
@@ -1132,25 +1132,25 @@ msgid "/encoding= line after word ignored in %s line %"
 msgstr "%s 第 %d 行，单词后的 /encoding= 行已被忽略: %s"
 
 msgid "0, 1 or 2; when to use a tab pages line"
-msgstr ""
+msgstr "0、1 或 2；何時使用分頁列"
 
 msgid "0, 1, 2 or 3; when to use a status line for the last window"
-msgstr ""
+msgstr "0、1、2 或 3；何時為最後一個視窗使用狀態列"
 
 msgid "1 day"
-msgstr ""
+msgstr "1 天"
 
 msgid "1 hour"
-msgstr ""
+msgstr "1 小時"
 
 msgid "1 minute"
-msgstr ""
+msgstr "1 分鐘"
 
 msgid "1 second"
-msgstr ""
+msgstr "1 秒"
 
 msgid ":cd without argument goes to the home directory"
-msgstr ""
+msgstr "不帶引數的 :cd 會前往主目錄"
 
 #, fuzzy
 msgid ":echo argument"
@@ -1187,10 +1187,10 @@ msgid "> %d, Hex %08x, Octal %o"
 msgstr "> %d, 十六進位 %08x,  八進位 %o"
 
 msgid "??? BLOCK PAGE COUNT MISMATCH"
-msgstr ""
+msgstr "??? 區塊頁數不符"
 
 msgid "??? block header corrupted"
-msgstr ""
+msgstr "??? 區塊標頭損壞"
 
 msgid "??? from here until ???END lines may be messed up"
 msgstr "??? 從這裡到 ???END 的內容可能有問題"
@@ -1199,7 +1199,7 @@ msgid "??? from here until ???END lines may have been inserted/deleted"
 msgstr "??? 從這裡到 ???END 的內容可能被刪除/插入過"
 
 msgid "??? lines may be missing"
-msgstr ""
+msgstr "??? 可能遺失部分行"
 
 msgid "???BLOCK MISSING"
 msgstr "???找不到BLOCK"
@@ -1212,7 +1212,7 @@ msgid "???END"
 msgstr "???END"
 
 msgid "???ILLEGAL BLOCK NUMBER"
-msgstr ""
+msgstr "??? 非法區塊編號"
 
 msgid "???LINE COUNT WRONG"
 msgstr "???行號錯誤"
@@ -1225,7 +1225,7 @@ msgstr "???缺少太多行 "
 
 #, c-format
 msgid "API client (channel id %<PRIu64>)"
-msgstr ""
+msgstr "API 用戶端（通道 id %<PRIu64>）"
 
 #, c-format
 msgid ""
@@ -1266,7 +1266,7 @@ msgid "Argument missing after"
 msgstr "缺少必要的參數:"
 
 msgid "Arrows"
-msgstr ""
+msgstr "箭頭"
 
 #, fuzzy, c-format
 msgid "Attempt to open script file again: \"%s %s\"\n"
@@ -1286,10 +1286,10 @@ msgid "Before byte %<PRId64>"
 msgstr "在 %<PRId64> 位元之前"
 
 msgid "Block elements"
-msgstr ""
+msgstr "區塊元素"
 
 msgid "Bopomofo"
-msgstr ""
+msgstr "注音符號"
 
 msgid "Bot"
 msgstr "底端"
@@ -1299,7 +1299,7 @@ msgid "Both SAL and SOFO lines in %s"
 msgstr "%s 同時出現 SAL 和 SOFO 行"
 
 msgid "Box drawing"
-msgstr ""
+msgstr "方框繪圖"
 
 #, c-format
 msgid "Breakpoint in \"%s%s\" line %<PRId64>"
@@ -1310,7 +1310,7 @@ msgid "Broken condition in %s line %d: %s"
 msgstr "%s 第 %d 行，錯誤的條件: %s"
 
 msgid "CJK symbols and punctuation"
-msgstr ""
+msgstr "CJK 符號與標點"
 
 msgid "COMPOUNDSYLMAX used without SYLLABLE"
 msgstr "在没有 SYLLABLE 的情況下使用了 COMPOUNDSYLMAX"
@@ -1320,13 +1320,13 @@ msgstr "找不到轉換用的暫存檔"
 
 #, c-format
 msgid "Can't rename ShaDa file from %s to %s!"
-msgstr ""
+msgstr "無法將 ShaDa 檔案從 %s 重新命名為 %s！"
 
 msgid "Can't send data to closed stream"
-msgstr ""
+msgstr "無法將資料傳送到已關閉的串流"
 
 msgid "Can't send raw data to rpc channel"
-msgstr ""
+msgstr "無法將原始資料傳送到 rpc 通道"
 
 #, fuzzy, c-format
 msgid "Cannot delete function %s: It is being used internally"
@@ -1359,7 +1359,7 @@ msgstr "不能寫入撤銷文件到 'undodir' 中的任何文件夾"
 
 #, c-format
 msgid "Close \"%s\"?"
-msgstr ""
+msgstr "要關閉「%s」嗎？"
 
 #, c-format
 msgid ""
@@ -1404,17 +1404,17 @@ msgid "Could not open temporary log file for writing, displaying on stderr... "
 msgstr "無法打開臨時日志文件進行寫入，顯示在stderr中..."
 
 msgid "Currency"
-msgstr ""
+msgstr "貨幣"
 
 #, c-format
 msgid "Current %slanguage: \"%s\""
 msgstr "目前的 %s語言: \"%s\""
 
 msgid "Custom"
-msgstr ""
+msgstr "自訂"
 
 msgid "Cyrillic"
-msgstr ""
+msgstr "西里爾字母"
 
 #, c-format
 msgid ""
@@ -1432,7 +1432,7 @@ msgstr ""
 
 #, c-format
 msgid "Detached %d non-current UIs"
-msgstr ""
+msgstr "已卸離 %d 個非目前 UI"
 
 #, fuzzy, c-format
 msgid "Did not rename %s because %s does not look like a ShaDa file"
@@ -1440,18 +1440,18 @@ msgstr "                          [不像 Vim 的暫存檔]"
 
 #, c-format
 msgid "Did not rename %s to %s because there were errors during writing it"
-msgstr ""
+msgstr "因寫入時發生錯誤，未將 %s 重新命名為 %s"
 
 #, c-format
 msgid "Different combining flag in continued affix block in %s line %d: %s"
 msgstr "%s 第 %d 行，在連續的附加塊種出現不同的組合標誌: %s"
 
 msgid "Dingbats"
-msgstr ""
+msgstr "裝飾符號"
 
 #, c-format
 msgid "Do not forget to remove %s or rename it manually to %s."
-msgstr ""
+msgstr "別忘了移除 %s，或手動將它重新命名為 %s。"
 
 msgid "Do you really want to write to it"
 msgstr "確定要寫入嗎"
@@ -1513,7 +1513,7 @@ msgstr "E105: 使用 :loadkeymap "
 
 #, c-format
 msgid "E1068: No white space allowed before '%s': %s"
-msgstr ""
+msgstr "E1068: '%s' 前不允許有空白：%s"
 
 #, c-format
 msgid "E107: Missing parentheses: %s"
@@ -1554,29 +1554,29 @@ msgstr "E107: 缺少對應的括號: %s"
 
 #, c-format
 msgid "E1110: List item %d does not contain 3 numbers"
-msgstr ""
+msgstr "E1110: 清單項目 %d 未包含 3 個數字"
 
 #, c-format
 msgid "E1111: List item %d range invalid"
-msgstr ""
+msgstr "E1111: 清單項目 %d 的範圍無效"
 
 #, c-format
 msgid "E1112: List item %d cell width invalid"
-msgstr ""
+msgstr "E1112: 清單項目 %d 的儲存格寬度無效"
 
 #, c-format
 msgid "E1113: Overlapping ranges for 0x%lx"
-msgstr ""
+msgstr "E1113: 0x%lx 的範圍重疊"
 
 #, fuzzy
 msgid "E1114: Only values of 0x80 and higher supported"
 msgstr "E519: 不支援該選項"
 
 msgid "E1115: \"assert_fails()\" fourth argument must be a number"
-msgstr ""
+msgstr "E1115: \"assert_fails()\" 的第四個引數必須是數字"
 
 msgid "E1116: \"assert_fails()\" fifth argument must be a string"
-msgstr ""
+msgstr "E1116: \"assert_fails()\" 的第五個引數必須是字串"
 
 msgid "E111: Missing ']'"
 msgstr "E111: 缺少對應的 \"]\""
@@ -1598,14 +1598,14 @@ msgid "E1132: Missing function argument"
 msgstr "E126: 缺少 :endfunction"
 
 msgid "E1136: <Cmd> mapping must end with <CR> before second <Cmd>"
-msgstr ""
+msgstr "E1136: <Cmd> 對映必須在第二個 <Cmd> 前以 <CR> 結尾"
 
 #, c-format
 msgid "E113: Unknown option: %s"
 msgstr "E113: 不正確的選項: %s"
 
 msgid "E1142: Calling test_garbagecollect_now() while v:testing is not set"
-msgstr ""
+msgstr "E1142: v:testing 未設定時呼叫 test_garbagecollect_now()"
 
 #, fuzzy, c-format
 msgid "E1145: Missing heredoc end marker: %s"
@@ -1681,14 +1681,14 @@ msgstr "E716: 鍵在字典中不存在: %s"
 
 #, c-format
 msgid "E1204: No Number allowed after .: '\\%%%c'"
-msgstr ""
+msgstr "E1204: . 後不允許有數字：'\\%%%c'"
 
 #, fuzzy, c-format
 msgid "E1206: Dictionary required for argument %d"
 msgstr "E129: 需要函式名稱"
 
 msgid "E1208: -complete used without allowing arguments"
-msgstr ""
+msgstr "E1208: 使用 -complete 時未允許引數"
 
 #, c-format
 msgid "E120: Using <SID> not in a script context: %s"
@@ -1708,15 +1708,15 @@ msgstr "E466: :winpos 需要兩個參數"
 
 #, c-format
 msgid "E1214: Digraph must be just two characters: %s"
-msgstr ""
+msgstr "E1214: 二合字母必須恰好是兩個字元：%s"
 
 #, c-format
 msgid "E1215: Digraph must be one character: %s"
-msgstr ""
+msgstr "E1215: 二合字母必須是一個字元：%s"
 
 msgid ""
 "E1216: digraph_setlist() argument must be a list of lists with two items"
-msgstr ""
+msgstr "E1216: digraph_setlist() 的引數必須是由兩個項目的清單組成的清單"
 
 #, fuzzy, c-format
 msgid "E1219: Float or Number required for argument %d"
@@ -1736,7 +1736,7 @@ msgstr "E466: :winpos 需要兩個參數"
 
 #, c-format
 msgid "E1225: List, Dictionary, Blob or String required for argument %d"
-msgstr ""
+msgstr "E1225: 引數 %d 需要清單、字典、Blob 或字串"
 
 #, fuzzy, c-format
 msgid "E1226: List or Blob required for argument %d"
@@ -1784,10 +1784,10 @@ msgstr "E487: 參數應該是正數"
 
 #, c-format
 msgid "E1252: String, List or Blob required for argument %d"
-msgstr ""
+msgstr "E1252: 引數 %d 需要字串、清單或 Blob"
 
 msgid "E1255: <Cmd> mapping must end with <CR>"
-msgstr ""
+msgstr "E1255: <Cmd> 對映必須以 <CR> 結尾"
 
 #, fuzzy, c-format
 msgid "E1256: String or function required for argument %d"
@@ -1818,7 +1818,7 @@ msgstr "E125: 參數不正確: %s"
 
 #, c-format
 msgid "E1278: Stray '}' without a matching '{': %s"
-msgstr ""
+msgstr "E1278: 孤立的 '}'，沒有相符的 '{'：%s"
 
 #, fuzzy, c-format
 msgid "E1279: Missing '}': %s"
@@ -1834,7 +1834,7 @@ msgstr "E539: 不正確的字元 <%s>"
 
 #, c-format
 msgid "E1281: Atom '\\%%#=%c' must be at the start of the pattern"
-msgstr ""
+msgstr "E1281: 原子 '\\%%#=%c' 必須位於樣式開頭"
 
 #, fuzzy, c-format
 msgid "E128: Function name must start with a capital or \"s:\": %s"
@@ -1845,14 +1845,14 @@ msgid "E1290: substitute nesting too deep"
 msgstr "E579: :if 層數過深"
 
 msgid "E1292: Command-line window is already open"
-msgstr ""
+msgstr "E1292: 命令列視窗已開啟"
 
 #, fuzzy, c-format
 msgid "E1297: Non-NULL Dictionary required for argument %d"
 msgstr "E129: 需要函式名稱"
 
 msgid "E1299: Window unexpectedly closed while searching for tags"
-msgstr ""
+msgstr "E1299: 搜尋標籤時視窗意外關閉"
 
 msgid "E129: Function name required"
 msgstr "E129: 需要函式名稱"
@@ -1899,7 +1899,7 @@ msgid "E135: *Filter* Autocommands must not change current buffer"
 msgstr "E135: *Filter* Autocommand 不可以更改緩衝區的內容"
 
 msgid "E1364: Warning: Pointer block corrupted"
-msgstr ""
+msgstr "E1364: 警告：指標區塊損壞"
 
 #, fuzzy, c-format
 msgid "E137: ShaDa file is not writable: %s"
@@ -1907,7 +1907,7 @@ msgstr "E137: Viminfo 檔案無法寫入: %s"
 
 #, c-format
 msgid "E138: All %s.tmp.X files exist, cannot write ShaDa file!"
-msgstr ""
+msgstr "E138: 所有 %s.tmp.X 檔案都已存在，無法寫入 ShaDa 檔案！"
 
 msgid "E139: File is loaded in another buffer"
 msgstr "E139: 您在另一個緩衝區也載入了這個檔案"
@@ -1949,44 +1949,44 @@ msgstr "E149: 沒有 %s 的說明"
 
 #, c-format
 msgid "E1500: Cannot mix positional and non-positional arguments: %s"
-msgstr ""
+msgstr "E1500: 無法混用位置引數與非位置引數：%s"
 
 #, c-format
 msgid "E1501: format argument %d unused in $-style format: %s"
-msgstr ""
+msgstr "E1501: $-style 格式中未使用格式引數 %d：%s"
 
 #, c-format
 msgid "E1502: Lua failed to grow stack to %i"
-msgstr ""
+msgstr "E1502: Lua 無法將堆疊擴大到 %i"
 
 #, c-format
 msgid ""
 "E1502: Positional argument %d used as field width reused as different type: "
 "%s/%s"
-msgstr ""
+msgstr "E1502: 用作欄位寬度的位置引數 %d 被重用為不同類型：%s/%s"
 
 #, c-format
 msgid "E1503: Positional argument %d out of bounds: %s"
-msgstr ""
+msgstr "E1503: 位置引數 %d 超出範圍：%s"
 
 #, c-format
 msgid "E1504: Positional argument %d type used inconsistently: %s/%s"
-msgstr ""
+msgstr "E1504: 位置引數 %d 的類型使用不一致：%s/%s"
 
 #, fuzzy, c-format
 msgid "E1505: Invalid format specifier: %s"
 msgstr "E180: 不完整的值: '%s'"
 
 msgid "E1506: Buffer too small to copy xattr value or key"
-msgstr ""
+msgstr "E1506: 緩衝區太小，無法複製 xattr 值或鍵"
 
 msgid ""
 "E1508: Size of the extended attribute value is larger than the maximum size "
 "allowed"
-msgstr ""
+msgstr "E1508: 延伸屬性的值大小超過允許上限"
 
 msgid "E1509: Error occurred when reading or writing extended attribute"
-msgstr ""
+msgstr "E1509: 讀取或寫入延伸屬性時發生錯誤"
 
 #, c-format
 msgid "E150: Not a directory: %s"
@@ -2002,17 +2002,17 @@ msgstr "E741: 值已鎖定: %s"
 
 #, c-format
 msgid "E1511: Wrong number of characters for field \"%s\""
-msgstr ""
+msgstr "E1511: 欄位「%s」的字元數錯誤"
 
 #, c-format
 msgid "E1512: Wrong character width for field \"%s\""
-msgstr ""
+msgstr "E1512: 欄位「%s」的字元寬度錯誤"
 
 msgid "E1513: Cannot switch buffer. 'winfixbuf' is enabled"
-msgstr ""
+msgstr "E1513: 無法切換緩衝區。'winfixbuf' 已啟用"
 
 msgid "E1514: 'findfunc' did not return a List type"
-msgstr ""
+msgstr "E1514: 'findfunc' 未傳回清單類型"
 
 #, fuzzy, c-format
 msgid "E151: No match: %s"
@@ -2027,13 +2027,13 @@ msgid "E153: Unable to open %s for reading"
 msgstr "E153: 無法讀取檔案: %s"
 
 msgid "E1541: Value too large, max Unicode codepoint is U+10FFFF"
-msgstr ""
+msgstr "E1541: 值太大，Unicode 碼點上限為 U+10FFFF"
 
 msgid "E1542: Cannot have a negative or zero number of quickfix/location lists"
-msgstr ""
+msgstr "E1542: 快速修復／位置清單的數量不能為負數或零"
 
 msgid "E1543: Cannot have more than a hundred quickfix/location lists"
-msgstr ""
+msgstr "E1543: 快速修復／位置清單不能超過一百個"
 
 #, fuzzy
 msgid "E1546: Cannot switch to a closing buffer"
@@ -2048,24 +2048,24 @@ msgid "E154: Duplicate tag \"%s\" in file %s/%s"
 msgstr "E154: 標籤(tag) \"%s\" 在檔案 %s 裡重複出現多次"
 
 msgid "E1550: Failed to find all diff anchors"
-msgstr ""
+msgstr "E1550: 無法找到所有 diff 錨點"
 
 #, c-format
 msgid "E155: Unknown sign: %s"
 msgstr "E155: 不正確的 sign: %s"
 
 msgid "E1562: Diff anchors cannot be used with hidden diff windows"
-msgstr ""
+msgstr "E1562: diff 錨點不能與隱藏的 diff 視窗一起使用"
 
 msgid "E156: Missing sign name"
 msgstr "E156: 缺少 sign 名稱"
 
 msgid "E1572: 'listchars' field \"leadtab\" requires \"tab\" to be specified"
-msgstr ""
+msgstr "E1572: 'listchars' 欄位「leadtab」要求同時指定「tab」"
 
 #, c-format
 msgid "E1577: Invalid format string, only one \"%s\" is allowed"
-msgstr ""
+msgstr "E1577: 格式字串無效，只允許一個 \"%s\""
 
 #, fuzzy
 msgid "E1578: Too many postponed prefixes and/or compound flags"
@@ -2084,23 +2084,23 @@ msgstr "E159: 缺少 sign number"
 
 #, c-format
 msgid "E15: Arrow outside of lambda: %.*s"
-msgstr ""
+msgstr "E15: lambda 外出現箭頭：%.*s"
 
 #, c-format
 msgid "E15: Cannot concatenate in assignments: %.*s"
-msgstr ""
+msgstr "E15: 無法在指派中串接：%.*s"
 
 #, c-format
 msgid "E15: Colon outside of dictionary or ternary operator: %.*s"
-msgstr ""
+msgstr "E15: 字典或三元運算子外出現冒號：%.*s"
 
 #, c-format
 msgid "E15: Comma outside of call, lambda or literal: %.*s"
-msgstr ""
+msgstr "E15: 呼叫、lambda 或字面值外出現逗號：%.*s"
 
 #, c-format
 msgid "E15: Don't know what figure brace means: %.*s"
-msgstr ""
+msgstr "E15: 不知道大括號的含義：%.*s"
 
 #, fuzzy
 msgid "E15: Environment variable name missing"
@@ -2108,7 +2108,7 @@ msgstr "環境變數"
 
 #, c-format
 msgid "E15: Expected assignment operator or subscript: %.*s"
-msgstr ""
+msgstr "E15: 預期指派運算子或下標：%.*s"
 
 #, fuzzy, c-format
 msgid "E15: Expected lambda arguments list or arrow: %.*s"
@@ -2116,7 +2116,7 @@ msgstr "E807: 期盼浮點數作為printf()參數"
 
 #, c-format
 msgid "E15: Expected value part of assignment lvalue: %.*s"
-msgstr ""
+msgstr "E15: 預期指派左值的值部分：%.*s"
 
 #, fuzzy, c-format
 msgid "E15: Expected value, got EOC: %.*s"
@@ -2124,11 +2124,11 @@ msgstr "E415: 不該有的等號: %s"
 
 #, c-format
 msgid "E15: Expected value, got closing bracket: %.*s"
-msgstr ""
+msgstr "E15: 預期值，卻遇到右方括號：%.*s"
 
 #, c-format
 msgid "E15: Expected value, got closing figure brace: %.*s"
-msgstr ""
+msgstr "E15: 預期值，卻遇到右大括號：%.*s"
 
 #, fuzzy, c-format
 msgid "E15: Expected value, got comma: %.*s"
@@ -2136,7 +2136,7 @@ msgstr "E415: 不該有的等號: %s"
 
 #, c-format
 msgid "E15: Expected value, got comparison operator: %.*s"
-msgstr ""
+msgstr "E15: 預期值，卻遇到比較運算子：%.*s"
 
 #, fuzzy, c-format
 msgid "E15: Expected value, got parenthesis: %.*s"
@@ -2160,7 +2160,7 @@ msgstr "E125: 參數不正確: %s"
 
 #, c-format
 msgid "E15: Missing closing figure brace for lambda: %.*s"
-msgstr ""
+msgstr "E15: lambda 缺少右大括號：%.*s"
 
 #, fuzzy, c-format
 msgid "E15: Missing closing figure brace: %.*s"
@@ -2172,7 +2172,7 @@ msgstr "E115: 缺少引號: %s"
 
 #, c-format
 msgid "E15: Operator is not associative: %.*s"
-msgstr ""
+msgstr "E15: 運算子不具結合性：%.*s"
 
 #, fuzzy
 msgid "E15: Unexpected "
@@ -2204,7 +2204,7 @@ msgstr "E415: 不該有的等號: %s"
 
 #, c-format
 msgid "E15: Unexpected multiplication-like operator: %.*s"
-msgstr ""
+msgstr "E15: 非預期的乘法類運算子：%.*s"
 
 #, fuzzy, c-format
 msgid "E15: Unidentified character: %.*s"
@@ -2484,7 +2484,7 @@ msgid "E260: Missing name after ->"
 msgstr "E526: <%s> 後缺少數字"
 
 msgid "E274: No white space allowed before parenthesis"
-msgstr ""
+msgstr "E274: 括號前不允許有空白"
 
 #, fuzzy, c-format
 msgid "E276: Cannot use function as a method: %s"
@@ -2766,7 +2766,7 @@ msgid "E35: No previous regular expression"
 msgstr "E35: 沒有前一個搜尋指令"
 
 msgid "E362: Using a boolean value as a Float"
-msgstr ""
+msgstr "E362: 將布林值用作浮點數"
 
 #, fuzzy
 msgid "E363: Pattern uses more memory than 'maxmempattern'"
@@ -3083,7 +3083,7 @@ msgid "E452: Double ; in list of variables"
 msgstr "變數列表出現兩個 ;"
 
 msgid "E454: Function list was modified"
-msgstr ""
+msgstr "E454: 函式清單已被修改"
 
 msgid "E459: Cannot go back to previous directory"
 msgstr "E459: 無法回到前一個目錄"
@@ -3092,7 +3092,7 @@ msgid "E45: 'readonly' option is set (add ! to override)"
 msgstr "E45: 有設定 'readonly' 選項(唯讀) (可用 ! 強制執行)"
 
 msgid "E460: Entries missing in mapset() dict argument"
-msgstr ""
+msgstr "E460: mapset() 字典引數缺少項目"
 
 #, c-format
 msgid "E461: Illegal variable name: %s"
@@ -3137,7 +3137,7 @@ msgstr "E307: %s 看起來不像是 Vim 暫存檔"
 
 #, c-format
 msgid "E474: '%s' must be one of:"
-msgstr ""
+msgstr "E474: '%s' 必須是下列之一："
 
 #, fuzzy, c-format
 msgid "E474: '%s' number is out of range"
@@ -3157,10 +3157,10 @@ msgstr "E75: 名字太長"
 
 #, c-format
 msgid "E474: ASCII control characters cannot be present inside string: %.*s"
-msgstr ""
+msgstr "E474: 字串內不能有 ASCII 控制字元：%.*s"
 
 msgid "E474: Attempt to decode a blank string"
-msgstr ""
+msgstr "E474: 嘗試解碼空白字串"
 
 #, fuzzy, c-format
 msgid "E474: Closing dictionary with square bracket: %.*s"
@@ -3168,11 +3168,11 @@ msgstr "E725: 調用字典函式但是沒有字典: %s"
 
 #, c-format
 msgid "E474: Closing list with curly bracket: %.*s"
-msgstr ""
+msgstr "E474: 以大括號關閉清單：%.*s"
 
 #, c-format
 msgid "E474: Colon after comma: %.*s"
-msgstr ""
+msgstr "E474: 逗號後出現冒號：%.*s"
 
 #, fuzzy, c-format
 msgid "E474: Colon not inside container: %.*s"
@@ -3196,11 +3196,11 @@ msgstr "E721: Dictionary 中出現重複的鍵: \"%s\""
 
 #, c-format
 msgid "E474: Error while dumping %s, %s: attempt to dump function reference"
-msgstr ""
+msgstr "E474: 傾印 %s、%s 時發生錯誤：嘗試傾印函式參照"
 
 #, c-format
 msgid "E474: Expected colon before dictionary value: %s"
-msgstr ""
+msgstr "E474: 字典值前預期有冒號：%s"
 
 #, fuzzy, c-format
 msgid "E474: Expected comma before dictionary key: %s"
@@ -3208,7 +3208,7 @@ msgstr "E242: 找不到顏色: %s"
 
 #, c-format
 msgid "E474: Expected comma before list item: %s"
-msgstr ""
+msgstr "E474: 清單項目之前預期有逗號：%s"
 
 #, fuzzy, c-format
 msgid "E474: Expected false: %.*s"
@@ -3216,7 +3216,7 @@ msgstr "E415: 不該有的等號: %s"
 
 #, c-format
 msgid "E474: Expected four hex digits after \\u: %.*s"
-msgstr ""
+msgstr "E474: \\\\u 後預期有四位十六進位數字：%.*s"
 
 #, fuzzy, c-format
 msgid "E474: Expected null: %.*s"
@@ -3236,14 +3236,14 @@ msgstr "E415: 不該有的等號: %s"
 
 #, c-format
 msgid "E474: Expected value after colon: %.*s"
-msgstr ""
+msgstr "E474: 冒號後預期有值：%.*s"
 
 #, fuzzy, c-format
 msgid "E474: Expected value: %.*s"
 msgstr "E415: 不該有的等號: %s"
 
 msgid "E474: Failed to convert list to string"
-msgstr ""
+msgstr "E474: 無法將清單轉換為字串"
 
 #, fuzzy, c-format
 msgid "E474: Failed to parse %.*s"
@@ -3258,11 +3258,11 @@ msgstr "E116: 函式 %s 的引數不正確"
 
 #, c-format
 msgid "E474: Invalid value '%s', expected one of:"
-msgstr ""
+msgstr "E474: 值 '%s' 無效，預期為下列之一："
 
 #, c-format
 msgid "E474: Leading comma: %.*s"
-msgstr ""
+msgstr "E474: 開頭逗號：%.*s"
 
 #, fuzzy, c-format
 msgid "E474: Leading zeroes are not allowed: %.*s"
@@ -3270,11 +3270,11 @@ msgstr "E481: 不可使用範圍指令"
 
 #, c-format
 msgid "E474: List item %d is either not a dictionary or an empty one"
-msgstr ""
+msgstr "E474: 清單項目 %d 不是字典，或是空字典"
 
 #, c-format
 msgid "E474: List item %d is missing one of the required keys"
-msgstr ""
+msgstr "E474: 清單項目 %d 缺少必要的鍵之一"
 
 #, fuzzy, c-format
 msgid "E474: Missing exponent: %.*s"
@@ -3290,22 +3290,22 @@ msgstr "E526: <%s> 後缺少數字"
 
 #, c-format
 msgid "E474: No container to close: %.*s"
-msgstr ""
+msgstr "E474: 沒有可關閉的容器：%.*s"
 
 #, c-format
 msgid ""
 "E474: Only UTF-8 code points up to U+10FFFF are allowed to appear unescaped: "
 "%.*s"
-msgstr ""
+msgstr "E474: 只有 U+10FFFF 以下的 UTF-8 碼點可以不跳脫出現：%.*s"
 
 #, c-format
 msgid "E474: Only UTF-8 strings allowed: %.*s"
-msgstr ""
+msgstr "E474: 只允許 UTF-8 字串：%.*s"
 
 #, c-format
 msgid ""
 "E474: String \"%.*s\" contains byte that does not start any UTF-8 character"
-msgstr ""
+msgstr "E474: 字串「%.*s」包含不屬於任何 UTF-8 字元開頭的位元組"
 
 #, fuzzy, c-format
 msgid "E474: Trailing characters: %.*s"
@@ -3319,16 +3319,16 @@ msgstr "E488: 你輸入了多餘的字元"
 msgid ""
 "E474: UTF-8 string contains code point which belongs to a surrogate pair: "
 "%.*s"
-msgstr ""
+msgstr "E474: UTF-8 字串包含屬於代理對的碼點：%.*s"
 
 msgid "E474: Unable to convert EXT string to JSON"
-msgstr ""
+msgstr "E474: 無法將 EXT 字串轉換為 JSON"
 
 msgid "E474: Unable to represent NaN value in JSON"
-msgstr ""
+msgstr "E474: 無法在 JSON 中表示 NaN 值"
 
 msgid "E474: Unable to represent infinity in JSON"
-msgstr ""
+msgstr "E474: 無法在 JSON 中表示無限大"
 
 #, fuzzy, c-format
 msgid "E474: Unexpected colon: %.*s"
@@ -3344,7 +3344,7 @@ msgstr "E540: 沒有結束的運算式: "
 
 #, c-format
 msgid "E474: Unfinished unicode escape sequence: %.*s"
-msgstr ""
+msgstr "E474: Unicode 跳脫序列未完成：%.*s"
 
 #, fuzzy, c-format
 msgid "E474: Unidentified byte: %.*s"
@@ -3368,7 +3368,7 @@ msgstr "E242: 找不到顏色: %s"
 
 #, c-format
 msgid "E475: Expected closing bracket to end list assignment lvalue: %.*s"
-msgstr ""
+msgstr "E475: 預期以右方括號結束清單指派左值：%.*s"
 
 #, c-format
 msgid "E475: Invalid argument: %s"
@@ -3384,7 +3384,7 @@ msgstr "E475: 不正確的參數: %s"
 
 #, c-format
 msgid "E475: Nested lists not allowed when assigning: %.*s"
-msgstr ""
+msgstr "E475: 指派時不允許巢狀清單：%.*s"
 
 #, fuzzy, c-format
 msgid "E475: Unable to assign to empty list: %.*s"
@@ -3497,7 +3497,7 @@ msgid "E5000: Cannot find tab number."
 msgstr "E90: 無法釋放最後一個緩衝區"
 
 msgid "E5001: Argument cannot be -1 if preceding argument is >= 0."
-msgstr ""
+msgstr "E5001: 若前一個引數 >= 0，引數不能為 -1。"
 
 #, fuzzy
 msgid "E5002: Cannot find window number."
@@ -3509,25 +3509,25 @@ msgstr "E346: 在路徑中找不到更多的檔案 \"%s\""
 
 #, c-format
 msgid "E5004: Error while dumping %s, %s: attempt to dump function reference"
-msgstr ""
+msgstr "E5004: 傾印 %s、%s 時發生錯誤：嘗試傾印函式參照"
 
 #, c-format
 msgid "E5005: Unable to dump %s: container references itself in %s"
-msgstr ""
+msgstr "E5005: 無法傾印 %s：容器在 %s 中參照自身"
 
 msgid "E5006: Window and tab scope must be -1 when using buffer scope"
-msgstr ""
+msgstr "E5006: 使用緩衝區範圍時，視窗與分頁範圍必須為 -1"
 
 #, fuzzy
 msgid "E5007: Cannot find buffer number."
 msgstr "E102: 找不到緩衝區: \"%s\""
 
 msgid "E5009: $VIMRUNTIME is empty or unset"
-msgstr ""
+msgstr "E5009: $VIMRUNTIME 為空或未設定"
 
 #, c-format
 msgid "E5009: Invalid $VIMRUNTIME: %s"
-msgstr ""
+msgstr "E5009: $VIMRUNTIME 無效：%s"
 
 #, fuzzy
 msgid "E5009: Invalid 'runtimepath'"
@@ -3538,11 +3538,11 @@ msgstr "E500: 輸入為空字串"
 
 #, c-format
 msgid "E5010: List item %d of the second argument is not a string"
-msgstr ""
+msgstr "E5010: 第二個引數的清單項目 %d 不是字串"
 
 #, c-format
 msgid "E5030: Empty list at position %d"
-msgstr ""
+msgstr "E5030: 位置 %d 處為空清單"
 
 #, fuzzy, c-format
 msgid "E5031: List or number required at position %d"
@@ -3557,7 +3557,7 @@ msgid "E5042: Failed to read spell file %s: %s"
 msgstr "E482: 不能建立檔案 %s"
 
 msgid "E5050: {opts} must be the only argument"
-msgstr ""
+msgstr "E5050: {opts} 必須是唯一的引數"
 
 #, c-format
 msgid "E505: \"%s\" is read-only (add ! to override)"
@@ -3568,11 +3568,11 @@ msgid "E5060: Unknown flag: %s"
 msgstr "E235: 不正確的字型名稱: %s"
 
 msgid "E5070: Character number must not be less than zero"
-msgstr ""
+msgstr "E5070: 字元編號不能小於零"
 
 #, c-format
 msgid "E5071: Character number must not be greater than INT_MAX (%i)"
-msgstr ""
+msgstr "E5071: 字元編號不能大於 INT_MAX (%i)"
 
 msgid "E509: Cannot create backup file (add ! to override)"
 msgstr "E509: 無法建立備份檔 (請使用 ! 強制執行)"
@@ -3583,18 +3583,18 @@ msgstr "E50: 太多 \\z("
 msgid ""
 "E5100: Cannot convert given Lua table: table should contain either only "
 "integer keys or only string keys"
-msgstr ""
+msgstr "E5100: 無法轉換指定的 Lua 表格：表格應只含整數鍵或只含字串鍵"
 
 msgid "E5101: Cannot convert given Lua type"
-msgstr ""
+msgstr "E5101: 無法轉換指定的 Lua 類型"
 
 #, c-format
 msgid "E5102: Lua failed to grow stack to %i"
-msgstr ""
+msgstr "E5102: Lua 無法將堆疊擴大到 %i"
 
 #, c-format
 msgid "E5107: Lua: %.*s"
-msgstr ""
+msgstr "E5107: Lua：%.*s"
 
 #, fuzzy, c-format
 msgid "E5108: Lua function: %.*s"
@@ -3602,42 +3602,42 @@ msgstr "E117: 未定義的函式: %s"
 
 #, c-format
 msgid "E5108: Lua: %.*s"
-msgstr ""
+msgstr "E5108: Lua：%.*s"
 
 #, c-format
 msgid "E5109: Lua: %.*s"
-msgstr ""
+msgstr "E5109: Lua：%.*s"
 
 msgid "E510: Can't make backup file (add ! to override)"
 msgstr "E510: 無法製作備份檔 (請使用 ! 強制執行)"
 
 #, c-format
 msgid "E5110: Lua: %.*s"
-msgstr ""
+msgstr "E5110: Lua：%.*s"
 
 #, c-format
 msgid "E5111: Lua: %.*s"
-msgstr ""
+msgstr "E5111: Lua：%.*s"
 
 #, c-format
 msgid "E5112: Lua chunk: %.*s"
-msgstr ""
+msgstr "E5112: Lua 程式碼片段：%.*s"
 
 #, c-format
 msgid "E5113: Lua chunk: %.*s"
-msgstr ""
+msgstr "E5113: Lua 程式碼片段：%.*s"
 
 #, c-format
 msgid "E5114: Converting print argument #%i: %.*s"
-msgstr ""
+msgstr "E5114: 轉換 print 引數 #%i：%.*s"
 
 #, c-format
 msgid "E5115: Loading Lua debug string: %.*s"
-msgstr ""
+msgstr "E5115: 載入 Lua 偵錯字串：%.*s"
 
 #, c-format
 msgid "E5116: Calling Lua debug string: %.*s"
-msgstr ""
+msgstr "E5116: 呼叫 Lua 偵錯字串：%.*s"
 
 #, fuzzy, c-format
 msgid "E512: Close failed: %s"
@@ -3680,7 +3680,7 @@ msgstr "E5200: 找不到記錄檔：%s"
 
 #, c-format
 msgid "E5201: Restart failed: +cmd did not quit server: %s"
-msgstr ""
+msgstr "E5201: 重新啟動失敗：+cmd 未結束伺服器：%s"
 
 msgid "E520: Not allowed in a modeline"
 msgstr "E520: 不能在 Modeline 裡出現"
@@ -3688,7 +3688,7 @@ msgstr "E520: 不能在 Modeline 裡出現"
 #, c-format
 msgid ""
 "E5210: dict key '%s' already set for buffered stream in channel %<PRIu64>"
-msgstr ""
+msgstr "E5210: 緩衝串流的字典鍵 '%s' 已設定，通道 %<PRIu64>"
 
 msgid "E521: Number required after ="
 msgstr "E521: = 後需要有數字"
@@ -3720,7 +3720,7 @@ msgid "E528: Must specify a ' value"
 msgstr "E528: 必需指定一個 ' 值"
 
 msgid "E5299: Expected a Number or a String, Boolean found"
-msgstr ""
+msgstr "E5299: 預期數字或字串，卻找到布林值"
 
 msgid "E52: Unmatched \\z("
 msgstr "E52: 無對應的 \\z("
@@ -3750,35 +3750,35 @@ msgid "E53: Unmatched %s%%("
 msgstr "E53: 無對應的 %s%%("
 
 msgid "E5400: Callback should return list"
-msgstr ""
+msgstr "E5400: 回呼應傳回清單"
 
 #, c-format
 msgid "E5401: List item %i is not a List"
-msgstr ""
+msgstr "E5401: 清單項目 %i 不是清單"
 
 #, c-format
 msgid "E5402: List item %i has incorrect length: %d /= 3"
-msgstr ""
+msgstr "E5402: 清單項目 %i 的長度錯誤：%d /= 3"
 
 msgid "E5403: Chunk %i start %"
-msgstr ""
+msgstr "E5403: 區塊 %i 起始 %"
 
 msgid "E5404: Chunk %i end %"
-msgstr ""
+msgstr "E5404: 區塊 %i 結束 %"
 
 msgid "E5405: Chunk %i start %"
-msgstr ""
+msgstr "E5405: 區塊 %i 起始 %"
 
 msgid "E5406: Chunk %i end %"
-msgstr ""
+msgstr "E5406: 區塊 %i 結束 %"
 
 #, c-format
 msgid "E5407: Callback has thrown an exception: %s"
-msgstr ""
+msgstr "E5407: 回呼擲出例外：%s"
 
 #, c-format
 msgid "E5408: Unable to get g:Nvim_color_cmdline callback: %s"
-msgstr ""
+msgstr "E5408: 無法取得 g:Nvim_color_cmdline 回呼：%s"
 
 msgid "E540: Unclosed expression sequence"
 msgstr "E540: 沒有結束的運算式: "
@@ -3789,7 +3789,7 @@ msgstr "E810: 無法讀取或寫入暫存檔"
 
 #, c-format
 msgid "E5422: Conflicting configs: \"%s\" \"%s\""
-msgstr ""
+msgstr "E5422: 設定衝突：「%s」「%s」"
 
 #, fuzzy
 msgid "E542: Unbalanced groups"
@@ -3824,7 +3824,7 @@ msgstr "E554: 語法錯誤: %s{...}"
 
 #, c-format
 msgid "E5555: API call: %s"
-msgstr ""
+msgstr "E5555: API 呼叫：%s"
 
 #, fuzzy
 msgid "E555: At bottom of tag stack"
@@ -3832,7 +3832,7 @@ msgstr "E555: 標籤(tag)堆疊結尾"
 
 #, c-format
 msgid "E5560: %s must not be called in a fast event context"
-msgstr ""
+msgstr "E5560: %s 不得在快速事件內容中呼叫"
 
 #, fuzzy
 msgid "E556: At top of tag stack"
@@ -3865,10 +3865,10 @@ msgstr "E208: 寫入檔案 \"%s\" 錯誤"
 msgid ""
 "E5700: Expression from 'spellsuggest' must yield lists with exactly two "
 "values"
-msgstr ""
+msgstr "E5700: 'spellsuggest' 的運算式必須產生恰好含兩個值的清單"
 
 msgid "E5767: Cannot use :undo! to redo or move to a different undo branch"
-msgstr ""
+msgstr "E5767: 無法使用 :undo! 重做或移至不同的復原分支"
 
 #, fuzzy
 msgid "E5768: No UI attached"
@@ -3894,10 +3894,10 @@ msgid "E5803: No configs for filetype: %s"
 msgstr "E484: 無法開啟檔案 %s"
 
 msgid "E5804: No configs with clients attached to current buffer"
-msgstr ""
+msgstr "E5804: 沒有設定有用戶端附加至目前緩衝區"
 
 msgid "E5805: No clients attached to current buffer"
-msgstr ""
+msgstr "E5805: 沒有用戶端附加至目前緩衝區"
 
 #, fuzzy, lua-format
 msgid "E5806: No active clients matching name: %s"
@@ -3905,7 +3905,7 @@ msgstr "E283: 找不到符合 \"%s\" 的標記(mark)"
 
 #, lua-format
 msgid "E5807: Plugin not installed: %s"
-msgstr ""
+msgstr "E5807: 外掛程式未安裝：%s"
 
 #, fuzzy
 msgid "E5808: Nothing to update"
@@ -3920,10 +3920,10 @@ msgstr "E580: :endif 缺少對應的 :if"
 
 #, lua-format
 msgid "E5810: Some plugins are active and were not deleted: %s"
-msgstr ""
+msgstr "E5810: 部分外掛程式正在使用，未予刪除：%s"
 
 msgid "E5811: Cannot specify plugin names when using ++all"
-msgstr ""
+msgstr "E5811: 使用 ++all 時不能指定外掛程式名稱"
 
 msgid "E581: :else without :if"
 msgstr "E581: :else 缺少對應的 :if"
@@ -3986,7 +3986,7 @@ msgid "E59: Invalid character after %s@"
 msgstr "E59: 後面有不正確的字元: %s@"
 
 msgid "E6000: Argument is not a function or function name"
-msgstr ""
+msgstr "E6000: 引數不是函式或函式名稱"
 
 msgid "E600: Missing :endtry"
 msgstr "E600: 缺少 :endtry"
@@ -4023,7 +4023,7 @@ msgstr "E60: 太多複雜的 %s{...}s"
 
 #, c-format
 msgid "E6100: \"%s\" is not a valid stdpath"
-msgstr ""
+msgstr "E6100: \"%s\" 不是有效的 stdpath"
 
 #, fuzzy
 msgid "E610: No argument to delete"
@@ -4126,13 +4126,13 @@ msgstr "E473: 內部錯誤"
 msgid ""
 "E685: internal error: while converting number \"%.*s\" to float string2float "
 "consumed %zu bytes in place of %zu"
-msgstr ""
+msgstr "E685: 內部錯誤：將數字「%.*s」轉換為浮點數時，string2float 消耗了 %zu 位元組，而非 %zu"
 
 #, c-format
 msgid ""
 "E685: internal error: while converting number \"%.*s\" to integer vim_str2nr "
 "consumed %i bytes in place of %zu"
-msgstr ""
+msgstr "E685: 內部錯誤：將數字「%.*s」轉換為整數時，vim_str2nr 消耗了 %i 位元組，而非 %zu"
 
 #, fuzzy
 msgid "E685: using an invalid value as a Number"
@@ -4211,7 +4211,7 @@ msgid "E702: Sort compare function failed"
 msgstr "E237: 無法選擇此印表機"
 
 msgid "E703: Expected a Number or a String, Funcref found"
-msgstr ""
+msgstr "E703: 預期數字或字串，卻找到函式參照"
 
 #, fuzzy, c-format
 msgid "E704: Funcref variable name must start with a capital: %s"
@@ -4307,7 +4307,7 @@ msgid "E723: Missing end of Dictionary '}': %s"
 msgstr "E126: 缺少 :endfunction"
 
 msgid "E724: unable to correctly dump variable with self-referencing container"
-msgstr ""
+msgstr "E724: 無法正確傾印含自我參照容器的變數"
 
 #, c-format
 msgid "E725: Calling dict function without Dictionary: %s"
@@ -4320,7 +4320,7 @@ msgid "E727: Start past end"
 msgstr "E727: 起始值在終止值後"
 
 msgid "E728: Expected a Number or a String, Dictionary found"
-msgstr ""
+msgstr "E728: 預期數字或字串，卻找到字典"
 
 msgid "E728: Using a Dictionary as a Number"
 msgstr "E728: 將字典當做數字使用"
@@ -4596,15 +4596,15 @@ msgstr "E246: FileChangedShell autocommand 刪除緩衝區"
 
 #, c-format
 msgid "E798: ID is reserved for \":match\": %d"
-msgstr ""
+msgstr "E798: ID 已保留給 \":match\"：%d"
 
 #, c-format
 msgid "E798: ID is reserved for \"match\": %d"
-msgstr ""
+msgstr "E798: ID 已保留給 \"match\"：%d"
 
 #, c-format
 msgid "E799: Invalid ID: %<PRId64> (must be greater than or equal to 1)"
-msgstr ""
+msgstr "E799: ID 無效：%<PRId64>（必須大於或等於 1）"
 
 msgid "E79: Cannot expand wildcards"
 msgstr "E79: 無法展開萬用字元"
@@ -4615,7 +4615,7 @@ msgstr "E157: Sign ID 錯誤: %<PRId64>"
 
 #, c-format
 msgid "E802: Invalid ID: %<PRId64> (must be greater than or equal to 1)"
-msgstr ""
+msgstr "E802: ID 無效：%<PRId64>（必須大於或等於 1）"
 
 #, fuzzy, c-format
 msgid "E803: ID not found: %<PRId64>"
@@ -4766,7 +4766,7 @@ msgstr "E855: 自動命令導致命令被停止"
 msgid ""
 "E856: \"assert_fails()\" second argument must be a string or a list with one "
 "or two strings"
-msgstr ""
+msgstr "E856: \"assert_fails()\" 的第二個引數必須是字串，或含一至兩個字串的清單"
 
 #, fuzzy
 msgid "E856: Filename too long"
@@ -4860,7 +4860,7 @@ msgstr "E128: 函式名稱第一個字母必須大寫: %s"
 
 #, c-format
 msgid "E885: Not possible to change sign %s"
-msgstr ""
+msgstr "E885: 無法更改標記符號 %s"
 
 #, fuzzy, c-format
 msgid "E888: (NFA regexp) cannot repeat %s"
@@ -4918,7 +4918,7 @@ msgid "E900: Invalid channel id: not a job"
 msgstr "E49: 錯誤的捲動大小"
 
 msgid "E900: maxdepth must be non-negative number"
-msgstr ""
+msgstr "E900: maxdepth 必須是非負數"
 
 msgid "E901: Job table is full"
 msgstr "E901: 任務表已經滿"
@@ -4929,7 +4929,7 @@ msgstr "E623: 無法執行 cscope "
 
 #, c-format
 msgid "E903: Process failed to start: %s: \"%s\""
-msgstr ""
+msgstr "E903: 程序啟動失敗：%s：「%s」"
 
 #, fuzzy
 msgid "E904: channel is not a pty"
@@ -4941,17 +4941,17 @@ msgstr "E529: 無法設定 'term' 為空字串"
 
 #, c-format
 msgid "E905: Couldn't open stdio channel: %s"
-msgstr ""
+msgstr "E905: 無法開啟 stdio 通道：%s"
 
 #, fuzzy
 msgid "E906: invalid stream for channel"
 msgstr "E596: 不正確的字型"
 
 msgid "E906: invalid stream for rpc channel, use 'rpc'"
-msgstr ""
+msgstr "E906: rpc 通道的串流無效，請使用 'rpc'"
 
 msgid "E907: Using a special value as a Float"
-msgstr ""
+msgstr "E907: 將特殊值用作浮點數"
 
 #, fuzzy
 msgid "E908: Using an invalid value as a String"
@@ -4980,13 +4980,13 @@ msgid "E923: Second argument of function() must be a list or a dict"
 msgstr "E487: 參數應該是正數"
 
 msgid "E924: Current window was closed"
-msgstr ""
+msgstr "E924: 目前視窗已關閉"
 
 msgid "E925: Current quickfix list was changed"
-msgstr ""
+msgstr "E925: 目前快速修復清單已被更改"
 
 msgid "E926: Current location list was changed"
-msgstr ""
+msgstr "E926: 目前位置清單已被更改"
 
 #, fuzzy, c-format
 msgid "E927: Invalid action: '%s'"
@@ -5002,14 +5002,14 @@ msgstr "E92: 找不到第 %<PRId64> 個緩衝區"
 
 #, c-format
 msgid "E932: Closure function should not be at top level: %s"
-msgstr ""
+msgstr "E932: 閉包函式不應位於最上層：%s"
 
 #, fuzzy, c-format
 msgid "E933: Function was deleted: %s"
 msgstr "E129: 需要函式名稱"
 
 msgid "E934: Cannot jump to a buffer that does not have a name"
-msgstr ""
+msgstr "E934: 無法跳到沒有名稱的緩衝區"
 
 #, fuzzy, c-format
 msgid "E935: Invalid submatch number: %d"
@@ -5021,7 +5021,7 @@ msgstr "E351: 無法在目前的 'foldmethod' 下刪除 fold"
 
 #, c-format
 msgid "E937: Attempt to delete a buffer that is in use: %s"
-msgstr ""
+msgstr "E937: 嘗試刪除使用中的緩衝區：%s"
 
 #, fuzzy
 msgid "E939: Positive count required"
@@ -5044,7 +5044,7 @@ msgid "E944: Reverse range in character class"
 msgstr "E488: 你輸入了多餘的字元"
 
 msgid "E945: Range too large in character class"
-msgstr ""
+msgstr "E945: 字元類別中的範圍太大"
 
 #, fuzzy, c-format
 msgid "E947: Job still running in buffer \"%s\""
@@ -5055,7 +5055,7 @@ msgid "E948: Job still running"
 msgstr " (執行中)"
 
 msgid "E948: Job still running (add ! to end the job)"
-msgstr ""
+msgstr "E948: 工作仍在執行（加上 ! 以結束工作）"
 
 #, c-format
 msgid "E94: No matching buffer for %s"
@@ -5081,7 +5081,7 @@ msgid "E95: Buffer with this name already exists"
 msgstr "E95: 已有緩衝區使用這個名字"
 
 msgid "E960: Problem creating the internal diff"
-msgstr ""
+msgstr "E960: 建立內部 diff 時發生問題"
 
 #, fuzzy
 msgid "E961: No line number to use for \"<sflnum>\""
@@ -5093,7 +5093,7 @@ msgstr "E383: 錯誤的搜尋字串: %s"
 
 #, c-format
 msgid "E963: Setting v:%s to value with wrong type"
-msgstr ""
+msgstr "E963: 將 v:%s 設定為類型錯誤的值"
 
 #, fuzzy, c-format
 msgid "E964: Invalid column number: %ld"
@@ -5109,20 +5109,20 @@ msgstr "E96: 無法比較(diff) %<PRId64>個以上的緩衝區"
 
 #, c-format
 msgid "E970: Failed to initialize Lua interpreter\n"
-msgstr ""
+msgstr "E970: 無法初始化 Lua 直譯器\n"
 
 #, c-format
 msgid "E970: Failed to initialize builtin Lua modules\n"
-msgstr ""
+msgstr "E970: 無法初始化內建 Lua 模組\n"
 
 msgid "E972: Blob value does not have the right number of bytes"
-msgstr ""
+msgstr "E972: Blob 值的位元組數不正確"
 
 msgid "E973: Blob literal should have an even number of hex characters"
-msgstr ""
+msgstr "E973: Blob 字面值應有偶數個十六進位字元"
 
 msgid "E974: Expected a Number or a String, Blob found"
-msgstr ""
+msgstr "E974: 預期數字或字串，卻找到 Blob"
 
 #, fuzzy
 msgid "E974: Using a Blob as a Number"
@@ -5164,7 +5164,7 @@ msgid "E987: Invalid return value from tagfunc"
 msgstr "E178: 數目的預設參數不正確"
 
 msgid "E989: Non-default argument follows default argument"
-msgstr ""
+msgstr "E989: 非預設引數出現在預設引數之後"
 
 msgid "E98: Cannot read diff output"
 msgstr "E98: 無法讀取 diff 的輸出"
@@ -5202,11 +5202,11 @@ msgid "E996: Cannot lock an environment variable"
 msgstr "環境變數"
 
 msgid "E996: Cannot lock an option"
-msgstr ""
+msgstr "E996: 無法鎖定選項"
 
 #, c-format
 msgid "E998: Reduce of an empty %s with no initial value"
-msgstr ""
+msgstr "E998: 對沒有初始值的空 %s 進行 reduce"
 
 msgid "E99: Current buffer is not in diff mode"
 msgstr "E99: 目前的緩衝區不是在 diff 模式"
@@ -5228,7 +5228,7 @@ msgstr "錯誤與中斷"
 
 #, c-format
 msgid "Error executing Ex-mode line getter: %.*s"
-msgstr ""
+msgstr "執行 Ex 模式行取得器時發生錯誤：%.*s"
 
 #, fuzzy, c-format
 msgid "Error in %s:"
@@ -5238,55 +5238,55 @@ msgstr "[錯誤列表]"
 msgid ""
 "Error while reading ShaDa file: buffer list at position %<PRIu64> contains "
 "entry that %s"
-msgstr ""
+msgstr "讀取 ShaDa 檔案時發生錯誤：位置 %<PRIu64> 的緩衝區清單包含 %s 的項目"
 
 #, c-format
 msgid ""
 "Error while reading ShaDa file: buffer list at position %<PRIu64> contains "
 "entry that does not have a file name"
-msgstr ""
+msgstr "讀取 ShaDa 檔案時發生錯誤：位置 %<PRIu64> 的緩衝區清單包含沒有檔案名稱的項目"
 
 #, c-format
 msgid ""
 "Error while reading ShaDa file: buffer list at position %<PRIu64> contains "
 "entry with invalid column number"
-msgstr ""
+msgstr "讀取 ShaDa 檔案時發生錯誤：位置 %<PRIu64> 的緩衝區清單包含欄號無效的項目"
 
 #, c-format
 msgid ""
 "Error while reading ShaDa file: buffer list at position %<PRIu64> contains "
 "entry with invalid line number"
-msgstr ""
+msgstr "讀取 ShaDa 檔案時發生錯誤：位置 %<PRIu64> 的緩衝區清單包含行號無效的項目"
 
 #, c-format
 msgid ""
 "Error while reading ShaDa file: expected positive integer at position "
 "%<PRIu64>"
-msgstr ""
+msgstr "讀取 ShaDa 檔案時發生錯誤：位置 %<PRIu64> 預期為正整數"
 
 #, c-format
 msgid ""
 "Error while reading ShaDa file: expected positive integer at position "
 "%<PRIu64>, but got nothing"
-msgstr ""
+msgstr "讀取 ShaDa 檔案時發生錯誤：位置 %<PRIu64> 預期為正整數，卻沒有任何內容"
 
 #, c-format
 msgid ""
 "Error while reading ShaDa file: last entry specified that it occupies "
 "%<PRIu64> bytes, but file ended earlier"
-msgstr ""
+msgstr "讀取 ShaDa 檔案時發生錯誤：最後一個項目表示它佔用 %<PRIu64> 位元組，但檔案提早結束"
 
 #, c-format
 msgid ""
 "Error while reading ShaDa file: there is an item at position %<PRIu64> that "
 "is stated to be too long"
-msgstr ""
+msgstr "讀取 ShaDa 檔案時發生錯誤：位置 %<PRIu64> 有一個項目標示為過長"
 
 #, c-format
 msgid ""
 "Error while reading ShaDa file: there is an item at position %<PRIu64> that "
 "must not be there: Missing items are for internal uses only"
-msgstr ""
+msgstr "讀取 ShaDa 檔案時發生錯誤：位置 %<PRIu64> 有一個不應存在的項目：遺失項目僅供內部使用"
 
 #, c-format
 msgid "Estimated runtime memory use: %d bytes"
@@ -5349,28 +5349,28 @@ msgstr "結束執行 %s"
 
 #, c-format
 msgid "Failed to create directory %s for writing ShaDa file: %s"
-msgstr ""
+msgstr "無法建立目錄 %s 以寫入 ShaDa 檔案：%s"
 
 #, c-format
 msgid ""
 "Failed to parse ShaDa file due to a msgpack parser error at position "
 "%<PRIu64>"
-msgstr ""
+msgstr "因位置 %<PRIu64> 的 msgpack 解析器錯誤，無法解析 ShaDa 檔案"
 
 #, c-format
 msgid ""
 "Failed to parse ShaDa file: extra bytes in msgpack string at position "
 "%<PRIu64>"
-msgstr ""
+msgstr "無法解析 ShaDa 檔案：位置 %<PRIu64> 的 msgpack 字串有多餘位元組"
 
 #, c-format
 msgid ""
 "Failed to parse ShaDa file: incomplete msgpack string at position %<PRIu64>"
-msgstr ""
+msgstr "無法解析 ShaDa 檔案：位置 %<PRIu64> 的 msgpack 字串不完整"
 
 #, c-format
 msgid "Failed to write variable %s"
-msgstr ""
+msgstr "無法寫入變數 %s"
 
 #, c-format
 msgid "File \"%s\" does not exist"
@@ -5412,20 +5412,20 @@ msgid "Found a swap file that is not useful, deleting it"
 msgstr "找到暫存檔 \""
 
 msgid "GUI"
-msgstr ""
+msgstr "GUI"
 
 #, fuzzy
 msgid "Garbage after option argument"
 msgstr "無法辨認此選項後的命令: "
 
 msgid "Geometric shapes"
-msgstr ""
+msgstr "幾何圖形"
 
 msgid "Greek and Coptic"
-msgstr ""
+msgstr "希臘文與科普特文"
 
 msgid "Greek extended"
-msgstr ""
+msgstr "希臘文擴充"
 
 msgid "Greetings, Vim user!"
 msgstr "嗨, Vim 使用者！"
@@ -5442,14 +5442,14 @@ msgid "Help poor children in Uganda!"
 msgstr "請幫助烏干達的可憐孩童!"
 
 msgid "Hiragana"
-msgstr ""
+msgstr "平假名"
 
 msgid "Hit end of paragraph"
 msgstr "已到段落結尾"
 
 msgid ""
 "INTERNAL: Cannot use EX_DFLALL with ADDR_NONE, ADDR_UNSIGNED or ADDR_QUICKFIX"
-msgstr ""
+msgstr "內部錯誤：EX_DFLALL 不能與 ADDR_NONE、ADDR_UNSIGNED 或 ADDR_QUICKFIX 一起使用"
 
 #, c-format
 msgid "Ignored %d word(s) with non-ASCII characters in %s"
@@ -5492,27 +5492,27 @@ msgid "Invalid value for option '%s': expected %s, got %s %s"
 msgstr "%s 第 %d 行，FLAG 的值无效: %s"
 
 msgid "Katakana"
-msgstr ""
+msgstr "片假名"
 
 msgid "Latin extended"
-msgstr ""
+msgstr "拉丁文擴充"
 
 msgid "Latin supplement"
-msgstr ""
+msgstr "拉丁文補充"
 
 msgid "Lua"
-msgstr ""
+msgstr "Lua"
 
 #, c-format
 msgid "Lua :command callback: %.*s"
-msgstr ""
+msgstr "Lua :command 回呼：%.*s"
 
 #, c-format
 msgid "Lua callback: %.*s"
-msgstr ""
+msgstr "Lua 回呼：%.*s"
 
 msgid "Mathematical operators"
-msgstr ""
+msgstr "數學運算子"
 
 #, c-format
 msgid "Missing SOFO%s line in %s"
@@ -5520,7 +5520,7 @@ msgstr "%s 中缺少 SOFO%s 行"
 
 #, c-format
 msgid "Newval = \"%s\""
-msgstr ""
+msgstr "新值 = \"%s\""
 
 msgid "No Syntax items defined for this buffer"
 msgstr "這個緩衝區沒有定義任何語法"
@@ -5532,7 +5532,7 @@ msgid "No breakpoints defined"
 msgstr "沒有定義中斷點"
 
 msgid "No entries"
-msgstr ""
+msgstr "沒有項目"
 
 msgid "No included files"
 msgstr "沒有引入檔案"
@@ -5549,7 +5549,7 @@ msgid "No old files"
 msgstr "沒有引入檔案"
 
 msgid "No other UIs are attached"
-msgstr ""
+msgstr "沒有其他 UI 已附加"
 
 msgid "No suggestions"
 msgstr "没有建议"
@@ -5561,7 +5561,7 @@ msgid "No user-defined commands found"
 msgstr "找不到使用者定義的命令"
 
 msgid "Not enough memory to set references, garbage collection aborted!"
-msgstr ""
+msgstr "記憶體不足，無法設定參照，垃圾回收已中止！"
 
 #, c-format
 msgid "Not reading undo file, owner differs: %s"
@@ -5580,10 +5580,10 @@ msgid "Nvim is open source and freely distributable"
 msgstr "Vim 為可自由散佈的開放原始碼軟體"
 
 msgid "Nvim will continue running if the UI disconnects"
-msgstr ""
+msgstr "UI 中斷連線時，Nvim 將繼續執行"
 
 msgid "Nvim: Data too large to fit into virtual memory space\n"
-msgstr ""
+msgstr "Nvim：資料太大，無法放入虛擬記憶體空間\n"
 
 #, fuzzy, c-format
 msgid "Oldval = \"%s\""
@@ -5598,7 +5598,7 @@ msgid "Original file \"%s\""
 msgstr "原始檔 \"%s\""
 
 msgid "Other"
-msgstr ""
+msgstr "其他"
 
 #, fuzzy, c-format
 msgid "Overwrite existing file \"%s\"?"
@@ -5637,7 +5637,7 @@ msgstr "讀取 viminfo 檔案 \"%s\"%s%s%s"
 msgid ""
 "Reading ShaDa file: last entry specified that it occupies %<PRIu64> bytes, "
 "but file ended earlier"
-msgstr ""
+msgstr "讀取 ShaDa 檔案：最後一個項目表示它佔用 %<PRIu64> 位元組，但檔案提早結束"
 
 #, fuzzy, c-format
 msgid "Reading affix file %s..."
@@ -5669,7 +5669,7 @@ msgid "Recovery completed. You should check if everything is OK."
 msgstr "復原完成. 請確定一切正常."
 
 msgid "Roman numbers"
-msgstr ""
+msgstr "羅馬數字"
 
 #, fuzzy, c-format
 msgid "Save changes to \"%s\"?"
@@ -5733,7 +5733,7 @@ msgid "Seek error in spellfile"
 msgstr "E294: 暫存檔讀取錯誤"
 
 msgid "Select an oldfile:"
-msgstr ""
+msgstr "選取舊檔案："
 
 #, c-format
 msgid ""
@@ -5762,7 +5762,7 @@ msgid "Stack size increases"
 msgstr "堆疊大小增加"
 
 msgid "Super- and subscripts"
-msgstr ""
+msgstr "上標與下標"
 
 msgid "Swap file \""
 msgstr "暫存檔 \""
@@ -5772,10 +5772,10 @@ msgid "Swap file \"%s\" exists, overwrite anyway?"
 msgstr "交換文件 \"%s\" 已存在，確實需要覆蓋嗎？"
 
 msgid "Switching to backtracking RE engine for pattern: "
-msgstr ""
+msgstr "切換至回溯 RE 引擎處理樣式："
 
 msgid "Symbols"
-msgstr ""
+msgstr "符號"
 
 #, fuzzy, c-format
 msgid "System error while closing ShaDa file: %s"
@@ -5785,15 +5785,15 @@ msgstr "E782: 當讀取.sug 文件時錯誤"
 msgid ""
 "System error while opening ShaDa file %s for reading to merge before writing "
 "it: %s"
-msgstr ""
+msgstr "開啟 ShaDa 檔案 %s 以在寫入前讀取合併時發生系統錯誤：%s"
 
 #, c-format
 msgid "System error while opening ShaDa file %s for reading: %s"
-msgstr ""
+msgstr "開啟 ShaDa 檔案 %s 以供讀取時發生系統錯誤：%s"
 
 #, c-format
 msgid "System error while opening ShaDa file %s for writing: %s"
-msgstr ""
+msgstr "開啟 ShaDa 檔案 %s 以供寫入時發生系統錯誤：%s"
 
 #, fuzzy, c-format
 msgid "System error while opening temporary ShaDa file %s for writing: %s"
@@ -5816,11 +5816,11 @@ msgid "Tab page %d"
 msgstr "第 %d 頁"
 
 msgid "Technical"
-msgstr ""
+msgstr "技術"
 
 #, c-format
 msgid "Terminal already connected to buffer %d"
-msgstr ""
+msgstr "終端機已連線到緩衝區 %d"
 
 msgid "The file was created on "
 msgstr "本檔案建立於 "
@@ -5865,7 +5865,7 @@ msgid "Type  :qa  and press <Enter> to exit Nvim"
 msgstr "要離開 Vim 請輸入 :quit<Enter> "
 
 msgid "Type  :qa!  and press <Enter> to abandon all changes and exit Nvim"
-msgstr ""
+msgstr "輸入  :qa!  並按 <Enter>，即可捨棄所有變更並結束 Nvim"
 
 #, fuzzy
 msgid "Type number and <Enter> (q or empty cancels): "
@@ -5898,7 +5898,7 @@ msgstr "未命名"
 
 #, lua-format
 msgid "Up %s"
-msgstr ""
+msgstr "已運作 %s"
 
 #, fuzzy, c-format
 msgid "Usage:\n"
@@ -5949,7 +5949,7 @@ msgid "W17: Arabic requires UTF-8, do ':set encoding=utf-8'"
 msgstr "W17: Arabic 需要 UTF-8, 請執行 ':set encoding=utf-8'"
 
 msgid "W19: Deleting augroup that is still in use"
-msgstr ""
+msgstr "W19: 正在刪除仍在使用中的 augroup"
 
 #, fuzzy, c-format
 msgid "W22: Text found after :endfunction: %s"
@@ -6095,7 +6095,7 @@ msgid "[Preview]"
 msgstr "[預覽]"
 
 msgid "[Prompt]"
-msgstr ""
+msgstr "[提示]"
 
 msgid "[Quickfix List]"
 msgstr "[Quickfix 列表]"
@@ -6150,86 +6150,86 @@ msgid "[unix]"
 msgstr "[unix]"
 
 msgid "a :tag command will use the tagstack"
-msgstr ""
+msgstr ":tag 命令會使用標籤堆疊"
 
 msgid "a <Tab> in an indent inserts 'shiftwidth' spaces"
-msgstr ""
+msgstr "縮排中的 <Tab> 會插入 'shiftwidth' 個空格"
 
 msgid "a function to be used to perform tag searches"
-msgstr ""
+msgstr "用來執行標籤搜尋的函式"
 
 msgid "a new window is put below the current one"
-msgstr ""
+msgstr "新視窗會放在目前視窗下方"
 
 msgid "a new window is put right of the current one"
-msgstr ""
+msgstr "新視窗會放在目前視窗右方"
 
 #, fuzzy
 msgid "add() argument"
 msgstr "不正確的參數: "
 
 msgid "adjust breakindent behaviour"
-msgstr ""
+msgstr "調整 breakindent 行為"
 
 msgid "adjust case of a keyword completion match"
-msgstr ""
+msgstr "調整關鍵字補全相符項的大小寫"
 
 msgid "after"
 msgstr "之後"
 
 msgid "allow CTRL-_ in Insert and Command-line mode to toggle 'revins'"
-msgstr ""
+msgstr "允許在插入與命令列模式以 CTRL-_ 切換 'revins'"
 
 msgid "allow setting expression options from a modeline"
-msgstr ""
+msgstr "允許從 modeline 設定運算式選項"
 
 msgid "allow timing out halfway into a key code"
-msgstr ""
+msgstr "允許在按鍵碼輸入到一半時逾時"
 
 msgid "allow timing out halfway into a mapping"
-msgstr ""
+msgstr "允許在對映輸入到一半時逾時"
 
 msgid "alternate format to be used for a status line"
-msgstr ""
+msgstr "狀態列使用的替代格式"
 
 msgid "alternate format to be used for the ruler"
-msgstr ""
+msgstr "尺規使用的替代格式"
 
 msgid "always write without asking for confirmation"
-msgstr ""
+msgstr "一律直接寫入，不要求確認"
 
 msgid "amount of memory used by :mkspell before compressing"
-msgstr ""
+msgstr ":mkspell 在壓縮前使用的記憶體量"
 
 msgid "amount to scroll by when scrolling with a mouse"
-msgstr ""
+msgstr "以滑鼠捲動時的捲動量"
 
 #, fuzzy
 msgid "and run diff with the original file to check for changes)"
 msgstr "再執行 diff 與原檔案比較以檢查是否有改變)\n"
 
 msgid "anonymous :source"
-msgstr ""
+msgstr "匿名 :source"
 
 #, c-format
 msgid "anonymous :source (script id %d)"
-msgstr ""
+msgstr "匿名 :source（指令碼 id %d）"
 
 msgid "apply 'langmap' to mapped characters"
-msgstr ""
+msgstr "將 'langmap' 套用至已對映的字元"
 
 #, fuzzy, c-format
 msgid "argument %i"
 msgstr "vim [參數] "
 
 msgid "argument for 'shell' to execute a command"
-msgstr ""
+msgstr "'shell' 執行命令時使用的引數"
 
 msgid "as 'autowrite', but works with more commands"
-msgstr ""
+msgstr "如同 'autowrite'，但適用於更多命令"
 
 msgid "assume terminal responds quickly, enabling more features"
-msgstr ""
+msgstr "假設終端機回應迅速，啟用更多功能"
 
 #, c-format
 msgid "auto-removing autocommand: %s <buffer=%d>"
@@ -6240,31 +6240,31 @@ msgid "autocommand %s"
 msgstr "autocommand %s"
 
 msgid "automatic completion in insert mode"
-msgstr ""
+msgstr "插入模式中的自動補全"
 
 msgid "automatically detected character encodings"
-msgstr ""
+msgstr "自動偵測的字元編碼"
 
 msgid "automatically read a file when it was modified outside of Vim"
-msgstr ""
+msgstr "檔案在 Vim 外被修改時自動重新讀取"
 
 msgid "automatically save and restore undo history"
-msgstr ""
+msgstr "自動儲存並還原復原歷史"
 
 msgid "automatically set the indent of a new line"
-msgstr ""
+msgstr "自動設定新行的縮排"
 
 msgid "automatically write a file when leaving a modified buffer"
-msgstr ""
+msgstr "離開已修改的緩衝區時自動寫入檔案"
 
 msgid "before"
 msgstr "之前"
 
 msgid "behaviour when closing tab pages: left, uselast or empty"
-msgstr ""
+msgstr "關閉分頁時的行為：left、uselast 或空值"
 
 msgid "binary file editing"
-msgstr ""
+msgstr "二進位檔案編輯"
 
 #, fuzzy, c-format
 msgid "block of %<PRId64> line yanked%s"
@@ -6272,17 +6272,17 @@ msgid_plural "block of %<PRId64> lines yanked%s"
 msgstr[0] "已複製 %<PRId64> 行 "
 
 msgid "border of floating window"
-msgstr ""
+msgstr "浮動視窗的邊框"
 
 msgid "border of popupmenu"
-msgstr ""
+msgstr "彈出選單的邊框"
 
 #, fuzzy
 msgid "buffer is busy"
 msgstr "已刪除一個緩衝區"
 
 msgid "buffer is not to be written"
-msgstr ""
+msgstr "緩衝區不應寫入"
 
 msgid "called inputrestore() more often than inputsave()"
 msgstr "呼叫 inputrestore() 的次數比 inputsave() 還多"
@@ -6292,13 +6292,13 @@ msgid "calling %s"
 msgstr "呼叫 %s"
 
 msgid "can only be opened in headless mode"
-msgstr ""
+msgstr "只能在無介面模式中開啟"
 
 msgid "can't read output of 'charconvert'"
 msgstr "無法讀取 'charconvert' 的輸出"
 
 msgid "cannot have both a list and a \"what\" argument"
-msgstr ""
+msgstr "不能同時有清單與 \"what\" 引數"
 
 msgid "cannot save undo information"
 msgstr "無法儲存復原資訊"
@@ -6308,58 +6308,58 @@ msgid "change"
 msgstr "一項改變"
 
 msgid "change the way redrawing works (debug)"
-msgstr ""
+msgstr "變更重繪方式（偵錯）"
 
 msgid "change to directory of file in buffer"
-msgstr ""
+msgstr "切換到緩衝區中檔案所在的目錄"
 
 msgid "changed window size"
-msgstr ""
+msgstr "已變更視窗大小"
 
 #, fuzzy
 msgid "changes"
 msgstr "一項改變"
 
 msgid "changes have been made and not written to a file"
-msgstr ""
+msgstr "已進行變更但尚未寫入檔案"
 
 msgid "changes to the text are possible"
-msgstr ""
+msgstr "可以變更文字"
 
 #, fuzzy
 msgid "channel was already open"
 msgstr "本檔案建立於 "
 
 msgid "character encoding for the current file"
-msgstr ""
+msgstr "目前檔案的字元編碼"
 
 msgid "character(s) to enclose a shell command in"
-msgstr ""
+msgstr "用來包圍 shell 命令的字元"
 
 msgid "characters removed when pasting into terminal window"
-msgstr ""
+msgstr "貼到終端機視窗時移除的字元"
 
 msgid "characters to escape when 'shellxquote' is ("
-msgstr ""
+msgstr "'shellxquote' 為 ( 時要跳脫的字元"
 
 msgid ""
 "characters to use for the status line, folds, diffs,\n"
 "buffer text, filler lines and truncation in the completion menu"
-msgstr ""
+msgstr "狀態列、摺疊、diff、緩衝區文字、填充行與\n補全選單截斷所用的字元"
 
 #, c-format
 msgid "cmd: %s"
 msgstr "cmd: %s"
 
 msgid "columns to highlight"
-msgstr ""
+msgstr "要醒目提示的欄"
 
 #, fuzzy
 msgid "command line editing"
 msgstr "命令列"
 
 msgid "command-line completion shows a list of matches"
-msgstr ""
+msgstr "命令列補全會顯示相符清單"
 
 #, fuzzy, c-format
 msgid "connection failed: %s"
@@ -6374,23 +6374,23 @@ msgid "continuing in %s"
 msgstr "繼續: %s"
 
 msgid "controls the behavior of the jumplist"
-msgstr ""
+msgstr "控制跳轉清單的行為"
 
 msgid "controls whether concealable text is hidden"
-msgstr ""
+msgstr "控制是否隱藏可隱藏文字"
 
 msgid "copy whitespace for indenting from previous line"
-msgstr ""
+msgstr "從上一行複製縮排空白"
 
 #, c-format
 msgid "could not source \"%s\""
 msgstr "無法執行 \"%s\""
 
 msgid "custom format for the status column"
-msgstr ""
+msgstr "狀態欄的自訂格式"
 
 msgid "custom format for the window bar"
-msgstr ""
+msgstr "視窗列的自訂格式"
 
 #, fuzzy
 msgid "custom tab pages line"
@@ -6401,91 +6401,91 @@ msgid "default height for the preview window"
 msgstr "E441: 沒有預覽視窗"
 
 msgid "definition of what comment lines look like"
-msgstr ""
+msgstr "註解行的外觀定義"
 
 msgid "delay in msec before menu appears after typing"
-msgstr ""
+msgstr "輸入後選單出現前的延遲（毫秒）"
 
 msgid "delay in msec for each char written to the display"
-msgstr ""
+msgstr "每個字元寫到顯示器時的延遲（毫秒）"
 
 msgid "delete combining (composing) characters on their own"
-msgstr ""
+msgstr "單獨刪除組合（合成）字元"
 
 msgid "deleted block 1?"
 msgstr "刪除區塊 1?"
 
 msgid "deliver mouse move events to input queue"
-msgstr ""
+msgstr "將滑鼠移動事件傳送至輸入佇列"
 
 msgid "determines scroll behavior for split windows"
-msgstr ""
+msgstr "決定分割視窗的捲動行為"
 
 #, fuzzy
 msgid "dictwatcheradd() argument"
 msgstr "不正確的參數: "
 
 msgid "diff mode"
-msgstr ""
+msgstr "diff 模式"
 
 msgid "directory where to store files with :mkview"
-msgstr ""
+msgstr ":mkview 儲存檔案的目錄"
 
 msgid "display the buffer right-to-left"
-msgstr ""
+msgstr "以由右至左方式顯示緩衝區"
 
 msgid "display the current mode in the status line"
-msgstr ""
+msgstr "在狀態列顯示目前模式"
 
 msgid "displaying text"
-msgstr ""
+msgstr "顯示文字"
 
 #, c-format
 msgid "dlerror = \"%s\""
 msgstr "動態載入錯誤 = \"%s\""
 
 msgid "do clever autoindenting"
-msgstr ""
+msgstr "執行智慧自動縮排"
 
 msgid "do not ring the bell for these reasons"
-msgstr ""
+msgstr "因這些原因不鳴響提示音"
 
 msgid "don't quit the editor until the file is successfully written!"
 msgstr "在檔案正確寫入前請勿離開編輯器!"
 
 msgid "don't redraw while executing macros"
-msgstr ""
+msgstr "執行巨集時不重繪"
 
 msgid "don't unload a buffer when no longer shown in a window"
-msgstr ""
+msgstr "緩衝區不再顯示於視窗時不卸載它"
 
 msgid "editing text"
-msgstr ""
+msgstr "編輯文字"
 
 msgid "emoji characters are full width"
-msgstr ""
+msgstr "表情符號字元為全形寬度"
 
 msgid "empty or \"tagfile\" to list file name of matching tags"
-msgstr ""
+msgstr "空值或 \"tagfile\"：列出相符標籤的檔案名稱"
 
 msgid "empty, \"nofile\", \"nowrite\", \"quickfix\", etc.: type of buffer"
-msgstr ""
+msgstr "空值、\"nofile\"、\"nowrite\"、\"quickfix\" 等：緩衝區類型"
 
 msgid "enable entering digraphs with c1 <BS> c2"
-msgstr ""
+msgstr "啟用以 c1 <BS> c2 輸入二合字母"
 
 #, fuzzy
 msgid "enable lisp mode"
 msgstr "-l\t\t\tLisp 模式"
 
 msgid "enable reading .vimrc/.exrc/.gvimrc in the current directory"
-msgstr ""
+msgstr "啟用讀取目前目錄中的 .vimrc/.exrc/.gvimrc"
 
 msgid "enable specific indenting for C code"
-msgstr ""
+msgstr "啟用 C 程式碼的專用縮排"
 
 msgid "enable using settings from modelines when reading a file"
-msgstr ""
+msgstr "啟用讀取檔案時使用 modeline 的設定"
 
 #, fuzzy
 msgid "encode_tv2json() argument"
@@ -6496,13 +6496,13 @@ msgid "encode_tv2string() argument"
 msgstr "extend() 參數"
 
 msgid "encoding of the \":make\" and \":grep\" output"
-msgstr ""
+msgstr "\":make\" 與 \":grep\" 輸出的編碼"
 
 msgid "end-of-line format: \"dos\", \"unix\" or \"mac\""
-msgstr ""
+msgstr "行尾格式：\"dos\"、\"unix\" 或 \"mac\""
 
 msgid "entering a search pattern: 1: use :lmap; 2: use IM; 0: neither"
-msgstr ""
+msgstr "輸入搜尋樣式時：1：使用 :lmap；2：使用 IM；0：皆不使用"
 
 msgid "environment variable"
 msgstr "環境變數"
@@ -6516,33 +6516,33 @@ msgid "executing external commands"
 msgstr "'columns' 不是 80, 無法執行外部命令"
 
 msgid "expand <Tab> to spaces in Insert mode"
-msgstr ""
+msgstr "在插入模式將 <Tab> 展開為空格"
 
 msgid "expression used for \"gq\" to format lines"
-msgstr ""
+msgstr "\"gq\" 用來格式化行的運算式"
 
 msgid "expression used for character encoding conversion"
-msgstr ""
+msgstr "字元編碼轉換使用的運算式"
 
 msgid "expression used to display the text of a closed fold"
-msgstr ""
+msgstr "用來顯示已關閉摺疊文字的運算式"
 
 #, fuzzy
 msgid "expression used to obtain a diff file"
 msgstr "因為編譯時沒有加入運算式(expression)的程式碼，所以無法使用運算式"
 
 msgid "expression used to obtain the indent of a line"
-msgstr ""
+msgstr "用來取得一行縮排的運算式"
 
 #, fuzzy
 msgid "expression used to patch a file"
 msgstr "因為編譯時沒有加入運算式(expression)的程式碼，所以無法使用運算式"
 
 msgid "expression used to transform an include line to a file name"
-msgstr ""
+msgstr "用來將 include 行轉換為檔案名稱的運算式"
 
 msgid "expression used when 'foldmethod' is \"expr\""
-msgstr ""
+msgstr "'foldmethod' 為 \"expr\" 時使用的運算式"
 
 msgid "extend() argument"
 msgstr "extend() 參數"
@@ -6552,23 +6552,23 @@ msgid "extendnew() argument"
 msgstr "extend() 參數"
 
 msgid "failed to lookup host or port"
-msgstr ""
+msgstr "無法查詢主機或連接埠"
 
 #, fuzzy
 msgid "fewer lines"
 msgstr "少了 %<PRId64> 行 "
 
 msgid "file name extension for the backup file"
-msgstr ""
+msgstr "備份檔案的副檔名"
 
 msgid "file names in a tags file are relative to the tags file"
-msgstr ""
+msgstr "tags 檔案中的檔案名稱相對於 tags 檔案"
 
 msgid "file that \"zg\" adds good words to"
-msgstr ""
+msgstr "\"zg\" 將正確詞彙加入的檔案"
 
 msgid "file to write messages in"
-msgstr ""
+msgstr "寫入訊息的檔案"
 
 msgid "filter() argument"
 msgstr "filter() 參數"
@@ -6578,10 +6578,10 @@ msgid "finished sourcing %s"
 msgstr "結束執行 %s"
 
 msgid "fixes missing end-of-line at end of text file"
-msgstr ""
+msgstr "修復文字檔結尾缺少的行尾"
 
 msgid "flags to change how spell checking works"
-msgstr ""
+msgstr "變更拼字檢查運作方式的旗標"
 
 #, fuzzy
 msgid "flatten() argument"
@@ -6594,13 +6594,13 @@ msgstr "記錄中"
 msgid ""
 "folding type: \"manual\", \"indent\", \"expr\", \"marker\",\n"
 "\"syntax\" or \"diff\""
-msgstr ""
+msgstr "摺疊類型：\"manual\"、\"indent\"、\"expr\"、\"marker\"、\n\"syntax\" 或 \"diff\""
 
 msgid "folds with a level higher than this number will be closed"
-msgstr ""
+msgstr "層級高於此數字的摺疊將被關閉"
 
 msgid "forcibly sync the file to disk after writing it"
-msgstr ""
+msgstr "寫入檔案後強制將它同步到磁碟"
 
 #, fuzzy
 msgid "foreach() argument"
@@ -6608,7 +6608,7 @@ msgstr "sort() 參數"
 
 #, c-format
 msgid "frame at highest level: %d"
-msgstr ""
+msgstr "最高層級的框架：%d"
 
 #, fuzzy
 msgid "frame is zero"
@@ -6619,94 +6619,94 @@ msgid "from the first line"
 msgstr "從別行開始的字 (?)"
 
 msgid "function called for :find"
-msgstr ""
+msgstr ":find 呼叫的函式"
 
 msgid "function called for the \"g@\" operator"
-msgstr ""
+msgstr "\"g@\" 運算子呼叫的函式"
 
 msgid "function for filetype-specific Insert mode completion"
-msgstr ""
+msgstr "檔案類型專用插入模式補全的函式"
 
 msgid "function to display text in the quickfix window"
-msgstr ""
+msgstr "在快速修復視窗顯示文字的函式"
 
 msgid "function used for thesaurus completion"
-msgstr ""
+msgstr "同義詞補全使用的函式"
 
 msgid "height of the command-line window"
-msgstr ""
+msgstr "命令列視窗的高度"
 
 msgid "hide the mouse pointer while typing"
-msgstr ""
+msgstr "輸入時隱藏滑鼠指標"
 
 msgid "highlight all matches for the last used search pattern"
-msgstr ""
+msgstr "醒目提示上次搜尋樣式的所有相符項"
 
 msgid "highlight spelling mistakes"
-msgstr ""
+msgstr "醒目提示拼字錯誤"
 
 msgid "highlight the screen column of the cursor"
-msgstr ""
+msgstr "醒目提示游標所在的螢幕欄"
 
 msgid "highlight the screen line of the cursor"
-msgstr ""
+msgstr "醒目提示游標所在的螢幕行"
 
 msgid "how many command lines are remembered"
-msgstr ""
+msgstr "記住多少條命令列"
 
 msgid ""
 "how to handle case when searching in tags files:\n"
 "\"followic\" to follow 'ignorecase', \"ignore\" or \"match\""
-msgstr ""
+msgstr "搜尋 tags 檔案時如何處理大小寫：\n\"followic\" 遵循 'ignorecase'、\"ignore\" 或 \"match\""
 
 #, fuzzy
 msgid "identifies the preview window"
 msgstr "E441: 沒有預覽視窗"
 
 msgid "if non-zero, number of spaces to insert for a <Tab>"
-msgstr ""
+msgstr "若非零，為 <Tab> 插入的空格數"
 
 msgid "ignore case when completing file names"
-msgstr ""
+msgstr "補全檔案名稱時忽略大小寫"
 
 msgid "ignore case when using a search pattern"
-msgstr ""
+msgstr "使用搜尋樣式時忽略大小寫"
 
 msgid "ignore case when using file names"
-msgstr ""
+msgstr "使用檔案名稱時忽略大小寫"
 
 msgid "important"
-msgstr ""
+msgstr "重要"
 
 msgid "in Insert mode: 1: use :lmap; 2: use IM; 0: neither"
-msgstr ""
+msgstr "插入模式中：1：使用 :lmap；2：使用 IM；0：皆不使用"
 
 msgid "in path ---\n"
 msgstr "---\n"
 
 msgid "in which direction 'equalalways' works: \"ver\", \"hor\" or \"both\""
-msgstr ""
+msgstr "'equalalways' 的作用方向：\"ver\"、\"hor\" 或 \"both\""
 
 msgid ""
 "include \"lastline\" to show the last line even if it doesn't fit\n"
 "include \"uhex\" to show unprintable characters as a hex number"
-msgstr ""
+msgstr "包含 \"lastline\" 以顯示最後一行，即使它放不下\n包含 \"uhex\" 以十六進位數字顯示不可列印字元"
 
 #, c-format
 msgid "index %i"
-msgstr ""
+msgstr "索引 %i"
 
 msgid "initial decay timeout for 'autocomplete' algorithm"
-msgstr ""
+msgstr "'autocomplete' 演算法的初始衰減逾時"
 
 msgid "initial decay timeout for CTRL-N and CTRL-P completion"
-msgstr ""
+msgstr "CTRL-N 與 CTRL-P 補全的初始衰減逾時"
 
 msgid "initial height of the help window"
-msgstr ""
+msgstr "說明視窗的初始高度"
 
 msgid "insert characters backwards"
-msgstr ""
+msgstr "反向插入字元"
 
 #, fuzzy
 msgid "insert() argument"
@@ -6725,63 +6725,63 @@ msgid "is read-only (add ! to override)"
 msgstr "是唯讀檔 (請使用 ! 強制執行)"
 
 msgid "itself"
-msgstr ""
+msgstr "它本身"
 
 msgid "jobstart(...,{term=true}) requires unmodified buffer"
-msgstr ""
+msgstr "jobstart(...,{term=true}) 需要未修改的緩衝區"
 
 msgid "keep a backup after overwriting a file"
-msgstr ""
+msgstr "覆寫檔案後保留備份"
 
 msgid "keep oldest version of a file; specifies file name extension"
-msgstr ""
+msgstr "保留檔案的最舊版本；指定副檔名"
 
 msgid "keep the height of the window"
-msgstr ""
+msgstr "保持視窗高度"
 
 msgid "keep the width of the window"
-msgstr ""
+msgstr "保持視窗寬度"
 
 msgid "keep window focused on a single buffer"
-msgstr ""
+msgstr "讓視窗專注於單一緩衝區"
 
 #, c-format
 msgid "key %s"
-msgstr ""
+msgstr "按鍵 %s"
 
 #, c-format
 msgid "key %s at index %i from special map"
-msgstr ""
+msgstr "按鍵 %s 位於特殊對映索引 %i"
 
 msgid "key that triggers command-line expansion"
-msgstr ""
+msgstr "觸發命令列展開的按鍵"
 
 msgid "key used to open the command-line window"
-msgstr ""
+msgstr "用來開啟命令列視窗的按鍵"
 
 msgid "keys that trigger C-indenting in Insert mode"
-msgstr ""
+msgstr "在插入模式觸發 C 縮排的按鍵"
 
 msgid "keys that trigger indenting with 'indentexpr' in Insert mode"
-msgstr ""
+msgstr "在插入模式以 'indentexpr' 觸發縮排的按鍵"
 
 msgid "language specific"
-msgstr ""
+msgstr "語言專用"
 
 msgid "language to be used for the menus"
-msgstr ""
+msgstr "選單使用的語言"
 
 msgid "last line in the file followed by CTRL-Z"
-msgstr ""
+msgstr "檔案最後一行後接 CTRL-Z"
 
 msgid "last line in the file has an end-of-line"
-msgstr ""
+msgstr "檔案最後一行有行尾"
 
 msgid "like 'shellquote' but include the redirection"
-msgstr ""
+msgstr "如同 'shellquote'，但包含重新導向"
 
 msgid "like 'wildchar' but can also be used in a mapping"
-msgstr ""
+msgstr "如同 'wildchar'，但也可用於對映"
 
 #, fuzzy
 msgid "line %"
@@ -6816,147 +6816,147 @@ msgid "line %<PRId64>: sourcing \"%s\""
 msgstr "第 %<PRId64> 行: 結束執行 %s"
 
 msgid "line length above which to break a line"
-msgstr ""
+msgstr "超過此長度即斷行的行長"
 
 #, fuzzy
 msgid "line less"
 msgstr "少於一行 "
 
 msgid "list of accepted languages"
-msgstr ""
+msgstr "接受的語言清單"
 
 msgid "list of addresses for anchoring a diff"
-msgstr ""
+msgstr "錨定 diff 的位址清單"
 
 msgid "list of autocommand events which are to be ignored"
-msgstr ""
+msgstr "要忽略的 autocommand 事件清單"
 
 msgid "list of autocommand events which are to be ignored in a window"
-msgstr ""
+msgstr "在視窗中要忽略的 autocommand 事件清單"
 
 msgid "list of characters that are translated in Normal mode"
-msgstr ""
+msgstr "一般模式中轉譯的字元清單"
 
 msgid "list of dictionary files for keyword completion"
-msgstr ""
+msgstr "關鍵字補全的字典檔案清單"
 
 msgid "list of directories for the swap file"
-msgstr ""
+msgstr "暫存檔的目錄清單"
 
 msgid "list of directories for undo files"
-msgstr ""
+msgstr "復原檔案的目錄清單"
 
 msgid "list of directories to put backup files in"
-msgstr ""
+msgstr "放置備份檔案的目錄清單"
 
 msgid "list of directories used for plugin packages"
-msgstr ""
+msgstr "外掛程式套件使用的目錄清單"
 
 msgid "list of directories used for runtime files and plugins"
-msgstr ""
+msgstr "執行階段檔案與外掛程式使用的目錄清單"
 
 msgid "list of directory names used for :cd"
-msgstr ""
+msgstr ":cd 使用的目錄名稱清單"
 
 msgid "list of directory names used for file searching"
-msgstr ""
+msgstr "檔案搜尋使用的目錄名稱清單"
 
 msgid "list of file formats to look for when editing a file"
-msgstr ""
+msgstr "編輯檔案時要尋找的檔案格式清單"
 
 msgid "list of file name extensions added when searching for a file"
-msgstr ""
+msgstr "搜尋檔案時加入的副檔名清單"
 
 msgid "list of file name extensions that have a lower priority"
-msgstr ""
+msgstr "優先順序較低的副檔名清單"
 
 msgid "list of file names to search for tags"
-msgstr ""
+msgstr "搜尋標籤的檔案名稱清單"
 
 msgid "list of flags for using the mouse"
-msgstr ""
+msgstr "使用滑鼠的旗標清單"
 
 msgid "list of flags specifying which commands wrap to another line"
-msgstr ""
+msgstr "指定哪些命令會換到另一行的旗標清單"
 
 msgid "list of flags that tell how automatic formatting works"
-msgstr ""
+msgstr "說明自動格式化如何運作的旗標清單"
 
 msgid "list of flags to make messages shorter"
-msgstr ""
+msgstr "使訊息更簡短的旗標清單"
 
 msgid "list of flags to specify Vi compatibility"
-msgstr ""
+msgstr "指定 Vi 相容性的旗標清單"
 
 msgid "list of font names to be used for double-wide characters"
-msgstr ""
+msgstr "雙寬字元使用的字型名稱清單"
 
 msgid "list of font names to be used in the GUI"
-msgstr ""
+msgstr "GUI 中使用的字型名稱清單"
 
 msgid "list of formats for error messages"
-msgstr ""
+msgstr "錯誤訊息的格式清單"
 
 msgid "list of formats for output of 'grepprg'"
-msgstr ""
+msgstr "'grepprg' 輸出的格式清單"
 
 msgid "list of number of spaces a soft tabsstop counts for"
-msgstr ""
+msgstr "軟性 tabstop 所代表的空格數清單"
 
 msgid "list of number of spaces a tab counts for"
-msgstr ""
+msgstr "tab 所代表的空格數清單"
 
 msgid "list of pairs that match for the \"%\" command"
-msgstr ""
+msgstr "\"%\" 命令的相符配對清單"
 
 msgid "list of patterns to ignore files for file name completion"
-msgstr ""
+msgstr "檔案名稱補全時忽略檔案的樣式清單"
 
 msgid "list of preferred languages for finding help"
-msgstr ""
+msgstr "尋找說明時的偏好語言清單"
 
 msgid "list of scope declaration names used by cino-g"
-msgstr ""
+msgstr "cino-g 使用的範圍宣告名稱清單"
 
 msgid "list of strings used for list mode"
-msgstr ""
+msgstr "清單模式使用的字串清單"
 
 msgid "list of thesaurus files for keyword completion"
-msgstr ""
+msgstr "關鍵字補全的同義詞檔案清單"
 
 msgid "list of words that cause more C-indent"
-msgstr ""
+msgstr "造成更多 C 縮排的詞彙清單"
 
 msgid "list of words that specifies what to put in a session file"
-msgstr ""
+msgstr "指定 session 檔案要放入內容的詞彙清單"
 
 msgid "list of words that specifies what to save for :mkview"
-msgstr ""
+msgstr "指定 :mkview 要儲存內容的詞彙清單"
 
 msgid "list that specifies what to write in the ShaDa file"
-msgstr ""
+msgstr "指定 ShaDa 檔案要寫入內容的清單"
 
 #, fuzzy
 msgid "live preview of substitution"
 msgstr "取代一組 "
 
 msgid "load plugin scripts when starting up"
-msgstr ""
+msgstr "啟動時載入外掛程式指令碼"
 
 msgid "location where to show the (partial) command keys for 'showcmd'"
-msgstr ""
+msgstr "'showcmd' 顯示（部分）命令按鍵的位置"
 
 #, fuzzy
 msgid "long lines wrap"
 msgstr "[分割過長行]"
 
 msgid "make all windows the same size when adding/removing windows"
-msgstr ""
+msgstr "新增／移除視窗時讓所有視窗大小相同"
 
 msgid ""
 "many jump commands move the cursor to the first non-blank\n"
 "character of a line"
-msgstr ""
+msgstr "許多跳轉命令會將游標移到一行的第一個\n非空白字元"
 
 msgid "map() argument"
 msgstr "map() 參數"
@@ -6970,10 +6970,10 @@ msgid "mapping"
 msgstr "沒有這個 mapping 對應"
 
 msgid "margin from the right in which to break a line"
-msgstr ""
+msgstr "斷行時距右邊界的距離"
 
 msgid "markers used when 'foldmethod' is \"marker\""
-msgstr ""
+msgstr "'foldmethod' 為 \"marker\" 時使用的標記"
 
 #, c-format
 msgid "match %d"
@@ -6991,93 +6991,93 @@ msgid "maximal "
 msgstr "最大"
 
 msgid "maximum amount of memory in Kbyte used for pattern matching"
-msgstr ""
+msgstr "樣式比對使用的最大記憶體量（Kbyte）"
 
 msgid "maximum column to look for syntax items"
-msgstr ""
+msgstr "尋找語法項目的最大欄"
 
 msgid "maximum depth of function calls"
-msgstr ""
+msgstr "函式呼叫的最大深度"
 
 msgid "maximum depth of mapping"
-msgstr ""
+msgstr "對映的最大深度"
 
 msgid "maximum fold depth for when 'foldmethod' is \"indent\" or \"syntax\""
-msgstr ""
+msgstr "'foldmethod' 為 \"indent\" 或 \"syntax\" 時的最大摺疊深度"
 
 msgid "maximum height of the popup menu"
-msgstr ""
+msgstr "彈出選單的最大高度"
 
 #, fuzzy
 msgid "maximum number for the search count feature"
 msgstr "E569: 已達到 cscope 最大連線數目"
 
 msgid "maximum number lines to save for undo on a buffer reload"
-msgstr ""
+msgstr "重新載入緩衝區時為復原儲存的最大行數"
 
 msgid "maximum number of changes that can be undone"
-msgstr ""
+msgstr "可復原變更的最大數量"
 
 msgid "maximum number of items in one menu"
-msgstr ""
+msgstr "單一選單中的最大項目數"
 
 msgid "maximum number of location lists that can be stored in history"
-msgstr ""
+msgstr "歷史中可儲存的位置清單最大數量"
 
 msgid "maximum number of quickfix lists that can be stored in history"
-msgstr ""
+msgstr "歷史中可儲存的快速修復清單最大數量"
 
 msgid "maximum number of tab pages to open for -p and \"tab all\""
-msgstr ""
+msgstr "-p 與 \"tab all\" 可開啟的最大分頁數"
 
 msgid "maximum time in msec to recognize a double-click"
-msgstr ""
+msgstr "辨識連按兩下的最大時間（毫秒）"
 
 msgid "maximum width of the popup menu"
-msgstr ""
+msgstr "彈出選單的最大寬度"
 
 msgid "messages and info"
-msgstr ""
+msgstr "訊息與資訊"
 
 msgid "methods used to suggest corrections"
-msgstr ""
+msgstr "建議修正的方法"
 
 msgid "minimal "
 msgstr "最小"
 
 msgid "minimal number of columns to keep left and right of the cursor"
-msgstr ""
+msgstr "游標左右至少保留的欄數"
 
 msgid "minimal number of columns to scroll horizontally"
-msgstr ""
+msgstr "水平捲動的最小欄數"
 
 msgid "minimal number of columns used for any window"
-msgstr ""
+msgstr "任何視窗使用的最小欄數"
 
 msgid "minimal number of columns used for the current window"
-msgstr ""
+msgstr "目前視窗使用的最小欄數"
 
 msgid "minimal number of lines to scroll at a time"
-msgstr ""
+msgstr "一次捲動的最小行數"
 
 msgid "minimal number of lines used for any window"
-msgstr ""
+msgstr "任何視窗使用的最小行數"
 
 msgid "minimal number of lines used for the current window"
-msgstr ""
+msgstr "目前視窗使用的最小行數"
 
 msgid "minimum number of screen lines for a fold to be closed"
-msgstr ""
+msgstr "摺疊關閉所需的最小螢幕行數"
 
 msgid "minimum width of the popup menu"
-msgstr ""
+msgstr "彈出選單的最小寬度"
 
 #, fuzzy
 msgid "modeline"
 msgstr "還有一行 "
 
 msgid "modes in which text in the cursor line can be concealed"
-msgstr ""
+msgstr "可隱藏游標行文字的模式"
 
 #, fuzzy
 msgid "more line"
@@ -7088,7 +7088,7 @@ msgid "more lines"
 msgstr "還有一行 "
 
 msgid "moving around, searching and patterns"
-msgstr ""
+msgstr "移動、搜尋與樣式"
 
 #, fuzzy, c-format
 msgid "msgpackdump() argument, index %i"
@@ -7099,28 +7099,28 @@ msgid "multi-byte characters"
 msgstr "一個字元"
 
 msgid "multiple tab pages"
-msgstr ""
+msgstr "多個分頁"
 
 msgid "multiple windows"
-msgstr ""
+msgstr "多個視窗"
 
 msgid "name of a keyboard mapping"
-msgstr ""
+msgstr "鍵盤對映的名稱"
 
 msgid "name of syntax highlighting used"
-msgstr ""
+msgstr "使用的語法醒目提示名稱"
 
 msgid "name of the errorfile for the 'makeprg' command"
-msgstr ""
+msgstr "'makeprg' 命令的 errorfile 名稱"
 
 msgid "name of the file that contains error messages"
-msgstr ""
+msgstr "包含錯誤訊息的檔案名稱"
 
 msgid "name of the main help file"
-msgstr ""
+msgstr "主要說明檔案的名稱"
 
 msgid "name of the shell program used for external commands"
-msgstr ""
+msgstr "外部命令使用的 shell 程式名稱"
 
 msgid "no"
 msgstr "否"
@@ -7140,149 +7140,149 @@ msgid "not found in runtime path: \"%s\""
 msgstr "在 'runtimepath' 裡找不到 \"%s\""
 
 msgid "nroff macro names that separate paragraphs"
-msgstr ""
+msgstr "分隔段落的 nroff 巨集名稱"
 
 msgid "nroff macro names that separate sections"
-msgstr ""
+msgstr "分隔章節的 nroff 巨集名稱"
 
 msgid "number changes  when               saved"
 msgstr " 編號    改變  時間                 保存"
 
 msgid "number of characters typed to cause a swap file update"
-msgstr ""
+msgstr "觸發暫存檔更新所需輸入的字元數"
 
 msgid "number of columns to use for the line number"
-msgstr ""
+msgstr "行號使用的欄數"
 
 msgid "number of lines in the display"
-msgstr ""
+msgstr "顯示器的行數"
 
 msgid "number of lines kept beyond the visible screen in terminal buffer"
-msgstr ""
+msgstr "終端機緩衝區在可見畫面之外保留的行數"
 
 msgid "number of lines to check for modelines"
-msgstr ""
+msgstr "檢查 modeline 的行數"
 
 msgid "number of lines to scroll for CTRL-F and CTRL-B"
-msgstr ""
+msgstr "CTRL-F 與 CTRL-B 捲動的行數"
 
 msgid "number of lines to scroll for CTRL-U and CTRL-D"
-msgstr ""
+msgstr "CTRL-U 與 CTRL-D 捲動的行數"
 
 msgid "number of lines used for the command-line"
-msgstr ""
+msgstr "命令列使用的行數"
 
 msgid "number of pixel lines to use between characters"
-msgstr ""
+msgstr "字元之間使用的像素行數"
 
 msgid "number of screen lines to show around the cursor"
-msgstr ""
+msgstr "游標周圍顯示的螢幕行數"
 
 msgid "number of significant characters in a tag name or zero"
-msgstr ""
+msgstr "標籤名稱中的有效字元數，或零"
 
 msgid "number of spaces a <Tab> in the text stands for"
-msgstr ""
+msgstr "文字中 <Tab> 所代表的空格數"
 
 msgid "number of spaces used for each step of (auto)indent"
-msgstr ""
+msgstr "每一步（自動）縮排使用的空格數"
 
 msgid "options for C-indenting"
-msgstr ""
+msgstr "C 縮排選項"
 
 msgid "options for Lisp indenting"
-msgstr ""
+msgstr "Lisp 縮排選項"
 
 msgid "options for outputting messages"
-msgstr ""
+msgstr "輸出訊息的選項"
 
 msgid "options for using diff mode"
-msgstr ""
+msgstr "使用 diff 模式的選項"
 
 msgid "override 'ignorecase' when pattern has upper case characters"
-msgstr ""
+msgstr "樣式含大寫字元時覆寫 'ignorecase'"
 
 msgid "override highlighting-groups window-locally"
-msgstr ""
+msgstr "以視窗區域方式覆寫醒目提示群組"
 
 msgid "overrides the filename used for shada"
-msgstr ""
+msgstr "覆寫 shada 使用的檔案名稱"
 
 msgid "partial"
-msgstr ""
+msgstr "部分"
 
 msgid "partial self dictionary"
-msgstr ""
+msgstr "部分 self 字典"
 
 msgid "pattern for a macro definition line"
-msgstr ""
+msgstr "巨集定義行的樣式"
 
 #, fuzzy
 msgid "pattern for an include-file line"
 msgstr "每一行都找不到: %s"
 
 msgid "pattern to locate the end of a sentence"
-msgstr ""
+msgstr "定位句子結尾的樣式"
 
 msgid "pattern to recognize a numbered list"
-msgstr ""
+msgstr "辨識編號清單的樣式"
 
 msgid "patterns that specify for which files a backup is not made"
-msgstr ""
+msgstr "指定哪些檔案不建立備份的樣式"
 
 msgid "pause listings when the screen is full"
-msgstr ""
+msgstr "畫面填滿時暫停清單顯示"
 
 msgid "pe_line_count is zero"
 msgstr "pe_line_count 為零"
 
 msgid "percent"
-msgstr ""
+msgstr "百分比"
 
 msgid "percentage of 'columns' used for the window title"
-msgstr ""
+msgstr "視窗標題使用 'columns' 的百分比"
 
 msgid "perform shaping of Arabic characters"
-msgstr ""
+msgstr "執行阿拉伯文字元塑形"
 
 msgid "pointer"
-msgstr ""
+msgstr "指標"
 
 msgid "popup menu item align order"
-msgstr ""
+msgstr "彈出選單項目的對齊順序"
 
 msgid "pre-vimrc command line"
 msgstr "vimrc 前命令列"
 
 msgid "prepare for editing Arabic text"
-msgstr ""
+msgstr "準備編輯阿拉伯文文字"
 
 msgid "prepend a Byte Order Mark to the file"
-msgstr ""
+msgstr "在檔案前加上位元組順序標記"
 
 msgid "preserve indentation in wrapped text"
-msgstr ""
+msgstr "在換行文字中保留縮排"
 
 msgid "preserve kind of whitespace when changing indent"
-msgstr ""
+msgstr "變更縮排時保留空白種類"
 
 msgid "prevent closing window with :only and :fclose"
-msgstr ""
+msgstr "防止以 :only 與 :fclose 關閉視窗"
 
 msgid "program used for \"=\" command"
-msgstr ""
+msgstr "\"=\" 命令使用的程式"
 
 msgid "program used for the \":grep\" command"
-msgstr ""
+msgstr "\":grep\" 命令使用的程式"
 
 msgid "program used for the \":make\" command"
-msgstr ""
+msgstr "\":make\" 命令使用的程式"
 
 msgid "program used for the \"K\" command"
-msgstr ""
+msgstr "\"K\" 命令使用的程式"
 
 msgid "program used to format lines with \"gq\" command"
-msgstr ""
+msgstr "以 \"gq\" 命令格式化行時使用的程式"
 
 #, fuzzy
 msgid "reading and writing files"
@@ -7302,19 +7302,19 @@ msgid "reverse() argument"
 msgstr "reverse() 參數"
 
 msgid "ring the bell for error messages"
-msgstr ""
+msgstr "錯誤訊息時鳴響提示音"
 
 msgid "round to 'shiftwidth' for \"<<\" and \">>\""
-msgstr ""
+msgstr "為 \"<<\" 與 \">>\" 捨入至 'shiftwidth'"
 
 msgid "running make and jumping to errors (quickfix)"
-msgstr ""
+msgstr "執行 make 並跳到錯誤處（快速修復）"
 
 msgid "scroll by screen line"
-msgstr ""
+msgstr "以螢幕行捲動"
 
 msgid "search commands wrap around the end of the buffer"
-msgstr ""
+msgstr "搜尋命令會繞回緩衝區結尾繼續"
 
 msgid "search hit BOTTOM, continuing at TOP"
 msgstr "已搜尋到檔案結尾；再從開頭繼續搜尋"
@@ -7323,48 +7323,48 @@ msgid "search hit TOP, continuing at BOTTOM"
 msgstr "已搜尋到檔案開頭；再從結尾繼續搜尋"
 
 msgid "select the default regexp engine used"
-msgstr ""
+msgstr "選取預設使用的正規表示式引擎"
 
 #, fuzzy
 msgid "selecting text"
 msgstr "選擇"
 
 msgid "set the text of the icon for this window"
-msgstr ""
+msgstr "設定此視窗圖示的文字"
 
 msgid "set to \"all\" to close a fold when the cursor leaves it"
-msgstr ""
+msgstr "設定為 \"all\" 以在游標離開摺疊時關閉它"
 
 msgid "set to \"msg\" to see all error messages"
-msgstr ""
+msgstr "設定為 \"msg\" 以查看所有錯誤訊息"
 
 msgid "sets the path used for vim.pack lockfile"
-msgstr ""
+msgstr "設定 vim.pack 鎖定檔使用的路徑"
 
 msgid "shell returned "
 msgstr "Shell 已返回"
 
 msgid "show (partial) command keys in location given by 'showcmdloc'"
-msgstr ""
+msgstr "在 'showcmdloc' 指定的位置顯示（部分）命令按鍵"
 
 msgid "show <Tab> as ^I and end-of-line as $"
-msgstr ""
+msgstr "將 <Tab> 顯示為 ^I，並將行尾顯示為 $"
 
 msgid "show cursor position below each window"
-msgstr ""
+msgstr "在每個視窗下方顯示游標位置"
 
 msgid "show info in the window title"
-msgstr ""
+msgstr "在視窗標題中顯示資訊"
 
 msgid "show match for partly typed search command"
-msgstr ""
+msgstr "為輸入到一半的搜尋命令顯示相符項"
 
 #, fuzzy
 msgid "show the line number for each line"
 msgstr "行號超出範圍"
 
 msgid "show the relative line number for each line"
-msgstr ""
+msgstr "顯示每行的相對行號"
 
 msgid "sort() argument"
 msgstr "sort() 參數"
@@ -7374,13 +7374,13 @@ msgid "sourcing \"%s\""
 msgstr "執行 \"%s\" 中"
 
 msgid "specifies escape characters in a string"
-msgstr ""
+msgstr "指定字串中的跳脫字元"
 
 msgid "specifies for which commands a fold will be opened"
-msgstr ""
+msgstr "指定哪些命令會開啟摺疊"
 
 msgid "specifies how Insert mode completion works for CTRL-N and CTRL-P"
-msgstr ""
+msgstr "指定 CTRL-N 與 CTRL-P 的插入模式補全如何運作"
 
 #, fuzzy
 msgid "specifies how command line completion works"
@@ -7391,47 +7391,47 @@ msgid "specifies printable characters"
 msgstr "E595: 內含無法顯示的字元"
 
 msgid "specifies slash/backslash used for completion"
-msgstr ""
+msgstr "指定補全使用的斜線／反斜線"
 
 #, fuzzy
 msgid "specifies the characters in a file name"
 msgstr "E18: '=' 前面出現了錯誤的字元"
 
 msgid "specifies the characters in a keyword"
-msgstr ""
+msgstr "指定關鍵字中的字元"
 
 msgid "specifies the characters in an identifier"
-msgstr ""
+msgstr "指定識別字中的字元"
 
 msgid "specifies what <BS>, CTRL-W, etc. can do in Insert mode"
-msgstr ""
+msgstr "指定 <BS>、CTRL-W 等在插入模式可執行的操作"
 
 msgid "specifies what the cursor looks like in different modes"
-msgstr ""
+msgstr "指定游標在不同模式中的外觀"
 
 msgid "specifies which area 'cursorline' highlights"
-msgstr ""
+msgstr "指定 'cursorline' 醒目提示的區域"
 
 msgid "stack_idx should be 0"
 msgstr "stack_idx 應該是 0"
 
 msgid "start a dialog when a command fails"
-msgstr ""
+msgstr "命令失敗時啟動對話框"
 
 msgid "string"
-msgstr ""
+msgstr "字串"
 
 msgid "string to put before wrapped screen lines"
-msgstr ""
+msgstr "放在換行螢幕行之前的字串"
 
 msgid "string to restore the title to when exiting Vim"
-msgstr ""
+msgstr "結束 Vim 時還原標題的字串"
 
 msgid "string used to put the output of \":make\" in the error file"
-msgstr ""
+msgstr "用來將 \":make\" 輸出放入錯誤檔案的字串"
 
 msgid "synchronize redraw output with the host terminal"
-msgstr ""
+msgstr "將重繪輸出與主機終端機同步"
 
 msgid "syncing on C-style comments"
 msgstr "C語言式註解同步化中"
@@ -7444,16 +7444,16 @@ msgid "syncing starts at the first line"
 msgstr "同步化開始"
 
 msgid "syntax iskeyword not set"
-msgstr ""
+msgstr "未設定 syntax iskeyword"
 
 msgid "syntax, highlighting and spelling"
-msgstr ""
+msgstr "語法、醒目提示與拼字"
 
 msgid "system specific"
-msgstr ""
+msgstr "系統專用"
 
 msgid "tabs and indenting"
-msgstr ""
+msgstr "定位字元與縮排"
 
 #, c-format
 msgid "tag %d of %d%s"
@@ -7463,65 +7463,65 @@ msgid "tagname"
 msgstr "標籤名稱"
 
 msgid "tags"
-msgstr ""
+msgstr "標籤"
 
 msgid "tcp address must be host:port"
-msgstr ""
+msgstr "tcp 位址必須是 host:port"
 
 msgid "template for comments; used to put the marker in"
-msgstr ""
+msgstr "註解範本；用來放入標記"
 
 msgid "tenth of a second to show a match for 'showmatch'"
-msgstr ""
+msgstr "'showmatch' 顯示相符項的十分之一秒數"
 
 msgid "terminal"
-msgstr ""
+msgstr "終端機"
 
 msgid "terminal will perform bidi handling"
-msgstr ""
+msgstr "終端機會處理雙向文字"
 
 msgid "the \"~\" command behaves like an operator"
-msgstr ""
+msgstr "\"~\" 命令的行為如同運算子"
 
 msgid "the higher the more messages are given"
-msgstr ""
+msgstr "數值越高，提供的訊息越多"
 
 #, fuzzy
 msgid "the swap file"
 msgstr "無暫存檔"
 
 msgid "the window with the mouse pointer becomes the current one"
-msgstr ""
+msgstr "滑鼠指標所在的視窗成為目前視窗"
 
 msgid "this window scrolls together with other bound windows"
-msgstr ""
+msgstr "此視窗與其他綁定視窗一起捲動"
 
 msgid "this window's cursor moves together with other bound windows"
-msgstr ""
+msgstr "此視窗的游標與其他綁定視窗一起移動"
 
 msgid "threshold for reporting number of changed lines"
-msgstr ""
+msgstr "報告已變更行數的門檻"
 
 msgid "time in msec after which the swap file will be updated"
-msgstr ""
+msgstr "更新暫存檔前等待的時間（毫秒）"
 
 msgid "time in msec for 'timeout'"
-msgstr ""
+msgstr "'timeout' 的時間（毫秒）"
 
 msgid "time in msec for 'ttimeout'"
-msgstr ""
+msgstr "'ttimeout' 的時間（毫秒）"
 
 msgid "timeout for 'hlsearch' and :match highlighting in msec"
-msgstr ""
+msgstr "'hlsearch' 與 :match 醒目提示的逾時（毫秒）"
 
 msgid "too few bytes read"
-msgstr ""
+msgstr "讀取的位元組太少"
 
 msgid "transparency level for floating windows"
-msgstr ""
+msgstr "浮動視窗的透明度"
 
 msgid "transparency level of popup menu"
-msgstr ""
+msgstr "彈出選單的透明度"
 
 #, fuzzy
 msgid "type  :checkhealth<Enter>   to optimize Nvim"
@@ -7548,7 +7548,7 @@ msgid "type  :q<Enter>             to exit         "
 msgstr "要離開請輸入                  :q<Enter>            "
 
 msgid "type of file; triggers the FileType event when set"
-msgstr ""
+msgstr "檔案類型；設定時觸發 FileType 事件"
 
 #, fuzzy
 msgid "uniq() argument"
@@ -7559,146 +7559,146 @@ msgid "unknown"
 msgstr "未知"
 
 msgid "unset to display all folds open"
-msgstr ""
+msgstr "取消設定以顯示所有摺疊為開啟"
 
 msgid "use GUI colors for the terminal"
-msgstr ""
+msgstr "終端機使用 GUI 色彩"
 
 #, fuzzy
 msgid "use a swap file for this buffer"
 msgstr "這個緩衝區沒有定義任何語法"
 
 msgid "use a temp file for shell commands instead of using a pipe"
-msgstr ""
+msgstr "shell 命令使用暫時檔而非管線"
 
 msgid "use a visual bell instead of beeping"
-msgstr ""
+msgstr "使用視覺提示而非嗶聲"
 
 #, fuzzy
 msgid "use binary searching in tags files"
 msgstr "搜尋 tag 檔案 \"%s\""
 
 msgid "use diff mode for the current window"
-msgstr ""
+msgstr "目前視窗使用 diff 模式"
 
 msgid "use floating window for preview"
-msgstr ""
+msgstr "預覽使用浮動視窗"
 
 msgid "use forward slashes in file names; for Unix-like shells"
-msgstr ""
+msgstr "檔案名稱使用正斜線；供類 Unix shell 使用"
 
 msgid "use two spaces after '.' when joining a line"
-msgstr ""
+msgstr "接合一行時在 '.' 後使用兩個空格"
 
 msgid "used to ignore lines when 'foldmethod' is \"indent\""
-msgstr ""
+msgstr "'foldmethod' 為 \"indent\" 時用來忽略行"
 
 msgid "used to redirect command output to a file"
-msgstr ""
+msgstr "用來將命令輸出重新導向到檔案"
 
 msgid "user defined function for Insert mode completion"
-msgstr ""
+msgstr "插入模式補全的使用者定義函式"
 
 msgid "using the mouse"
-msgstr ""
+msgstr "使用滑鼠"
 
 msgid "value for 'foldlevel' when starting to edit a file"
-msgstr ""
+msgstr "開始編輯檔案時 'foldlevel' 的值"
 
 msgid "various"
-msgstr ""
+msgstr "其他"
 
 msgid "vertically center cursor even at end of file"
-msgstr ""
+msgstr "即使在檔案結尾也讓游標垂直置中"
 
 #, c-format
 msgid "vim._expand_pat: %.*s"
-msgstr ""
+msgstr "vim._expand_pat：%.*s"
 
 #, c-format
 msgid "vim.on_key() callbacks: %.*s"
-msgstr ""
+msgstr "vim.on_key() 回呼：%.*s"
 
 #, c-format
 msgid "vim.schedule callback: %.*s"
-msgstr ""
+msgstr "vim.schedule 回呼：%.*s"
 
 #, c-format
 msgid "vim.secure.read: %.*s"
-msgstr ""
+msgstr "vim.secure.read：%.*s"
 
 #, c-format
 msgid "vim.secure.trust: %.*s"
-msgstr ""
+msgstr "vim.secure.trust：%.*s"
 
 msgid "warn when using a shell command and a buffer has changes"
-msgstr ""
+msgstr "使用 shell 命令且緩衝區有變更時警告"
 
 msgid "what happens with a buffer when it's no longer in a window"
-msgstr ""
+msgstr "緩衝區不再位於視窗中時的處理方式"
 
 msgid "what method to use for changing case of letters"
-msgstr ""
+msgstr "變更字母大小寫使用的方法"
 
 msgid "when completing tags in Insert mode show more info"
-msgstr ""
+msgstr "在插入模式補全標籤時顯示更多資訊"
 
 msgid "when inserting a bracket, briefly jump to its match"
-msgstr ""
+msgstr "插入括號時短暫跳到其相符括號"
 
 msgid "when not empty, string to be used for the window title"
-msgstr ""
+msgstr "非空時，用作視窗標題的字串"
 
 msgid "when not empty, text for the icon of this window"
-msgstr ""
+msgstr "非空時，此視窗圖示的文字"
 
 msgid "when to edit the command-line right-to-left"
-msgstr ""
+msgstr "何時以由右至左方式編輯命令列"
 
 msgid ""
 "when to use virtual editing: \"block\", \"insert\", \"all\"\n"
 "and/or \"onemore\""
-msgstr ""
+msgstr "何時使用虛擬編輯：\"block\"、\"insert\"、\"all\"\n和／或 \"onemore\""
 
 msgid "whether the buffer shows up in the buffer list"
-msgstr ""
+msgstr "緩衝區是否出現在緩衝區清單中"
 
 msgid "whether to make the backup as a copy or rename the existing file"
-msgstr ""
+msgstr "備份是複製檔案還是重新命名現有檔案"
 
 msgid "whether to show the signcolumn"
-msgstr ""
+msgstr "是否顯示 signcolumn"
 
 msgid "whether to use Python 2 or 3"
-msgstr ""
+msgstr "使用 Python 2 還是 3"
 
 msgid "whether to use a popup menu for Insert mode completion"
-msgstr ""
+msgstr "插入模式補全是否使用彈出選單"
 
 msgid "which characters might cause a line break"
-msgstr ""
+msgstr "哪些字元可能造成斷行"
 
 msgid "width of ambiguous width characters"
-msgstr ""
+msgstr "寬度不明確字元的寬度"
 
 msgid "width of the column used to indicate folds"
-msgstr ""
+msgstr "指示摺疊的欄寬度"
 
 #, fuzzy
 msgid "width of the display"
 msgstr "無顯示"
 
 msgid "words that change how lisp indenting works"
-msgstr ""
+msgstr "改變 lisp 縮排運作方式的詞彙"
 
 msgid "wrap long lines at a character in 'breakat'"
-msgstr ""
+msgstr "在 'breakat' 中的字元處換行長行"
 
 msgid "write a backup file before overwriting a file"
-msgstr ""
+msgstr "覆寫檔案前寫入備份檔案"
 
 msgid "writefile() first argument must be a List or a Blob"
-msgstr ""
+msgstr "writefile() 的第一個引數必須是清單或 Blob"
 
 #, fuzzy
 msgid "writing files is allowed"
