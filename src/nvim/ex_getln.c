@@ -201,6 +201,7 @@ static int cedit_key = -1;  ///< key value of 'cedit' option
 
 static handle_T cmdpreview_bufnr = 0;
 static int cmdpreview_ns = 0;
+static pos_T cmdpreview_match_end;
 
 static void trigger_cmd_autocmd(int typechar, event_T evt)
 {
@@ -568,8 +569,15 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
     return FAIL;
   }
   restore_last_search_pattern();
+  if (!s->did_incsearch) {
+    Search.first_line = 0;
+    Search.last_line = MAXLNUM;
+  }
 
-  if (s->did_incsearch) {
+  int retval = OK;
+  if ((s->did_incsearch || cmdpreview)
+      && s->match_end.lnum > 0 && s->match_end.lnum <= curbuf->b_ml.ml_line_count) {
+    const pos_T save_cursor = curwin->w_cursor;
     curwin->w_cursor = s->match_end;
     *c = gchar_cursor();
     if (*c != NUL) {
@@ -596,10 +604,11 @@ static int may_add_char_to_search(int firstc, int *c, incsearch_state_T *s)
         }
         *c = save_c;
       }
-      return FAIL;
+      retval = FAIL;
     }
+    curwin->w_cursor = save_cursor;
   }
-  return OK;
+  return retval;
 }
 
 static void finish_incsearch_highlighting(bool gotesc, incsearch_state_T *s,
@@ -2406,6 +2415,11 @@ int cmdpreview_get_ns(void)
   return cmdpreview_ns;
 }
 
+void cmdpreview_set_match_end(pos_T pos)
+{
+  cmdpreview_match_end = pos;
+}
+
 /// Sets up command preview buffer.
 ///
 /// @return Pointer to command preview buffer if succeeded, NULL if failed.
@@ -2683,6 +2697,7 @@ static bool cmdpreview_may_show(CommandLineState *s)
 
   // Set cmdpreview state.
   cmdpreview = true;
+  clearpos(&cmdpreview_match_end);
 
   // Execute the preview callback and use its return value to determine whether to show preview or
   // open the preview window. The preview callback also handles doing the changes and highlights for
@@ -2694,6 +2709,9 @@ static bool cmdpreview_may_show(CommandLineState *s)
   if (ERROR_SET(&err)) {
     api_clear_error(&err);
     cmdpreview_type = 0;
+  }
+  if (cmdpreview_type != 0) {
+    s->is_state.match_end = cmdpreview_match_end;
   }
 
   // If inccommand=split and preview callback returns 2, open preview window.
@@ -2770,6 +2788,7 @@ static int command_line_changed(CommandLineState *s)
       && !vpeekc_any()
       && cmdpreview_may_show(s)) {
     // 'inccommand' preview has been shown.
+    s->is_state.incsearch_postponed = false;
   } else {
     cmdpreview = false;
     if (prev_cmdpreview) {

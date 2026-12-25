@@ -2968,3 +2968,38 @@ it("'inccommand' :substitute preview skips input() prompt #11940", function()
     :s/f/\=input("sub: ")^         |
   ]])
 end)
+
+it("'inccommand' CTRL-L extends search match #43346", function()
+  clear()
+  local screen = Screen.new(30, 4)
+  common_setup(screen, 'nosplit', 'foo sober\nsome soup\nfoo')
+  command('set hlsearch')
+  feed('/foo<CR>G')
+
+  feed(':2s/so')
+  poke_eventloop()
+  feed('<C-L>')
+  screen:expect([[
+    foo sober                     |
+    {20:som}e soup                     |
+    foo                           |
+    :2s/som^                       |
+  ]])
+  feed('/X')
+  poke_eventloop()
+  feed('<Left><Left><C-L>')
+  screen:expect([[
+    foo sober                     |
+    {20:X} soup                        |
+    foo                           |
+    :2s/some^/X                    |
+  ]])
+  feed('<Esc>')
+  screen:expect([[
+    {10:foo} sober                     |
+    some soup                     |
+    {10:^foo}                           |
+                                  |
+  ]])
+  eq('foo', fn.getreg('/'))
+end)

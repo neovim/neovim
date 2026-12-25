@@ -3945,6 +3945,13 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
         matchcol = regmatch.endpos[0].col;
         prev_matchcol = matchcol;
 
+        if (cmdpreview_ns > 0 && preview_lines.subresults.size == 0) {
+          cmdpreview_set_match_end((pos_T){
+            .lnum = sub_firstlnum + regmatch.endpos[0].lnum - regmatch.startpos[0].lnum,
+            .col = regmatch.endpos[0].col,
+          });
+        }
+
         // 2. If subflags.do_count is set only increase the counter.
         //    If do_ask is set, ask for confirmation.
         if (subflags.do_count) {
