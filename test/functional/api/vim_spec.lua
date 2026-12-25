@@ -5295,6 +5295,40 @@ describe('API', function()
         nextcmd = 'argadd b.txt',
       }, api.nvim_parse_cmd('argadd a.txt | argadd b.txt', {}))
     end)
+    it('does not split shell commands at "|" or comments', function()
+      eq_cmd({
+        cmd = 'write',
+        args = { '!cat | wc -l' },
+        bang = false,
+        addr = 'line',
+        magic = {
+          file = true,
+          bar = false,
+        },
+        nargs = '?',
+        nextcmd = '',
+      }, api.nvim_parse_cmd('w !cat | wc -l', {}))
+      local result = api.nvim_parse_cmd('r !ls | wc', {})
+      eq({ '!ls | wc' }, result.args)
+      eq('', result.nextcmd)
+      eq(false, result.magic.bar)
+      result = api.nvim_parse_cmd('w !echo "hi"', {})
+      eq({ '!echo "hi"' }, result.args)
+      eq('', result.nextcmd)
+      eq(false, result.magic.bar)
+      result = api.nvim_parse_cmd('r!ls | wc', {})
+      eq({ 'ls | wc' }, result.args)
+      eq('', result.nextcmd)
+      eq(false, result.magic.bar)
+      result = api.nvim_parse_cmd('up !x | y', {})
+      eq({ '!x' }, result.args)
+      eq('y', result.nextcmd)
+      eq(true, result.magic.bar)
+      result = api.nvim_parse_cmd('w !a\nsp', {})
+      eq({ '!a' }, result.args)
+      eq('sp', result.nextcmd)
+      eq(false, result.magic.bar)
+    end)
     it('sets nextcmd after expr-arg commands #36029', function()
       local result = api.nvim_parse_cmd('exe "ls"|edit foo', {})
       eq({ '"ls"' }, result.args)
