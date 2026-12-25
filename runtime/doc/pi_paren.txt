@@ -50,6 +50,7 @@ The syntax highlighting attributes are used.  When the cursor currently is not
 in a string or comment syntax item, then matches inside string and comment
 syntax items are ignored.  Any syntax items with "string" or "comment"
 somewhere in their name are considered string or comment items.
+With |treesitter-highlight|, matches are found in the syntax tree if possible.
 
 The search is limited to avoid a delay when moving the cursor.  The limits
 are:
