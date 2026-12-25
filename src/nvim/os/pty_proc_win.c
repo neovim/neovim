@@ -213,6 +213,12 @@ void pty_proc_flush_master(PtyProc *ptyproc)
 {
 }
 
+bool pty_proc_has_hangup(PtyProc *ptyproc)
+  FUNC_ATTR_NONNULL_ALL
+{
+  return false;
+}
+
 void pty_proc_close(PtyProc *ptyproc)
   FUNC_ATTR_NONNULL_ALL
 {
