@@ -392,7 +392,7 @@ bool do_mouse(oparg_T *oap, int c, int dir, int count, bool fixindent)
 
   if (c == K_MOUSEMOVE) {
     // Mouse moved without a button pressed.
-    return false;
+    return mouse_focus_win(oap);
   }
 
   // Ignore drag and release events if we didn't get a click.
@@ -1247,6 +1247,56 @@ static win_T *dragwin = NULL;  ///< window being dragged
 void reset_dragwin(void)
 {
   dragwin = NULL;
+}
+
+/// Return the window that 'mousefocus' should activate at the current mouse position,
+/// or NULL if focus should not change.
+win_T *mouse_focus_target(void)
+{
+  if (!p_mousef || got_click || dragwin != NULL) {
+    return NULL;
+  }
+
+  int grid = mouse_grid;
+  int row = mouse_row;
+  int col = mouse_col;
+
+  // Don't switch focus when moving across the tabline.
+  if (grid <= 1 && row == 0 && firstwin->w_winrow > 0) {
+    return NULL;
+  }
+
+  win_T *wp = mouse_find_win_inner(&grid, &row, &col);
+  if (wp == NULL || wp == curwin || (wp->w_floating && !wp->w_config.focusable)) {
+    return NULL;
+  }
+
+  // Only focus when hovering inside the window itself, not statusline/separator borders.
+  if (grid == DEFAULT_GRID_HANDLE
+      && (row + wp->w_winbar_height < 0 || row + wp->w_winbar_height >= wp->w_height
+          || col < 0 || col >= wp->w_width)) {
+    return NULL;
+  }
+
+  return wp;
+}
+
+/// Focus the window under the mouse pointer when 'mousefocus' is enabled.
+///
+/// @return true if the current window changed.
+static bool mouse_focus_win(oparg_T *oap)
+{
+  if (Visual.active || (oap != NULL && oap->op_type != OP_NOP)) {
+    return false;
+  }
+
+  win_T *wp = mouse_focus_target();
+  if (wp == NULL) {
+    return false;
+  }
+
+  win_enter(wp, true);
+  return true;
 }
 
 /// Move the cursor to the specified row and column on the screen.

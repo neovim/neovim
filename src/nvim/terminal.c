@@ -2491,6 +2491,11 @@ static void mouse_action(Terminal *term, GhosttyMouseButton button, int row, int
 // terminal should lose focus
 static bool send_mouse_event(Terminal *term, int c, int modifiers)
 {
+  if (c == K_MOUSEMOVE && mouse_focus_target() != NULL) {
+    requeue_key(vgetc_char, vgetc_mod_mask, 0, true);
+    return true;
+  }
+
   int row = mouse_row;
   int col = mouse_col;
   int grid = mouse_grid;

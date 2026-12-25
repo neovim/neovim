@@ -103,6 +103,7 @@ struct TUIData {
   bool bce;
   bool mouse_enabled;
   bool mouse_move_enabled;
+  bool mouse_focus_enabled;
   bool mouse_enabled_save;
   bool title_enabled;
   bool sync_output;
@@ -1478,7 +1479,7 @@ void tui_mouse_on(TUIData *tui)
   if (!tui->mouse_enabled) {
     tui_set_term_mode(tui, kTermModeMouseButtonEvent, true);
     tui_set_term_mode(tui, kTermModeMouseSGRExt, true);
-    if (tui->mouse_move_enabled) {
+    if (tui->mouse_move_enabled || tui->mouse_focus_enabled) {
       tui_set_term_mode(tui, kTermModeMouseAnyEvent, true);
     }
     tui->mouse_enabled = true;
@@ -1488,7 +1489,7 @@ void tui_mouse_on(TUIData *tui)
 void tui_mouse_off(TUIData *tui)
 {
   if (tui->mouse_enabled) {
-    if (tui->mouse_move_enabled) {
+    if (tui->mouse_move_enabled || tui->mouse_focus_enabled) {
       tui_set_term_mode(tui, kTermModeMouseAnyEvent, false);
     }
     tui_set_term_mode(tui, kTermModeMouseButtonEvent, false);
@@ -1901,14 +1902,17 @@ void tui_screenshot(TUIData *tui, StringBuilder *out)
 
 void tui_option_set(TUIData *tui, String name, Object value)
 {
-  if (strequal(name.data, "mousemoveevent")) {
-    if (tui->mouse_move_enabled != value.data.boolean) {
+  if (strequal(name.data, "mousemoveevent") || strequal(name.data, "mousefocus")) {
+    bool *flag = strequal(name.data, "mousemoveevent")
+                 ? &tui->mouse_move_enabled
+                 : &tui->mouse_focus_enabled;
+    if (*flag != value.data.boolean) {
       if (tui->mouse_enabled) {
         tui_mouse_off(tui);
-        tui->mouse_move_enabled = value.data.boolean;
+        *flag = value.data.boolean;
         tui_mouse_on(tui);
       } else {
-        tui->mouse_move_enabled = value.data.boolean;
+        *flag = value.data.boolean;
       }
     }
   } else if (strequal(name.data, "termguicolors")) {
