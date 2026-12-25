@@ -176,11 +176,25 @@ let s:has_ffi = luaeval('pcall(require, "ffi")')
 if s:has_ffi
   lua << trim EOF
     require('ffi').cdef([[
+      bool need_fileinfo;
       int starting;
       bool test_disable_char_avail;
     ]])
   EOF
 endif
+
+" Roughly equivalent to test_getvalue() in Vim.
+func Ntest_getvalue(name)
+  if !s:has_ffi
+    throw 'Skipped: missing LuaJIT FFI'
+  endif
+
+  if a:name ==# 'need_fileinfo'
+    return luaeval('require("ffi").C.need_fileinfo')
+  else
+    throw 'Unexpected use of Ntest_getvalue()'
+  endif
+endfunc
 
 " This can emulate test_override('starting') and test_override('char_avail')
 " if LuaJIT FFI is enabled.
@@ -210,7 +224,7 @@ func Ntest_override(name, val)
   endif
 endfunc
 
-" roughly equivalent to test_setmouse() in Vim
+" Roughly equivalent to test_setmouse() in Vim.
 func Ntest_setmouse(row, col)
   call nvim_input_mouse('move', '', '', 0, a:row - 1, a:col - 1)
   if state('m') == ''
@@ -334,7 +348,7 @@ func RunTheTest(test)
       call add(s:skipped, 'SKIPPED ' . a:test . ': ' . g:skipped_reason)
       let skipped = v:true
     endif
-  elseif !s:has_ffi && execute('func ' .. a:test[:-3])->match("\n[ 0-9]*call Ntest_override(") >= 0
+  elseif !s:has_ffi && execute('func ' .. a:test[:-3])->match('\<Ntest_\(getvalue\|override\)(') >= 0
     call add(s:messages, '    Skipped')
     call add(s:skipped, 'SKIPPED ' . a:test . ': missing LuaJIT FFI' . )
     let skipped = v:true
