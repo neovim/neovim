@@ -249,6 +249,12 @@ describe('runtime:', function()
       exec('setfiletype gitsendemail')
       eq(1, eval([[get(b:, 'mail_lua', 0)]]))
     end)
+
+    it('markdown section motions work in Visual mode', function()
+      exec('setfiletype markdown')
+      eq(1, eval("maparg(']]', 'x', 0, 1).buffer"))
+      eq(1, eval("maparg('[[', 'x', 0, 1).buffer"))
+    end)
   end)
 
   describe('indent', function()
