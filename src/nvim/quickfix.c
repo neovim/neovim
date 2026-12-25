@@ -4474,8 +4474,10 @@ static void qf_fill_buffer(qf_list_T *qfl, buf_T *buf, qfline_T *old_last, int q
 
   // Check if there is anything to display
   if (qfl != NULL && qfl->qf_start != NULL) {
-    char dirname[MAXPATHL];
+    const unsigned save_qfid = qfl->qf_id;
+    const int save_changedtick = qfl->qf_changedtick;
 
+    char dirname[MAXPATHL];
     *dirname = NUL;
 
     linenr_T lnum;
@@ -4496,7 +4498,12 @@ static void qf_fill_buffer(qf_list_T *qfl, buf_T *buf, qfline_T *old_last, int q
     int prev_bufnr = -1;
     bool invalid_val = false;
 
-    while (lnum < qfl->qf_count) {
+    // The 'quickfixtextfunc' function may have changed the list, then the
+    // entries may have been freed and the buffer was already updated.
+    const bool list_changed = qfl->qf_id != save_qfid
+                              || qfl->qf_changedtick != save_changedtick;
+
+    while (!list_changed && lnum < qfl->qf_count) {
       char *qftf_str = NULL;
 
       // Use the text supplied by the user defined function (if any).
@@ -4524,7 +4531,7 @@ static void qf_fill_buffer(qf_list_T *qfl, buf_T *buf, qfline_T *old_last, int q
         qftf_li = TV_LIST_ITEM_NEXT(qftf_list, qftf_li);
       }
     }
-    if (old_last == NULL) {
+    if (old_last == NULL && !list_changed) {
       // Delete the empty line which is now at the end
       ml_delete(lnum + 1);
     }

@@ -7530,4 +7530,32 @@ func Test_bufnew_resize_stack()
   call Xtest_bufnew_resize_stack('l')
 endfunc
 
+" Test for the 'quickfixtextfunc' function replacing the list while the
+" quickfix window is filled.  The use of freed memory was only detected with
+" valgrind or ASan.
+func Xtest_qftf_replaces_list(cchar)
+  call s:setup_commands(a:cchar)
+
+  func Xqftf_replace(info)
+    call g:Xsetlist([{'filename': 'Xz', 'lnum': 1, 'text': 'new'}], 'r')
+    return []
+  endfunc
+  Xgetexpr ['Xa:1:one', 'Xb:2:two', 'Xc:3:three']
+  set quickfixtextfunc=Xqftf_replace
+  Xopen
+  call assert_equal(['Xz|1| new'], getline(1, '$'))
+  call assert_equal(['new'], map(g:Xgetlist(), 'v:val.text'))
+
+  set quickfixtextfunc&
+  Xclose
+  delfunc Xqftf_replace
+  call g:Xsetlist([], 'f')
+  %bw!
+endfunc
+
+func Test_qftf_replaces_list()
+  call Xtest_qftf_replaces_list('c')
+  call Xtest_qftf_replaces_list('l')
+endfunc
+
 " vim: shiftwidth=2 sts=2 expandtab
