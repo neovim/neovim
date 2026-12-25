@@ -3194,7 +3194,7 @@ dict_T *create_environment(const dictitem_T *job_env, const bool clear_env, cons
     uv_env_item_t *envitems;
     int envcount;
     if (uv_os_environ(&envitems, &envcount) == 0) {
-      for (int i = 0; i < envcount; i++) {
+      for (int i = envcount - 1; i >= 0; i--) {
         const char *name = envitems[i].name;
         size_t namelen = strlen(name);
 #ifdef MSWIN
@@ -3204,6 +3204,12 @@ dict_T *create_environment(const dictitem_T *job_env, const bool clear_env, cons
           name = NameBuff;
         }
 #endif
+        if (tv_dict_find(env, name, (ptrdiff_t)namelen) != NULL) {
+          // Since we're traversing from the end of the env block to the front, any
+          // duplicate names encountered should be ignored.  This preserves the
+          // semantics of env vars defined later in the env block taking precedence.
+          continue;
+        }
         tv_dict_add_str(env, name, namelen, envitems[i].value);
       }
       uv_os_free_environ(envitems, envcount);
