@@ -28,6 +28,7 @@
 #include "nvim/eval/vars.h"
 #include "nvim/ex_cmds.h"
 #include "nvim/ex_cmds_defs.h"
+#include "nvim/ex_docmd.h"
 #include "nvim/ex_session.h"
 #include "nvim/fuzzy.h"
 #include "nvim/garray.h"
@@ -537,6 +538,21 @@ static mapblock_T *map_add(mapblock_T **map_table, mapblock_T **abbr_table, cons
   mapblock_T *mp = xcalloc(1, sizeof(mapblock_T));
 
   mp->m_keys = xstrdup(keys);
+  if (is_abbr && mode == MODE_CMDLINE && keys[0] == ':') {
+    // looks up LHS; all short forms of a cmd should work, i.e. ":gr", ":gre" for ":grep"
+    // CMD_SIZE if it's not a command, then check_abbr() compares actual text instead
+    exarg_T ea = { 0 };
+    ea.cmd = mp->m_keys + 1;
+    int full = false;
+    char *end = find_ex_command(&ea, &full);
+
+    // NULL means no match.
+    // NUL means the whole name matched. Names can start with a builtin:
+    // ":print_x" is not ":print".
+    mp->cmdidx = end != NULL && *end == NUL ? ea.cmdidx : CMD_SIZE;
+  } else {
+    mp->cmdidx = CMD_NONE;
+  }
   mp->m_str = args->rhs;
   mp->m_orig_str = args->orig_rhs;
   mp->m_luaref = args->rhs_lua;
@@ -556,6 +572,7 @@ static mapblock_T *map_add(mapblock_T **map_table, mapblock_T **abbr_table, cons
     mp->m_script_ctx.sc_lnum += SOURCING_LNUM;
     nlua_set_sctx(&mp->m_script_ctx);
   }
+
   mp->m_desc = args->desc;
 
   // add the new entry in front of the abbrlist or maphash[] list
@@ -654,7 +671,7 @@ static int buf_do_map(int maptype, MapArguments *args, int mode, bool is_abbrev,
         size_t keys_unescaped_len = vim_unescape_ks(keys_unescaped);
         const char *p = keys_unescaped;
 
-        const int first = vim_iswordp(p);
+        const int first = mode == MODE_CMDLINE && keys_unescaped[0] == ':' ? 1 : vim_iswordp(p);
         int last = first;
         MB_PTR_ADV(p);
         int n = 1;
@@ -1463,6 +1480,93 @@ int ExpandMappings(char *pat, regmatch_T *regmatch, int *numMatches, char ***mat
   return count == 0 ? FAIL : OK;
 }
 
+/// Finds the modifiers and range before an abbreviation in the cmdline.
+///
+/// @param[in,out] p Character we're on; updated past modifiers and range
+/// @param ptr Full cmdline
+/// @param mincol Offset from cmdline to start from
+/// @param[out] mods Start of modifiers and range, points into ptr
+/// @param[out] mods_len Length of mods
+///
+/// @return true if the word is at command position, false otherwise
+static bool handle_modifier(char **p, char *ptr, const int mincol, char **mods, size_t *mods_len)
+{
+  bool has_pipe = false;
+  int mod_offset = 0;
+  const char first_char = **p;
+  size_t mod_len = 0;
+
+  // Walk backwards from *p looking for the start of trailing modifiers
+  // (e.g. "silent", "topleft") that precede the abbreviation.
+  // If there is a pipe before them, mod_offset is the column after it.
+  while (*p > ptr + mincol) {
+    if (ascii_isspace(**p)) {
+      *p = mb_prevptr(ptr, *p);
+      if (**p == '|') {
+        *p = skipwhite(*p + 1);
+        mod_offset = (int)(*p - ptr);
+        has_pipe = true;
+      } else {
+        char *after_space = *p + 1;
+        // :foo 1,2gr             => not a modifier, return false
+        // :silent 1,2gr          => keep "silent 1,2"
+        // :foo gr | silent gr    => only look after the pipe
+        // :foo gr | silent x gr  => "gr" is an argument, return false
+        // :foo gr | foo gr       => not a modifier, return false
+        *p = mb_prevptr(ptr, *p);
+        while (**p != '|' && ptr != *p) {
+          *p = mb_prevptr(ptr, *p);
+        }
+
+        if (**p == '|') {
+          has_pipe = true;
+          *p = skipwhite(*p + 1);
+          mod_offset = (int)(*p - ptr);
+        }
+
+        exarg_T ea = { 0 };
+        ea.cmd = *p;
+        const char *errormsg;
+        cmdmod_T mod;
+        parse_command_modifiers(&ea, &errormsg, &mod, true);
+
+        // no modifier found
+        if (ea.cmd == *p) {
+          return false;
+        }
+
+        // another word follows, so the abbreviation is an argument
+        for (char *c = ea.cmd; *c != NUL; c++) {
+          if (ascii_isspace(*c)) {
+            return false;
+          }
+        }
+
+        mod_len = (size_t)(ea.cmd - ptr - mod_offset);
+        *p = after_space;
+      }
+      break;
+    }
+    *p = mb_prevptr(ptr, *p);
+  }
+
+  size_t range_len = 0;
+  if (first_char == ',') {
+    if (ascii_isspace(**p)) {
+      *p += 1;
+    }
+    char *range_end = skip_range(*p, NULL);
+    range_len = has_pipe ? (size_t)(range_end - *p) : (size_t)(range_end - ptr) - mod_len;
+  }
+
+  // Modifiers and range are adjacent in the cmdline, so no copy is needed.
+  *mods = ptr + mod_offset;
+  *mods_len = mod_len + range_len;
+  *p = *mods + *mods_len;
+
+  return true;
+}
+
 // Check for an abbreviation.
 // Cursor is at ptr[col].
 // When inserting, mincol is where insert started.
@@ -1503,6 +1607,14 @@ bool check_abbr(int c, char *ptr, int col, int mincol)
 
   int scol;  // starting column of the abbr.
 
+  bool has_modifier = false;
+  int word_scol = -1;  // start of word for regular abbr. "scol" may be after a range
+  char *mods = NULL;
+  size_t mods_len = 0;
+
+  // true if word is cmd, i.e. (":gr" or ":silent gr"), not an arg (":echo gr")
+  bool at_cmdline_pos = false;
+
   {
     bool is_id = true;
     bool vim_abbr;
@@ -1516,21 +1628,49 @@ bool check_abbr(int c, char *ptr, int col, int mincol)
       }
     }
     clen = 1;
+
     while (p > ptr + mincol) {
       p = mb_prevptr(ptr, p);
-      if (ascii_isspace(*p) || (!vim_abbr && is_id != vim_iswordp(p))) {
+
+      if (!ascii_isspace(*p) && (vim_abbr || is_id == vim_iswordp(p))) {
+        clen++;
+        continue;
+      }
+
+      // not in cmdline, so use word directly
+      if (!(State & MODE_CMDLINE)) {
         p += utfc_ptr2len(p);
         break;
       }
-      clen++;
+
+      char *word_start = p + utfc_ptr2len(p);
+      word_scol = (int)(word_start - ptr);
+      has_modifier = handle_modifier(&p, ptr, mincol, &mods, &mods_len);
+      if (!has_modifier) {
+        p = word_start;
+      }
+      at_cmdline_pos = has_modifier;
+      break;
     }
+
     scol = (int)(p - ptr);
+
+    if (word_scol < 0) {
+      word_scol = scol;
+    }
+
+    // word is first thing in cmdline
+    if (State & MODE_CMDLINE && scol == 0) {
+      at_cmdline_pos = true;
+    }
   }
 
-  if (scol < mincol) {
-    scol = mincol;
-  }
-  if (scol < col) {             // there is a word in front of the cursor
+  scol = MAX(scol, mincol);
+  word_scol = MAX(word_scol, mincol);
+
+  if (word_scol < col) {             // there is a word in front of the cursor
+    const char *word = ptr + word_scol;
+    const int word_len = col - word_scol;
     ptr += scol;
     int len = col - scol;
     mapblock_T *mp = curbuf->b_first_abbr;
@@ -1550,10 +1690,36 @@ bool check_abbr(int c, char *ptr, int col, int mincol)
         q = xstrdup(mp->m_keys);
         qlen = (int)vim_unescape_ks(q);
       }
+
       // find entries with right mode and keys
-      int match = (mp->m_mode & State)
-                  && qlen == len
-                  && strncmp(q, ptr, (size_t)len) == 0;
+      int match = 0;
+
+      // cmdline abbr only match at cmd position
+      if (mp->cmdidx != CMD_NONE) {
+        if (State & MODE_CMDLINE
+            && at_cmdline_pos
+            && len > 0
+            && len <= MAXMAPLEN) {
+          exarg_T ea = { 0 };
+          char buf[MAXMAPLEN + 1];
+          xmemcpyz(buf, ptr, (size_t)len);
+          ea.cmd = buf;
+          int full = false;
+          char *end = find_ex_command(&ea, &full);
+          const bool is_builtin_cmd = ea.cmdidx != CMD_SIZE && !IS_USER_CMDIDX(ea.cmdidx)
+                                      && end == buf + len;
+
+          // compare cmds, so that short forms match. Otherwise, compare text
+          match = is_builtin_cmd
+                  ? ea.cmdidx == mp->cmdidx
+                  : qlen - 1 == len && strncmp(q + 1, ptr, (size_t)len) == 0;
+        }
+      } else {
+        match = (mp->m_mode & State)
+                && qlen == word_len
+                && strncmp(q, word, (size_t)word_len) == 0;
+      }
+
       if (q != mp->m_keys) {
         xfree(q);
       }
@@ -1600,6 +1766,7 @@ bool check_abbr(int c, char *ptr, int col, int mincol)
           }
         }
         tb[j] = NUL;
+
         // insert the last typed char
         ins_typebuf((char *)tb, 1, 0, true, mp->m_silent);
       }
@@ -1608,10 +1775,43 @@ bool check_abbr(int c, char *ptr, int col, int mincol)
       const int noremap = mp->m_noremap;
       const bool silent = mp->m_silent;
       const bool expr = mp->m_expr;
+      const bool move_mods = mp->cmdidx != CMD_NONE && has_modifier && !expr;
+      if (mp->cmdidx != CMD_NONE) {
+        // delete cmd, and its modifiers and range if they are inserted again
+        const char *start = move_mods ? mods : ptr;
+        clen = mb_charlen_len(start, (int)(ptr + len - start));
+      }
 
       char *s;
       if (expr) {
         s = eval_map_expr(mp, c);
+      } else if (move_mods) {
+        char *m_str = mp->m_str[0] == ':' ? mp->m_str + 1 : mp->m_str;
+        size_t m_str_size = strlen(m_str);
+
+        // inserts modifiers before first word: "& grep" => "& silent grep"
+        char *p = m_str;
+        for (; *p != NUL; p++) {
+          if (vim_iswordp(p)) {
+            break;
+          }
+        }
+
+        size_t offset = (size_t)(p - m_str);
+
+        size_t mem = m_str_size + mods_len + 1;
+        char *new_str = xmalloc(mem);
+
+        xmemcpyz(new_str, m_str, offset);
+        xmemcpyz(new_str + offset, mods, mods_len);
+        xmemcpyz(new_str + offset + mods_len, m_str + offset, m_str_size - offset);
+
+        size_t end = mods_len + m_str_size;
+        new_str[end] = NUL;
+
+        s = new_str;
+      } else if (mp->cmdidx != CMD_NONE) {
+        s = mp->m_str[0] == ':' ? mp->m_str + 1 : mp->m_str;
       } else {
         s = mp->m_str;
       }
@@ -1620,7 +1820,7 @@ bool check_abbr(int c, char *ptr, int col, int mincol)
         ins_typebuf(s, noremap, 0, true, silent);
         // no abbrev. for these chars
         typebuf.tb_no_abbr_cnt += (int)strlen(s) + j + 1;
-        if (expr) {
+        if (expr || move_mods) {
           xfree(s);
         }
       }
