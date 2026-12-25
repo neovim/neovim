@@ -4540,6 +4540,45 @@ func Test_completeopt_preinsert()
   delfunc Omni_test
 endfunc
 
+" Test for issue #22070: multi-line completion item with 'preinsert'
+func Test_completeopt_preinsert_multiline()
+  func OmniMultiLine(findstart, base)
+    if a:findstart
+      return 0
+    endif
+    return ["fooone\nootwo"]
+  endfunc
+  func GetMultiLineState()
+    let g:multi_lines = getline(1, '$')
+    let g:multi_pos = [line('.'), col('.')]
+    let g:multi_preinserted = complete_info(['preinserted_text'])
+        \.preinserted_text
+  endfunc
+
+  set omnifunc=OmniMultiLine
+  set completeopt=preinsert,menuone
+
+  for [keys, expected] in [["\<BS>", ['']], ['a', ['fa']],
+        \ ["\<Esc>", ['f']], ["\<Del>", ['f']]]
+    new
+    inoremap <buffer> <F5> <Cmd>call GetMultiLineState()<CR>
+    call feedkeys("if\<C-X>\<C-O>\<F5>" . keys, 'tx')
+    call assert_equal(['fooone', 'ootwo'], g:multi_lines,
+        \ 'keys: ' . string(keys))
+    call assert_equal([1, 2], g:multi_pos, 'keys: ' . string(keys))
+    call assert_equal("ooone\nootwo", g:multi_preinserted,
+        \ 'keys: ' . string(keys))
+    call assert_equal(expected, getline(1, '$'), 'keys: ' . string(keys))
+    bwipe!
+  endfor
+
+  set completeopt&
+  set omnifunc&
+  delfunc OmniMultiLine
+  delfunc GetMultiLineState
+  unlet! g:multi_lines g:multi_pos g:multi_preinserted
+endfunc
+
 func Test_autocomplete_completeopt_preinsert()
   func Omni_test(findstart, base)
     if a:findstart
@@ -4723,7 +4762,7 @@ func Test_complete_multiline_marks()
 
   set completeopt=menuone,preinsert
   call feedkeys("7GA \<C-X>\<C-O>x", 'tx')
-  call assert_equal(['2 func ()', "\t", 'endx'], getline(7, 9))
+  call assert_equal(['2 x', '3', '4'], getline(7, 9))
 
   bw!
   set omnifunc& completeopt&
