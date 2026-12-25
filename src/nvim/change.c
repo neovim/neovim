@@ -373,6 +373,13 @@ static void changed_common(buf_T *buf, linenr_T lnum, colnr_T col, linenr_T lnum
       }
       changed_topline_skipcol(wp, lnum, lnume - 1);
 
+      // Reveal the cursor line when its text changes.  Decoration updates
+      // also invalidate the line, but should preserve the scrolled view.
+      if (wp->w_topfill_mode && lnum <= wp->w_cursor.lnum && wp->w_cursor.lnum < lnume) {
+        wp->w_topfill_mode = 0;
+        wp->w_valid &= ~(VALID_TOPLINE|VALID_WROW);
+      }
+
       // Check if a change in the buffer has invalidated the cached
       // values for the cursor.
       // Update the folds for this window.  Can't postpone this, because

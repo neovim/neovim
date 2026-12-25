@@ -1244,7 +1244,8 @@ struct window_S {
   pos_T w_valid_cursor;             // cursor position used to check cached cursor row and column
   colnr_T w_valid_leftcol;          // last known w_leftcol
   colnr_T w_valid_skipcol;          // last known w_skipcol
-  linenr_T w_topline_cursor_lnum;   // cursor line for which the view was last chosen
+  pos_T w_topline_cursor;           // Cursor pos for which the view was last chosen.
+  int w_topfill_mode;               // Mode when scrolled into virtual lines, or 0.
 
   bool w_viewport_invalid;
   linenr_T w_viewport_last_topline;  // topline when the viewport was last updated
