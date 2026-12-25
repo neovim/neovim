@@ -66,11 +66,11 @@ static inline bool utf_is_trail_byte(uint8_t const byte)
 }
 
 /// Convert a UTF-8 byte sequence to a Unicode code point.
-/// Handles ascii, multibyte sequiences and illegal sequences.
+/// Handles ascii, multibyte sequences and illegal sequences.
 ///
 /// @param[in]  p_in  String to convert.
 ///
-/// @return information abouth the character. When the sequence is illegal,
+/// @return information about the character. When the sequence is illegal,
 /// "value" is negative, "len" is 1.
 static inline CharInfo utf_ptr2CharInfo(char const *const p_in)
   FUNC_ATTR_NONNULL_ALL FUNC_ATTR_PURE FUNC_ATTR_WARN_UNUSED_RESULT FUNC_ATTR_ALWAYS_INLINE

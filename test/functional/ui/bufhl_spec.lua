@@ -183,7 +183,7 @@ describe('Buffer highlighting', function()
                                                 |
       ]])
 
-      -- TODO(bfedl): this behaves a bit weirdly due to the highlight on
+      -- TODO(bfredl): this behaves a bit weirdly due to the highlight on
       -- the deleted line wrapping around. we should invalidate
       -- highlights when they are completely inside deleted text
       command('3move 4')
