@@ -4717,6 +4717,106 @@ func Test_autocomplete_completeopt_preinsert()
   delfunc GetLine
 endfunc
 
+" Test for issue #22071: dot-repeat preserves multiline completion.
+func Test_complete_multiline_redo()
+  func OmniRedo(findstart, base)
+    return a:findstart ? col('.') - 2 : [b:word]
+  endfunc
+
+  new
+  setlocal omnifunc=OmniRedo completeopt=menuone noautoindent expandtab
+  setlocal formatoptions+=r comments=://
+  let b:word = "fooone\n  ootwo"
+  for [text, expected] in [
+        \ ['    f', ['    fooone', '      ootwo']],
+        \ ['//    f', ['//    fooone', '  ootwo']]]
+    %delete _
+    call setline(1, [text, text])
+    call feedkeys("ggA\<C-X>\<C-O>\<Esc>j.", 'xt')
+    call assert_equal(expected + expected, getline(1, '$'), text)
+  endfor
+
+  %delete _
+  call setline(1, ['fX', 'fY'])
+  call feedkeys("gg0a\<C-X>\<C-O>\<Esc>j0.", 'xt')
+  call assert_equal(['fooone', '  ootwoX', 'fooone', '  ootwoY'],
+        \ getline(1, '$'))
+
+  " Check that :registers and :filter see the text without completion markers.
+  %delete _
+  let tail = repeat('x', &columns)
+  call feedkeys("if\<C-X>\<C-O>\<C-Y>" .. tail .. "\<Esc>", 'xt')
+  let save_a = getreginfo('a')
+  let @a = @.
+  let shown = execute('registers .')
+  call assert_equal(shown, execute('filter /fooone\%x0a  ootwox*$/ registers .'))
+  %delete _
+  call feedkeys("i\<C-A>\<Esc>", 'xt')
+  call assert_equal(['fooone', '  ootwo' .. tail], getline(1, '$'))
+  %delete _
+  call feedkeys("i\<C-R>a\<Esc>", 'xt')
+  call assert_equal(['fooone', '  ootwo' .. tail], getline(1, '$'))
+  call setreg('a', save_a)
+
+  %delete _
+  call setline(1, ['', ''])
+  call Ntest_override("char_avail", 1)
+  setlocal complete=o autocomplete
+  call feedkeys("ggif\<C-N>\<Esc>j.", 'xt')
+  setlocal noautocomplete
+  call Ntest_override("char_avail", 0)
+  call assert_equal(['fooone', '  ootwo', 'fooone', '  ootwo'],
+        \ getline(1, '$'))
+
+  " On redo, use the target line's indent for both newlines in each match.
+  " The second match starts on a more deeply indented line.
+  %delete _
+  let b:word = "x\n  y\n  z"
+  call setline(1, ['  ', '    '])
+  call feedkeys("ggAx\<C-X>\<C-O>\<C-Y>x\<C-X>\<C-O>\<Esc>j.", 'xt')
+  call assert_equal([
+        \ '  x', '    y', '    zx', '      y', '      z',
+        \ '    x', '      y', '      zx', '        y', '        z'],
+        \ getline(1, '$'))
+  call assert_equal(repeat(b:word, 2), @.)
+
+  " Only the last line of the match should wrap at 'textwidth'.
+  %delete _
+  setlocal textwidth=8 formatoptions=t
+  let b:word = "foo one \<C-A>\nbar one 100"
+  call setline(1, ['f', 'f', 'f'])
+  call feedkeys("ggA\<C-X>\<C-O>\<Esc>j.j.", 'xt')
+  call assert_equal(repeat(["foo one \<C-A>", 'bar one', '100'], 3),
+        \ getline(1, '$'))
+  setlocal textwidth=0
+
+  " After O and completion, typing "{" should not reduce the indent.
+  %delete _
+  setlocal smartindent tabstop=8 shiftwidth=2
+  let b:word = "foo\n  bar"
+  call setline(1, 'next')
+  call feedkeys("ggO\<C-X>\<C-O>\<C-Y>{\<Esc>j.", 'xt')
+  call assert_equal(['foo', '  bar{', 'foo', '  bar{', 'next'], getline(1, '$'))
+
+  " Only a colon typed after completion should reindent the case label.
+  %delete _
+  setlocal nosmartindent cindent shiftwidth=4
+  let b:word = "switch (x) {\ncase 1:"
+  call setline(1, ['s', 's'])
+  call feedkeys("ggA\<C-X>\<C-O>\<C-Y>\<Esc>j.", 'xt')
+  call assert_equal(repeat(['switch (x) {', 'case 1:'], 2), getline(1, '$'))
+
+  %delete _
+  let b:word = "switch (x) {\ncase 1"
+  call setline(1, ['s', 's'])
+  call feedkeys("ggA\<C-X>\<C-O>\<C-Y>:\<Esc>j.", 'xt')
+  call assert_equal(repeat(['switch (x) {', '    case 1:'], 2),
+        \ getline(1, '$'))
+
+  bw!
+  delfunc OmniRedo
+endfunc
+
 " Check that mark positions are correct after triggering multiline completion.
 func Test_complete_multiline_marks()
   func Omni_test(findstart, base)

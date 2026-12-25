@@ -2848,22 +2848,7 @@ static bool ins_compl_stop(const int c, const int prev_mode, bool retval)
       want_cindent = false;                 // don't do it again
     }
   } else if (!compl_autocomplete || compl_used_match) {
-    const int prev_col = curwin->w_cursor.col;
-
-    // put the cursor on the last char, for 'tw' formatting
-    if (prev_col > 0) {
-      dec_cursor();
-    }
-
-    // only format when something was inserted
-    if (Ins.moved == kInsNone && !Ins.need_undo && c != Ctrl_E) {
-      insertchar(NUL, 0, -1);
-    }
-
-    if (prev_col > 0
-        && get_cursor_line_ptr()[curwin->w_cursor.col] != NUL) {
-      inc_cursor();
-    }
+    ins_format_completion(c);
   }
 
   String word = STRING_INIT;
@@ -3093,7 +3078,19 @@ static void ins_compl_fixRedoBufForLeader(char *ptr_arg)
       redo_append_char(K_BS);
     }
   }
-  redo_append_lit(ptr + len, -1);
+
+  char *p = ptr + len;
+  for (char *nl; (nl = strchr(p, NL)) != NULL; p = nl + 1) {
+    if (p == ptr + len) {
+      redo_append_char(K_COMPL_MARKER);
+    }
+    redo_append_lit(p, (int)(nl - p));
+    redo_append_char(NL);
+  }
+  redo_append_lit(p, -1);
+  if (p != ptr + len) {
+    redo_append_char(K_COMPL_MARKER);
+  }
 }
 
 /// Loops through the list of windows, loaded-buffers or non-loaded-buffers

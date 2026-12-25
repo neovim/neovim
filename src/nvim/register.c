@@ -2258,15 +2258,11 @@ end:
 
 /// display a string for do_dis()
 /// truncate at end of screen line
-///
-/// @param skip_esc  if true, ignore trailing ESC
-static void dis_msg(const char *p, bool skip_esc)
+static void dis_msg(const char *p)
   FUNC_ATTR_NONNULL_ALL
 {
   int n = Columns - 6;
-  while (*p != NUL
-         && !(*p == ESC && skip_esc && *(p + 1) == NUL)
-         && (n -= ptr2cells(p)) >= 0) {
+  while (*p != NUL && (n -= ptr2cells(p)) >= 0) {
     int l;
     if ((l = utfc_ptr2len(p)) > 1) {
       msg_outtrans_len(p, l, 0, false);
@@ -2366,19 +2362,20 @@ void ex_display(exarg_T *eap)
   }
 
   // display last inserted text
-  String insert = get_last_insert();
-  if ((p = insert.data) != NULL
-      && (arg == NULL || vim_strchr(arg, '.') != NULL) && !got_int
-      && !message_filtered(p)) {
-    msg_puts("\n  c  \".   ");
-    dis_msg(p, true);
+  if ((arg == NULL || vim_strchr(arg, '.') != NULL) && !got_int) {
+    p = get_last_insert_save();
+    if (p != NULL && !message_filtered(p)) {
+      msg_puts("\n  c  \".   ");
+      dis_msg(p);
+    }
+    xfree(p);
   }
 
   // display last command line
   if (last_cmdline != NULL && (arg == NULL || vim_strchr(arg, ':') != NULL)
       && !got_int && !message_filtered(last_cmdline)) {
     msg_puts("\n  c  \":   ");
-    dis_msg(last_cmdline, false);
+    dis_msg(last_cmdline);
   }
 
   // display current file name
@@ -2386,7 +2383,7 @@ void ex_display(exarg_T *eap)
       && (arg == NULL || vim_strchr(arg, '%') != NULL) && !got_int
       && !message_filtered(curbuf->b_fname)) {
     msg_puts("\n  c  \"%   ");
-    dis_msg(curbuf->b_fname, false);
+    dis_msg(curbuf->b_fname);
   }
 
   // display alternate file name
@@ -2396,7 +2393,7 @@ void ex_display(exarg_T *eap)
 
     if (buflist_name_nr(0, &fname, &dummy) != FAIL && !message_filtered(fname)) {
       msg_puts("\n  c  \"#   ");
-      dis_msg(fname, false);
+      dis_msg(fname);
     }
   }
 
@@ -2405,14 +2402,14 @@ void ex_display(exarg_T *eap)
       && (arg == NULL || vim_strchr(arg, '/') != NULL) && !got_int
       && !message_filtered(last_search_pat())) {
     msg_puts("\n  c  \"/   ");
-    dis_msg(last_search_pat(), false);
+    dis_msg(last_search_pat());
   }
 
   // display last used expression
   if (expr_line != NULL && (arg == NULL || vim_strchr(arg, '=') != NULL)
       && !got_int && !message_filtered(expr_line)) {
     msg_puts("\n  c  \"=   ");
-    dis_msg(expr_line, false);
+    dis_msg(expr_line);
   }
   msg_ext_skip_flush = false;
 }
