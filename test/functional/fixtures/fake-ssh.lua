@@ -8,7 +8,7 @@
 --   home/               Remote $HOME of remote commands.
 
 io.stdout:setvbuf('no')
---- @type { dir: string, nvim_prog: string, ssh_config: string, uname: string, tunnel: table }
+--- @type { dir: string, nvim_prog: string, ssh_config: string, uname: table, tunnel: table }
 local config = vim.json.decode(table.remove(_G.arg, 1))
 
 local function write(name, data)
@@ -114,8 +114,9 @@ local function main()
   elseif opts.L then
     return tunnel(opts, cmd)
   elseif cmd == 'uname -s && uname -m' then -- Fake remote system.
-    io.stdout:write(config.uname)
-    return 0
+    io.stdout:write(config.uname.stdout or '')
+    io.stderr:write(config.uname.stderr or '')
+    return config.uname.exit or 0
   elseif cmd then
     return run_remote(cmd)
   end
