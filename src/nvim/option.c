@@ -136,6 +136,8 @@ static const char e_cannot_have_negative_or_zero_number_of_quickfix[]
   = N_("E1542: Cannot have a negative or zero number of quickfix/location lists");
 static const char e_cannot_have_more_than_hundred_quickfix[]
   = N_("E1543: Cannot have more than a hundred quickfix/location lists");
+static const char e_failed_resizing_quickfix_stack[]
+  = N_("E1544: Failed resizing the quickfix/location list stack");
 
 static char *p_term = NULL;
 static char *p_ttytype = NULL;
@@ -2984,10 +2986,12 @@ static const char *did_set_xhistory(optset_T *args)
   bool is_p_chi = (OptInt *)args->os_varp == &p_chi;
   OptInt *arg = is_p_chi ? &p_chi : (OptInt *)args->os_varp;
 
-  if (is_p_chi) {
-    qf_resize_stack((int)(*arg));
-  } else {
-    ll_resize_stack(args->os_win, (int)(*arg));
+  int n = (int)(*arg);
+  int err = is_p_chi ? qf_resize_stack(n) : ll_resize_stack(args->os_win, n);
+
+  if (err == FAIL) {
+    *arg = args->os_oldval.data.integer;
+    return e_failed_resizing_quickfix_stack;
   }
 
   return NULL;
