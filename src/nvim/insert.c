@@ -103,6 +103,7 @@ typedef struct {
   linenr_T old_topline;              // topline before insertion
   int old_topfill;
   int inserted_space;                // just inserted a space
+  int redo_compl_indent;             // base indent for completion redo, or -1
   int replaceState;
   int did_restart_edit;              // remember if insert mode was restarted
                                      // after a ctrl+o
@@ -158,6 +159,7 @@ static void insert_enter(InsertState *s)
 {
   s->did_backspace = true;
   s->old_topfill = -1;
+  s->redo_compl_indent = -1;
   s->replaceState = MODE_REPLACE;
   s->cmdchar_todo = s->cmdchar;
   s->ins_just_started = true;
@@ -564,6 +566,12 @@ static int insert_execute(VimState *state, int key)
   }
   s->c = key;
 
+  // An interrupt may have discarded the closing completion marker.
+  if (s->redo_compl_indent >= 0 && !KeyStuffed) {
+    redo_append_char(K_COMPL_MARKER);
+    s->redo_compl_indent = -1;
+  }
+
   // Don't want K_EVENT with cursorhold for the second key, e.g., after CTRL-V.
   if (key != K_EVENT) {
     did_cursorhold = true;
@@ -675,6 +683,26 @@ static int insert_execute(VimState *state, int key)
 
   if (s->c != K_EVENT) {
     s->c = do_digraph(s->c);
+  }
+
+  // Preserve the match's relative indentation on redo.
+  if (s->redo_compl_indent >= 0 && s->c != K_COMPL_MARKER) {
+    redo_append_char(s->c);
+    if (s->c == NL) {
+      if (!open_line(FORWARD, OPENLINE_KEEPTRAIL | OPENLINE_FORCE_INDENT,
+                     s->redo_compl_indent, NULL)) {
+        return 0;  // exit insert mode
+      }
+      s->inserted_space = false;
+    } else {
+      if (s->c == Ctrl_V) {
+        s->c = get_literal(false);
+        clear_showcmd();
+        redo_literal(s->c);
+      }
+      ins_char(s->c);
+    }
+    return 1;  // continue
   }
 
   if ((s->c == Ctrl_V || s->c == Ctrl_Q) && ctrl_x_mode_cmdline()) {
@@ -1108,6 +1136,23 @@ static int insert_handle_key(InsertState *s)
       goto normalchar;                // insert TAB as a normal char
     }
     auto_format(false, true);
+    break;
+
+  case K_COMPL_MARKER:
+    if (!KeyStuffed || stop_arrow() == FAIL) {
+      return 1;  // continue
+    }
+    redo_append_char(K_COMPL_MARKER);
+    if (s->redo_compl_indent < 0) {
+      Ins.can_si_back = false;  // no longer just after "O"
+      s->redo_compl_indent = get_indent();
+      return 1;  // continue
+    }
+    s->redo_compl_indent = -1;
+    ins_format_completion(s->c);
+    auto_format(false, true);
+    // Check the completed word as in ins_compl_stop().
+    s->c = KEY_COMPLETE;
     break;
 
   case K_KENTER:      // <Enter>
@@ -2723,6 +2768,24 @@ String get_last_insert(void)
   };
 }
 
+/// Format the last line of a completed match for 'textwidth'.
+void ins_format_completion(int c)
+{
+  const int prev_col = curwin->w_cursor.col;
+
+  // Put the cursor on the last character of the match.
+  if (prev_col > 0) {
+    dec_cursor();
+  }
+  // Only format when something was inserted.
+  if (Ins.moved == kInsNone && !Ins.need_undo && c != Ctrl_E) {
+    insertchar(NUL, 0, -1);
+  }
+  if (prev_col > 0 && get_cursor_line_ptr()[curwin->w_cursor.col] != NUL) {
+    inc_cursor();
+  }
+}
+
 // Get last inserted string, and remove trailing <Esc>.
 // Returns pointer to allocated memory (must be freed) or NULL.
 char *get_last_insert_save(void)
@@ -2737,6 +2800,21 @@ char *get_last_insert_save(void)
   if (insert.size > 0 && s[insert.size - 1] == ESC) {  // remain trailing ESC
     s[--insert.size] = NUL;
   }
+
+  // Omit completion markers from the copy.  CTRL-A needs the original keys.
+  char *p = strchr(s, K_SPECIAL);
+  if (p == NULL) {
+    return s;
+  }
+  char *q = p;
+  for (; *p != NUL; p++) {
+    if ((uint8_t)p[0] == K_SPECIAL && (uint8_t)p[1] == KS_EXTRA && p[2] == KE_COMPL_MARKER) {
+      p += 2;
+    } else {
+      *q++ = *p;
+    }
+  }
+  *q = NUL;
   return s;
 }
 

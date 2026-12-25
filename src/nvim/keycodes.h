@@ -227,6 +227,7 @@ enum key_extra {
   KE_WILD = 108,            // triggers wildmode completion
   // KE_OSC = 109,
   KE_COMPLETE_DELAY = 110,  // 'autocompletedelay' expired
+  KE_COMPL_MARKER = 111,    // delimits a multi-line match in redobuff
 };
 
 // the three byte codes are replaced with the following int when using vgetc()
@@ -456,6 +457,7 @@ enum key_extra {
 
 #define K_COMPLETE_DELAY TERMCAP2KEY(KS_EXTRA, KE_COMPLETE_DELAY)
 
+#define K_COMPL_MARKER  TERMCAP2KEY(KS_EXTRA, KE_COMPL_MARKER)
 #define K_EVENT         TERMCAP2KEY(KS_EXTRA, KE_EVENT)
 #define K_COMMAND       TERMCAP2KEY(KS_EXTRA, KE_COMMAND)
 #define K_LUA           TERMCAP2KEY(KS_EXTRA, KE_LUA)
