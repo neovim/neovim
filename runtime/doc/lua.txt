@@ -5780,6 +5780,10 @@ vim.ui.open({path}, {opt})                                     *vim.ui.open()*
       • {path}  (`string`) Path or URL to open
       • {opt}   (`table?`) Options
                 • {cmd}? (`string[]`) Command used to open the path or URL.
+                • {on_exit}? (`fun(out: vim.SystemCompleted)`) Callback
+                  invoked asynchronously when the command exits and its output
+                  pipes close. May be delayed if descendants inherit output
+                  pipes. See |vim.system()|.
 
     Return (multiple): ~
         (`vim.SystemObj?`) Command object, or nil if not found.

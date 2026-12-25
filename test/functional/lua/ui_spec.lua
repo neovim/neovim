@@ -257,5 +257,146 @@ describe('vim.ui', function()
       local tags = n.api.nvim_buf_get_extmarks(buf, link_ns, 0, -1, {})
       eq(0, #tags)
     end)
+
+    it('forwards on_exit to vim.system()', function()
+      local code = exec_lua([[
+        local result
+        local cmd, err = vim.ui.open('https://example.com', {
+          cmd = { 'sh', '-c', 'exit 3' },
+          on_exit = function(rv)
+            result = rv.code
+          end,
+        })
+        assert(cmd and not err)
+        vim.wait(1000, function() return result ~= nil end)
+        return result
+      ]])
+      eq(3, code)
+    end)
+
+    it('gx reports nonzero exit asynchronously without timing out long-running openers', function()
+      if is_os('win') then
+        return
+      end
+
+      exec_lua([[
+        _G._gx_test = {
+          notices = {},
+          orig_notify = vim.notify,
+          orig_get_open_cmd = vim.ui._get_open_cmd,
+          orig_open = vim.ui.open,
+        }
+        vim.notify = function(msg, level)
+          table.insert(_G._gx_test.notices, { msg = msg, level = level })
+        end
+      ]])
+
+      local function restore()
+        exec_lua([[
+          local s = _G._gx_test
+          if s then
+            vim.ui.open = s.orig_open
+            vim.ui._get_open_cmd = s.orig_get_open_cmd
+            vim.notify = s.orig_notify
+            _G._gx_test = nil
+          end
+        ]])
+      end
+
+      local function run_gx(uri, sh_cmd, wait_ms)
+        exec_lua(
+          [[
+          local uri, sh_cmd = ...
+          local s = _G._gx_test
+          s.called = 0
+          s.exited = false
+          s.spawn_cmd = nil
+          s.spawn_err = nil
+          vim.ui.open = function(path, opt)
+            s.called = s.called + 1
+            opt = opt or {}
+            local orig_on_exit = opt.on_exit
+            opt.cmd = { 'sh', '-c', sh_cmd }
+            opt.on_exit = function(rv)
+              if orig_on_exit then
+                orig_on_exit(rv)
+              end
+              s.exited = true
+            end
+            s.spawn_cmd, s.spawn_err = s.orig_open(path, opt)
+            return s.spawn_cmd, s.spawn_err
+          end
+          vim.api.nvim_buf_set_lines(0, 0, -1, false, { uri })
+          vim.api.nvim_win_set_cursor(0, { 1, 0 })
+        ]],
+          uri,
+          sh_cmd
+        )
+
+        feed('gx')
+
+        return exec_lua(
+          [[
+          local uri, sh_cmd, wait_ms = ...
+          local s = _G._gx_test
+          assert(s.called == 1, 'expected vim.ui.open called once, got ' .. s.called .. ' for ' .. uri)
+          assert(s.spawn_cmd and not s.spawn_err, 'vim.ui.open failed: ' .. tostring(s.spawn_err))
+          local waited = vim.wait(wait_ms, function() return s.exited end, 25)
+          assert(waited, 'opener did not exit in time for: ' .. sh_cmd)
+          -- Drain scheduled notification callbacks.
+          vim.wait(100, function() return false end)
+          return {
+            count = #s.notices,
+            last = s.notices[#s.notices] and s.notices[#s.notices].msg or '',
+          }
+        ]],
+          uri,
+          sh_cmd,
+          wait_ms
+        )
+      end
+
+      local ok_run, err_run = pcall(function()
+        local res_ok = run_gx('https://example.com/ok', 'exit 0', 2000)
+        eq(0, res_ok.count)
+
+        local res_fail = run_gx('https://example.com/fail', 'exit 3', 2000)
+        eq(1, res_fail.count)
+        ok(res_fail.last:find('command failed %(3%)') ~= nil, 'expected failed (3)', res_fail.last)
+
+        local res_slow = run_gx('https://example.com/slow', 'sleep 1.2; exit 0', 4000)
+        eq(1, res_slow.count)
+
+        -- Preserve immediate handler-not-found error without calling on_exit.
+        exec_lua([[
+          local s = _G._gx_test
+          vim.ui.open = s.orig_open
+          vim.ui._get_open_cmd = function()
+            return nil, 'vim.ui.open: no handler found'
+          end
+          vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'https://example.com/missing' })
+          vim.api.nvim_win_set_cursor(0, { 1, 0 })
+        ]])
+
+        feed('gx')
+
+        local res_missing = exec_lua([[
+          local s = _G._gx_test
+          return {
+            count = #s.notices,
+            last = s.notices[#s.notices] and s.notices[#s.notices].msg or '',
+          }
+        ]])
+        eq(2, res_missing.count)
+        ok(
+          res_missing.last:find('no handler found') ~= nil,
+          'expected no handler found',
+          res_missing.last
+        )
+      end)
+
+      restore()
+      assert(ok_run, err_run)
+    end)
   end)
 end)
