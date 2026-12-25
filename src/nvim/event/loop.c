@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <uv.h>
@@ -137,6 +138,31 @@ void loop_on_put(MultiQueue *queue, void *data)
   }
 }
 
+/// Returns true if the libuv handle queue can be traversed safely.
+///
+/// A corrupted (for example cyclic) queue makes libuv's unbounded
+/// handle-queue walks (uv_walk(), uv_loop_close(), ...) spin forever, so check
+/// it with a bound before calling into them. #41303
+static bool loop_handle_queue_ok(const uv_loop_t *l)
+{
+  const struct uv__queue *head = &l->handle_queue;
+  const struct uv__queue *q = head->next;
+  for (size_t n = 0; n < 4096; n++) {
+    if (q == head) {
+      return true;
+    }
+    if (q == NULL) {
+      return false;
+    }
+    q = q->next;
+  }
+  return false;
+}
+
+/// Callback for uv_walk(): force-close a handle, without waiting for its
+/// resource-specific close-callback.
+///
+/// Caller must have verified loop_handle_queue_ok() first.
 #ifndef EXITFREE
 static void loop_walk_cb(uv_handle_t *handle, void *arg)
 {
@@ -163,12 +189,17 @@ bool loop_close(Loop *loop, bool wait)
   uv_close((uv_handle_t *)&loop->exit_delay_timer, NULL);
   uv_close((uv_handle_t *)&loop->async, NULL);
   uint64_t start = wait ? os_hrtime() : 0;
-  bool didstop = false;
+  bool didforce = false;
   while (true) {
     // Run the loop to tickle close-callbacks (which should then free memory).
-    // Use UV_RUN_NOWAIT to avoid a hang. #11820
-    uv_run(&loop->uv, didstop ? UV_RUN_DEFAULT : UV_RUN_NOWAIT);
-    if ((uv_loop_close(&loop->uv) != UV_EBUSY) || !wait) {
+    // Never block: a blocking uv_run() or uv_walk() does not return if a
+    // handle is stuck, which would bypass the timeout below. #11820 #41303
+    uv_run(&loop->uv, UV_RUN_NOWAIT);
+    if (!uv_loop_alive(&loop->uv) && loop_handle_queue_ok(&loop->uv)
+        && uv_loop_close(&loop->uv) != UV_EBUSY) {
+      break;
+    }
+    if (!wait) {
       break;
     }
     uint64_t elapsed_s = (os_hrtime() - start) / NS_PER_SEC;
@@ -179,18 +210,22 @@ bool loop_close(Loop *loop, bool wait)
       log_uv_handles(&loop->uv);
       break;
     }
-#ifdef EXITFREE
-    (void)didstop;
+    if (!didforce) {
+      didforce = true;
+#ifndef EXITFREE
+      if (loop_handle_queue_ok(&loop->uv)) {
+        // XXX: Close all (lua/luv!) handles. But loop_walk_cb() does not call
+        // resource-specific close-callbacks, so this leaks memory...
+        // Skip this when the handle queue is corrupted: uv_walk() would spin
+        // forever and bypass the timeout above. #41303
+        uv_walk(&loop->uv, loop_walk_cb, NULL);
+      }
 #else
-    if (!didstop) {
-      // Loop won’t block for I/O after this.
-      uv_stop(&loop->uv);
-      // XXX: Close all (lua/luv!) handles. But loop_walk_cb() does not call
-      // resource-specific close-callbacks, so this leaks memory...
-      uv_walk(&loop->uv, loop_walk_cb, NULL);
-      didstop = true;
-    }
+      (void)didforce;
 #endif
+    }
+    // Avoid busy-spinning until the timeout while a handle is (or looks) stuck.
+    uv_sleep(10);
   }
   multiqueue_free(loop->fast_events);
   multiqueue_free(loop->thread_events);

@@ -10,6 +10,7 @@
 #include <inttypes.h>
 #include <stdarg.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -204,7 +205,30 @@ void log_uv_handles(void *loop)
   log_lock();
   FILE *log_file = open_log_file();
 
-  uv_print_all_handles(l, log_file);
+  // Do not use uv_print_all_handles(): it walks the handle queue without a
+  // bound, which spins forever if the queue is cyclic (the very situation this
+  // diagnostic is called for). #41303
+  const struct uv__queue *head = &l->handle_queue;
+  const struct uv__queue *q = head->next;
+  const size_t max_handles = 256;
+  size_t n = 0;
+  while (q != NULL && q != head && n < max_handles) {
+    const uv_handle_t *h = (const uv_handle_t *)((const char *)q
+                                                 - offsetof(uv_handle_t, handle_queue));
+    uv_handle_type type = uv_handle_get_type(h);
+    const char *type_name = uv_handle_type_name(type);
+    fprintf(log_file, "[%c%c%c] %-8s %p\n",
+            uv_has_ref(h) ? 'R' : '-',
+            uv_is_active(h) ? 'A' : '-',
+            uv_is_closing(h) ? 'C' : '-',
+            type_name != NULL ? type_name : "<unknown>",
+            (const void *)h);
+    q = q->next;
+    n++;
+  }
+  if (q != head) {
+    fprintf(log_file, "... stopped after %zu handles: handle queue is corrupted?\n", n);
+  }
 
   if (log_file != stderr && log_file != stdout) {
     fclose(log_file);
