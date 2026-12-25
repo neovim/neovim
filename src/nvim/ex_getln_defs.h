@@ -4,6 +4,7 @@
 
 #include "klib/kvec.h"
 #include "nvim/cmdexpand_defs.h"
+#include "nvim/pos_defs.h"
 
 /// Command-line colors: one chunk
 ///
@@ -70,3 +71,14 @@ struct cmdline_info {
   bool one_key;                 ///< return after one key press for button prompt
   bool *mouse_used;             ///< mouse clicked in prompt
 };
+
+/// Saved state for preserving 'incsearch' highlighting during update_screen().
+typedef struct {
+  bool active;
+  bool saved_hl_match;
+  linenr_T saved_match_lines;
+  colnr_T saved_match_endcol;
+  bool saved_cursor;
+  pos_T save_cursor;
+  pos_T save_valid_cursor;
+} IncsearchRedrawState;

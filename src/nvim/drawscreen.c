@@ -693,6 +693,9 @@ int update_screen(void)
   bool did_one = false;
   screen_search_hl.rm.regprog = NULL;
 
+  IncsearchRedrawState incsearch_redraw;
+  incsearch_redraw_start(&incsearch_redraw);
+
   FOR_ALL_WINDOWS_IN_TAB(wp, curtab) {
     if (wp->w_config.hide && wp->w_grid_alloc.chars) {
       if (wp == curwin && global_stl_height() > 0) {
@@ -741,6 +744,7 @@ int update_screen(void)
   }
 
   end_search_hl();
+  incsearch_redraw_end(&incsearch_redraw);
 
   // May need to redraw the popup menu.
   if (pum_drawn() && must_redraw_pum) {

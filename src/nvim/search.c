@@ -3647,3 +3647,19 @@ bool search_was_last_used(void)
 {
   return last_idx == 0;
 }
+
+/// Swap the current search highlight pattern state with *spat, *idx, and *no_hls.
+void swap_search_hl_pattern(SearchPattern *spat, int *idx, bool *no_hls)
+{
+  SearchPattern tmp_spat = spats[RE_SEARCH];
+  spats[RE_SEARCH] = *spat;
+  *spat = tmp_spat;
+
+  int tmp_idx = last_idx;
+  last_idx = *idx;
+  *idx = tmp_idx;
+
+  bool tmp_no_hls = Search.no_hlsearch;
+  Search.no_hlsearch = *no_hls;
+  *no_hls = tmp_no_hls;
+}

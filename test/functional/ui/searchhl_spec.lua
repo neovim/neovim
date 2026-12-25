@@ -689,8 +689,72 @@ describe('search highlighting', function()
       /bar^                                    |
     ]])
     command('redraw!')
-    -- There is an intermediate state where :redraw! removes 'incsearch' highlight.
-    screen:expect_unchanged(true)
+    screen:expect_unchanged()
+  end)
+
+  it('incsearch highlight is kept during :redraw! #43413', function()
+    command('set hlsearch incsearch')
+    command('cnoremap <F3> <Cmd>redraw!<Bar>sleep 150m<CR>')
+    fn.setline(1, { 'start', 'first partner', 'second part' })
+    feed('/start<CR>/part')
+    screen:expect([[
+      start                                   |
+      first {2:part}ner                           |
+      second {10:part}                             |
+      {1:~                                       }|*3
+      /part^                                   |
+    ]])
+    feed('<F3>')
+    screen:expect_unchanged()
+    -- <C-R><C-W> still completes from the end of the match after :redraw!
+    feed('<C-R><C-W>')
+    screen:expect([[
+      start                                   |
+      first {2:partner}                           |
+      second part                             |
+      {1:~                                       }|*3
+      /partner^                                |
+    ]])
+    feed('<BS><BS><BS>')
+    screen:expect([[
+      start                                   |
+      first {2:part}ner                           |
+      second {10:part}                             |
+      {1:~                                       }|*3
+      /part^                                   |
+    ]])
+    -- Next match via <C-G> also preserves incsearch highlight across :redraw!
+    feed('<C-G>')
+    screen:expect([[
+      start                                   |
+      first {10:part}ner                           |
+      second {2:part}                             |
+      {1:~                                       }|*3
+      /part^                                   |
+    ]])
+    feed('<F3>')
+    screen:expect_unchanged()
+    -- Cancelling restores the previous search pattern highlight.
+    feed('<Esc>')
+    screen:expect([[
+      {10:^start}                                   |
+      first partner                           |
+      second part                             |
+      {1:~                                       }|*3
+                                              |
+    ]])
+    -- :g/pat incsearch highlight is also preserved across :redraw!
+    feed(':%g/part')
+    screen:expect([[
+      start                                   |
+      first {2:part}ner                           |
+      second {10:part}                             |
+      {1:~                                       }|*3
+      :%g/part^                                |
+    ]])
+    feed('<F3>')
+    screen:expect_unchanged()
+    feed('<Esc>')
   end)
 
   it('no ml_get error with incsearch and <Cmd> mapping that opens window', function()
