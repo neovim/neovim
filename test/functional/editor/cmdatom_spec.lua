@@ -798,138 +798,94 @@ describe('CmdAtom', function()
 
   describe('visual', function()
     it('replay; fallback to equal-size if unreplayable', function()
-      -- The core use-case for a plugin: observe CmdAtom, capture a Visual-mode
-      -- operation's resolved `keys`, and replay them verbatim to re-execute it.
-      fn.setline(1, { 'foo bar', 'longword bar' })
-      feed('gg0')
       atoms_start()
-      feed('viwd') -- select the inner word and delete it
-      eq({ ' bar', 'longword bar' }, get_lines())
+
+      --- Types `keys` at the start of `lines`, then `redo`. Returns the atom of `keys`.
+      local function check(lines, keys, expected, redo, redo_expected)
+        feed('ix<Esc>') -- Prior redo: "." inserts "x", unless `keys` replaces it.
+        api.nvim_buf_set_lines(0, 0, -1, true, lines)
+        feed('gg0')
+        local before = #atoms()
+        feed(keys)
+        eq(expected, get_lines())
+        local evs = vim.tbl_filter(function(ev)
+          return ev.changed
+        end, vim.list_slice(atoms(), before + 1))
+        eq(1, #evs) -- One edit => one atom.
+        eq('visual', evs[1].type)
+        feed(redo)
+        eq(redo_expected, get_lines())
+        return evs[1]
+      end
+
+      -- The core use-case for a plugin: observe CmdAtom, and replay its `keys`. The keysequence
+      -- re-executes (not equal-size reselect): "iw" selects the word at the cursor.
+      api.nvim_buf_set_lines(0, 0, -1, true, { 'foo bar', 'longword bar' })
+      feed('gg0viwd')
       local ev = atom_last()
       eq('visual', ev.type)
-
-      -- Replay the captured keys at line 2. The keysequence re-executes (not equal-size reselect):
-      -- "iw" selects cursor-relative word, so the delete adapts to the new context.
       feed('j0')
-      n.exec_lua(([[vim.api.nvim_feedkeys(%q, 'nx', false)]]):format(ev.keys))
+      api.nvim_feedkeys(ev.keys, 'nx', false)
       eq({ ' bar', ' bar' }, get_lines())
 
-      -- A viewport scroll that drags the cursor along (edge/'scrolloff') grows the selection by
-      -- a viewport-dependent amount: void, no atom.
-      local lines = vim.tbl_map(function(i)
-        return 'l' .. i
-      end, fn.range(1, 30))
-      fn.setline(1, lines)
-      feed('gg')
-      local before = #atoms()
-      feed('V<C-e>')
-      eq(2, fn.line('.')) -- Scroll dragged the cursor: selection is lines 1-2.
-      feed('d')
-      -- Publishes with empty `CmdAtom.keys`; the keys that produced it are in `lhs`.
-      eq(before + 1, #atoms())
-      eq_partial({ type = 'visual', keys = '', lhs = k('V<C-E>d'), changed = true }, atom_last())
-      eq('l3', fn.getline(1)) -- The edit itself deleted both selected lines.
+      -- A scroll that drags the cursor grows the selection by a viewport-dependent amount: void, the
+      -- keys are only in `lhs`. "." falls back to equal-size reselect ("1v" + op).
+      ev = check({ '1', '2', '3', '4', '5' }, 'V<C-e>d', { '3', '4', '5' }, '.', { '5' })
+      eq_partial({ keys = '', lhs = k('V<C-E>d') }, ev)
+      -- But a viewport key that preserves cursor ("zz") is replayable.
+      ev = check({ '1', '2', '3' }, 'Vzzd', { '2', '3' }, '.', { '3' })
+      eq_partial({ keys = 'Vzzd', lhs = 'Vzzd' }, ev)
 
-      -- "." on the unreplayable operation falls back to equal-size reselect ("1v" + op).
-      feed('.')
-      eq('l5', fn.getline(1))
-
-      -- But a viewport key that preserves cursor ("zz") does not move the selection: still
-      -- replayable, and collected like any other subatom.
-      fn.setline(1, lines)
-      feed('gg')
-      before = #atoms()
-      feed('Vzzd')
-      eq('l2', fn.getline(1))
-      eq(before + 1, #atoms())
-      -- Nothing was translated, so lhs=keys.
-      eq_partial({ type = 'visual', keys = 'Vzzd', lhs = 'Vzzd' }, atom_last())
-      feed('.')
-      eq('l3', fn.getline(1))
-
-      --
       -- Visual selection moved by a Lua mapping (via API): captured as the mapping cmd. #41956
-      --
       n.exec_lua(function()
         vim.keymap.set('x', 'gh', function()
-          local cursor = vim.api.nvim_win_get_cursor(0)
-          vim.api.nvim_win_set_cursor(0, { cursor[1], cursor[2] + 1 })
+          local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+          vim.api.nvim_win_set_cursor(0, { row, col + 1 })
           vim.cmd('normal! o')
-          vim.api.nvim_win_set_cursor(0, { cursor[1], cursor[2] + 3 })
+          vim.api.nvim_win_set_cursor(0, { row, col + 3 })
         end)
       end)
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'aaaaaaa', 'bbb' })
-      feed('gg0vghd')
-      eq('aaaa', fn.getline(1))
-      eq('visual', atom_last().type)
-      eq(nil, atom_last().atoms[2].text) -- Lua mapping-id is not a user-typed cmdline payload.
-      feed('j0.')
-      eq('b', fn.getline(2)) -- The API move clamps on the short line; "1v" would have emptied it.
+      -- The API move clamps on the short line; "1v" would have emptied it.
+      ev = check({ 'aaaaaaa', 'bbb' }, 'vghd', { 'aaaa', 'bbb' }, 'j0.', { 'aaaa', 'b' })
+      eq(nil, ev.atoms[2].text) -- Lua mapping-id is not a user-typed cmdline payload.
       -- Also when only the fed key follows the API move: "o" alone would replay a 1-char selection.
       -- Defined >=10 times: at least 1 mapping-id ends in "0" (exercises redobuf encoding...).
       for _ = 1, 10 do
         n.exec_lua(function()
           vim.keymap.set('x', 'gH', function()
-            local cursor = vim.api.nvim_win_get_cursor(0)
-            vim.api.nvim_win_set_cursor(0, { cursor[1], cursor[2] + 1 })
+            local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+            vim.api.nvim_win_set_cursor(0, { row, col + 1 })
             vim.cmd('normal! o')
           end)
         end)
-        api.nvim_buf_set_lines(0, 0, -1, true, { 'aaaaaaa', 'bbbbbbb' })
-        feed('gg0vgHd')
-        eq('aaaaa', fn.getline(1))
-        feed('j0.')
-        eq('bbbbb', fn.getline(2))
+        check({ 'aaaa', 'bbbb' }, 'vgHd', { 'aa', 'bbbb' }, 'j0.', { 'aa', 'bb' })
       end
-      -- A fed "gv" reselects marks the mapping set.
+      -- A fed "gv" reselects marks the mapping set (to end of line; "1v" would have left 2 chars).
       n.exec_lua(function()
         vim.keymap.set('x', 'gs', function()
-          local row, col = unpack(vim.api.nvim_win_get_cursor(0))
-          vim.fn.setpos("'<", { 0, row, col + 1, 0 })
-          vim.fn.setpos("'>", { 0, row, vim.fn.col('$') - 1, 0 })
+          vim.fn.setpos("'<", vim.fn.getpos('.'))
+          vim.fn.setpos("'>", { 0, vim.fn.line('.'), vim.fn.col('$') - 1, 0 })
           vim.cmd.normal({ 'gv', bang = true })
         end)
       end)
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'aaaaaaa', 'bbbbbbbbbb' })
-      feed('gg0vgsd')
-      eq('', fn.getline(1))
-      feed('j0.')
-      eq('', fn.getline(2)) -- To end of line again; "1v" would have left 3 chars.
-
+      check({ 'aa', 'bbbb' }, 'vgsd', { '', 'bbbb' }, 'j0.', { '', '' })
       -- Textobject mapping that ends selection and reselects by "norm! <linenr>GV…". #41754
       n.exec_lua(function()
-        vim.keymap.set('x', '<M-m>', function()
+        vim.keymap.set('x', 'gl', function()
           local cur_line = vim.fn.line('.')
           vim.cmd('normal! \27')
           vim.cmd(('normal! %dGV%dG'):format(cur_line, 2 * cur_line))
         end)
       end)
-      api.nvim_buf_set_lines(0, 0, -1, true, { '1', '2', '3', '4', '5', '6', '7', '8' })
-      feed('ggv<M-m>d')
-      eq({ '3', '4', '5', '6', '7', '8' }, get_lines())
-      feed('j.')
-      eq({ '3', '7', '8' }, get_lines())
+      local lines = { '1', '2', '3', '4', '5', '6', '7' }
+      check(lines, 'vgld', { '3', '4', '5', '6', '7' }, 'j.', { '3', '7' })
 
       -- "gv" is replayable, but "." redoes a fixed-size region ("1v"), like Vim.
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'aaa bbb ccc' })
-      feed('gg0viw<Esc>')
-      before = #atoms()
-      feed('gvd')
-      eq(' bbb ccc', fn.getline(1))
-      eq(before + 1, #atoms())
-      eq_partial({ type = 'visual', keys = 'gvd', lhs = 'gvd' }, atom_last())
-      feed('w.') -- "." containing "gv" replays "1v" fallback at the cursor ("bbb").
-      eq('  ccc', fn.getline(1))
+      ev = check({ 'aaa bbb ccc' }, 'viw<Esc>gvd', { ' bbb ccc' }, 'w.', { '  ccc' })
+      eq_partial({ keys = 'gvd', lhs = 'gvd' }, ev)
       -- Visual-entered Insert. The atom has "gv" (as typed), not redo's "1v" fallback.
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'aaa bbb ccc' })
-      feed('gg0viw<Esc>')
-      before = #atoms()
-      feed('gvcX<Esc>')
-      eq('X bbb ccc', fn.getline(1))
-      eq(before + 1, #atoms())
-      eq_partial({ type = 'visual', keys = k('gvcX<Esc>') }, atom_last())
-      feed('w.')
-      eq('X X ccc', fn.getline(1))
+      ev = check({ 'aaa bbb ccc' }, 'viw<Esc>gvcX<Esc>', { 'X bbb ccc' }, 'w.', { 'X X ccc' })
+      eq(k('gvcX<Esc>'), ev.keys)
 
       -- A fed (":normal!") Visual-put preps the selection keysequence, like any fed visual
       -- operator (":normal! vjd"): "." re-executes "Vjp", not a bare "p".
@@ -942,31 +898,20 @@ describe('CmdAtom', function()
 
       -- {Visual}r<C-V><CR> replaces with a literal <CR> (REPLACE_CR_NCHAR): inexpressible as
       -- spec chars, so the literal keys compose the redo tail, which "." replays.
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'abcd', 'efgh' })
-      feed('gg0vlr<C-V><CR>')
-      eq({ '\r\rcd', 'efgh' }, get_lines())
-      feed('j0.')
-      eq({ '\r\rcd', '\r\rgh' }, get_lines())
+      check({ 'abc', 'def' }, 'vlr<C-V><CR>', { '\r\rc', 'def' }, 'j0.', { '\r\rc', '\r\rf' })
 
       -- <Cmd> ":norm" mapping that extends the selection: "." replays it. #41323
       command('xmap <M-m> <Cmd>normal! $<CR>')
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'aaa', 'bbb' })
-      feed('gg0v<M-m>d') -- "$" in Visual is one past EOL, so "d" swallows the newline (= plain v$d)
-      eq({ 'bbb' }, get_lines())
       command('let v:errmsg = ""')
-      feed('.')
+      -- "$" in Visual is one past EOL, so "d" swallows the newline (= plain v$d).
+      check({ 'aaa', 'bbb' }, 'v<M-m>d', { 'bbb' }, '.', { '' })
       eq('', api.nvim_get_vvar('errmsg'))
       eq('n', fn.mode()) -- Not in Visual.
-      eq({ '' }, get_lines())
 
       -- <Cmd> ":norm" captured as itself (not its subatoms).
       command('xmap <M-w> <Cmd>normal! e<CR>')
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'one two three', 'four five six' })
-      feed('gg0v<M-w>d')
-      eq({ ' two three', 'four five six' }, get_lines())
-      eq_partial({ type = 'visual', keys = k('v<Cmd>normal! e<NL>d') }, atom_last())
-      feed('j0.')
-      eq({ ' two three', ' five six' }, get_lines())
+      ev = check({ 'aa b', 'cccc d' }, 'v<M-w>d', { ' b', 'cccc d' }, 'j0.', { ' b', ' d' })
+      eq(k('v<Cmd>normal! e<NL>d'), ev.keys)
 
       -- Nested command can replace the pending selection, not just extend it. #41705
       n.exec_lua(function()
@@ -984,39 +929,47 @@ describe('CmdAtom', function()
 
       -- Buffer-editing <Cmd> is captured as itself.
       command('xmap <M-a> <Cmd>call append(1, "X")<CR>')
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'ab', 'cd' })
-      feed('gg0vl<M-a>d')
-      eq({ '', 'X', 'cd' }, get_lines())
-      eq_partial({ type = 'visual', keys = k('vl<Cmd>call append(1, "X")<NL>d') }, atom_last())
-      feed('3gg0.')
-      eq({ '', 'X', '' }, get_lines())
+      ev = check({ 'ab', 'cd' }, 'vl<M-a>d', { '', 'X', 'cd' }, '3gg0.', { '', 'X', '' })
+      eq(k('vl<Cmd>call append(1, "X")<NL>d'), ev.keys)
 
       -- Search-extended selection: the payload travels in the collected keys.
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'ab META x', 'cdef META y' })
-      feed('gg0v/META<CR>d')
-      eq({ 'ETA x', 'cdef META y' }, get_lines())
-      eq_partial({ type = 'visual', keys = k('v/META<NL>d') }, atom_last())
-      feed('j0.')
-      eq({ 'ETA x', 'ETA y' }, get_lines())
+      ev = check({ 'a XY', 'bcd XY' }, 'v/XY<CR>d', { 'Y', 'bcd XY' }, 'j0.', { 'Y', 'Y' })
+      eq(k('v/XY<NL>d'), ev.keys)
 
       -- Excmd that visually-selects. Replaying ":" prefills "'<,'>"; keys place <C-U> internally.
-      exec([[
-        func SelectWord()
-          normal! viw
-        endfunc
-      ]])
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'foo bar', 'longword bar' })
-      feed('gg0v:<C-U>call SelectWord()<CR>d')
-      eq({ ' bar', 'longword bar' }, get_lines())
-      eq_partial({ type = 'visual', keys = k('v:<C-U>call SelectWord()<NL>d') }, atom_last())
-      feed('j0.')
-      eq({ ' bar', ' bar' }, get_lines())
-
+      command('command Sel normal! viw')
+      ev = check({ 'aa b', 'cccc d' }, 'v:<C-U>Sel<CR>d', { ' b', 'cccc d' }, 'j0.', { ' b', ' d' })
+      eq(k('v:<C-U>Sel<NL>d'), ev.keys)
       -- Nothing typed a <C-U> here: this ":" keeps the prefilled range.
-      api.nvim_buf_set_lines(0, 0, -1, true, { 'a xx', 'b xx', 'c xx' })
-      feed('gg0Vj:s/xx/YY/<CR>')
-      eq({ 'a YY', 'b YY', 'c xx' }, get_lines())
-      eq(k("Vj:<C-U>'<,'>s/xx/YY/<NL>"), atom_last().keys)
+      ev = check({ 'a', 'a', 'a' }, 'Vj:s/a/b/<CR>', { 'b', 'b', 'a' }, '.', { 'b', 'b', 'b' })
+      eq(k("Vj:<C-U>'<,'>s/a/b/<NL>"), ev.keys)
+
+      -- Ex/Lua mapping that edits the selection, and reads input: "." repeats it, like an operator.
+      n.exec_lua(function()
+        _G.Edit = function(from, to)
+          local char = vim.fn.getcharstr()
+          local s, e = vim.fn.getpos(from), vim.fn.getpos(to)
+          vim.api.nvim_buf_set_text(0, s[2] - 1, s[3] - 1, e[2] - 1, e[3], { char:rep(3) })
+        end
+        vim.keymap.set('x', 'g1', [[:<C-U>lua Edit("'<", "'>")<CR>]])
+        vim.keymap.set('x', 'g2', [[<Cmd>lua Edit('v', '.')<CR>]])
+        vim.keymap.set('x', 'g3', function()
+          _G.Edit('v', '.')
+        end)
+      end)
+      for _, keys in ipairs({ 'viwg1X', 'viwg2X<Esc>', 'viwg2Xv', 'viwg3X<Esc>' }) do
+        check({ 'aa bbbb c' }, keys, { 'XXX bbbb c' }, '0w.$.', { 'XXX XXX XXX' })
+      end
+      -- "gv" falls back to same-size ("1v"), like an operator.
+      check({ 'aa bbbb c' }, 'viw<Esc>gvg1X', { 'XXX bbbb c' }, '0w.', { 'XXX XXXbb c' })
+
+      -- Visual sequence that did not edit, or did a global op (undo): "." repeats the prior "x".
+      command('xnoremap g4 <Cmd>undo<CR>')
+      for keys, expected in pairs({ ['viw:<C-U>let g:x = 1<CR>'] = 'cd', ['viwg4<Esc>'] = 'bcd' }) do
+        api.nvim_buf_set_lines(0, 0, -1, true, { 'abcd' })
+        feed('gg0x' .. keys .. '0.')
+        eq({ expected }, get_lines())
+      end
     end)
 
     it('|visual-fixed-size| example in visual.txt', function()

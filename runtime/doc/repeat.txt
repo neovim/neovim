@@ -17,8 +17,8 @@ Single repeat						*single-repeat*
 .							*.* *dot-repeat*
 			Repeat last change, with count replaced with [count].
 			Also repeat a yank command, when the 'y' flag is
-			included in 'cpoptions'.  Does not repeat a
-			command-line command.
+			included in 'cpoptions'.  Does not repeat a cmdline
+			command, except from Visual mode |visual-repeat|.
 
 @:							*@:*
 			Repeat last command-line [count] times.
