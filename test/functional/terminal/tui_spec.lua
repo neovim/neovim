@@ -3742,7 +3742,7 @@ describe('TUI', function()
     t.skip(t.is_arch('s390x'), 'FIXME s390x')
     local screen = Screen.new(50, 7, { rgb = false })
     fn.jobstart(
-      { testprg('shell-test'), 'EXECVP', nvim_prog, 'Xargv0nvim', '--clean' },
+      { testprg('shell-test'), 'EXECVE', '--', nvim_prog, 'Xargv0nvim', '--clean' },
       { term = true, env = { VIMRUNTIME = os.getenv('VIMRUNTIME') } }
     )
     command('startinsert')
