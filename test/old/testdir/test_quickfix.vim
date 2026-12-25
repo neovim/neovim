@@ -7448,4 +7448,36 @@ func Test_gc_deferred_loclist_free()
   %bw!
 endfunc
 
+" Test that 'chistory' and 'lhistory' cannot be changed from an autocommand
+" triggered while entries are added to a list.  Resizing the stack moved the
+" list that was being changed.  The use of freed memory was only detected with
+" valgrind or ASan.
+func Xtest_bufnew_resize_stack(cchar)
+  call s:setup_commands(a:cchar)
+
+  augroup QfResize
+    au!
+    au BufNew Xnewbuf ++once let g:resize_err = ''
+          \ | try | exe 'Xsethist 70' | catch | let g:resize_err = v:exception
+          \ | endtry
+  augroup END
+  call g:Xsetlist([{'filename': 'Xnewbuf', 'lnum': 1, 'text': 'a'}])
+  call assert_match('E1544:', g:resize_err)
+  call assert_equal(10, a:cchar == 'c' ? &chistory : &lhistory)
+  call assert_equal(['a'], map(g:Xgetlist(), 'v:val.text'))
+
+  augroup QfResize
+    au!
+  augroup END
+  augroup! QfResize
+  unlet g:resize_err
+  call g:Xsetlist([], 'f')
+  %bw!
+endfunc
+
+func Test_bufnew_resize_stack()
+  call Xtest_bufnew_resize_stack('c')
+  call Xtest_bufnew_resize_stack('l')
+endfunc
+
 " vim: shiftwidth=2 sts=2 expandtab

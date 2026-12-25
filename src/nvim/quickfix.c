@@ -2011,15 +2011,30 @@ static int qf_add_entry(qf_list_T *qfl, char *dir, char *fname, char *module, in
 }
 
 /// Resize quickfix stack to be able to hold n amount of lists.
-void qf_resize_stack(int n)
+/// Returns FAIL on failure and OK on success.
+int qf_resize_stack(int n)
 {
   assert(ql_info != NULL);
+  // Resizing moves the lists, which may be in use by the quickfix code
+  // that triggered an autocommand.
+  if (quickfix_busy > 0) {
+    return FAIL;
+  }
+
   qf_resize_stack_base(ql_info, n);
+  return OK;
 }
 
 /// Resize location list stack for window 'wp' to be able to hold n amount of lists.
-void ll_resize_stack(win_T *wp, int n)
+/// Returns FAIL on failure and OK on success.
+int ll_resize_stack(win_T *wp, int n)
 {
+  // Resizing moves the lists, which may be in use by the quickfix code
+  // that triggered an autocommand.
+  if (quickfix_busy > 0) {
+    return FAIL;
+  }
+
   // check if given window is a location list window;
   // if so then sync its 'lhistory' to the parent window or vice versa
   if (IS_LL_WINDOW(wp)) {
@@ -2030,6 +2045,7 @@ void ll_resize_stack(win_T *wp, int n)
 
   qf_info_T *qi = ll_get_or_alloc_list(wp);
   qf_resize_stack_base(qi, n);
+  return OK;
 }
 
 /// Resize quickfix/location lists stack to be able to hold n amount of lists.
