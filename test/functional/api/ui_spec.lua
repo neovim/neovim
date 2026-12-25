@@ -187,6 +187,46 @@ describe('nvim_ui_send', function()
 end)
 
 describe('UI event channels', function()
+  it('accepts background reports only from the newest remaining TTY', function()
+    clear { args_rm = { '--cmd' } }
+    local addr = api.nvim_get_vvar('servername')
+    local tty = { stdout_tty = true }
+    local light, dark = '\027]11;rgb:f/f/f', '\027]11;rgb:0/0/0'
+    local first = Screen.new(nil, nil, tty, n.connect(addr))
+    local second = Screen.new(nil, nil, tty)
+    local last = Screen.new(nil, nil, tty, n.connect(addr))
+    Screen.new(nil, nil, {}, n.connect(addr))
+    last.uimeths.term_event('termresponse', dark)
+    second.uimeths.term_event('termresponse', light)
+    eq('dark', eval('&bg'))
+    last:detach()
+    first.uimeths.term_event('termresponse', light)
+    eq('dark', eval('&bg'))
+    second.uimeths.term_event('termresponse', light)
+    eq('light', eval('&bg'))
+
+    first:detach()
+    second.uimeths.term_event('termresponse', dark)
+    eq('dark', eval('&bg'))
+    second:detach()
+    request('nvim_ui_term_event', 'termresponse', light)
+    eq('dark', eval('&bg'))
+  end)
+
+  for _, setting in ipairs({ 'background=dark', 'nottyfast' }) do
+    it('respects :set ' .. setting .. ' on TTY handoff', function()
+      clear { args_rm = { '--cmd' } }
+      local tty = { stdout_tty = true }
+      local survivor = Screen.new(nil, nil, tty)
+      local owner = Screen.new(nil, nil, tty, n.connect(api.nvim_get_vvar('servername')))
+      owner.uimeths.term_event('termresponse', '\027]11;rgb:0/0/0')
+      command('set ' .. setting)
+      owner:detach()
+      survivor.uimeths.term_event('termresponse', '\027]11;rgb:f/f/f')
+      eq('dark', eval('&bg'))
+    end)
+  end
+
   it('sets chan for UIEnter/UILeave', function()
     clear { args_rm = { '--headless' } }
     exec([[

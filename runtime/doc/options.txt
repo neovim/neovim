@@ -896,10 +896,10 @@ A jump table for the options with a short description can be found at |Q_op|.
 	When set to "dark" or "light", adjusts the default color groups for
 	that background type.  The |TUI| or other UI sets this on startup
 	if it can detect the background color, and re-detects it whenever a UI
-	attaches later, unless 'background' was set explicitly.  When multiple
-	UIs are attached they share one value, decided by "last wins" (may
-	not be the most recently-attached UI, since it depends on response
-	speed).
+	attaches later, unless 'background' was set explicitly.  All UIs share
+	one value.  Nvim follows the most recently attached terminal UI.  If
+	it disconnects, Nvim queries the most recently attached terminal UI
+	that remains.  If none remain, the value does not change.
 
 	This option does NOT change the background color, it tells Nvim what
 	the "inherited" (terminal/GUI) background looks like. See |:hi-normal|
@@ -7192,8 +7192,8 @@ A jump table for the options with a short description can be found at |Q_op|.
 		NVIM_NOTTYFAST=1 nvim
 <
 
-	The queries are performed early, before |--cmd| and user |config|, so
-	`:set nottyfast` in your config happens too late.
+	Startup queries run before |--cmd| and user |config|.  Setting
+	`:set nottyfast` later does not prevent those queries.
 
 					*'undodir'* *'udir'* *E5003*
 'undodir' 'udir'	string	(default "$XDG_STATE_HOME/nvim/undo//")
