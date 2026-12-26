@@ -1316,7 +1316,10 @@ static void deferred_event(void **argv)
     win_T *win = curwin;  // before ctx_switch() may make the context window current
 
     CtxSwitch aco = { 0 };
+    // Keep the option initialization state that ShaDa uses to distinguish :bdelete from :set nobl.
+    const bool was_initialized = buf->b_p_initialized;
     ctx_switch(&aco, NULL, NULL, buf, 0);
+    buf->b_p_initialized = was_initialized;
     apply_autocmds_group(event, fname, fname_io, false, group, buf, win, eap, data, false);
     ctx_restore(&aco);
 
