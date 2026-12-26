@@ -268,7 +268,7 @@ describe('server', function()
     end)
 
     it('works with remote UI and :restart!', function()
-      local env = { NVIM_TCP_TOKEN_FILE = token_file }
+      local env = { NVIM_TCP_TOKEN_FILE = token_file, NVIM_LOG_FILE = testlog }
       local server = n.new_session(true, {
         args_rm = { '--listen' },
         args = { '--listen', '127.0.0.1:0', '--headless' },
@@ -281,7 +281,9 @@ describe('server', function()
       matches('^127.0.0.1:%d+$', addr)
 
       local screen = tt.setup_child_nvim({ '--remote-ui', '--server', addr }, { env = env })
-      screen:expect({ any = '~' }) -- Wait for UI.
+      t.retry(nil, nil, function()
+        eq(1, #select(2, server:request('nvim_list_uis')))
+      end)
       tt.feed_data(':echo "pid" getpid()\r')
       screen:expect({
         any = 'pid ' .. select(2, server:request('nvim_call_function', 'getpid', {})),
