@@ -99,8 +99,15 @@ function SocketStream.connect(host, port)
     _stream_error = nil,
   }, SocketStream)
   uv.tcp_connect(socket, host, port, function(err)
+    uv.stop()
     self._stream_error = self._stream_error or err
   end)
+  -- Wait for the connect callback, see SocketStream.open().
+  uv.run()
+  if self._stream_error then
+    close_handle(socket)
+    error(self._stream_error)
+  end
   return self
 end
 
