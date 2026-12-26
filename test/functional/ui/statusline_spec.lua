@@ -1224,10 +1224,10 @@ describe('default statusline', function()
     ]])
 
     local default_statusline = table.concat({
-      "%(%#(%#StatusLineRemote# @%.30(%{ v:lua.require('vim._core.util').remote_host() }%<%) %#) %)",
+      "%(%#(%#StatusLineRemote# @%.30(%{ v:lua.require'vim._core.util'.remote_host() }%<%) %#) %)",
       '%<',
       '%f',
-      "%( %h%w%m%r%{ v:lua.require('vim._core.util').term_exitcode() }%)",
+      "%( %h%w%m%r%{ v:lua.require'vim._core.util'.term_exitcode() }%)",
       '%= ',
       '%(%-10S %)',
       "%{ &busy > 0 ? '◐\226\128\175' : '' }",

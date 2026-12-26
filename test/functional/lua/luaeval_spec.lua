@@ -223,6 +223,39 @@ describe('luaeval()', function()
     eq(true, exec_lua('return vim.g.l == nil'))
   end)
 
+  it('reuses compiled code, GC drops unused code', function()
+    eq({ 2, 3, 2 }, eval('[luaeval("_A + 1", 1), luaeval("_A + 1", 2), v:lua.tonumber(2)]'))
+    eq(
+      { 2, 3 },
+      { api.nvim_exec_lua('return ... + 1', { 1 }), api.nvim_exec_lua('return ... + 1', { 2 }) }
+    )
+    -- Same code from another source keeps its own chunk name.
+    local code = "vim.g.src = debug.getinfo(1, 'S').source"
+    api.nvim_exec_lua(code, {})
+    eq('<nvim>', api.nvim_get_var('src'))
+    command('lua ' .. code)
+    eq(':lua', api.nvim_get_var('src'))
+    -- Same error every time, nothing cached on error.
+    for _ = 1, 2 do
+      startswith(
+        'Vim(call):E5107: Lua: [string "luaeval()"]:',
+        pcall_err(command, 'call luaeval("1, 2, 3")')
+      )
+    end
+    command('for i in range(1000) | call luaeval(i) | endfor')
+    eq(
+      0,
+      exec_lua(function()
+        collectgarbage()
+        collectgarbage()
+        local cache = debug.getregistry()['nvim.chunk_cache']
+        return vim.iter(pairs(cache)):fold(0, function(acc, code)
+          return code:find('return %(%d+%)$') and acc + 1 or acc
+        end)
+      end)
+    )
+  end)
+
   it('handles sending lua functions to viml', function()
     eq(
       true,
