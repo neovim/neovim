@@ -317,16 +317,18 @@ end
 --- With {stop}, return captures that overlap the range. The stop position is
 --- excluded; a row number excludes that row. Empty ranges return no captures.
 ---
---- Each result includes the full captured node range, which may extend outside the
---- requested range. Returns an empty list if treesitter highlighting is not active
---- in {buf}.
+--- Each result includes the full captured node range, adjusted by directives such as
+--- `#offset!`, which may extend outside the requested range. Returns an empty list if
+--- treesitter highlighting is not active in {buf}, unless `force` is set.
 ---
 ---@since 15
 ---@param buf integer Buffer number (0 for current buffer)
 ---@param start integer|[integer,integer] Start row or `{row, col}`
 ---@param stop? integer|[integer,integer] Stop row or `{row, col}` (excluded)
+---@param opts? table Optional keyword arguments:
+---   - force (boolean) Use the parser of {buf} if highlighting is not active. (default: false)
 ---@return vim.treesitter.CaptureInfo[]
-function M.get_captures(buf, start, stop)
+function M.get_captures(buf, start, stop, opts)
   buf = vim._resolve_bufnr(buf)
 
   --- @type integer, integer, integer, integer
@@ -347,8 +349,10 @@ function M.get_captures(buf, start, stop)
   end
 
   local buf_highlighter = M.highlighter.active[buf]
+  local parser = buf_highlighter and buf_highlighter.tree
+    or opts and opts.force and M.get_parser(buf)
 
-  if not buf_highlighter or M._range.cmp_pos.ge(start_row, start_col, end_row, end_col) then
+  if not parser or M._range.cmp_pos.ge(start_row, start_col, end_row, end_col) then
     return {}
   end
 
@@ -356,8 +360,8 @@ function M.get_captures(buf, start, stop)
   local query_range = { start_row, start_col, end_row, end_col } --- @type Range4
 
   -- Highlighting only parses visible ranges, so offscreen injections may be missing.
-  buf_highlighter.tree:parse(query_range)
-  buf_highlighter.tree:for_each_tree(function(tstree, tree)
+  parser:parse(query_range)
+  parser:for_each_tree(function(tstree, tree)
     if not tstree then
       return
     end
@@ -367,20 +371,23 @@ function M.get_captures(buf, start, stop)
       return
     end
 
-    local q = buf_highlighter:get_query(tree:lang())
-    local query = q:query()
+    local query = buf_highlighter and buf_highlighter:get_query(tree:lang()):query()
+      or M.query.get(tree:lang(), 'highlights')
 
     -- Some injected languages may not have highlight queries.
     if not query then
       return
     end
 
-    local iter = query:iter_captures(root, buf_highlighter.bufnr, start_row, end_row, {
+    local iter = query:iter_captures(root, buf, start_row, end_row, {
       start_col = start_col,
       end_col = end_col,
     })
     for id, node, metadata, match in iter do
       local nsrow, nscol, nerow, necol = node:range()
+      if metadata[id] then
+        nsrow, nscol, nerow, necol = M._range.unpack4(M.get_range(node, buf, metadata[id]))
+      end
       if M._range.intercepts({ nsrow, nscol, nerow, necol }, query_range) then
         ---@diagnostic disable-next-line: invisible
         local capture = query.captures[id] -- name of the capture in the query
@@ -402,6 +409,57 @@ function M.get_captures(buf, start, stop)
     end
   end)
   return matches
+end
+
+--- 'inccommand' restores the text and changedtick after each key, so caching makes previews cheap.
+local get_regions = vim.func._memoize('concat', function(buf, first, last, _changedtick, _source)
+  local size = api.nvim_buf_get_offset(buf, api.nvim_buf_line_count(buf))
+  local regions = vim.defaulttable() --- @type table<string, [integer, integer][]>
+  for _, c in ipairs(M.get_captures(buf, first, last, { force = true })) do
+    local range = M._range.add_bytes(buf, { c.row, c.col, c.end_row, c.end_col })
+    table.insert(regions[c.capture .. '.'], { range[3] - size, range[6] - size })
+  end
+  return regions
+end)
+
+--- Gets a function that checks if a |:substitute| match is in {scope}, see |:s_@|. Positions are byte
+--- offsets relative to the end of the buffer, because the text before a match may have changed.
+---
+---@param scope string As typed: "@foo" includes "@foo.bar", "@foo." does not, "!@foo" is the inverse.
+---  "(" is reserved for nodes, see `sub_parse_flags()`.
+---@param first integer First row
+---@param last integer Last row (excluded)
+---@return (fun(start: integer, stop: integer): boolean)? # nil if there is no parser
+function M._sub_scope(scope, first, last)
+  local buf = api.nvim_get_current_buf()
+  local source = M.highlighter.active[buf] or M.get_parser(buf)
+  if not source then
+    return
+  end
+
+  local name = assert(scope:match('@(.*)'))
+  local matching = {} --- @type [integer, integer][]
+  for capture, regions in pairs(get_regions(buf, first, last, vim.b.changedtick, tostring(source))) do
+    if capture == name or vim.startswith(capture, name .. '.') then
+      vim.list_extend(matching, regions)
+    end
+  end
+  table.sort(matching, function(a, b)
+    return a[1] < b[1]
+  end)
+
+  -- Regions can overlap, so get the largest end up to each region.
+  local starts, stops = {}, { [0] = -math.huge } --- @type integer[], table<integer, number>
+  for i, region in ipairs(matching) do
+    starts[i], stops[i] = region[1], math.max(region[2], stops[i - 1])
+  end
+
+  return function(start, stop)
+    if vim.startswith(scope, '!') then
+      return stops[vim.list.bisect(starts, stop) - 1] <= start
+    end
+    return stop <= stops[vim.list.bisect(starts, start + 1) - 1]
+  end
 end
 
 --- Returns a list of highlight capture names under the cursor

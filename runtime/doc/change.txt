@@ -783,6 +783,33 @@ The flags that you can use for the substitute commands:
 		:&
 <	The last command will replace "blue" with "red".
 
+							*:s_@* *E5432*
+@{capture}	Must come after all other flags, but before [count]: Only
+		substitute in text with the |treesitter| highlight {capture},
+		including injected languages.  Like for highlight groups,
+		`@function` includes `@function.call`.  To exclude it, append
+		a dot: `@function.`
+		See |treesitter-highlight-groups| and |:Inspect|.  Examples: >vim
+			:%s/foo/bar/g@comment
+			" repeat with the same flags and capture
+			:&&
+			" repeat with the same flags, but in strings
+			:&&@string
+<
+!@{capture}	Like @{capture}, but only substitute outside of such text.
+
+		A match is skipped if it is not completely inside of a single
+		captured region or, for "!", if it overlaps with any.  Note:
+		- Consecutive line comments are often separate regions, then a
+		  match can't include more than one.
+		- This does not change what the pattern matches.  To replace
+		  each string in `f("a", "b")` use "[^"]*" and not ".*", because
+		  the latter matches `"a", "b"`, which is not a string.
+
+		It is an error if the buffer has no treesitter parser, unless
+		the [e] flag is used.
+		"(" after the flags is reserved for future use.
+
 Note that there is no flag to change the "magicness" of the pattern.  A
 different command is used instead, or you can use |/\v| and friends.  The
 reason is that the flags can only be found by skipping the pattern, and in

@@ -119,6 +119,7 @@ typedef struct {
   bool do_list;         ///< list last line with subs
   bool do_number;       ///< list last line with line nr
   SubIgnoreType do_ic;  ///< ignore case flag
+  char scope[64];       ///< treesitter scope as typed (e.g. "!@comment"), or empty
 } subflags_T;
 
 /// Partial result of a substitution during :substitute.
@@ -138,6 +139,8 @@ typedef struct {
 
 #include "ex_cmds.c.generated.h"
 
+static const char e_cannot_use_scope_str_str[]
+  = N_("E5432: Cannot use scope %s: %s");
 static const char e_non_numeric_argument_to_z[]
   = N_("E144: Non-numeric argument to :z");
 
@@ -3328,6 +3331,9 @@ bool check_secure(void)
 /// Previous substitute replacement string
 static SubReplacementString old_sub = { NULL, 0, NULL };
 
+/// Previous substitute flags, used for ":&&"
+static subflags_T old_subflags = { .do_error = true, .do_ic = kSubHonorOptions };
+
 static int global_need_beginline;       // call beginline() after ":g"
 
 /// Get old substitute replacement string
@@ -3471,6 +3477,7 @@ static char *sub_parse_flags(char *cmd, subflags_T *subflags, int *which_pat)
     subflags->do_count = false;
     subflags->do_number = false;
     subflags->do_ic = kSubHonorOptions;
+    subflags->scope[0] = NUL;
   }
   while (*cmd) {
     // Note that 'g' and 'c' are always inverted.
@@ -3506,7 +3513,84 @@ static char *sub_parse_flags(char *cmd, subflags_T *subflags, int *which_pat)
     subflags->do_ask = false;
   }
 
+  // Scope: "@{capture}" or "!@{capture}".  Only vim.treesitter._sub_scope() knows what it means.
+  // "(" is deliberately not accepted: it is reserved for a "({node})" scope.
+  char *end = cmd + (*cmd == '!');
+  if (*end == '@') {
+    do {
+      end++;
+    } while (ASCII_ISALNUM(*end) || vim_strchr("_.-", (uint8_t)(*end)) != NULL);
+    size_t len = (size_t)(end - cmd);
+    if (end[-1] != '@' && len < sizeof(subflags->scope)) {
+      xmemcpyz(subflags->scope, cmd, len);
+      return end;
+    }
+  }
+
   return cmd;
+}
+
+/// Get a Lua function that checks if a match is in "scope".
+///
+/// @return LUA_NOREF if the scope can't be used, after giving an error message if "emsg_on" is set.
+static LuaRef sub_get_scope(const char *scope, linenr_T line1, linenr_T line2, bool emsg_on)
+  FUNC_ATTR_NONNULL_ALL
+{
+  MAXSIZE_TEMP_ARRAY(args, 3);
+  ADD_C(args, CSTR_AS_OBJ(scope));
+  ADD_C(args, INTEGER_OBJ(line1 - 1));
+  ADD_C(args, INTEGER_OBJ(line2));
+
+  Error err = ERROR_INIT;
+  textlock++;  // Parser callbacks must not change the text.
+  Object res = NLUA_EXEC_STATIC("return vim.treesitter._sub_scope(...)", args, kRetLuaref, NULL,
+                                &err);
+  textlock--;
+  if (res.type == kObjectTypeLuaRef) {
+    return res.data.luaref;
+  }
+
+  if (emsg_on) {
+    semsg(_(e_cannot_use_scope_str_str), scope,
+          ERROR_SET(&err) ? err.msg : _("no treesitter parser for this buffer"));
+  }
+  api_clear_error(&err);
+  return LUA_NOREF;
+}
+
+/// Like vim_regexec_multi() for the current buffer, but skip matches that are not in "scope".
+static int sub_regexec(regmmatch_T *regmatch, LuaRef scope, linenr_T lnum, colnr_T col,
+                       proftime_T *tm, int *timed_out)
+  FUNC_ATTR_NONNULL_ALL
+{
+  int nmatch;
+  while ((nmatch = vim_regexec_multi(regmatch, curwin, curbuf, lnum, col, tm, timed_out)) > 0
+         && scope != LUA_NOREF) {
+    // Use the end of the buffer as reference: the text before the match may have changed, but not
+    // the text after it.
+    int size = ml_find_line_or_offset(curbuf, curbuf->b_ml.ml_line_count + 1, NULL, true);
+    MAXSIZE_TEMP_ARRAY(args, 2);
+    for (int i = 0; i < 2; i++) {
+      lpos_T pos = i == 0 ? regmatch->startpos[0] : regmatch->endpos[0];
+      int offset = ml_find_line_or_offset(curbuf, lnum + pos.lnum, NULL, true) + pos.col;
+      ADD_C(args, INTEGER_OBJ(offset - size));
+    }
+    Object in_scope = nlua_call_ref(scope, NULL, args, kRetNilBool, NULL, NULL);
+    if (LUARET_TRUTHY(in_scope)) {
+      break;
+    }
+
+    // Try again one character further.  Like in searchit(), use rmm_matchcol, which is the actual
+    // start of the match, ignoring "\zs".
+    line_breakcheck();
+    col = regmatch->rmm_matchcol;
+    const char *line = ml_get(lnum);
+    if (line[col] == NUL || got_int) {
+      return 0;
+    }
+    col += utfc_ptr2len(line + col);
+  }
+  return nmatch;
 }
 
 /// Skip over the "sub" part in :s/pat/sub/ where "delimiter" is the separating
@@ -3541,7 +3625,7 @@ static int check_regexp_delim(int c)
 /// Perform a substitution from line eap->line1 to line eap->line2 using the
 /// command pointed to by eap->arg which should be of the form:
 ///
-/// /pattern/substitution/{flags}
+/// /pattern/substitution/{flags}[!][@capture]
 ///
 /// The usual escapes are supported as described in the regexp docs.
 ///
@@ -3579,16 +3663,7 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
 
   int i = 0;
   regmmatch_T regmatch;
-  static subflags_T subflags = {
-    .do_all = false,
-    .do_ask = false,
-    .do_count = false,
-    .do_error = true,
-    .do_print = false,
-    .do_list = false,
-    .do_number = false,
-    .do_ic = kSubHonorOptions
-  };
+  subflags_T subflags = old_subflags;
   char *sub = NULL;  // init for GCC
   String pat = STRING_INIT;
   int delimiter;
@@ -3690,6 +3765,9 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
   }
 
   cmd = sub_parse_flags(cmd, &subflags, &which_pat);
+  if (!eap->skip && cmdpreview_ns <= 0) {
+    old_subflags = subflags;
+  }
 
   bool save_do_all = subflags.do_all;  // remember user specified 'g' flag
   bool save_do_ask = subflags.do_ask;  // remember user specified 'c' flag
@@ -3754,6 +3832,20 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
     regmatch.rmm_ic = false;
   }
 
+  LuaRef scope = LUA_NOREF;
+  if (subflags.scope[0] != NUL) {
+    // A match can end, or start after "\zs", below the last line.
+    bool below = re_multiline(regmatch.regprog)
+                 && (subflags.scope[0] == '!' || strstr(get_search_pat(), "\\zs") != NULL);
+    scope = sub_get_scope(subflags.scope, eap->line1,
+                          below ? curbuf->b_ml.ml_line_count : eap->line2, subflags.do_error);
+    if (scope == LUA_NOREF) {
+      vim_regfree(regmatch.regprog);
+      xfree(sub);
+      return 0;
+    }
+  }
+
   sub_firstline = NULL_STRING;
 
   assert(sub != NULL);
@@ -3786,8 +3878,7 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
        && (cmdpreview_ns <= 0 || preview_lines.lines_needed <= (linenr_T)p_cwh
            || lnum <= curwin->w_botline);
        lnum++) {
-    int nmatch = vim_regexec_multi(&regmatch, curwin, curbuf, lnum,
-                                   0, &tm, &timed_out);
+    int nmatch = sub_regexec(&regmatch, scope, lnum, 0, &tm, &timed_out);
     if (nmatch) {
       colnr_T copycol;
       colnr_T matchcol;
@@ -4149,10 +4240,6 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
             curbuf->b_p_ma = false;
             sandbox++;
           }
-          // Save flags for recursion.  They can change for e.g.
-          // :s/^/\=execute("s#^##gn")
-          subflags_T subflags_save = subflags;
-
           // Disallow changing text or switching window in an expression.
           textlock++;
           // Get length of substitution part, including the NUL.
@@ -4166,8 +4253,6 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
 
           // If getting the substitute string caused an error, don't do
           // the replacement.
-          // Don't keep flags set by a recursive call
-          subflags = subflags_save;
           if (sublen == 0 || aborting() || subflags.do_count) {
             curbuf->b_p_ma = save_ma;
             sandbox = save_sandbox;
@@ -4340,9 +4425,8 @@ skip:
         // need to replace the line first (using \zs after \n).
         if (lastone
             || nmatch_tl > 0
-            || (nmatch = vim_regexec_multi(&regmatch, curwin,
-                                           curbuf, sub_firstlnum,
-                                           matchcol, &tm, &timed_out)) == 0
+            || (nmatch = sub_regexec(&regmatch, scope, sub_firstlnum,
+                                     matchcol, &tm, &timed_out)) == 0
             || regmatch.startpos[0].lnum > 0) {
           if (new_start.data != NULL) {
             // Copy the rest of the line, that didn't match.
@@ -4416,8 +4500,8 @@ skip:
             copycol = 0;
           }
           if (nmatch == -1 && !lastone) {
-            nmatch = vim_regexec_multi(&regmatch, curwin, curbuf,
-                                       sub_firstlnum, matchcol, &tm, &timed_out);
+            nmatch = sub_regexec(&regmatch, scope, sub_firstlnum,
+                                 matchcol, &tm, &timed_out);
           }
 
           // 5. break if there isn't another match in this line
@@ -4548,10 +4632,16 @@ skip:
 
   vim_regfree(regmatch.regprog);
   xfree(sub);
+  api_free_luaref(scope);
 
   // Restore the flag values, they can be used for ":&&".
+  // Do this again here, because a recursive call may have changed them, e.g.:
+  // :s/^/\=execute("s#^##gn")
   subflags.do_all = save_do_all;
   subflags.do_ask = save_do_ask;
+  if (cmdpreview_ns <= 0) {
+    old_subflags = subflags;
+  }
 
   int retv = 0;
 

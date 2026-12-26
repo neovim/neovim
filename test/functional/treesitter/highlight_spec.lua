@@ -2080,6 +2080,29 @@ describe('treesitter get_captures', function()
     }, captures(0, { 1, 7 }))
   end)
 
+  it('uses the parser with "force" if highlighting is not active', function()
+    command('set filetype=lua | lua vim.treesitter.stop()')
+    eq({}, captures(0, 1))
+    eq(
+      { 'variable', 'number' },
+      exec_lua(function()
+        return vim.tbl_map(function(c)
+          return c.capture
+        end, vim.treesitter.get_captures(0, 0, 1, { force = true }))
+      end)
+    )
+  end)
+
+  it('applies range directives', function()
+    exec_lua(function()
+      vim.treesitter.stop()
+      vim.treesitter.query.set('lua', 'highlights', '((number) @number (#offset! @number 0 1 0 0))')
+      vim.treesitter.start(0, 'lua')
+    end)
+    eq({}, captures({ 0, 12 }))
+    eq({ { 'number', 'lua', 0, 13, 0, 15 } }, captures({ 0, 13 }))
+  end)
+
   it('includes injected captures outside the parsed viewport', function()
     exec_lua(function()
       vim.api.nvim_set_current_buf(vim.api.nvim_create_buf(false, true))

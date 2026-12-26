@@ -136,6 +136,9 @@ TERMINAL
 TREESITTER
 
 • |Query:iter_matches()| supports specifying starting and ending columns.
+• |vim.treesitter.get_captures()| can be used without active highlighting.
+• |:substitute| can be restricted to treesitter captures, for example
+  `:%s/foo/bar/g@comment`. |:s_@|
 
 TUI
 
