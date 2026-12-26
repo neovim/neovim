@@ -513,6 +513,186 @@ describe('vim._watch', function()
     end, root_dir)
   end)
 
+  it('watchdirs() reports existing files in newly discovered directories', function()
+    local root_dir = t.tmpname(false)
+    n.mkdir_p(root_dir)
+    t.finally(function()
+      n.rmdir(root_dir)
+    end)
+    exec_lua(function(root)
+      root = vim.fs.normalize(root)
+      vim.fn.writefile({}, root .. '/old.py')
+      local callbacks = {}
+      vim.uv.new_fs_event = function()
+        return {
+          start = function(_, path, _, callback)
+            callbacks[path] = callback
+            if path == root .. '/new/nested' then
+              -- This file appears while the new watch is being attached.
+              assert(io.open(path .. '/during-attach.py', 'w')):close()
+            end
+          end,
+          is_closing = function()
+            return false
+          end,
+          close = function() end,
+        }
+      end
+      local events = {}
+      local cancel = vim._watch.watchdirs(root, {
+        include_pattern = '**/*.py',
+        exclude_pattern = { '**/ignored', '**/ignored/**' },
+        debounce = 1,
+        on_error = error,
+      }, function(path, kind)
+        events[#events + 1] = { path:sub(#root + 2), kind }
+      end)
+      assert(#events == 0, 'setup must not report existing files')
+
+      -- A populated subtree arrives before its parent event is processed.
+      vim.fn.mkdir(root .. '/new/nested', 'p')
+      vim.fn.mkdir(root .. '/new/ignored', 'p')
+      vim.fn.writefile({}, root .. '/new/first.py')
+      vim.fn.writefile({}, root .. '/new/nested/second.py')
+      vim.fn.writefile({}, root .. '/new/ignored/hidden.py')
+      vim.fn.writefile({}, root .. '/new/other.txt')
+      callbacks[root](nil, 'new', { rename = true })
+      assert(
+        vim.wait(1000, function()
+          return #events == 3
+        end),
+        vim.inspect(events)
+      )
+      table.sort(events, function(a, b)
+        return a[1] < b[1]
+      end)
+      assert(
+        vim.deep_equal({
+          { 'new/first.py', vim._watch.FileChangeType.Created },
+          { 'new/nested/during-attach.py', vim._watch.FileChangeType.Created },
+          { 'new/nested/second.py', vim._watch.FileChangeType.Created },
+        }, events),
+        vim.inspect(events)
+      )
+      assert(callbacks[root .. '/new/nested'], 'nested directory must remain watched')
+      assert(not callbacks[root .. '/new/ignored'], 'excluded subtree must remain unwatched')
+
+      local processed = false
+      local fs_stat = vim.uv.fs_stat
+      vim.uv.fs_stat = function(path, callback)
+        if not callback then
+          return fs_stat(path)
+        end
+        return fs_stat(path, function(...)
+          callback(...)
+          processed = true
+        end)
+      end
+      callbacks[root](nil, 'new', { rename = true })
+      assert(vim.wait(1000, function()
+        return processed
+      end))
+      vim.uv.fs_stat = fs_stat
+      assert(#events == 3, 'an attached directory must not be enumerated again')
+      cancel()
+    end, root_dir)
+  end)
+
+  it('watchdirs() does not enumerate newly created directory symlinks', function()
+    skip(is_os('win'), 'symlinks require privileges on Windows')
+    local root_dir = t.tmpname(false)
+    n.mkdir_p(root_dir .. '/target')
+    t.finally(function()
+      n.rmdir(root_dir)
+    end)
+    exec_lua(function(root)
+      root = vim.fs.normalize(root)
+      vim.fn.writefile({}, root .. '/target/existing.py')
+      local callbacks = {}
+      vim.uv.new_fs_event = function()
+        return {
+          start = function(_, path, _, callback)
+            callbacks[path] = callback
+          end,
+          is_closing = function()
+            return false
+          end,
+          close = function() end,
+        }
+      end
+      local events = {}
+      local cancel = vim._watch.watchdirs(root, {
+        include_pattern = '**/*.py',
+        debounce = 1,
+        on_error = error,
+      }, function(path)
+        events[#events + 1] = path
+      end)
+      local processed = false
+      local fs_stat = vim.uv.fs_stat
+      vim.uv.fs_stat = function(path, callback)
+        if not callback then
+          return fs_stat(path)
+        end
+        return fs_stat(path, function(...)
+          callback(...)
+          processed = true
+        end)
+      end
+      assert(vim.uv.fs_symlink(root .. '/target', root .. '/link'))
+      callbacks[root](nil, 'link', { rename = true })
+      assert(vim.wait(1000, function()
+        return processed
+      end))
+      vim.uv.fs_stat = fs_stat
+      assert(not callbacks[root .. '/link'], 'directory symlink must not be watched')
+      assert(#events == 0, vim.inspect(events))
+      cancel()
+    end, root_dir)
+  end)
+
+  it('watchdirs() stops enumerating new directories when cancelled', function()
+    local root_dir = t.tmpname(false)
+    n.mkdir_p(root_dir)
+    t.finally(function()
+      n.rmdir(root_dir)
+    end)
+    exec_lua(function(root)
+      root = vim.fs.normalize(root)
+      local callbacks = {}
+      vim.uv.new_fs_event = function()
+        return {
+          start = function(_, path, _, callback)
+            callbacks[path] = callback
+          end,
+          is_closing = function()
+            return false
+          end,
+          close = function() end,
+        }
+      end
+      local events = {}
+      local cancel
+      cancel = vim._watch.watchdirs(root, {
+        include_pattern = '**/*.py',
+        debounce = 1,
+        on_error = error,
+      }, function(path)
+        events[#events + 1] = path
+        cancel()
+      end)
+      vim.fn.mkdir(root .. '/new/nested', 'p')
+      vim.fn.writefile({}, root .. '/new/first.py')
+      vim.fn.writefile({}, root .. '/new/nested/second.py')
+      callbacks[root](nil, 'new', { rename = true })
+      assert(vim.wait(1000, function()
+        return #events > 0
+      end))
+      assert(#events == 1, 'cancellation must stop enumeration')
+      assert(vim._watch.active().watchdirs == 0, 'all watches must be released')
+    end, root_dir)
+  end)
+
   local function run(watchfunc)
     local function do_watch(root_dir, watchfunc_)
       exec_lua(
