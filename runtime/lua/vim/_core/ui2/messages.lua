@@ -799,7 +799,9 @@ function M.set_pos(tgt, focus)
         or nil
       cfg.mouse = tgt == 'cmd' or t == 'msg' or nil
       api.nvim_win_set_config(win, cfg)
-      api.nvim_win_set_cursor(win, { 1, 0 })
+      if tgt ~= 'pager' or not in_pager then
+        api.nvim_win_set_cursor(win, { 1, 0 })
+      end
 
       if tgt == 'cmd' then
         -- Dismiss temporarily expanded cmdline on next keypress and update spill indicator.
