@@ -342,7 +342,7 @@ static void quote_cmd_arg(char *dest, size_t dest_remaining, const char *src)
   }
 
   if (NULL == strpbrk(src, "\"\\")) {
-    // No embedded double quotes or backlashes, so I can just wrap quote marks.
+    // No embedded double quotes or backslashes, so I can just wrap quote marks.
     // around the whole thing.
     snprintf(dest, dest_remaining, "\"%s\"", src);
     return;

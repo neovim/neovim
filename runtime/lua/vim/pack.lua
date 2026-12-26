@@ -1407,7 +1407,7 @@ local function show_confirm_buf(lines, on_finish)
   end
   cancel_au_id = nvim_on('WinClosed', nil, { nested = true }, on_cancel)
 
-  -- Set buffer-local options last (so that user autocmmands could override)
+  -- Set buffer-local options last (so that user autocommands could override)
   vim.bo[bufnr].modified = false
   vim.bo[bufnr].modifiable = false
   vim.bo[bufnr].buftype = 'acwrite'

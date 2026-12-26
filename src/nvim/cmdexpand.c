@@ -2920,7 +2920,7 @@ static char *get_mapclear_arg(expand_T *xp FUNC_ATTR_UNUSED, int idx)
 
 /// Completion for |:checkhealth| command.
 ///
-/// Given to ExpandGeneric() to obtain all available heathcheck names.
+/// Given to ExpandGeneric() to obtain all available healthcheck names.
 /// @param[in] idx  Index of the healthcheck item.
 /// @param[in] xp  Not used.
 static char *get_healthcheck_names(expand_T *xp FUNC_ATTR_UNUSED, int idx)

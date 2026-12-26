@@ -263,7 +263,7 @@ size_t op_reg_amount(void)
 ///
 /// @param[in]  name  Register name.
 /// @param[in]  reg  Register value.
-/// @param[in]  is_unnamed  Whether to set the unnamed regiseter to reg
+/// @param[in]  is_unnamed  Whether to set the unnamed register to reg
 ///
 /// @return true on success, false on failure.
 bool op_reg_set(const char name, const yankreg_T reg, bool is_unnamed)
@@ -1505,7 +1505,7 @@ void do_put(int regname, yankreg_T *reg, int dir, int count, int flags)
         //    line joining the current line with the one below.
 
         // curwin->w_cursor.col marks the byte position of the cursor in the
-        // currunt line. It increases up to a max of
+        // current line. It increases up to a max of
         // strlen(ml_get(curwin->w_cursor.lnum)). With 'virtualedit' and the
         // cursor past the end of the line, curwin->w_cursor.coladd is
         // incremented instead of curwin->w_cursor.col.

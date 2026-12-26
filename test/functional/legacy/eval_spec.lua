@@ -551,7 +551,7 @@ describe('eval', function()
     fn.setreg('a', { 'qqq\130', '123' }, 'b')
     eq('\0227', fn.getreginfo('a').regtype)
 
-    -- embeded NUL (as NL in list), displayed as ^@
+    -- embedded NUL (as NL in list), displayed as ^@
     fn.setreg('a', { 'q\n434', '12345' }, 'b')
     eq('\0226', fn.getreginfo('a').regtype)
   end)

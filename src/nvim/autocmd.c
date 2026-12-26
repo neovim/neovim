@@ -103,7 +103,7 @@ static const char *deleted_augroup = NULL;
 static int current_augroup = AUGROUP_DEFAULT;
 
 // Whether we need to delete marked patterns.
-// While deleting autocmds, they aren't actually remover, just marked.
+// While deleting autocmds, they aren't actually removed, just marked.
 static bool au_need_clean = false;
 
 static int autocmd_blocked = 0;  // block all autocmds
