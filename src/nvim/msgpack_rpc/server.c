@@ -1,9 +1,12 @@
+#include <fcntl.h>
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 #include <uv.h>
 
+#include "nvim/api/private/defs.h"
+#include "nvim/api/private/helpers.h"
 #include "nvim/ascii_defs.h"
 #include "nvim/channel.h"
 #include "nvim/eval/vars.h"
@@ -15,7 +18,10 @@
 #include "nvim/log.h"
 #include "nvim/main.h"
 #include "nvim/memory.h"
+#include "nvim/msgpack_rpc/channel.h"
 #include "nvim/msgpack_rpc/server.h"
+#include "nvim/os/fs.h"
+#include "nvim/os/fs_defs.h"
 #include "nvim/os/os.h"
 #include "nvim/os/os_defs.h"
 #include "nvim/os/stdpaths_defs.h"
@@ -25,7 +31,13 @@
 #define MAX_CONNECTIONS 32
 #define ENV_LISTEN "NVIM_LISTEN_ADDRESS"  // deprecated
 
+#define ENV_TCP_TOKEN_FILE "NVIM_TCP_TOKEN_FILE"
+#define TOKEN_BYTES 32
+#define TOKEN_LEN (2 * TOKEN_BYTES)  // Hex-encoded.
+
 static garray_T watchers = GA_EMPTY_INIT_VALUE;
+/// Token that TCP clients must send, or empty if not required.
+static char tcp_token[TOKEN_LEN + 1];
 
 #include "msgpack_rpc/server.c.generated.h"
 
@@ -152,6 +164,114 @@ bool server_owns_pipe_address(const char *address)
   return result;
 }
 
+/// Creates a token file that only the current user can access.
+static int token_create(const char *path, char *token)
+{
+  uint8_t bytes[TOKEN_BYTES];
+  int rv = uv_random(NULL, NULL, bytes, sizeof(bytes), 0, NULL);
+  if (rv != 0) {
+    return rv;
+  }
+  int fd = os_open(path, O_CREAT | O_EXCL | O_WRONLY, 0600);
+  if (fd < 0) {
+    return fd;
+  }
+  for (size_t i = 0; i < TOKEN_BYTES; i++) {
+    snprintf(token + 2 * i, TOKEN_LEN + 1 - 2 * i, "%02x", bytes[i]);
+  }
+  ptrdiff_t written = os_write(fd, token, TOKEN_LEN, false);
+  rv = os_close(fd);
+  if (written != TOKEN_LEN || rv != 0) {
+    os_remove(path);
+    token[0] = NUL;
+    return written < 0 ? (int)written : (rv != 0 ? rv : UV_EIO);
+  }
+  return 0;
+}
+
+/// Reads the token from $NVIM_TCP_TOKEN_FILE.
+///
+/// @param[out] token Buffer of size TOKEN_LEN + 1. Empty on failure, or if the env var is not set.
+/// @param create Create the file if it does not exist.
+/// @returns 0 on success (or env var is not set), or negative error code.
+static int token_read(char *token, bool create)
+{
+  token[0] = NUL;
+  char *path = os_getenv(ENV_TCP_TOKEN_FILE);
+  if (path == NULL) {
+    return 0;
+  }
+
+  int rv = 0;
+  int fd = os_open(path, O_RDONLY, 0);
+  if (fd == UV_ENOENT && create) {
+    rv = token_create(path, token);
+    goto end;
+  } else if (fd < 0) {
+    rv = fd;
+    goto end;
+  }
+
+  FileInfo info;
+  char buf[TOKEN_LEN + 2];
+  bool eof;
+  if (!os_fileinfo_fd(fd, &info)) {
+    rv = UV_EIO;
+#ifdef UNIX
+  } else if (info.stat.st_uid != getuid() || (info.stat.st_mode & 077)) {
+    rv = UV_EACCES;  // Other users can access it.
+#endif
+  } else {
+    ptrdiff_t len = os_read(fd, &eof, buf, sizeof(buf), false);
+    if (len == TOKEN_LEN + 1 && buf[TOKEN_LEN] == '\n') {
+      len--;
+    }
+    if (len == TOKEN_LEN) {
+      xmemcpyz(token, buf, TOKEN_LEN);
+    } else {
+      rv = len < 0 ? (int)len : UV_EINVAL;
+    }
+  }
+  os_close(fd);
+
+end:
+  if (rv != 0) {
+    ELOG("$" ENV_TCP_TOKEN_FILE ": %s: %s", os_strerror(rv), path);
+  }
+  xfree(path);
+  return rv;
+}
+
+/// True if TCP clients must call nvim_authenticate().
+bool server_tcp_token_required(void)
+{
+  return tcp_token[0] != NUL;
+}
+
+/// Compares `token` in constant time.
+bool server_tcp_token_matches(String token)
+{
+  if (!server_tcp_token_required() || token.size != TOKEN_LEN) {
+    return false;
+  }
+  uint8_t diff = 0;
+  for (size_t i = 0; i < TOKEN_LEN; i++) {
+    diff |= (uint8_t)(token.data[i] ^ tcp_token[i]);
+  }
+  return diff == 0;
+}
+
+/// Client: sends the token (if any) to the server at channel `id`.
+void server_tcp_token_send(uint64_t id)
+{
+  char token[TOKEN_LEN + 1];
+  if (token_read(token, false) == 0 && token[0] != NUL) {
+    MAXSIZE_TEMP_ARRAY(args, 1);
+    ADD_C(args, CSTR_AS_OBJ(token));
+    rpc_send_event(id, "nvim_authenticate", args);
+  }
+}
+
 /// Starts listening for RPC calls.
 ///
 /// Socket type is decided by the format of `addr`:
@@ -168,6 +288,13 @@ int server_start(const char *addr)
   if (addr == NULL || addr[0] == NUL) {
     WLOG("Empty or NULL address");
     return 1;
+  }
+
+  if (!server_tcp_token_required() && socket_address_tcp_host_end(addr)) {
+    int rv = token_read(tcp_token, true);
+    if (rv < 0) {
+      return rv;
+    }
   }
 
   bool isname = !strstr(addr, ":") && !strstr(addr, "/") && !strstr(addr, "\\");

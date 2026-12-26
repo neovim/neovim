@@ -335,7 +335,9 @@ static void handle_request(Channel *channel, Unpacker *p, Array args)
 
   // SECURITY: reject API calls from an untrusted peer. Else a malicious (remote) server could run
   // arbitrary code in the local process.
-  if (!channel->trust && p->handler.fn && p->handler.fn != handle_nvim_error_event) {
+  // Only a client we accepted may authenticate. Else a server could echo our own token back to us.
+  if (!channel->trust && p->handler.fn && p->handler.fn != handle_nvim_error_event
+      && !(channel->needs_auth && p->handler.fn == handle_nvim_authenticate)) {
     api_set_error(&p->unpack_error, kErrorTypeException,
                   "Rejected API call from untrusted peer: %s", p->handler.name);
     p->handler.fn = NULL;
@@ -505,7 +507,7 @@ static void broadcast_event(const char *name, Array args)
   Channel *channel;
 
   map_foreach_value(&channels, channel, {
-    if (channel->is_rpc) {
+    if (channel->is_rpc && (channel->trust || !channel->needs_auth)) {
       kv_push(chans, channel);
     }
   });

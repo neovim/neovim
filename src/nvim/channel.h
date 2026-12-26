@@ -38,6 +38,7 @@ struct Channel {
   /// Trust the peer: accept its incoming RPC API calls. Should be false for an untrusted peer.
   /// If false, only responses (and UI events) are accepted.
   bool trust;
+  bool needs_auth;  ///< TCP client that has not sent the token. |nvim_authenticate()|
   RpcState rpc;
   Terminal *term;
 
