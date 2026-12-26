@@ -13,9 +13,9 @@ const version = struct {
     const patch = 0;
     const prerelease = "-dev";
 
-    const api_level = 15;
+    const api_level = 16;
     const api_level_compat = 0;
-    const api_prerelease = false;
+    const api_prerelease = true;
 };
 
 pub const SystemIntegrationOptions = packed struct {
