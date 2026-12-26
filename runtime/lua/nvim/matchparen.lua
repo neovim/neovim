@@ -99,7 +99,7 @@ function M.highlight_matching_pair(win)
   local c_before = char_before(text, c_col)
   local c = char_at(text, c_col)
   ---@type string[]
-  local plist = vim.split(vim.bo[buf].matchpairs, '[:,]', { trimempty = true })
+  local plist = vim.split(vim.bo[buf].matchpairs --[[@as string]], '[:,]', { trimempty = true })
   ---@type integer?
   local i = vim.iter(ipairs(plist)):find(function(_, item)
     return item == c
