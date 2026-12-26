@@ -848,26 +848,45 @@ static TermKeyResult peekkey_ss3(TermKey *tk, TermKeyCsi *csi, size_t introlen, 
 static TermKeyResult peekkey_ctrlstring(TermKey *tk, TermKeyCsi *csi, size_t introlen,
                                         TermKeyKey *key, int force, size_t *nbytep)
 {
+  const char type = CHARAT(introlen - 1) & 0x1f;
   size_t str_end = introlen;
+  bool osc_header = false;
+
+  if (type == 0x1d) {  // OSC
+    while (str_end < tk->buffcount && CHARAT(str_end) >= '0' && CHARAT(str_end) <= '9') {
+      str_end++;
+    }
+    // Only commit once there is a numeric command and delimiter. A bare ESC ]
+    // must still time out as Alt-] with legacy keyboard encoding.
+    osc_header = str_end > introlen && str_end < tk->buffcount && CHARAT(str_end) == ';';
+  }
 
   while (str_end < tk->buffcount) {
-    if (CHARAT(str_end) == 0x07) {  // BEL
+    const unsigned char byte = CHARAT(str_end);
+    if (byte == 0x07 || byte == 0x9c) {  // BEL or 8-bit ST
       break;
     }
-    if (CHARAT(str_end) == 0x9c) {  // ST
-      break;
+    if (byte == 0x1b && str_end + 1 < tk->buffcount && CHARAT(str_end + 1) == '\\') {
+      break;  // ESC-prefixed ST
     }
-    if (CHARAT(str_end) == 0x1b
-        && (str_end + 1) < tk->buffcount
-        && CHARAT(str_end + 1) == 0x5c) {  // ESC-prefixed ST
-      break;
+    if (osc_header) {
+      if (byte == 0x1b && str_end + 1 == tk->buffcount) {
+        return TERMKEY_RES_INCOMPLETE;  // ST can straddle reads.
+      }
+      const bool cancel = byte == 0x18 || byte == 0x1a;  // CAN or SUB
+      if (cancel || byte == 0x1b || byte == 0x03) {
+        // Consume cancellation controls. Leave a new escape or Ctrl-C for key decoding.
+        *nbytep = str_end + (size_t)cancel;
+        key->type = TERMKEY_TYPE_CANCELLED;
+        key->modifiers = 0;
+        return TERMKEY_RES_KEY;
+      }
     }
-
     str_end++;
   }
 
   if (str_end >= tk->buffcount) {
-    return TERMKEY_RES_AGAIN;
+    return osc_header ? TERMKEY_RES_INCOMPLETE : TERMKEY_RES_AGAIN;
   }
 
 #ifdef DEBUG
@@ -892,7 +911,6 @@ static TermKeyResult peekkey_ctrlstring(TermKey *tk, TermKeyCsi *csi, size_t int
   strncpy(csi->saved_string, (char *)tk->buffer + tk->buffstart + introlen, len);  // NOLINT(runtime/printf)
   csi->saved_string[len] = 0;
 
-  char type = CHARAT(introlen - 1) & 0x1f;
   switch (type) {
   case 0x10:
     key->type = TERMKEY_TYPE_DCS;

@@ -183,6 +183,9 @@ static void print_key(TermKey *tk, TermKeyKey *key)
   case TERMKEY_TYPE_APC:
     fprintf(stderr, "Application Program Command");
     break;
+  case TERMKEY_TYPE_CANCELLED:
+    fprintf(stderr, "Cancelled control string");
+    break;
   case TERMKEY_TYPE_UNKNOWN_CSI:
     fprintf(stderr, "unknown CSI\n");
     break;
@@ -207,6 +210,8 @@ static const char *res2str(TermKeyResult res)
     return "TERMKEY_RES_EOF";
   case TERMKEY_RES_AGAIN:
     return "TERMKEY_RES_AGAIN";
+  case TERMKEY_RES_INCOMPLETE:
+    return "TERMKEY_RES_INCOMPLETE";
   case TERMKEY_RES_NONE:
     return "TERMKEY_RES_NONE";
   case TERMKEY_RES_ERROR:
@@ -858,6 +863,7 @@ static TermKeyResult peekkey(TermKey *tk, TermKeyKey *key, int force, size_t *nb
       FALLTHROUGH;
     case TERMKEY_RES_EOF:
     case TERMKEY_RES_ERROR:
+    case TERMKEY_RES_INCOMPLETE:
       return ret;
 
     case TERMKEY_RES_AGAIN:
@@ -922,7 +928,7 @@ static TermKeyResult peekkey_simple(TermKey *tk, TermKeyKey *key, int force, siz
     case TERMKEY_RES_KEY:
       if (key->event == TERMKEY_EVENT_REPEAT || key->event == TERMKEY_EVENT_RELEASE
           || key->type == TERMKEY_TYPE_DCS || key->type == TERMKEY_TYPE_OSC
-          || key->type == TERMKEY_TYPE_APC) {
+          || key->type == TERMKEY_TYPE_APC || key->type == TERMKEY_TYPE_CANCELLED) {
         // A repeat or release event's modifiers are encoded in its escape sequence, and a
         // DCS/OSC/APC string (terminal response) is not a key, so a preceding Esc cannot be its
         // Alt modifier, and can only be an <Esc> press.
@@ -934,6 +940,12 @@ static TermKeyResult peekkey_simple(TermKey *tk, TermKeyKey *key, int force, siz
       key->modifiers |= TERMKEY_KEYMOD_ALT;
       (*nbytep)++;
       break;
+
+    case TERMKEY_RES_INCOMPLETE:
+      // The recognized control string already determines that this ESC is a key.
+      (*tk->method.emit_codepoint)(tk, b0, key);
+      *nbytep = 1;
+      return TERMKEY_RES_KEY;
 
     case TERMKEY_RES_NONE:
     case TERMKEY_RES_EOF:
@@ -1029,6 +1041,16 @@ TermKeyResult termkey_getkey_force(TermKey *tk, TermKeyKey *key)
   }
 
   return ret;
+}
+
+/// Cancel a framed control string when the caller consumes a new escape sequence.
+void termkey_cancel_incomplete(TermKey *tk)
+{
+  TermKeyKey key;
+  size_t nbytes = 0;
+  if (tk->buffcount > 0 && peekkey(tk, &key, 0, &nbytes) == TERMKEY_RES_INCOMPLETE) {
+    eat_bytes(tk, tk->buffcount);
+  }
 }
 
 size_t termkey_push_bytes(TermKey *tk, const char *bytes, size_t len)
@@ -1293,6 +1315,9 @@ size_t termkey_strfkey(TermKey *tk, char *buffer, size_t len, TermKeyKey *key, T
     break;
   case TERMKEY_TYPE_APC:
     l = (size_t)snprintf(buffer + pos, len - pos, "APC");
+    break;
+  case TERMKEY_TYPE_CANCELLED:
+    l = (size_t)snprintf(buffer + pos, len - pos, "Cancelled control string");
     break;
   case TERMKEY_TYPE_UNKNOWN_CSI:
     l = (size_t)snprintf(buffer + pos, len - pos, "CSI %c", key->code.number & 0xff);
