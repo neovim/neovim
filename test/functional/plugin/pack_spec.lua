@@ -284,7 +284,7 @@ function repos_setup.with_manifest()
         local data = { kind = script_name, cwd = vim.fs.normalize(vim.uv.cwd()), rtp = rtp }
         table.insert(_G.event_log, { event = 'script', data = data })
 
-        -- Should handle errors during script exectuion
+        -- Should handle errors during script execution
         error('Error in ' .. script_name .. ' script')
       end
     }
@@ -1791,7 +1791,7 @@ describe('vim.pack', function()
         ref_lockfile.plugins.semver = nil
         eq(ref_lockfile, get_lock_tbl())
 
-        -- - Skip udating
+        -- - Skip updating
         assert_action({ 11, 0 }, fetch_actions, 2)
         pack_assert_content('fetch', 'return "fetch main"')
         line_match(9, '^# Update')

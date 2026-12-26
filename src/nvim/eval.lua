@@ -8715,7 +8715,7 @@ M.funcs = {
       Appends text to prompt buffer before current prompt. When {text} is
       a |List|: Append each item of the |List| as a text line above
       prompt-line in the buffer. Any type of item is accepted and converted
-      to a String. Returns 1 for failure ({buf} not a prmopt buffer),
+      to a String. Returns 1 for failure ({buf} not a prompt buffer),
       0 for success.  When {text} is an empty list zero is returned.
 
       Example: >vim

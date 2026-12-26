@@ -131,8 +131,8 @@ end
 ---
 --- TODO(justinmk): luaclient2 avoids this via uvutil.cb_wait() + uvutil.add_idle_call()?
 ---
---- @param request_cb function Handles requests from the sever to the local end.
---- @param notification_cb function Handles notifications from the sever to the local end.
+--- @param request_cb function Handles requests from the server to the local end.
+--- @param notification_cb function Handles notifications from the server to the local end.
 --- @param setup_cb function
 --- @param timeout number
 function Session:run(request_cb, notification_cb, setup_cb, timeout)

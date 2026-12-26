@@ -174,7 +174,7 @@ LIST OF BACKERS
 - Ethan Schoonover http://ethanschoonover.com
 - FFunction http://ffctn.com
 - Frank http://duckpun.ch
-- Gabriele Lana http://github.com/gabrielelana
+- Gabriele Lana https://github.com/gabrielelana
 - Gavin Rogers http://praxeology.co.uk
 - Geoff Greer https://floobits.com/
 - Glenn Strauss https://github.com/gstrauss/
@@ -276,7 +276,7 @@ LIST OF BACKERS
 - Tiziano Santoro
 - Toban Wiebe http://tobanwiebe.com
 - Tobias Sjösten http://vvv.tobiassjosten.net/
-- Tom Cammann http://github.com/takac
+- Tom Cammann https://github.com/takac
 - Val Markovic http://val.markovic.io/
 - Víðir Valberg Guðmundsson http://rabotnik.coop
 - Weiyi Lou http://parlseygardens.net

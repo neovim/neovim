@@ -58,7 +58,7 @@ uint32_t KEY_NAME(mh_get_)(SET_TYPE *set, KEY_TYPE key)
 
 /// Rebuild hash from keys[] array
 ///
-/// set->h.hash must be allocated and empty before&alling!
+/// set->h.hash must be allocated and empty before calling!
 void KEY_NAME(mh_rehash_)(SET_TYPE *set)
 {
   for (uint32_t k = 0; k < set->h.n_keys; k++) {

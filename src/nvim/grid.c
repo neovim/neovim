@@ -105,7 +105,7 @@ schar_T schar_from_buf(const char *buf, size_t len)
 ///
 /// This should normally only be called in update_screen()
 ///
-/// @return true if cache was clered, and all your screen buffers now are hosed
+/// @return true if cache was cleared, and all your screen buffers now are hosed
 /// and you need to use UPD_CLEAR
 bool schar_cache_clear_if_full(void)
 {

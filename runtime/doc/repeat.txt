@@ -377,7 +377,7 @@ Q			Toggles a multicursor at the current cursor position.
 zq{motion}						*zq*
 			Places a cursor at {motion}, repeated from the current
 			position until end of buffer (or limited to a Visual
-			selection: |v_zq|). Think of it like `%:g` as an operator.
+			selection: |v_zq|). Think of it like `:%g` as an operator.
 
 			A search motion ("zq*", "zqn", "zqgn") places a cursor
 			at every match, wrapping if 'wrapscan' is enabled.

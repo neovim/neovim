@@ -5218,7 +5218,7 @@ describe('LSP', function()
         eq({ 1, 'did_open', 0, 'did_close', 1, 'clients' }, test_messages())
       end)
 
-      -- Set to anohter lsp-supported filetype 'bar', confirm didClose and didOpen are sent.
+      -- Set to another lsp-supported filetype 'bar', confirm didClose and didOpen are sent.
       exec_lua([[vim.bo.filetype = 'bar']])
       retry(nil, 1000, function()
         eq({ 2, 'did_open', 1, 'did_close', 1, 'clients' }, test_messages())

@@ -20,7 +20,7 @@ local history = {
 --- The reason for a wrapper around `TSNode` is because we need to store the
 --- information about which tstree-range they are in (as a tstree may be
 --- disjointed), where region is the return value of
---- `TSTree:included_ranges(false)` with next to eachother ranges combined
+--- `TSTree:included_ranges(false)` with next to each other ranges combined
 --- (e.g. {{0,0,1,1},{1,1,2,2}} -> {{0,0,2,2}}).
 ---
 --- @class vim.treesitter.select.node

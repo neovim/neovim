@@ -533,7 +533,7 @@ describe('autoload/msgpack.vim', function()
       else -- NaN
         local nvim_nan = tostring(nvim_eval('g:__val'))
         -- -NaN is a hardware-specific detail, there's no need to test for it.
-        -- Accept ether 'nan' or '-nan' as the response.
+        -- Accept either 'nan' or '-nan' as the response.
         ok(nvim_nan == 'nan' or nvim_nan == '-nan')
       end
       nvim_command('unlet g:__val')

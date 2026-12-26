@@ -215,7 +215,7 @@ describe('vim.json.encode()', function()
       exec_lua([[return vim.json.decode(vim.json.encode('Test/', { escape_slash = false }))]])
     )
 
-    -- Checks for for global side-effects
+    -- Checks for global side-effects
     eq(
       '"Test/"',
       exec_lua([[
@@ -257,7 +257,7 @@ describe('vim.json.encode()', function()
       exec_lua([[return vim.json.encode({ a = { b = 1 } }, { indent = "abc" })]])
     )
 
-    -- Checks for for global side-effects
+    -- Checks for global side-effects
     eq(
       '[{"a":"a"},{"b":"b"}]',
       exec_lua([[
