@@ -69,6 +69,8 @@ API
 
 • Scripts can distinguish "user edits" vs "automated edits". |undotree()|
   entries have `source` and `chan` fields which indicate what caused the change.
+• |$NVIM_TCP_TOKEN_FILE| requires TCP clients to send a token.
+  |nvim_authenticate()|
 
 BUILD
 

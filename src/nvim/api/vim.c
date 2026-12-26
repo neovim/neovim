@@ -67,6 +67,7 @@
 #include "nvim/move.h"
 #include "nvim/msgpack_rpc/channel.h"
 #include "nvim/msgpack_rpc/channel_defs.h"
+#include "nvim/msgpack_rpc/server.h"
 #include "nvim/msgpack_rpc/unpacker.h"
 #include "nvim/normal.h"
 #include "nvim/option.h"
@@ -1801,6 +1802,28 @@ void nvim_chan_set(uint64_t channel_id, Integer chan, Dict(chan_set) *config, Er
       || HAS_KEY(config, chan_set, addr)) {
     channel_event(channel, EVENT_CHANINFO);
   }
+}
+
+/// Authenticates the current channel, so that it can make other API calls. A client must call this
+/// first if it connects via TCP to a server that requires a token. |$NVIM_TCP_TOKEN_FILE|
+///
+/// Does nothing if the channel is already trusted.
+///
+/// @param token Contents of the token file.
+/// @param[out] err Error details, if any
+void nvim_authenticate(uint64_t channel_id, String token, Error *err)
+  FUNC_API_SINCE(16) FUNC_API_REMOTE_ONLY FUNC_API_FAST
+{
+  Channel *channel = find_channel(channel_id);
+  if (!channel || !channel->needs_auth) {
+    return;
+  }
+  VALIDATE(server_tcp_token_matches(token), "%s", "Invalid token", {
+    return;
+  });
+  channel->needs_auth = false;
+  channel->trust = true;
+  channel_event(channel, EVENT_CHANINFO);
 }
 
 /// Records the cmdwin scratchbuf and type, or clears both when type="" / buf=0. Internal use only.

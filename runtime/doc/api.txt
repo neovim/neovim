@@ -55,6 +55,17 @@ More endpoints can be started with |serverstart()|.
 Note that localhost TCP sockets are generally less secure than named pipes,
 and can lead to vulnerabilities like remote code execution.
 
+                                                        *$NVIM_TCP_TOKEN_FILE*
+To require a token from TCP clients, set $NVIM_TCP_TOKEN_FILE to a file path
+before starting the server: >
+    NVIM_TCP_TOKEN_FILE=~/.nvim-token nvim --listen 127.0.0.1:6666
+Nvim creates the file if it does not exist. The file must not be accessible to
+other users, else the server will not start. Clients must send the contents of
+the file via |nvim_authenticate()| before any other request. Nvim clients
+(|--server|, |sockconnect()|) do this if $NVIM_TCP_TOKEN_FILE is set.
+
+The token is sent as plain text. To connect over a network, use |remote-ssh|.
+
 Connecting to the socket is the easiest way a programmer can test the API,
 which can be done through any msgpack-rpc client library or full-featured
 |api-client|. Here's a Ruby script that prints "hello world!" in the current
@@ -596,6 +607,21 @@ nvim_ui_term_event({event}, {value})                      *nvim_ui_term_event*
 
 ==============================================================================
 Global Functions                                                  *api-global*
+
+nvim_authenticate({token})                               *nvim_authenticate()*
+    Authenticates the current channel, so that it can make other API calls. A
+    client must call this first if it connects via TCP to a server that
+    requires a token. |$NVIM_TCP_TOKEN_FILE|
+
+    Does nothing if the channel is already trusted.
+
+    Attributes: ~
+        |api-fast|
+        |RPC| only
+        Since: 0.14.0
+
+    Parameters: ~
+      • {token}  (`string`) Contents of the token file.
 
 nvim_chan_send({chan}, {data})                              *nvim_chan_send()*
     Sends raw data to channel `chan`. |channel-bytes|

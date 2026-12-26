@@ -1,6 +1,7 @@
 local t = require('test.testutil')
 local n = require('test.functional.testnvim')()
 local Screen = require('test.functional.ui.screen')
+local tt = require('test.functional.testterm')
 
 local describe, it, before_each, after_each, finally =
   t.describe, t.it, t.before_each, t.after_each, t.finally
@@ -162,6 +163,172 @@ describe('server', function()
 
     eq('Vim:Failed to start server: invalid argument', pcall_err(fn.serverstart, '127.0.0.1:65536')) -- invalid port
     eq({}, fn.serverlist())
+  end)
+
+  describe('$NVIM_TCP_TOKEN_FILE #4443', function()
+    local token_file --- @type string
+    local token --- @type string
+    local tcp_addr --- @type string
+
+    local function connect(address)
+      local session = n.connect(address)
+      finally(function()
+        session:close()
+      end)
+      return session
+    end
+
+    local function rejected(method, status, err)
+      eq(false, status)
+      matches('Rejected API call from untrusted peer: ' .. method, err[2])
+    end
+
+    before_each(function()
+      token_file = t.tmpname(false)
+      clear({ env = { NVIM_TCP_TOKEN_FILE = token_file, NVIM_LOG_FILE = testlog } })
+      tcp_addr = fn.serverstart('127.0.0.1:')
+      token = t.read_file(token_file)
+    end)
+
+    after_each(function()
+      os.remove(token_file)
+    end)
+
+    it('is created, and only accessible to the user', function()
+      matches('^' .. ('%x'):rep(64) .. '$', token)
+      if not is_os('win') then
+        eq('rw-------', fn.getfperm(token_file))
+      end
+      -- Another server uses the existing token.
+      clear({ env = { NVIM_TCP_TOKEN_FILE = token_file } })
+      fn.serverstart('127.0.0.1:')
+      eq(token, t.read_file(token_file))
+    end)
+
+    it('TCP client must authenticate', function()
+      local client = connect(tcp_addr)
+      rejected('nvim_command', client:request('nvim_command', 'let g:pwned = 1'))
+      eq(0, fn.exists('g:pwned'))
+      -- Client cannot make itself trusted.
+      rejected('nvim_chan_set', client:request('nvim_chan_set', 0, { trust = true }))
+
+      for _, bad in ipairs({ '', token:sub(2), ('0'):rep(64), token .. '0' }) do
+        local status, err = client:request('nvim_authenticate', bad)
+        eq({ false, 'Invalid token' }, { status, err[2] })
+      end
+      rejected('nvim_eval', client:request('nvim_eval', '1'))
+
+      eq(true, (client:request('nvim_authenticate', token)))
+      eq({ true, 2 }, { client:request('nvim_eval', '1 + 1') })
+
+      -- Client cannot undo an explicit trust=false.
+      local _, info = client:request('nvim_get_chan_info', 0)
+      api.nvim_chan_set(info.id, { trust = false })
+      rejected('nvim_authenticate', client:request('nvim_authenticate', token))
+    end)
+
+    it('unauthenticated client does not get broadcast events', function()
+      local client = connect(tcp_addr)
+      rejected('nvim_eval', client:request('nvim_eval', '1')) -- Wait for connection.
+      fn.rpcnotify(0, 'secret')
+      eq(true, (client:request('nvim_authenticate', token)))
+      fn.rpcnotify(0, 'public')
+      eq({ 'notification', 'public', {} }, client:next_message(1000))
+    end)
+
+    it('is not required for named pipe', function()
+      eq({ true, 2 }, { connect(fn.serverlist()[1]):request('nvim_eval', '1 + 1') })
+    end)
+
+    it('is sent by Nvim clients', function()
+      local function remote_expr(env)
+        local p = n.spawn_wait({
+          args = { '--server', tcp_addr, '--remote-expr', '1 + 1' },
+          env = env,
+        })
+        return (p:output())
+      end
+      matches('2', remote_expr({ NVIM_TCP_TOKEN_FILE = token_file }))
+      matches('Rejected API call from untrusted peer', remote_expr())
+
+      local server = n.get_session()
+      local client = n.new_session(true, { env = { NVIM_TCP_TOKEN_FILE = token_file } })
+      finally(function()
+        client:close()
+      end)
+      n.set_session(client)
+      local id = fn.sockconnect('tcp', tcp_addr, { rpc = true, trust = false })
+      local client_id = fn.rpcrequest(id, 'nvim_get_chan_info', 0).id
+      -- Server cannot use the token to control the client.
+      n.set_session(server)
+      matches(
+        'Rejected API call from untrusted peer: nvim_authenticate',
+        pcall_err(fn.rpcrequest, client_id, 'nvim_authenticate', token)
+      )
+    end)
+
+    it('works with remote UI and :restart!', function()
+      local env = { NVIM_TCP_TOKEN_FILE = token_file, NVIM_LOG_FILE = testlog }
+      local server = n.new_session(true, {
+        args_rm = { '--listen' },
+        args = { '--listen', '127.0.0.1:0', '--headless' },
+        env = env,
+      })
+      finally(function()
+        server:close()
+      end)
+      local _, addr = server:request('nvim_get_vvar', 'servername')
+      matches('^127.0.0.1:%d+$', addr)
+
+      local screen = tt.setup_child_nvim({ '--remote-ui', '--server', addr }, { env = env })
+      t.retry(nil, nil, function()
+        eq(1, #select(2, server:request('nvim_list_uis')))
+      end)
+      tt.feed_data(':echo "pid" getpid()\r')
+      screen:expect({
+        any = 'pid ' .. select(2, server:request('nvim_call_function', 'getpid', {})),
+      })
+      tt.feed_data(':restart! echo "restarted" v:servername\r')
+      -- On Windows, v:servername is a temporary address at this point.
+      local new_addr = is_os('win') and '//%./pipe/' or '127.0.0.1:%d+'
+      screen:expect({ any = 'restarted ' .. new_addr, none = vim.pesc(addr) })
+      tt.feed_data(':qall!\r')
+      tt.expect_exitcode(0)
+    end)
+
+    it('remote UI without the token shows an error', function()
+      local env = { NVIM_TCP_TOKEN_FILE = '' } -- Don't inherit it.
+      local screen = tt.setup_child_nvim(
+        { '--remote-ui', '--server', tcp_addr },
+        { env = env, cols = 100 }
+      )
+      screen:expect({ any = 'Remote ui failed to start: Rejected API call from untrusted peer' })
+      tt.expect_exitcode(1)
+    end)
+
+    it(':connect without the token shows an error', function()
+      local env = { NVIM_TCP_TOKEN_FILE = '' } -- Don't inherit it.
+      local screen = tt.setup_child_nvim({ '--clean' }, { env = env, cols = 100 })
+      screen:expect({ any = '%[No Name%]' })
+      tt.feed_data((':connect %s\r'):format(tcp_addr))
+      tt.expect_exitcode(1)
+      if not is_os('win') then -- ConPTY does not capture stderr.
+        screen:expect({ any = 'Rejected API call from untrusted peer' })
+      end
+    end)
+
+    it('server does not start if the file is unusable', function()
+      local function start(content, perm)
+        t.write_file(token_file, content)
+        assert(vim.uv.fs_chmod(token_file, perm))
+        clear({ env = { NVIM_TCP_TOKEN_FILE = token_file, NVIM_LOG_FILE = testlog } })
+        return pcall_err(fn.serverstart, '127.0.0.1:')
+      end
+      eq('Vim:Failed to start server: invalid argument', start('short', 384)) -- 0600
+      if not is_os('win') then
+        eq('Vim:Failed to start server: permission denied', start(token, 420)) -- 0644
+      end
+    end)
   end)
 
   it('serverlist() returns the list of servers', function()

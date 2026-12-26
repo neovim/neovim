@@ -514,6 +514,9 @@ uint64_t channel_connect(bool tcp, const char *address, bool rpc, bool trust,
 
   if (rpc) {
     rpc_start(channel);
+    if (tcp) {
+      server_tcp_token_send(channel->id);
+    }
   } else {
     channel->on_data = on_output;
     callback_reader_start(&channel->on_data, "data");
@@ -542,6 +545,10 @@ void channel_from_connection(SocketWatcher *watcher)
   channel->stream.socket.s.internal_data = channel;
   wstream_init(&channel->stream.socket.s, 0);
   rstream_init(&channel->stream.socket);
+  if (watcher->stream->type == UV_TCP && server_tcp_token_required()) {
+    channel->trust = false;
+    channel->needs_auth = true;
+  }
   rpc_start(channel);
   channel_create_event(channel, watcher->addr);
 }
