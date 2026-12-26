@@ -2114,6 +2114,37 @@ describe('multicursor', function()
       end
     end)
 
+    it('API replacement of earlier API-inserted text mirrors to other cursors #43430', function()
+      n.exec_lua(function()
+        vim.keymap.set('i', '<F4>', function() -- insert "apple"
+          local r, c = unpack(vim.api.nvim_win_get_cursor(0))
+          vim.api.nvim_buf_set_text(0, r - 1, c, r - 1, c, { 'apple' })
+          vim.api.nvim_win_set_cursor(0, { r, c + 5 })
+        end)
+        vim.keymap.set('i', '<F5>', function() -- replace "apple" with "pear"
+          local r, c = unpack(vim.api.nvim_win_get_cursor(0))
+          vim.api.nvim_buf_set_text(0, r - 1, c - 5, r - 1, c, { 'pear' })
+          vim.api.nvim_win_set_cursor(0, { r, c - 1 })
+        end)
+        vim.keymap.set('i', '<F6>', function() -- delete "apple"
+          local r, c = unpack(vim.api.nvim_win_get_cursor(0))
+          vim.api.nvim_buf_set_text(0, r - 1, c - 5, r - 1, c, { '' })
+          vim.api.nvim_win_set_cursor(0, { r, c - 5 })
+        end)
+        vim.keymap.set('i', '<F7>', function() -- insert "pear"
+          local r, c = unpack(vim.api.nvim_win_get_cursor(0))
+          vim.api.nvim_buf_set_text(0, r - 1, c, r - 1, c, { 'pear' })
+          vim.api.nvim_win_set_cursor(0, { r, c + 4 })
+        end)
+      end)
+      for _, keys in ipairs({ 'A <F4><F5><Esc>', 'A <F4><F6><F7><Esc>' }) do
+        clear_cursors()
+        cursors({ 'x', 'x', 'x' }, 'QjQj')
+        feed(keys)
+        eq({ 'x pear', 'x pear', 'x pear' }, get_lines(), keys)
+      end
+    end)
+
     it('mapping ending in a Normal-mode "tail", cascades #41864', function()
       command('inoremap <Esc> <Esc>l') -- the "<Esc>" leaves a Normal-mode tail ("l")
       api.nvim_buf_set_lines(0, 0, -1, true, { 'echo hi', 'echo bye' })

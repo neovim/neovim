@@ -92,6 +92,7 @@ typedef struct {
 typedef struct {
   uint32_t region;  ///< Preview text (`mc_session_ns`), like the primary's `region`.
   uint32_t cursor;  ///< Cursor-mark (`mc_ns`) of this preview.
+  uint32_t residual;  ///< Residual text kept from earlier restarts (0: none).
 } McInsPreview;
 
 #include "mcursor.c.generated.h"
@@ -123,6 +124,7 @@ static struct {
   uint64_t frame;   ///< Root frame that started the insert-session.
   size_t done_len;  ///< Bytes of the capture already consumed by replayed spans; tail is pending.
   uint32_t region;  ///< Primary cursor's inserted text.
+  uint32_t residual;  ///< Primary's residual text kept from earlier restarts (0: none).
   const char *vsel;  ///< Supplants the capture's "1v" (see `InsSession.vsel`).
 } mc_ins_span;
 
@@ -676,12 +678,23 @@ static void mc_ins_span_push(char *keys, char *text)
   mc_ins_span.first = false;
 }
 
-/// Deletes the per-cursor preview-region marks.
+/// Deletes a session mark if it was set, and resets its id.
+static void mc_session_mark_del(uint32_t *mark)
+{
+  if (*mark != 0) {
+    extmark_del_id(curbuf, mc_session_ns(), *mark);
+    *mark = 0;
+  }
+}
+
 static void mc_ins_previews_clear(void)
 {
   while (kv_size(mc_ins_span.previews) > 0) {
-    extmark_del_id(curbuf, mc_session_ns(), kv_pop(mc_ins_span.previews).region);
+    McInsPreview p = kv_pop(mc_ins_span.previews);
+    extmark_del_id(curbuf, mc_session_ns(), p.region);
+    mc_session_mark_del(&p.residual);
   }
+  mc_session_mark_del(&mc_ins_span.residual);
 }
 
 /// Resolves the tracked position of the cursor identified by `mark`.
@@ -708,16 +721,40 @@ static void mc_region_mark_set(uint32_t *mark, pos_T pos)
 static void mc_ins_preview_rebase(void)
 {
   mc_region_mark_set(&mc_ins_span.region, curwin->w_cursor);
-  mc_ins_previews_clear();
+  // Residual marks survive the rebase: later opaque edits may still change that text.
+  size_t nold = kv_size(mc_ins_span.previews);
+  uint32_t *old_cursor = xmalloc(nold * sizeof(uint32_t));
+  uint32_t *old_residual = xmalloc(nold * sizeof(uint32_t));
+  for (size_t i = 0; i < nold; i++) {
+    McInsPreview p = kv_A(mc_ins_span.previews, i);
+    extmark_del_id(curbuf, mc_session_ns(), p.region);
+    old_cursor[i] = p.cursor;
+    old_residual[i] = p.residual;
+  }
+  kv_size(mc_ins_span.previews) = 0;
   for (size_t i = 0; i < kv_size(mc_cursors); i++) {
     Context *ctx = &kv_A(mc_cursors, i);
     pos_T pos = { 0 };
     uint32_t mark = 0;
     if (mc_cur_resolve(ctx->buf, ctx->mark, &pos) && ctx->mark != mc_ins_span.origin.mcursor) {
       mc_region_mark_set(&mark, pos);
-      kv_push(mc_ins_span.previews, ((McInsPreview){ .region = mark, .cursor = ctx->mark }));
+      uint32_t residual = 0;
+      for (size_t j = 0; j < nold; j++) {
+        if (old_cursor[j] == ctx->mark) {
+          residual = old_residual[j];
+          old_residual[j] = 0;
+          break;
+        }
+      }
+      kv_push(mc_ins_span.previews, ((McInsPreview){ .region = mark, .cursor = ctx->mark,
+                                                     .residual = residual }));
     }
   }
+  for (size_t j = 0; j < nold; j++) {
+    mc_session_mark_del(&old_residual[j]);  // Cursor is gone.
+  }
+  xfree(old_cursor);
+  xfree(old_residual);
 }
 
 /// Resolves a session extmark to its buffer range. Returns false if the mark disappeared (deleted
@@ -826,6 +863,29 @@ static bool mc_ins_keys_nonliteral(const char *keys, size_t len)
   return false;
 }
 
+/// Places a paired session mark over [start, end), with the same gravity as mc_region_mark_set().
+static void mc_region_mark_set_range(uint32_t *mark, pos_T start, pos_T end)
+{
+  extmark_set(curbuf, mc_session_ns(), mark, (int)start.lnum - 1, start.col,
+              (int)end.lnum - 1, end.col, (DecorInline)DECOR_INLINE_INIT, 0,
+              false, true, true, false, NULL);
+}
+
+/// Range of `region`, extended with `residual` if the two touch or overlap.
+static bool mc_ins_owned_range(uint32_t residual, uint32_t region, pos_T *start, pos_T *end)
+{
+  if (!mc_region_mark_range(region, start, end)) {
+    return false;
+  }
+  pos_T gs, ge;
+  if (residual != 0 && mc_region_mark_range(residual, &gs, &ge)
+      && ltoreq(gs, *end) && ltoreq(*start, ge)) {
+    *start = lt(gs, *start) ? gs : *start;
+    *end = lt(*end, ge) ? ge : *end;
+  }
+  return true;
+}
+
 /// Capture restarted mid insert-session, after a non-captured cursor-move (stop_arrow(): mouse,
 /// <PageUp>, …) or opaque change. The previews take the primary's text and cursor-placement
 /// (a snippet placeholder, before an autopaired ")"), and that text persists: only keys typed after
@@ -840,12 +900,39 @@ void mc_ins_cascade_restart(void)
   mc_ins_span.done_len = ins.size;
   api_free_string(ins);
 
-  pos_T rs, re;
-  if (mc_region_mark_range(mc_ins_span.region, &rs, &re)) {  // Previews take the primary's text.
-    String text = ml_region_text(curbuf, rs, re);
-    mc_ins_preview_set(&text);
+  // Include residual text from earlier restarts, so an opaque edit that deletes or
+  // replaces it is mirrored too. #43430
+  pos_T os, oe;
+  bool owned = mc_ins_owned_range(mc_ins_span.residual, mc_ins_span.region, &os, &oe);
+  if (owned) {
+    String text = ml_region_text(curbuf, os, oe);
+    // The primary's own insert session must not notice the preview edits.
+    McInsSaved saved = mc_ins_save_state();
+    uint32_t primary = 0;
+    mc_track_upd(curbuf, &primary, curwin->w_cursor);
+    const int save_cmod_flags = cmdmod.cmod_flags;
+    cmdmod.cmod_flags |= CMOD_KEEPJUMPS;
+    set_vim_var_bool(VV_CASCADING, kBoolVarTrue);
+    for (size_t i = 0; i < kv_size(mc_ins_span.previews); i++) {
+      McInsPreview p = kv_A(mc_ins_span.previews, i);
+      pos_T ps, pe;
+      // Re-resolve each range, previous loop iterations may have shifted it.
+      if (mc_ins_preview_range(p, &ps, &pe)
+          && mc_ins_owned_range(p.residual, p.region, &ps, &pe)) {
+        mc_ins_preview_replace(ps, pe, &text);
+      }
+    }
+    set_vim_var_bool(VV_CASCADING, kBoolVarFalse);
+    cmdmod.cmod_flags = save_cmod_flags;
+    pos_T pos = curwin->w_cursor;
+    if (extmark_get_pos(curbuf, mc_session_ns(), primary, &pos)) {
+      curwin->w_cursor = pos;
+    }
+    extmark_del_id(curbuf, mc_session_ns(), primary);
+    mc_ins_restore_state(&saved);
     api_free_string(text);
   }
+  pos_T rs, re;
   const pos_T c = curwin->w_cursor;
   // If primary is inside its text: same offset per-preview, only first line column shifts.
   if (mc_region_mark_range(mc_ins_span.region, &rs, &re) && !lt(c, rs) && lt(c, re)) {
@@ -858,6 +945,18 @@ void mc_ins_cascade_restart(void)
           pos.col += ps.col - rs.col;  // First line: shift to the preview's column.
         }
         mc_mark_upd(curbuf, &p.cursor, pos);
+      }
+    }
+  }
+  // The mirrored text becomes residual after the rebase below.
+  if (owned && mc_ins_owned_range(mc_ins_span.residual, mc_ins_span.region, &os, &oe)) {
+    mc_region_mark_set_range(&mc_ins_span.residual, os, oe);
+    for (size_t i = 0; i < kv_size(mc_ins_span.previews); i++) {
+      McInsPreview *p = &kv_A(mc_ins_span.previews, i);
+      pos_T ps, pe;
+      if (mc_ins_preview_range(*p, &ps, &pe) && mc_ins_owned_range(p->residual, p->region, &ps,
+                                                                   &pe)) {
+        mc_region_mark_set_range(&p->residual, ps, pe);
       }
     }
   }
