@@ -86,6 +86,7 @@ EDITOR
 
 • Completion for |:find| and |:cd| now handles the "**N" depth limiter in
   'path' and 'cdpath'.
+• `:connect` supports SSH authentication through SSH_ASKPASS.
 
 EVENTS
 
