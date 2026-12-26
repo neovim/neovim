@@ -170,6 +170,20 @@ static void set_chan_addr(const char *addr)
   rpc_send_event(ui_client_channel_id, "nvim_chan_set", args);
 }
 
+/// Checks that the server at channel `id` accepts our API calls, i.e. that we are authenticated.
+/// Needed because the UI only sends notifications, so the user would not see the error.
+///
+/// @param[out] err Error from the server, if any.
+void ui_client_check_auth(uint64_t id, const char *server_addr, Error *err)
+{
+  if (socket_address_tcp_host_end(server_addr) == NULL) {
+    return;  // Only TCP servers require authentication.
+  }
+  ArenaMem res_mem = NULL;
+  rpc_send_call(id, "nvim_get_mode", (Array)ARRAY_DICT_INIT, -1, &res_mem, err);
+  arena_mem_free(res_mem);
+}
+
 /// @param server_addr Address of the server (`--server`), or NULL if the client started it (stdio).
 void ui_client_run(const char *server_addr)
   FUNC_ATTR_NORETURN
@@ -371,6 +385,11 @@ static void channel_connect_event(void **argv)
   bool is_tcp = socket_address_tcp_host_end(server_addr) != NULL;
   CallbackReader on_data = CALLBACK_READER_INIT;
   uint64_t chan = channel_connect(is_tcp, server_addr, true, false, on_data, 500, &err);
+  Error auth_err = ERROR_INIT;
+  if (strequal(err, "")) {
+    ui_client_check_auth(chan, server_addr, &auth_err);
+    err = ERROR_SET(&auth_err) ? auth_err.msg : err;
+  }
 
   if (!strequal(err, "")) {
     ELOG("Cannot connect to server %.100s: %s", server_addr, err);

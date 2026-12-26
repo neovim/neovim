@@ -294,6 +294,27 @@ describe('server', function()
       tt.expect_exitcode(0)
     end)
 
+    it('remote UI without the token shows an error', function()
+      local env = { NVIM_TCP_TOKEN_FILE = '' } -- Don't inherit it.
+      local screen = tt.setup_child_nvim(
+        { '--remote-ui', '--server', tcp_addr },
+        { env = env, cols = 100 }
+      )
+      screen:expect({ any = 'Remote ui failed to start: Rejected API call from untrusted peer' })
+      tt.expect_exitcode(1)
+    end)
+
+    it(':connect without the token shows an error', function()
+      local env = { NVIM_TCP_TOKEN_FILE = '' } -- Don't inherit it.
+      local screen = tt.setup_child_nvim({ '--clean' }, { env = env, cols = 100 })
+      screen:expect({ any = '%[No Name%]' })
+      tt.feed_data((':connect %s\r'):format(tcp_addr))
+      tt.expect_exitcode(1)
+      if not is_os('win') then -- ConPTY does not capture stderr.
+        screen:expect({ any = 'Rejected API call from untrusted peer' })
+      end
+    end)
+
     it('server does not start if the file is unusable', function()
       local function start(content, perm)
         t.write_file(token_file, content)

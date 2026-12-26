@@ -1024,6 +1024,15 @@ static void remote_request(mparm_T *params, int remote_args, char *server_addr, 
       fprintf(stderr, "%s\n", "(Unset $NVIM to skip this check)");
       os_exit(1);
     }
+    Error auth_err = ERROR_INIT;
+    ui_client_check_auth(chan, server_addr, &auth_err);
+    if (ERROR_SET(&auth_err)) {
+#ifdef MSWIN
+      dup2(STDOUT_FILENO, STDERR_FILENO);  // See above.
+#endif
+      fprintf(stderr, "Remote ui failed to start: %s\n", auth_err.msg);
+      os_exit(1);
+    }
     ui_client_channel_id = chan;
     return;
   }
