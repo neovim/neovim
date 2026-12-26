@@ -145,6 +145,24 @@ typedef struct {
   off_T bi_fsize;  ///< Size of `bi_fp` when reading, 0 if unknown.
 } bufinfo_T;
 
+/// Lines changed by an undo entry, mapped across other entries.
+typedef struct {
+  linenr_T lo;      ///< first line; "lo - 1" is the line above
+  linenr_T hi;      ///< last line, "lo - 1" when empty
+  linenr_T pad_lo;  ///< lines above added by absorbed entries
+  linenr_T pad_hi;  ///< lines below added by absorbed entries
+  char **lines;     ///< lines that replace the span
+  linenr_T count;   ///< number of "lines"
+} UndoSpan;
+
+/// Undo entry passed by u_undo_range().
+typedef struct {
+  u_entry_T *uep;
+  linenr_T size;  ///< number of lines after the change
+  bool absorb;    ///< part of the current ":{range}undo" sequence
+  bool target;
+} UndoStep;
+
 #include "undo.c.generated.h"
 
 static const char e_undo_list_corrupt[]
@@ -2839,6 +2857,217 @@ void ex_undolist(exarg_T *eap)
   }
 }
 
+/// Maps "sp" across a change that replaces "size" lines below "top" and adds "delta" lines.
+/// When "absorb" is set an overlapping change is added to the padding.
+///
+/// @return  false if the change overlaps "sp" and "absorb" is not set.
+static bool undo_span_map(UndoSpan *sp, linenr_T top, linenr_T size, linenr_T delta, bool absorb)
+{
+  if (sp->hi <= top) {
+    return true;
+  }
+  if (sp->lo > top + size) {
+    sp->lo += delta;
+    sp->hi += delta;
+    return true;
+  }
+  if (!absorb) {
+    return false;
+  }
+  if (sp->lo > top + 1) {
+    sp->pad_lo += sp->lo - top - 1;
+    sp->lo = top + 1;
+  }
+  if (sp->hi < top + size) {
+    sp->pad_hi += top + size - sp->hi;
+    sp->hi = top + size;
+  }
+  sp->hi += delta;
+  return true;
+}
+
+static int undo_span_cmp(const void *a, const void *b)
+{
+  const UndoSpan *x = a;
+  const UndoSpan *y = b;
+  return x->lo != y->lo ? (x->lo < y->lo) - (x->lo > y->lo) : (x->hi < y->hi) - (x->hi > y->hi);
+}
+
+/// Replaces the lines of "sp" with "sp->lines", deleting or adding lines at the
+/// bottom.  Adjusts "lnum[0]" and "lnum[1]" like marks, "lnum[2]" and "lnum[3]" to stay on the
+/// same text.
+static bool undo_span_apply(const UndoSpan *sp, linenr_T lnum[4])
+{
+  if (u_save(sp->lo - 1, sp->hi + 1) == FAIL) {
+    return false;
+  }
+  linenr_T count = sp->count;
+  linenr_T old = sp->hi - sp->lo + 1;
+  linenr_T common = MIN(old, count);
+  linenr_T end = sp->lo + common;
+  bcount_t old_bytes = 0;
+  bcount_t new_bytes = 0;
+  for (linenr_T i = 0; i < common; i++) {
+    old_bytes += ml_get_len(sp->lo + i) + 1;
+    new_bytes += (bcount_t)strlen(sp->lines[i]) + 1;
+    ml_replace(sp->lo + i, sp->lines[i], true);
+  }
+  if (common > 0) {
+    extmark_splice(curbuf, sp->lo - 1, 0, common, 0, old_bytes, common, 0, new_bytes,
+                   kExtmarkUndo);
+    changed_lines(curbuf, sp->lo, 0, end, 0, true);
+  }
+  if (old > count) {
+    linenr_T n = old - count;
+    for (linenr_T i = 0; i < n; i++) {
+      ml_delete(end);
+    }
+    deleted_lines_mark(end, n);
+    for (int i = 0; i < 4; i++) {
+      if (lnum[i] >= end + n) {
+        lnum[i] -= n;
+      } else if (lnum[i] >= end) {
+        lnum[i] = i == 3 ? end - 1 : end;
+      }
+    }
+  } else if (count > old) {
+    linenr_T n = count - old;
+    for (linenr_T i = 0; i < n; i++) {
+      ml_append(end - 1 + i, sp->lines[old + i], 0, false);
+    }
+    appended_lines_mark(end - 1, n);
+    for (int i = 0; i < 4; i++) {
+      if (lnum[i] >= end || (i == 3 && lnum[i] == end - 1)) {
+        lnum[i] += n;
+      }
+    }
+  }
+  return true;
+}
+
+/// ":{range}undo": undoes the newest change in lines "line1" to "line2" as a new change.
+/// Repeating it on the same range undoes older changes.
+void u_undo_range(linenr_T line1, linenr_T line2)
+{
+  buf_T *buf = curbuf;
+  if (!undo_allowed(buf)) {
+    return;
+  }
+  linenr_T *prev = buf->b_u_range_lnum;
+  bool repeat = false;
+  if (kv_size(buf->b_u_range_seqs) > 0 && buf->b_u_range_tick == buf_get_changedtick(buf)) {
+    for (int i = 0; i < 6; i += 2) {
+      repeat |= line1 == prev[i] && line2 == prev[i + 1];
+    }
+  }
+  linenr_T lnum[4] = { line1, line2, line1, line2 };
+  if (repeat) {
+    memcpy(lnum, prev + 2, sizeof(lnum));
+  } else {
+    kv_size(buf->b_u_range_seqs) = 0;
+    buf->b_u_range_base = buf->b_u_seq_last;
+    prev[0] = line1;
+    prev[1] = line2;
+  }
+  int resume = repeat ? kv_last(buf->b_u_range_seqs) : INT_MAX;
+  u_sync(buf, false);
+
+  // Walk back from the current state, mapping the range to older line numbers, until a change
+  // overlaps it.  An empty change (deleted lines) overlaps when next to the range.
+  kvec_t(UndoStep) steps = KV_INITIAL_VALUE;
+  UndoSpan range = { .lo = lnum[2], .hi = lnum[3] };
+  linenr_T lcount = buf->b_ml.ml_line_count;
+  u_header_T *target = NULL;
+  for (u_header_T *uhp = buf->b_u_curhead ? buf->b_u_curhead->uh_next.ptr : buf->b_u_newhead;
+       uhp != NULL && target == NULL; uhp = uhp->uh_next.ptr) {
+    bool absorb = uhp->uh_seq > buf->b_u_range_base;
+    for (size_t i = 0; i < kv_size(buf->b_u_range_seqs); i++) {
+      absorb |= kv_A(buf->b_u_range_seqs, i) == uhp->uh_seq;
+    }
+    for (u_entry_T *uep = uhp->uh_entry; uep != NULL; uep = uep->ue_next) {
+      linenr_T top = uep->ue_top;
+      linenr_T size = (uep->ue_bot != 0 ? uep->ue_bot : lcount + 1) - top - 1;
+      linenr_T lo = range.lo + range.pad_lo;
+      linenr_T hi = range.hi - range.pad_hi;
+      bool overlap = size == 0 ? uep->ue_size > 0 && lo - 1 <= top && top <= hi
+                               : top + 1 <= hi && top + size >= lo;
+      bool found = uhp->uh_seq < resume && overlap;
+      kv_push(steps, ((UndoStep){ .uep = uep, .size = size, .absorb = absorb, .target = found }));
+      target = found ? uhp : target;
+      undo_span_map(&range, top, size, uep->ue_size - size, true);
+      lcount -= size - uep->ue_size;
+    }
+  }
+
+  // Map the found entries forward to the current line numbers.
+  kvec_t(UndoSpan) todo = KV_INITIAL_VALUE;
+  bool ok = true;
+  for (size_t i = 0; ok && i < kv_size(steps); i++) {
+    UndoStep *st = &kv_A(steps, i);
+    if (!st->target) {
+      continue;
+    }
+    UndoSpan sp = { .lo = st->uep->ue_top + 1, .hi = st->uep->ue_top + st->size,
+                    .lines = st->uep->ue_array, .count = st->uep->ue_size };
+    for (size_t j = i; ok && j-- > 0;) {
+      UndoStep *later = &kv_A(steps, j);
+      ok = undo_span_map(&sp, later->uep->ue_top, later->uep->ue_size,
+                         later->size - later->uep->ue_size, later->absorb);
+    }
+    sp.lo += sp.pad_lo;
+    sp.hi -= sp.pad_hi;
+    ok = ok && sp.lo >= 1 && sp.hi >= sp.lo - 1 && sp.hi <= buf->b_ml.ml_line_count;
+    kv_push(todo, sp);
+  }
+  kv_destroy(steps);
+
+  if (target == NULL) {
+    if (!shortmess(kShmUndo)) {
+      msg(_("Already at oldest change"), 0);
+    }
+  } else if (!ok) {
+    emsg(_(e_undo_range_conflict));
+  } else {
+    // u_save() may free the target: copy what is needed first.
+    int target_seq = target->uh_seq;
+    bool was_empty = target->uh_flags & UH_EMPTYBUF;
+    for (size_t i = 0; i < kv_size(todo); i++) {
+      UndoSpan *sp = &kv_A(todo, i);
+      // An empty buffer is saved as one empty line: delete all lines instead.
+      if (was_empty && sp->count == 1 && *sp->lines[0] == NUL && sp->lo == 1
+          && sp->hi == buf->b_ml.ml_line_count) {
+        sp->count = 0;
+      }
+      char **lines = xmalloc(sizeof(char *) * (size_t)sp->count);
+      for (linenr_T j = 0; j < sp->count; j++) {
+        lines[j] = xstrdup(sp->lines[j]);
+      }
+      sp->lines = lines;
+    }
+    // Bottom to top, so that line numbers above stay valid.
+    qsort(todo.items, kv_size(todo), sizeof(UndoSpan), undo_span_cmp);
+    for (size_t i = 0; ok && i < kv_size(todo); i++) {
+      ok = undo_span_apply(&kv_A(todo, i), lnum);
+    }
+    for (size_t i = 0; i < kv_size(todo); i++) {
+      UndoSpan *sp = &kv_A(todo, i);
+      for (linenr_T j = 0; j < sp->count; j++) {
+        xfree(sp->lines[j]);
+      }
+      xfree(sp->lines);
+    }
+    curwin->w_cursor = (pos_T){ .lnum = MAX(kv_last(todo).lo, 1) };
+    check_cursor(curwin);
+    beginline(BL_SOL | BL_FIX);
+    if (ok) {
+      kv_push(buf->b_u_range_seqs, target_seq);
+      buf->b_u_range_tick = buf_get_changedtick(buf);
+      memcpy(prev + 2, lnum, sizeof(lnum));
+    }
+  }
+  kv_destroy(todo);
+}
+
 /// ":undojoin": continue adding to the last entry list
 void ex_undojoin(exarg_T *eap)
 {
@@ -3157,6 +3386,7 @@ void u_blockfree(buf_T *buf)
     assert(buf->b_u_oldhead != previous_oldhead);
   }
   xfree(buf->b_u_line_ptr);
+  kv_destroy(buf->b_u_range_seqs);
 }
 
 /// Free all allocated memory blocks for the buffer 'buf'.

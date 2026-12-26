@@ -3050,8 +3050,8 @@ M.cmds = {
   },
   {
     command = 'undo',
-    flags = bit.bor(BANG, RANGE, COUNT, ZEROR, TRLBAR, BUFLOCK_OK, LOCK_OK),
-    addr_type = 'ADDR_OTHER',
+    flags = bit.bor(BANG, RANGE, EXTRA, TRLBAR, BUFLOCK_OK, LOCK_OK),
+    addr_type = 'ADDR_LINES',
     func = 'ex_undo',
   },
   {

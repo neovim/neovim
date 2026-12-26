@@ -7,6 +7,7 @@ local clear = n.clear
 local command = n.command
 local expect = n.expect
 local eq = t.eq
+local matches = t.matches
 local feed = n.feed
 local api = n.api
 local insert = n.insert
@@ -301,6 +302,199 @@ describe(':undo! command', function()
       'Vim(undo):E5767: Cannot use :undo! to redo or move to a different undo branch',
       pcall_err(command, 'undo! 4')
     )
+  end)
+end)
+
+describe(':{range}undo', function()
+  local function setup(lines)
+    clear()
+    api.nvim_buf_set_lines(0, 0, -1, true, lines)
+    exec([[
+      set undolevels=-1
+      exe "normal! a \<BS>\<Esc>"
+      set undolevels&
+    ]])
+  end
+
+  local function change(cmd)
+    command(cmd)
+    command('let &undolevels = &undolevels')
+  end
+
+  local function lines()
+    return api.nvim_buf_get_lines(0, 0, -1, true)
+  end
+
+  it('undoes the latest change in range as a new change', function()
+    setup({ 'a', 'b', 'c' })
+    change('2s/b/B/')
+    change('1s/a/A/')
+    change('3s/c/C/')
+    command('2,2undo | let g:x = 1')
+    eq({ 'A', 'b', 'C' }, lines())
+    eq(1, api.nvim_get_var('x'))
+    feed('u')
+    eq({ 'A', 'B', 'C' }, lines())
+  end)
+
+  it('restores an empty buffer', function()
+    clear()
+    feed('ia<CR>b<CR>c<Esc>')
+    command('1,3undo')
+    eq({ '' }, lines())
+    eq(0, fn.wordcount().bytes)
+    setup({ 'a', 'b', 'c' })
+    change('%delete')
+    command('1,1undo')
+    eq({ 'a', 'b', 'c' }, lines())
+  end)
+
+  it('sends buffer updates', function()
+    setup({ 'a', 'b', 'c' })
+    change('2s/b/BB/')
+    local events = exec_lua(function()
+      local ev = {}
+      vim.api.nvim_buf_attach(0, false, {
+        on_lines = function(_, _, _, first, last, new_last)
+          table.insert(ev, { 'lines', first, last, new_last })
+        end,
+        on_bytes = function(_, _, _, row, col, byte, old_row, old_col, old_byte, new_row)
+          table.insert(ev, { 'bytes', row, col, byte, old_row, old_col, old_byte, new_row })
+        end,
+      })
+      vim.cmd('2,2undo')
+      return ev
+    end)
+    eq({ { 'bytes', 1, 0, 2, 1, 0, 3, 1 }, { 'lines', 1, 2, 2 } }, events)
+  end)
+
+  it('follows lines added and deleted by later changes', function()
+    setup({ 'a', 'b', 'c', 'd' })
+    change('3s/c/C/')
+    change('1delete')
+    change([[0put =['x', 'y', 'z'] ]])
+    command('5,5undo')
+    eq({ 'x', 'y', 'z', 'b', 'c', 'd' }, lines())
+  end)
+
+  it('undoes older changes when repeated', function()
+    setup({ 'a' })
+    change('s/$/1/')
+    change('s/$/2/')
+    change('s/$/3/')
+    command('1,1undo')
+    eq({ 'a12' }, lines())
+    command('1,1undo')
+    eq({ 'a1' }, lines())
+    command('1,1undo')
+    eq({ 'a' }, lines())
+    command('1,1undo')
+    eq({ 'a' }, lines())
+    eq('Already at oldest change', lastmessage())
+    feed('u')
+    eq({ 'a1' }, lines())
+  end)
+
+  it('repeats on a range that changed size', function()
+    for _, repeat_cmd in ipairs({ "'<,'>undo", '2,4undo' }) do
+      setup({ 'a', 'b', 'c', 'd' })
+      change('2s/b/B/')
+      change('3s/c/C/')
+      change([[2s/B/x\ry\rz/]])
+      api.nvim_win_set_cursor(0, { 2, 0 })
+      feed('Vjj:undo<CR>')
+      eq({ 'a', 'B', 'C', 'd' }, lines())
+      command(repeat_cmd)
+      eq({ 'a', 'b', 'C', 'd' }, lines())
+    end
+  end)
+
+  it('repeats on a range that shrank at the end of the buffer', function()
+    setup({ 'a', 'b' })
+    change('2s/b/B/')
+    api.nvim_buf_set_lines(0, 1, 2, true, { 'x', 'y', 'z' })
+    command('let &undolevels = &undolevels')
+    api.nvim_win_set_cursor(0, { 2, 0 })
+    feed('Vjj:undo<CR>')
+    eq({ 'a', 'B' }, lines())
+    feed('gv:undo<CR>')
+    eq({ 'a', 'b' }, lines())
+  end)
+
+  it('fails if a later change modified the same lines', function()
+    setup({ 'a', 'b', 'c' })
+    change('2,3>')
+    change('3s/c/C/')
+    eq(
+      'Vim(undo):E5812: Change in range was modified by a later change',
+      pcall_err(command, '2,2undo')
+    )
+    eq({ 'a', '\tb', '\tC' }, lines())
+  end)
+
+  it('restores deleted lines', function()
+    setup({ 'a', 'b', 'c', 'd' })
+    change('2delete')
+    change('3s/d/D/')
+    command('2,2undo')
+    eq({ 'a', 'b', 'c', 'D' }, lines())
+  end)
+
+  it('undoes only the part of a change in range', function()
+    setup({ 'x1', 'y', 'x3', 'y', 'x5' })
+    change('%s/x/z/')
+    command('3,3undo')
+    eq({ 'z1', 'y', 'x3', 'y', 'z5' }, lines())
+    feed('u')
+    command('%undo')
+    eq({ 'x1', 'y', 'x3', 'y', 'x5' }, lines())
+  end)
+
+  it('undoes the oldest change when history is full', function()
+    setup({ 'a', 'b' })
+    command('setlocal undolevels=1')
+    change('2s/b/B/')
+    change('1s/a/A/')
+    command('2,2undo')
+    eq({ 'A', 'b' }, lines())
+  end)
+
+  it('works after u', function()
+    setup({ 'a', 'b', 'c' })
+    change('2s/b/b1/')
+    change('2s/b1/b2/')
+    change('3s/c/C/')
+    feed('u')
+    command('2,2undo')
+    eq({ 'a', 'b1', 'c' }, lines())
+    command('2,2undo')
+    eq({ 'a', 'b', 'c' }, lines())
+    feed('u')
+    eq({ 'a', 'b1', 'c' }, lines())
+  end)
+
+  it('does not change :undo {N}', function()
+    setup({ 'a' })
+    change('s/$/1/')
+    local seq = fn.changenr()
+    change('s/$/2/')
+    command('undo ' .. seq)
+    eq({ 'a1' }, lines())
+    command('undo 0 | let g:x = 1')
+    eq({ 'a' }, lines())
+    eq(1, api.nvim_get_var('x'))
+  end)
+
+  it('validates arguments', function()
+    setup({ 'a', 'b', 'c' })
+    change('2s/b/B/')
+    eq('Vim(undo):E16: Invalid range: 1,4undo', pcall_err(command, '1,4undo'))
+    eq('Vim(undo):E477: No ! allowed', pcall_err(command, '1,2undo!'))
+    eq('Vim(undo):E488: Trailing characters: 5', pcall_err(command, '1,3undo 5'))
+    eq('Vim(undo):E488: Trailing characters: foo', pcall_err(command, 'undo foo'))
+    command('setlocal nomodifiable')
+    matches('^Vim%(undo%):E21:', pcall_err(command, '1,2undo'))
+    eq({ 'a', 'B', 'c' }, lines())
   end)
 end)
 
