@@ -27,7 +27,7 @@
 # include "nvim/os/os_win_console.h"
 #endif
 
-static SignalWatcher spipe, shup, sint, squit, sterm, susr1, swinch, ststp;
+static SignalWatcher spipe, shup, sint, squit, sterm, susr1, swinch;
 #ifdef SIGPWR
 static SignalWatcher spwr;
 #endif
@@ -53,7 +53,6 @@ void signal_init(void)
   signal_watcher_init(&main_loop, &sint, NULL);
   signal_watcher_init(&main_loop, &squit, NULL);
   signal_watcher_init(&main_loop, &sterm, NULL);
-  signal_watcher_init(&main_loop, &ststp, NULL);
 #ifdef SIGPWR
   signal_watcher_init(&main_loop, &spwr, NULL);
 #endif
@@ -90,7 +89,6 @@ void signal_teardown(void)
   signal_watcher_close(&sint, NULL);
   signal_watcher_close(&squit, NULL);
   signal_watcher_close(&sterm, NULL);
-  signal_watcher_close(&ststp, NULL);
 #ifdef SIGPWR
   signal_watcher_close(&spwr, NULL);
 #endif
@@ -113,9 +111,6 @@ void signal_start(void)
   signal_watcher_start(&squit, on_signal, SIGQUIT);
 #endif
   signal_watcher_start(&sterm, on_signal, SIGTERM);
-#ifdef SIGTSTP
-  signal_watcher_start(&ststp, on_signal, SIGTSTP);
-#endif
 #ifdef SIGPWR
   signal_watcher_start(&spwr, on_signal, SIGPWR);
 #endif
@@ -138,7 +133,6 @@ void signal_stop(void)
   signal_watcher_stop(&squit);
 #endif
   signal_watcher_stop(&sterm);
-  signal_watcher_stop(&ststp);
 #ifdef SIGPWR
   signal_watcher_stop(&spwr);
 #endif
@@ -173,10 +167,6 @@ static char *signal_name(int signum)
 #endif
   case SIGTERM:
     return "SIGTERM";
-#ifdef SIGTSTP
-  case SIGTSTP:
-    return "SIGTSTP";
-#endif
 #ifdef SIGQUIT
   case SIGQUIT:
     return "SIGQUIT";
@@ -234,13 +224,6 @@ static void on_signal(SignalWatcher *handle, int signum, void *data)
 #ifdef SIGPIPE
   case SIGPIPE:
     // Ignore
-    break;
-#endif
-#ifdef SIGTSTP
-  case SIGTSTP:
-    if (p_awa) {
-      autowrite_all();
-    }
     break;
 #endif
   case SIGHUP:
