@@ -10070,7 +10070,6 @@ M.funcs = {
 
         peer  : If |TRUE|, servers not started by |serverstart()|
                 will also be returned. (default: |FALSE|)
-                Not supported on Windows yet.
 
         info  : If |TRUE|, return a list of Dicts with detailed info
                 instead of addresses. Implies `peer=true`. Each Dict

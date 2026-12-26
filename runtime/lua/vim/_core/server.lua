@@ -4,6 +4,60 @@ local time = require('vim._core.time')
 local util = require('vim._core.util')
 
 local M = {}
+local is_win = vim.fn.has('win32') == 1
+
+--- @return string[]
+local function peer_addresses()
+  if is_win then
+    local addrs = {}
+    -- Match the app name and path separator handling in server_address_new().
+    local appname = (vim.env.NVIM_APPNAME or 'nvim'):gsub('[/\\]', '-'):lower()
+    local pattern = '^' .. vim.pesc(appname) .. '%.%d+%.%d+$'
+    local pipe_root = '//./pipe/' -- The pipe namespace requires the trailing slash.
+    for name in vim.fs.dir(pipe_root) do
+      -- libuv reports named pipes as files, so filter by the generated RPC name.
+      if name:lower():match(pattern) then
+        addrs[#addrs + 1] = pipe_root .. name
+      end
+    end
+    return addrs
+  end
+
+  -- Discover peer servers in stdpath("run") on Unix.
+  local run_dir = vim.fs.normalize(vim.fn.stdpath('run'))
+  local run_dev = (vim.uv.fs_stat(run_dir) or {}).dev -- Device id.
+  local root = vim.fs.dirname(run_dir)
+  if vim.fs.dirname(root) == root then -- Don't search "/", e.g. if run_dir="/tmp".
+    root = run_dir
+  end
+  local socket_paths = {} ---@type string[]
+  -- Do not search other filesystems/mount-points, they may very slow, e.g. gvfs (SFTP). #43164
+  local function same_fs(dir)
+    return (vim.uv.fs_lstat(vim.fs.joinpath(root, dir)) or {}).dev == run_dev
+  end
+  -- sanity: depth=4 "should be enough".
+  for name, type_ in vim.fs.dir(root, { depth = 4, skip = same_fs }) do
+    local sock = vim.fs.normalize(vim.fs.joinpath(root, name)) -- ".", "run/nvim.1.0" => "run/nvim.1.0"
+    if type_ == 'socket' and vim.fs.basename(name):match('nvim') then
+      table.insert(socket_paths, sock)
+    end
+  end
+  return socket_paths
+end
+
+-- Skip servers quitting or starting due to a restart. Report the temporary address during handoff.
+local win_probe = [[
+  local reason = vim.v.exitreason
+  if reason == 'restart' or reason == 'restart!' then
+    return false
+  end
+  local startreason = vim.v.startreason
+  if vim.v.vim_did_enter == 0 and (startreason == 'restart' or startreason == 'restart!') then
+    return false
+  end
+  local server = package.loaded['vim._core.server']
+  return { vim.fn.getpid(), vim.v.useractive, server and server.restart_bootstrap_addr or '' }
+]]
 
 --- Queries Nvim `servers` for their PID and |v:useractive|, concurrently. Omits servers that don't
 --- respond within `timeout` ms or before CTRL-C.
@@ -12,7 +66,10 @@ local M = {}
 --- @return table<string, { pid: integer, active: integer }>
 local function probe(servers, timeout)
   -- msgpack-rpc request: [type, msgid, method, params].
-  local req = vim.mpack.encode({ 0, 0, 'nvim_eval', { '[getpid(), v:useractive]' } })
+  local req = vim.mpack.encode(
+    is_win and { 0, 0, 'nvim_exec_lua', { win_probe, {} } }
+      or { 0, 0, 'nvim_eval', { '[getpid(), v:useractive]' } }
+  )
   local answers = {} ---@type table<string, { pid: integer, active: integer }>
   local pipes = {} ---@type uv.uv_pipe_t[]
   local pending = #servers
@@ -38,7 +95,11 @@ local function probe(servers, timeout)
         -- Response: [type, msgid, error, result]. Fails to decode until complete.
         local ok, msg = pcall(vim.mpack.decode, out)
         if ok and type(msg) == 'table' and msg[3] == vim.NIL and type(msg[4]) == 'table' then
-          answers[sock] = { pid = msg[4][1], active = msg[4][2] }
+          local info = msg[4]
+          local bootstrap = info[3]
+          if not is_win or (type(bootstrap) == 'string' and bootstrap:lower() ~= sock:lower()) then
+            answers[sock] = { pid = info[1], active = info[2] }
+          end
         end
         if ok or read_err or not data then
           finish()
@@ -86,7 +147,7 @@ function M.serverlist(opts, addrs)
 
   local seen = {} ---@type table<string, true>
   for _, a in ipairs(addrs) do
-    seen[a] = true
+    seen[is_win and a:lower() or a] = true
   end
 
   local peers ---@type string[]|vim.ServerInfo[]
@@ -105,29 +166,10 @@ function M.serverlist(opts, addrs)
     peers = addrs
   end
 
-  -- Discover peer servers in stdpath("run").
-  --
   -- TODO: track TCP servers, somehow.
-  -- TODO: support Windows named pipes.
-  local run_dir = vim.fs.normalize(vim.fn.stdpath('run'))
-  local run_dev = (vim.uv.fs_stat(run_dir) or {}).dev -- Device id.
-  local root = vim.fs.dirname(run_dir)
-  if vim.fs.dirname(root) == root then -- Don't search "/", e.g. if run_dir="/tmp".
-    root = run_dir
-  end
-  local socket_paths = {} ---@type string[]
-  -- Do not search other filesystems/mount-points, they may very slow, e.g. gvfs (SFTP). #43164
-  local function same_fs(dir)
-    return (vim.uv.fs_lstat(vim.fs.joinpath(root, dir)) or {}).dev == run_dev
-  end
-  -- sanity: depth=4 "should be enough".
-  for name, type_ in vim.fs.dir(root, { depth = 4, skip = same_fs }) do
-    local sock = vim.fs.normalize(vim.fs.joinpath(root, name)) -- ".", "run/nvim.1.0" => "run/nvim.1.0"
-    if type_ == 'socket' and vim.fs.basename(name):match('nvim') and not seen[sock] then
-      table.insert(socket_paths, sock)
-    end
-  end
-
+  local socket_paths = vim.tbl_filter(function(sock)
+    return not seen[is_win and sock:lower() or sock]
+  end, peer_addresses())
   -- Only responding servers.
   local answers = probe(socket_paths, 1000)
   for _, sock in ipairs(socket_paths) do
@@ -208,6 +250,8 @@ end
 
 -- (Windows only) Canonical --listen address persisted across restarts.
 M.restart_canonical_addr = nil ---@type string?
+-- (Windows only) Temporary address while the handoff is in progress.
+M.restart_bootstrap_addr = nil ---@type string?
 
 --- (Windows only)
 --- Called on the new server via nvim_exec_lua RPC from the old server (:restart).
@@ -218,6 +262,7 @@ M.restart_canonical_addr = nil ---@type string?
 function M.rebind_after_restart(canonical_addr, expected_uis)
   M.restart_canonical_addr = canonical_addr
   local bootstrap_addr = vim.v.servername -- Temporary autogenerated address.
+  M.restart_bootstrap_addr = bootstrap_addr
   local poll_ms = 50
   local max_wait_ms = 30000
   local timer = assert(vim.uv.new_timer())
@@ -231,6 +276,7 @@ function M.rebind_after_restart(canonical_addr, expected_uis)
       end
       poll_elapsed = poll_elapsed + poll_ms
       if poll_elapsed >= max_wait_ms then
+        M.restart_bootstrap_addr = nil
         timer:stop()
         timer:close()
         return
@@ -260,6 +306,7 @@ function M.rebind_after_restart(canonical_addr, expected_uis)
                 pcall(vim.fn.serverstop, bootstrap_addr)
               end)
             end
+            M.restart_bootstrap_addr = nil
             timer:stop()
             timer:close()
           end
