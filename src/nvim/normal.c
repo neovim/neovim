@@ -1443,9 +1443,8 @@ static int normal_check(VimState *state)
 
     // Scroll-binding for diff mode may have been postponed until
     // here.  Avoids doing it for every change.
-    if (diff_need_scrollbind) {
-      check_scrollbind(0, 0);
-      diff_need_scrollbind = false;
+    if (curtab->tp_diff_need_scrollbind) {
+      diff_sync_scrollbind(false);
     }
 
     normal_check_folds(s);
@@ -2228,7 +2227,7 @@ void check_scrollbind(linenr_T vtopline_diff, int leftcol_diff)
 
     // do the horizontal scroll
     if (want_hor) {
-      set_leftcol(tgt_leftcol);
+      set_leftcol(curwin, tgt_leftcol);
     }
   }
 
@@ -2857,7 +2856,7 @@ static void nv_zet(cmdarg_T *cap)
   case 'h':
   case K_LEFT:
     if (!curwin->w_p_wrap) {
-      set_leftcol((colnr_T)cap->count1 > curwin->w_leftcol
+      set_leftcol(curwin, (colnr_T)cap->count1 > curwin->w_leftcol
                   ? 0 : curwin->w_leftcol - (colnr_T)cap->count1);
     }
     break;
@@ -2871,7 +2870,7 @@ static void nv_zet(cmdarg_T *cap)
   case 'l':
   case K_RIGHT:
     if (!curwin->w_p_wrap) {
-      set_leftcol(curwin->w_leftcol + (colnr_T)cap->count1);
+      set_leftcol(curwin, curwin->w_leftcol + (colnr_T)cap->count1);
     }
     break;
 

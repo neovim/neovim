@@ -1643,7 +1643,7 @@ static bool do_mousescroll_horiz(colnr_T leftcol)
     curwin->w_cursor.col = 0;
   }
 
-  return set_leftcol(leftcol);
+  return set_leftcol(curwin, leftcol);
 }
 
 /// Normal and Visual modes implementation for scrolling in direction
