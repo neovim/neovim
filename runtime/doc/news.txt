@@ -102,7 +102,10 @@ LSP
     https://microsoft.github.io/language-server-protocol/specifications/lsp/3.18/specification/#textDocument_codeLens
   • `textDocument/bar` …
     https://microsoft.github.io/language-server-protocol/specification/#textDocument_colorPresentation
-• todo
+• |vim.lsp.inlay_hint.action()| to apply actions from certain fields of
+  |lsp-inlay_hint|.
+• |Client:exec_cmd()| returns whether the command was dispatched, and the
+  request ID if it was sent to the server.
 
 LUA
 
