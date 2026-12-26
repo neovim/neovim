@@ -1001,4 +1001,158 @@ void ui_refresh(void)
       eq({ { id = 1, pattern = 1 } }, result)
     end)
   end)
+  describe('TSQueryCursor', function()
+    local function setup_large_c_buffer(nlines)
+      api.nvim_buf_set_lines(
+        0,
+        0,
+        -1,
+        true,
+        vim.split(string.rep('int x = 1;\n', nlines), '\n', { trimempty = true })
+      )
+    end
+
+    local function drain_cursor(mode, timeout_ns)
+      local parser = assert(vim.treesitter.get_parser(0, 'c'))
+      local root = parser:parse()[1]:root()
+      local q = vim.treesitter.query.parse('c', '(identifier) @id')
+      local sr, sc, er, ec = root:range()
+      local cursor = vim._create_ts_querycursor(root, q.query, {
+        start_row = sr,
+        start_col = sc,
+        end_row = er,
+        end_col = ec,
+        timeout_ns = timeout_ns,
+      })
+      local before = cursor:timed_out()
+      local count = 0
+      if mode == 'capture' then
+        while cursor:next_capture() do
+          count = count + 1
+        end
+      else
+        while cursor:next_match() do
+          count = count + 1
+        end
+      end
+      return { before = before, after = cursor:timed_out(), count = count }
+    end
+
+    it('halts next_capture and next_match when timeout_ns expires', function()
+      local nlines = 2000
+      setup_large_c_buffer(nlines)
+
+      for _, mode in ipairs({ 'capture', 'match' }) do
+        local res = exec_lua(drain_cursor, mode, 1)
+        eq(false, res.before)
+        eq(true, res.after)
+        t.ok(res.count < nlines)
+      end
+    end)
+
+    it('halts on CTRL-C without setting timed_out', function()
+      local nlines = 2000
+      setup_large_c_buffer(nlines)
+
+      local res = exec_lua(function()
+        local parser = assert(vim.treesitter.get_parser(0, 'c'))
+        local root = parser:parse()[1]:root()
+        local q = vim.treesitter.query.parse('c', '(identifier) @id')
+        local sr, sc, er, ec = root:range()
+        local cursor = vim._create_ts_querycursor(root, q.query, {
+          start_row = sr,
+          start_col = sc,
+          end_row = er,
+          end_col = ec,
+        })
+        local timer = assert(vim.uv.new_timer())
+        timer:start(0, 0, function()
+          timer:close()
+          vim.api.nvim_input('<C-c>')
+        end)
+        -- Ensure line_breakcheck()'s 20ms poll interval has elapsed before stepping.
+        vim.uv.sleep(25)
+        local count = 0
+        while cursor:next_capture() do
+          count = count + 1
+        end
+        return { timed_out = cursor:timed_out(), count = count }
+      end)
+
+      eq(false, res.timed_out)
+      t.ok(res.count < nlines)
+    end)
+  end)
+  describe('Query iterator timeouts', function()
+    it('halts iter_captures and iter_matches and invokes on_timeout once', function()
+      local nlines = 2000
+      api.nvim_buf_set_lines(
+        0,
+        0,
+        -1,
+        true,
+        vim.split(string.rep('int x = 1;\n', nlines), '\n', { trimempty = true })
+      )
+
+      for _, method in ipairs({ 'iter_captures', 'iter_matches' }) do
+        local res = exec_lua(function(iter_method)
+          local parser = assert(vim.treesitter.get_parser(0, 'c'))
+          local root = parser:parse()[1]:root()
+          local q = vim.treesitter.query.parse('c', '(identifier) @id')
+          local timeouts = 0
+          local iter = q[iter_method](q, root, 0, nil, nil, {
+            timeout = 1e-6, -- 1ns
+            on_timeout = function()
+              timeouts = timeouts + 1
+            end,
+          })
+          local count = 0
+          while iter() do
+            count = count + 1
+          end
+          -- Calling the exhausted iterator again must not fire on_timeout twice.
+          iter()
+          return { count = count, timeouts = timeouts }
+        end, method)
+
+        eq(1, res.timeouts)
+        t.ok(res.count < nlines)
+      end
+    end)
+
+    it('halts when Lua predicates exceed timeout', function()
+      api.nvim_buf_set_lines(
+        0,
+        0,
+        -1,
+        true,
+        vim.split(string.rep('int x = 1;\n', 20), '\n', { trimempty = true })
+      )
+
+      local res = exec_lua(function()
+        vim.treesitter.query.add_predicate('slow-false?', function()
+          vim.uv.sleep(5)
+          return false
+        end, { force = true })
+        local parser = assert(vim.treesitter.get_parser(0, 'c'))
+        local root = parser:parse()[1]:root()
+        local q = vim.treesitter.query.parse('c', '((identifier) @id (#slow-false? @id))')
+        local timeouts = 0
+        local count = 0
+        for _ in
+          q:iter_captures(root, 0, nil, nil, {
+            timeout = 10,
+            on_timeout = function()
+              timeouts = timeouts + 1
+            end,
+          })
+        do
+          count = count + 1
+        end
+        return { timeouts = timeouts, count = count }
+      end)
+
+      eq({ timeouts = 1, count = 0 }, res)
+    end)
+  end)
 end)

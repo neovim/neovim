@@ -136,6 +136,9 @@ TERMINAL
 TREESITTER
 
 • |Query:iter_matches()| supports specifying starting and ending columns.
+• Treesitter highlighting and injection queries now respect 'redrawtime'.
+• |Query:iter_captures()| and |Query:iter_matches()| accept `timeout` and
+  `on_timeout` options.
 
 TUI
 

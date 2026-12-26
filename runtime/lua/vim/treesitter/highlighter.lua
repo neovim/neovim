@@ -3,12 +3,19 @@ local query = vim.treesitter.query
 local Range = require('vim.treesitter._range')
 local cmp_lt = Range.cmp_pos.lt
 local cmp_ge = Range.cmp_pos.ge
+local hrtime = vim.uv.hrtime
 
 local ns = api.nvim_create_namespace('nvim.treesitter.highlighter')
 -- Intra-line conceal, apart from `ns`, where on_range_impl() looks up `conceal_lines` marks.
 local conceal_ns = api.nvim_create_namespace('nvim.treesitter.highlighter.conceal')
 
 ---@alias vim.treesitter.highlighter.Iter fun(end_line: integer|nil, end_col: integer|nil): integer, TSNode, vim.treesitter.query.TSMetadata, TSQueryMatch, TSTree
+
+---@return integer?
+local function redraw_deadline()
+  local rdt = vim.o.redrawtime
+  return rdt > 0 and (hrtime() + rdt * 1000000) or nil
+end
 
 ---@class (private) vim.treesitter.highlighter.Query
 ---@field private _query vim.treesitter.Query?
@@ -71,7 +78,7 @@ end
 ---@field private orig_spelloptions string
 --- A map from window ID to highlight states.
 --- This state is kept during rendering across each line update.
----@field private _highlight_states vim.treesitter.highlighter.State[]
+---@field package _highlight_states vim.treesitter.highlighter.State[]
 ---@field private _queries table<string,vim.treesitter.highlighter.Query>
 --- Whether a query of the tree can conceal text. Only turns on: a row parse drops the injected
 --- trees outside the row.
@@ -87,11 +94,21 @@ end
 ---@field private redraw_count integer
 --- A map from window ID to whether we are currently parsing that window asynchronously
 ---@field parsing boolean
+---@field package _timed_out boolean
+---@field private _deadline integer?
 local TSHighlighter = {
   active = {},
 }
 
 TSHighlighter.__index = TSHighlighter
+
+--- Returns the active highlighter for {buf} if it has not timed out.
+---@param buf integer
+---@return vim.treesitter.highlighter?
+local function get_active(buf)
+  local self = TSHighlighter.active[buf]
+  return self and not self._timed_out and self or nil
+end
 
 ---@nodoc
 ---
@@ -111,6 +128,9 @@ function TSHighlighter.new(tree, opts)
   local existing = TSHighlighter.active[source]
   if existing then
     if existing.tree == tree then
+      if existing:_reset_timeout() then
+        api.nvim__redraw({ buf = source, valid = false, flush = false })
+      end
       return existing
     end
     existing:destroy()
@@ -153,6 +173,8 @@ function TSHighlighter.new(tree, opts)
   self._queries = {}
   self._highlight_states = {}
   self.parsing = false
+  self._timed_out = false
+  self._deadline = nil
 
   -- Queries for a specific language can be overridden by a custom
   -- string query... if one is not provided it will be looked up by file.
@@ -310,6 +332,30 @@ function TSHighlighter:on_detach()
 end
 
 ---@package
+function TSHighlighter:_on_timeout()
+  if self._timed_out then
+    return
+  end
+  self._timed_out = true
+  self.parsing = false
+  vim.schedule(function()
+    if TSHighlighter.active[self.bufnr] == self then
+      vim.notify("'redrawtime' exceeded, treesitter highlighting disabled", vim.log.levels.WARN)
+    end
+  end)
+end
+
+---@private
+function TSHighlighter:_reset_timeout()
+  if not self._timed_out then
+    return false
+  end
+  self._timed_out = false
+  self._conceal_checked = {}
+  return true
+end
+
+---@package
 ---@param changes Range6[]
 function TSHighlighter:on_changedtree(changes)
   if TSHighlighter.active[self.bufnr] ~= self then
@@ -394,6 +440,7 @@ end
 ---@param on_spell boolean
 ---@param on_conceal boolean
 ---@param on_conceal_intra boolean? Add the intra-line conceal of row `range_start_row`.
+---@param deadline integer? Monotonic hrtime() deadline in nanoseconds.
 local function on_range_impl(
   self,
   buf,
@@ -403,7 +450,8 @@ local function on_range_impl(
   range_end_col,
   on_spell,
   on_conceal,
-  on_conceal_intra
+  on_conceal_intra,
+  deadline
 )
   local conceal_range ---@type Range4?
   if on_conceal_intra then
@@ -430,7 +478,7 @@ local function on_range_impl(
   local skip_until_col = 0
 
   local subtree_counter = 0
-  self:for_each_highlight_state(function(state)
+  for _, state in ipairs(self._highlight_states) do
     subtree_counter = subtree_counter + 1
     local root_range = state.root_range
 
@@ -443,139 +491,151 @@ local function on_range_impl(
         skip_until_row = root_range[1]
         skip_until_col = root_range[2]
       end
-      return
-    end
+    else
+      local tree_region = state.tstree:included_ranges(true)
 
-    local tree_region = state.tstree:included_ranges(true)
+      local next_row = state.next_row
+      local next_col = state.next_col
+      local hl_query = assert(state.highlighter_query:query())
 
-    local next_row = state.next_row
-    local next_col = state.next_col
-    local hl_query = assert(state.highlighter_query:query())
-
-    if state.iter == nil or cmp_lt(next_row, next_col, range_start_row, range_start_col) then
-      local root_node = state.tstree:root()
-      -- Mainly used to skip over folds
-
-      -- TODO(lewis6991): Creating a new iterator loses the cached predicate results for query
-      -- matches. Move this logic inside iter_captures() so we can maintain the cache.
-      state.iter = hl_query:iter_captures(
-        root_node,
-        self.bufnr,
-        range_start_row,
-        root_range[3],
-        { start_col = range_start_col, end_col = root_range[4] }
-      )
-    end
-
-    local captures = hl_query.captures
-
-    while cmp_lt(next_row, next_col, range_end_row, range_end_col) do
-      local capture, node, metadata, match = state.iter(range_end_row, range_end_col)
-      if not node then
-        next_row = vim._maxint
-        next_col = vim._maxint
-        break
-      end
-
-      local outer_range = vim.treesitter.get_range(node, buf, metadata and metadata[capture])
-      if cmp_lt(next_row, next_col, outer_range[1], outer_range[2]) then
-        next_row = outer_range[1]
-        next_col = outer_range[2]
-      end
-
-      if not capture then
-        break
-      end
-
-      for _, range in ipairs(tree_region) do
-        ---@type Range4|Range6|nil
-        local intersection = Range.intersection(range, outer_range)
-        if intersection then
-          local start_row, start_col, end_row, end_col = Range.unpack4(intersection)
-
-          local hl = state.highlighter_query:get_hl_from_capture(capture)
-
-          local capture_name = assert(captures[capture])
-
-          local spell, spell_pri_offset = get_spell(capture_name)
-
-          -- The "conceal" attribute can be set at the pattern level or on a particular capture
-          local conceal = metadata.conceal ---@type boolean|string?
-          if conceal == nil and metadata[capture] then
-            conceal = metadata[capture].conceal
+      if state.iter == nil or cmp_lt(next_row, next_col, range_start_row, range_start_col) then
+        local timeout ---@type number?
+        if deadline then
+          local remaining_ns = deadline - hrtime()
+          if remaining_ns <= 0 then
+            self:_on_timeout()
+            return false
           end
-          if capture_name == 'noconceal' then
-            conceal = false
+          timeout = remaining_ns / 1e6
+        end
+        local root_node = state.tstree:root()
+        -- Mainly used to skip over folds
+
+        -- TODO(lewis6991): Creating a new iterator loses the cached predicate results for query
+        -- matches. Move this logic inside iter_captures() so we can maintain the cache.
+        state.iter = hl_query:iter_captures(root_node, self.bufnr, range_start_row, root_range[3], {
+          start_col = range_start_col,
+          end_col = root_range[4],
+          timeout = timeout,
+          on_timeout = function()
+            self:_on_timeout()
+          end,
+        })
+      end
+
+      local captures = hl_query.captures
+
+      while cmp_lt(next_row, next_col, range_end_row, range_end_col) do
+        local capture, node, metadata, match = state.iter(range_end_row, range_end_col)
+        if not node then
+          if self._timed_out then
+            return false
           end
-          local conceal_pri_offset = conceal == false and 1 or 0
+          next_row = vim._maxint
+          next_col = vim._maxint
+          break
+        end
 
-          -- The "priority" attribute can be set at the pattern level or on a particular capture
-          local priority = (
-            vim._tointeger(metadata.priority or metadata[capture] and metadata[capture].priority)
-            or vim.hl.priorities.treesitter
-          )
-            + spell_pri_offset
-            + conceal_pri_offset
+        local outer_range = vim.treesitter.get_range(node, buf, metadata and metadata[capture])
+        if cmp_lt(next_row, next_col, outer_range[1], outer_range[2]) then
+          next_row = outer_range[1]
+          next_col = outer_range[2]
+        end
 
-          local url = get_url(match, buf, capture, metadata)
+        if not capture then
+          break
+        end
 
-          if hl and not on_conceal and (not on_spell or spell ~= nil) then
-            -- Workaround for #35814: ensure the range is within buffer bounds,
-            -- allowing the last line if end_col is 0.
-            -- TODO(skewb1k): investigate a proper concurrency-safe handling of extmarks.
-            if (end_row + (end_col > 0 and 1 or 0)) <= api.nvim_buf_line_count(buf) then
-              api.nvim_buf_set_extmark(buf, ns, start_row, start_col, {
-                end_row = end_row,
-                end_col = end_col,
-                hl_group = hl,
-                ephemeral = true,
-                priority = priority,
-                conceal = conceal,
-                spell = spell,
-                url = url,
-                _subpriority = subtree_counter,
+        for _, range in ipairs(tree_region) do
+          ---@type Range4|Range6|nil
+          local intersection = Range.intersection(range, outer_range)
+          if intersection then
+            local start_row, start_col, end_row, end_col = Range.unpack4(intersection)
+
+            local hl = state.highlighter_query:get_hl_from_capture(capture)
+
+            local capture_name = assert(captures[capture])
+
+            local spell, spell_pri_offset = get_spell(capture_name)
+
+            -- The "conceal" attribute can be set at the pattern level or on a particular capture
+            local conceal = metadata.conceal ---@type boolean|string?
+            if conceal == nil and metadata[capture] then
+              conceal = metadata[capture].conceal
+            end
+            if capture_name == 'noconceal' then
+              conceal = false
+            end
+            local conceal_pri_offset = conceal == false and 1 or 0
+
+            -- The "priority" attribute can be set at the pattern level or on a particular capture
+            local priority = (
+              vim._tointeger(metadata.priority or metadata[capture] and metadata[capture].priority)
+              or vim.hl.priorities.treesitter
+            )
+              + spell_pri_offset
+              + conceal_pri_offset
+
+            local url = get_url(match, buf, capture, metadata)
+
+            if hl and not on_conceal and (not on_spell or spell ~= nil) then
+              -- Workaround for #35814: ensure the range is within buffer bounds,
+              -- allowing the last line if end_col is 0.
+              -- TODO(skewb1k): investigate a proper concurrency-safe handling of extmarks.
+              if (end_row + (end_col > 0 and 1 or 0)) <= api.nvim_buf_line_count(buf) then
+                api.nvim_buf_set_extmark(buf, ns, start_row, start_col, {
+                  end_row = end_row,
+                  end_col = end_col,
+                  hl_group = hl,
+                  ephemeral = true,
+                  priority = priority,
+                  conceal = conceal,
+                  spell = spell,
+                  url = url,
+                  _subpriority = subtree_counter,
+                })
+              end
+            end
+
+            if
+              (metadata.conceal_lines or metadata[capture] and metadata[capture].conceal_lines)
+              and #api.nvim_buf_get_extmarks(buf, ns, { start_row, 0 }, { start_row, 0 }) == 0
+            then
+              api.nvim_buf_set_extmark(buf, ns, start_row, 0, {
+                -- Inclusive, unlike the capture's end: a capture ending at column 0 excludes that row.
+                end_line = end_col == 0 and math.max(start_row, end_row - 1) or end_row,
+                conceal_lines = '',
               })
             end
-          end
 
-          if
-            (metadata.conceal_lines or metadata[capture] and metadata[capture].conceal_lines)
-            and #api.nvim_buf_get_extmarks(buf, ns, { start_row, 0 }, { start_row, 0 }) == 0
-          then
-            api.nvim_buf_set_extmark(buf, ns, start_row, 0, {
-              -- Inclusive, unlike the capture's end: a capture ending at column 0 excludes that row.
-              end_line = end_col == 0 and math.max(start_row, end_row - 1) or end_row,
-              conceal_lines = '',
-            })
-          end
-
-          -- Clip only intra-line conceal; conceal_lines needs the full capture range.
-          if conceal_range and hl and conceal ~= nil then
-            local intra_range =
-              Range.intersection({ start_row, start_col, end_row, end_col }, conceal_range)
-            if intra_range then
-              local sr, sc, er, ec = Range.unpack4(intra_range)
-              api.nvim_buf_set_extmark(buf, conceal_ns, sr, sc, {
-                end_row = er,
-                end_col = ec,
-                conceal = conceal,
-                undo_restore = false,
-                _conceal_continuation = conceal ~= false and (sr ~= start_row or sc ~= start_col),
-                priority = priority,
-              })
+            -- Clip only intra-line conceal; conceal_lines needs the full capture range.
+            if conceal_range and hl and conceal ~= nil then
+              local intra_range =
+                Range.intersection({ start_row, start_col, end_row, end_col }, conceal_range)
+              if intra_range then
+                local sr, sc, er, ec = Range.unpack4(intra_range)
+                api.nvim_buf_set_extmark(buf, conceal_ns, sr, sc, {
+                  end_row = er,
+                  end_col = ec,
+                  conceal = conceal,
+                  undo_restore = false,
+                  _conceal_continuation = conceal ~= false and (sr ~= start_row or sc ~= start_col),
+                  priority = priority,
+                })
+              end
             end
           end
         end
       end
-    end
 
-    state.next_row = next_row
-    state.next_col = next_col
-    if cmp_lt(next_row, next_col, skip_until_row, skip_until_col) then
-      skip_until_row = next_row
-      skip_until_col = next_col
+      state.next_row = next_row
+      state.next_col = next_col
+      if cmp_lt(next_row, next_col, skip_until_row, skip_until_col) then
+        skip_until_row = next_row
+        skip_until_col = next_col
+      end
     end
-  end)
+  end
   return skip_until_row, skip_until_col
 end
 
@@ -586,12 +646,12 @@ end
 ---@param er integer
 ---@param ec integer
 function TSHighlighter._on_range(_, _, buf, br, bc, er, ec, _)
-  local self = TSHighlighter.active[buf]
+  local self = get_active(buf)
   if not self then
     return
   end
 
-  return on_range_impl(self, buf, br, bc, er, ec, false, false)
+  return on_range_impl(self, buf, br, bc, er, ec, false, false, nil, self._deadline)
 end
 
 ---@private
@@ -599,7 +659,7 @@ end
 ---@param srow integer
 ---@param erow integer
 function TSHighlighter._on_spell_nav(_, _, buf, srow, _, erow, _)
-  local self = TSHighlighter.active[buf]
+  local self = get_active(buf)
   if not self then
     return
   end
@@ -610,7 +670,7 @@ function TSHighlighter._on_spell_nav(_, _, buf, srow, _, erow, _)
   local search_erow = math.max(erow, srow + 1)
   self:prepare_highlight_states(srow, erow)
 
-  on_range_impl(self, buf, srow, 0, search_erow, 0, true, false)
+  on_range_impl(self, buf, srow, 0, search_erow, 0, true, false, nil, redraw_deadline())
   self._highlight_states = highlight_states
 end
 
@@ -621,7 +681,7 @@ end
 ---@param buf integer
 ---@param row integer
 function TSHighlighter._on_conceal(event, win, buf, row)
-  local self = TSHighlighter.active[buf]
+  local self = get_active(buf)
   local checked = self and self._conceal_checked[row]
   if not self or checked then
     return
@@ -648,15 +708,19 @@ function TSHighlighter._on_conceal(event, win, buf, row)
   api.nvim_buf_clear_namespace(buf, ns, row, row + 1)
   api.nvim_buf_clear_namespace(buf, conceal_ns, row, row + 1)
   self:prepare_highlight_states(row, row)
-  on_range_impl(self, buf, row, 0, row + 1, 0, false, true, intra)
-  -- This row's query need not return the capture of a `conceal_lines` mark that spans other rows
-  -- (e.g. moved by `#offset!`, or shrunk by an edit there): query its rows.
-  for _, mark in ipairs(marks) do
-    local srow, erow = mark[2], assert(mark[4]).end_row or mark[2]
-    if #api.nvim_buf_get_extmarks(buf, ns, { srow, 0 }, { srow, 0 }, {}) == 0 then
-      self.tree:parse({ srow, erow + 1 })
-      self:prepare_highlight_states(srow, erow)
-      on_range_impl(self, buf, srow, 0, erow + 1, 0, false, true)
+  local deadline = redraw_deadline()
+  if on_range_impl(self, buf, row, 0, row + 1, 0, false, true, intra, deadline) ~= false then
+    -- This row's query need not return the capture of a `conceal_lines` mark that spans other rows
+    -- (e.g. moved by `#offset!`, or shrunk by an edit there): query its rows.
+    for _, mark in ipairs(marks) do
+      local srow, erow = mark[2], assert(mark[4]).end_row or mark[2]
+      if #api.nvim_buf_get_extmarks(buf, ns, { srow, 0 }, { srow, 0 }, {}) == 0 then
+        self.tree:parse({ srow, erow + 1 })
+        self:prepare_highlight_states(srow, erow)
+        if on_range_impl(self, buf, srow, 0, erow + 1, 0, false, true, nil, deadline) == false then
+          break
+        end
+      end
     end
   end
   self._highlight_states = highlight_states
@@ -667,10 +731,11 @@ end
 ---@param topline integer
 ---@param botline integer
 function TSHighlighter._on_win(_, _, buf, topline, botline)
-  local self = TSHighlighter.active[buf]
+  local self = get_active(buf)
   if not self then
     return false
   end
+  self._deadline = redraw_deadline()
   if not self.parsing then
     self.redraw_count = self.redraw_count + 1
     self:prepare_highlight_states(topline, botline)
@@ -684,12 +749,22 @@ function TSHighlighter._on_win(_, _, buf, topline, botline)
   return next(self._highlight_states) ~= nil
 end
 
+---@private
+function TSHighlighter._on_clear()
+  for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
+    local highlighter = TSHighlighter.active[api.nvim_win_get_buf(win)]
+    if highlighter then
+      highlighter:_reset_timeout()
+    end
+  end
+end
+
 function TSHighlighter._on_start()
   local buf_ranges = {} ---@type table<integer, Range[]>
   local buf_conceal = {} ---@type table<integer, boolean>
   for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
     local buf = api.nvim_win_get_buf(win)
-    if TSHighlighter.active[buf] then
+    if get_active(buf) then
       if not buf_ranges[buf] then
         buf_ranges[buf] = {}
       end
@@ -711,16 +786,21 @@ function TSHighlighter._on_start()
         -- Conceal sets the 'wrap' layout, which must not wait for an async parse.
         highlighter.tree:parse(ranges)
       else
-        highlighter.parsing = highlighter.parsing
-          or nil
-            == highlighter.tree:parse(ranges, function(err, trees)
-              -- Do not retry after an error: it skips highlighting in all windows.
-              highlighter.parsing = highlighter.parsing or err ~= nil
-              if trees and highlighter.parsing and TSHighlighter.active[buf] == highlighter then
-                highlighter.parsing = false
-                api.nvim__redraw({ buf = buf, valid = false, flush = false })
-              end
-            end)
+        local parsed = highlighter.tree:parse(ranges, function(err, trees)
+          if TSHighlighter.active[buf] ~= highlighter then
+            return
+          end
+          if err == 'TIMEOUT' then
+            highlighter:_on_timeout()
+          elseif err ~= nil then
+            -- Do not retry after an error: it skips highlighting in all windows.
+            highlighter.parsing = true
+          elseif trees and highlighter.parsing then
+            highlighter.parsing = false
+            api.nvim__redraw({ buf = buf, valid = false, flush = false })
+          end
+        end)
+        highlighter.parsing = highlighter.parsing or (not parsed and not highlighter._timed_out)
       end
     end
   end
@@ -733,6 +813,7 @@ api.nvim_set_decoration_provider(ns, {
   _on_spell_nav = TSHighlighter._on_spell_nav,
   _on_conceal_line = TSHighlighter._on_conceal,
   _on_conceal = TSHighlighter._on_conceal,
+  _on_clear = TSHighlighter._on_clear,
 })
 
 return TSHighlighter

@@ -1813,7 +1813,11 @@ Query:iter_captures({node}, {source}, {start_row}, {end_row}, {opts})  *Query:it
                      • max_start_depth (integer) if non-zero, sets the maximum
                        start depth for each match. This is used to prevent
                        traversing too deep into a tree.
+                     • on_timeout (fun()) Callback invoked once if iteration
+                       halts due to `timeout`.
                      • start_col (integer) Starting column for the search.
+                     • timeout (number) Maximum time in milliseconds before
+                       iteration halts (`0` or `nil` for no limit).
 
     Return: ~
         (`fun(end_line: integer?, end_col: integer?): integer, TSNode, vim.treesitter.query.TSMetadata, TSQueryMatch, TSTree`)
@@ -1857,7 +1861,11 @@ Query:iter_matches({node}, {source}, {start}, {stop}, {opts})  *Query:iter_match
                   • max_start_depth (integer) if non-zero, sets the maximum
                     start depth for each match. This is used to prevent
                     traversing too deep into a tree.
+                  • on_timeout (fun()) Callback invoked once if iteration
+                    halts due to `timeout`.
                   • start_col (integer) Starting column for the search.
+                  • timeout (number) Maximum time in milliseconds before
+                    iteration halts (`0` or `nil` for no limit).
 
     Return: ~
         (`fun(): integer, table<integer, TSNode[]>, vim.treesitter.query.TSMetadata, TSTree`)
