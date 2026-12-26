@@ -289,7 +289,9 @@ describe('server', function()
         any = 'pid ' .. select(2, server:request('nvim_call_function', 'getpid', {})),
       })
       tt.feed_data(':restart! echo "restarted" v:servername\r')
-      screen:expect({ any = 'restarted 127.0.0.1:%d+', none = vim.pesc(addr) })
+      -- On Windows, v:servername is a temporary address at this point.
+      local new_addr = is_os('win') and '//%./pipe/' or '127.0.0.1:%d+'
+      screen:expect({ any = 'restarted ' .. new_addr, none = vim.pesc(addr) })
       tt.feed_data(':qall!\r')
       tt.expect_exitcode(0)
     end)
