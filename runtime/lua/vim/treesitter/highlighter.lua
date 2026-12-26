@@ -8,12 +8,33 @@ local ns = api.nvim_create_namespace('nvim.treesitter.highlighter')
 -- Intra-line conceal, apart from `ns`, where on_range_impl() looks up `conceal_lines` marks.
 local conceal_ns = api.nvim_create_namespace('nvim.treesitter.highlighter.conceal')
 
----@alias vim.treesitter.highlighter.Iter fun(end_line: integer|nil, end_col: integer|nil): integer, TSNode, vim.treesitter.query.TSMetadata, TSQueryMatch, TSTree
+---@nodoc
+---@class vim.treesitter.highlighter.Info
+--- The range of the highlight
+---@field range Range6
+--- Highlight |group-name|
+---@field hl_group string
+--- Highlight priority |treesitter-highlight-priority|
+---@field priority integer
+--- Highlight conceal |treesitter-highlight-conceal|
+---@field conceal boolean|string?
+--- Highlight conceal lines |treesitter-highlight-conceal|
+---@field conceal_lines string?
+--- Highlight spell/nospell |treesitter-highlight-spell|
+---   - If `true` then `@spell` is set
+---   - If `false` then `@nospell` is set
+---   - If `nil` then neither `@spell` nor `@nospell` is set
+---@field spell boolean?
+--- Extmark URL, see "url" option at |nvim_buf_set_extmark()|
+---@field url string?
+
+---@alias vim.treesitter.highlighter.Iter fun(end_line: integer|nil, end_col: integer|nil):
+---vim.treesitter.highlighter.Info?, TSNode?
 
 ---@class (private) vim.treesitter.highlighter.Query
 ---@field private _query vim.treesitter.Query?
 ---@field private lang string
----@field private hl_cache table<integer,integer>
+---@field hl_cache table<string,integer>
 local TSHighlighterQuery = {}
 TSHighlighterQuery.__index = TSHighlighterQuery
 
@@ -24,7 +45,7 @@ TSHighlighterQuery.__index = TSHighlighterQuery
 function TSHighlighterQuery.new(lang, query_string)
   local self = setmetatable({}, TSHighlighterQuery)
   self.lang = lang
-  self.hl_cache = {}
+  self.hl_cache = vim.defaulttable(api.nvim_get_hl_id_by_name)
 
   if query_string then
     self._query = query.parse(lang, query_string)
@@ -33,22 +54,6 @@ function TSHighlighterQuery.new(lang, query_string)
   end
 
   return self
-end
-
----@package
----@param capture integer
----@return integer?
-function TSHighlighterQuery:get_hl_from_capture(capture)
-  if not self.hl_cache[capture] then
-    local name = assert(assert(self._query).captures[capture])
-    local id = 0
-    if not vim.startswith(name, '_') then
-      id = api.nvim_get_hl_id_by_name('@' .. name .. '.' .. self.lang)
-    end
-    self.hl_cache[capture] = id
-  end
-
-  return self.hl_cache[capture]
 end
 
 ---@nodoc
@@ -346,11 +351,11 @@ function TSHighlighter:get_query(lang)
 end
 
 --- @param match TSQueryMatch
---- @param bufnr integer
+--- @param source integer|string
 --- @param capture integer
 --- @param metadata vim.treesitter.query.TSMetadata
 --- @return string?
-local function get_url(match, bufnr, capture, metadata)
+local function get_url(match, source, capture, metadata)
   ---@type string|integer|nil
   local url = metadata[capture] and metadata[capture].url
 
@@ -368,7 +373,7 @@ local function get_url(match, bufnr, capture, metadata)
   -- from the first.
   local other_node = assert(captures[url][1])
 
-  return vim.treesitter.get_node_text(other_node, bufnr, {
+  return vim.treesitter.get_node_text(other_node, source, {
     metadata = metadata[url],
   })
 end
@@ -383,6 +388,71 @@ local function get_spell(capture_name)
     return false, 1
   end
   return nil, 0
+end
+
+---@param hl_query vim.treesitter.Query
+---@param root_node TSNode
+---@param source integer|string
+---@param start_row integer?
+---@param end_row integer?
+---@param opts table?
+---@return vim.treesitter.highlighter.Iter
+function TSHighlighter._iter_hl_info(hl_query, root_node, source, start_row, end_row, opts)
+  local iter = hl_query:iter_captures(root_node, source, start_row, end_row, opts)
+
+  return function(end_line, end_col)
+    local capture, node, metadata, match = iter(end_line, end_col)
+    if not node then
+      return
+    end
+
+    if not capture then
+      return nil, node
+    end
+
+    local range = vim.treesitter.get_range(node, source, metadata and metadata[capture])
+
+    local capture_name = assert(hl_query.captures[capture])
+
+    local hl_group = capture_name
+    if not vim.startswith(hl_group, '_') then
+      hl_group = '@' .. hl_group .. '.' .. hl_query.lang
+    end
+
+    local spell, spell_pri_offset = get_spell(capture_name)
+
+    local conceal = metadata.conceal ---@type boolean|string?
+    if conceal == nil and metadata[capture] then
+      conceal = metadata[capture].conceal
+    end
+    if capture_name == 'noconceal' then
+      conceal = false
+    end
+    local conceal_pri_offset = conceal == false and 1 or 0
+
+    local conceal_lines = metadata.conceal_lines
+      or metadata[capture] and metadata[capture].conceal_lines
+
+    local priority = (
+      tonumber(metadata.priority or metadata[capture] and metadata[capture].priority)
+      or vim.highlight.priorities.treesitter
+    )
+      + spell_pri_offset
+      + conceal_pri_offset
+
+    local url = get_url(match, source, capture, metadata)
+
+    return {
+      range = range,
+      hl_group = hl_group,
+      priority = priority,
+      conceal = conceal,
+      conceal_lines = conceal_lines,
+      spell = spell,
+      url = url,
+    },
+      node
+  end
 end
 
 ---@param self vim.treesitter.highlighter
@@ -458,7 +528,8 @@ local function on_range_impl(
 
       -- TODO(lewis6991): Creating a new iterator loses the cached predicate results for query
       -- matches. Move this logic inside iter_captures() so we can maintain the cache.
-      state.iter = hl_query:iter_captures(
+      state.iter = TSHighlighter._iter_hl_info(
+        hl_query,
         root_node,
         self.bufnr,
         range_start_row,
@@ -467,23 +538,21 @@ local function on_range_impl(
       )
     end
 
-    local captures = hl_query.captures
-
     while cmp_lt(next_row, next_col, range_end_row, range_end_col) do
-      local capture, node, metadata, match = state.iter(range_end_row, range_end_col)
+      local info, node = state.iter(range_end_row, range_end_col)
       if not node then
         next_row = vim._maxint
         next_col = vim._maxint
         break
       end
 
-      local outer_range = vim.treesitter.get_range(node, buf, metadata and metadata[capture])
+      local outer_range = info and info.range or vim.treesitter.get_range(node, self.bufnr)
       if cmp_lt(next_row, next_col, outer_range[1], outer_range[2]) then
         next_row = outer_range[1]
         next_col = outer_range[2]
       end
 
-      if not capture then
+      if not info then
         break
       end
 
@@ -493,33 +562,12 @@ local function on_range_impl(
         if intersection then
           local start_row, start_col, end_row, end_col = Range.unpack4(intersection)
 
-          local hl = state.highlighter_query:get_hl_from_capture(capture)
+          local conceal = info.conceal
+          local spell = info.spell
+          local priority = info.priority
+          local url = info.url
 
-          local capture_name = assert(captures[capture])
-
-          local spell, spell_pri_offset = get_spell(capture_name)
-
-          -- The "conceal" attribute can be set at the pattern level or on a particular capture
-          local conceal = metadata.conceal ---@type boolean|string?
-          if conceal == nil and metadata[capture] then
-            conceal = metadata[capture].conceal
-          end
-          if capture_name == 'noconceal' then
-            conceal = false
-          end
-          local conceal_pri_offset = conceal == false and 1 or 0
-
-          -- The "priority" attribute can be set at the pattern level or on a particular capture
-          local priority = (
-            vim._tointeger(metadata.priority or metadata[capture] and metadata[capture].priority)
-            or vim.hl.priorities.treesitter
-          )
-            + spell_pri_offset
-            + conceal_pri_offset
-
-          local url = get_url(match, buf, capture, metadata)
-
-          if hl and not on_conceal and (not on_spell or spell ~= nil) then
+          if not on_conceal and (not on_spell or spell ~= nil) then
             -- Workaround for #35814: ensure the range is within buffer bounds,
             -- allowing the last line if end_col is 0.
             -- TODO(skewb1k): investigate a proper concurrency-safe handling of extmarks.
@@ -527,7 +575,7 @@ local function on_range_impl(
               api.nvim_buf_set_extmark(buf, ns, start_row, start_col, {
                 end_row = end_row,
                 end_col = end_col,
-                hl_group = hl,
+                hl_group = state.highlighter_query.hl_cache[info.hl_group],
                 ephemeral = true,
                 priority = priority,
                 conceal = conceal,
@@ -539,7 +587,7 @@ local function on_range_impl(
           end
 
           if
-            (metadata.conceal_lines or metadata[capture] and metadata[capture].conceal_lines)
+            info.conceal_lines
             and #api.nvim_buf_get_extmarks(buf, ns, { start_row, 0 }, { start_row, 0 }) == 0
           then
             api.nvim_buf_set_extmark(buf, ns, start_row, 0, {
@@ -550,7 +598,7 @@ local function on_range_impl(
           end
 
           -- Clip only intra-line conceal; conceal_lines needs the full capture range.
-          if conceal_range and hl and conceal ~= nil then
+          if conceal_range and conceal ~= nil then
             local intra_range =
               Range.intersection({ start_row, start_col, end_row, end_col }, conceal_range)
             if intra_range then
