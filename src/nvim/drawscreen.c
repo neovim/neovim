@@ -1517,6 +1517,8 @@ static void win_update(win_T *wp)
 
   win_extmark_arr.size = 0;
 
+  const linenr_T old_botline = wp->w_botline;
+
   win_redr_init(wp);
 
   if (buf->terminal && terminal_suspended(buf->terminal)) {
@@ -2411,8 +2413,6 @@ redr_statuscol:
     syntax_end_parsing(wp, syntax_last_parsed + 1);
   }
 
-  const linenr_T old_botline = wp->w_botline;
-
   // If we didn't hit the end of the file, and we didn't finish the last
   // line we were working on, then the line didn't fit.
   wp->w_empty_rows = 0;
@@ -2524,9 +2524,14 @@ redr_statuscol:
     // changes are relevant).
     wp->w_valid |= VALID_BOTLINE;
     wp->w_viewport_invalid = true;
-    if (wp == curwin && wp->w_botline != old_botline && !recursive) {
+    update_topline_for_botline(wp, old_botline);
+    const bool topline_stale =
+      (wp->w_valid & (VALID_TOPLINE | VALID_TOPLINE_AP)) == VALID_TOPLINE_AP;
+    if (wp == curwin && (wp->w_botline != old_botline || topline_stale) && !recursive) {
       recursive = true;
-      curwin->w_valid &= ~VALID_TOPLINE;
+      const int save_must_redraw = must_redraw;
+      must_redraw = 0;
+      curwin->w_valid &= ~(VALID_TOPLINE | VALID_TOPLINE_AP);
       update_topline(curwin);  // may invalidate w_botline again
       // New redraw either due to updated topline or reset skipcol.
       if (must_redraw != 0) {
@@ -2534,10 +2539,11 @@ redr_statuscol:
         const bool mod_set = curbuf->b_mod_set;
         curbuf->b_mod_set = false;
         curs_columns(curwin, true);
-        win_update(curwin);
         must_redraw = 0;
+        win_update(curwin);
         curbuf->b_mod_set = mod_set;
       }
+      must_redraw = MAX(must_redraw, save_must_redraw);
       recursive = false;
     }
   }

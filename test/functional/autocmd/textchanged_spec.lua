@@ -1,5 +1,6 @@
 local t = require('test.testutil')
 local n = require('test.functional.testnvim')()
+local Screen = require('test.functional.ui.screen')
 
 local it, finally = t.it, t.finally
 local clear = n.clear
@@ -211,4 +212,53 @@ it('TextChangedI and TextChanged', function()
   validate_mixed_textchangedi('C')
   validate_mixed_textchangedi('s')
   validate_mixed_textchangedi('S')
+end)
+
+it("keeps cursor onscreen when TextChanged autocmd calls line('w$')", function()
+  clear()
+  local screen = Screen.new(40, 8)
+  screen:set_default_attr_ids({
+    [1] = { bold = true, reverse = true },
+    [2] = { bold = true },
+  })
+  exec([[
+    set laststatus=2 wrap
+    call setline(1, range(10))
+    autocmd TextChangedI * ++once call line('w$')
+    autocmd TextChanged * call line('w$')
+  ]])
+  feed('G')
+  screen:expect([[
+    4                                       |
+    5                                       |
+    6                                       |
+    7                                       |
+    8                                       |
+    ^9                                       |
+    {1:[No Name] [+]                           }|
+                                            |
+  ]])
+  feed('45Ax')
+  screen:expect([[
+    4                                       |
+    5                                       |
+    6                                       |
+    7                                       |
+    8                                       |
+    9x^                                      |
+    {1:[No Name] [+]                           }|
+    {2:-- INSERT --}                            |
+  ]])
+  feed('<Esc>')
+  screen:expect([[
+    5                                       |
+    6                                       |
+    7                                       |
+    8                                       |
+    9xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|
+    xxxxx^x                                  |
+    {1:[No Name] [+]                           }|
+                                            |
+  ]])
+  eq({ 6, 6, 10, 10 }, eval('[winline(), winheight(0), line("."), line("w$")]'))
 end)

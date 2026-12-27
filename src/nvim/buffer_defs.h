@@ -51,7 +51,13 @@ typedef struct {
 #define VALID_CROW      0x10    // w_cline_row is valid
 #define VALID_BOTLINE   0x20    // w_botline and w_empty_rows are valid
 #define VALID_BOTLINE_AP 0x40   // w_botline is approximated
-#define VALID_TOPLINE   0x80    // w_topline is valid (for cursor position)
+// VALID_TOPLINE    VALID_TOPLINE_AP
+//     on       off     w_topline is valid (with exact w_botline or bound view)
+//     on       on      w_topline validated while w_botline was invalid/approximated
+//     off      on      w_topline needs revalidation after w_botline changed
+//     off      off     w_topline not valid
+#define VALID_TOPLINE    0x80   // w_topline is valid (for cursor position)
+#define VALID_TOPLINE_AP 0x100  // w_topline depended on approximated w_botline
 
 // flags for b_flags
 #define BF_RECOVERED    0x01    // buffer has been recovered

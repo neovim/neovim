@@ -1408,6 +1408,39 @@ describe('decorations providers', function()
     ]])
     eq(1, exec_lua('return _G.did_buf'))
   end)
+
+  it('keeps cursor onscreen when bottom line wraps with on_win provider #43444', function()
+    command('set laststatus=2 wrap')
+    exec('call setline(1, range(10))')
+    feed('G')
+    exec_lua(function()
+      vim.api.nvim_set_decoration_provider(vim.api.nvim_create_namespace('repro'), {
+        on_win = function() end,
+      })
+    end)
+    screen:expect([[
+      4                                       |
+      5                                       |
+      6                                       |
+      7                                       |
+      8                                       |
+      ^9                                       |
+      {8:[No Name] [+]                           }|
+                                              |
+    ]])
+    feed('45Ax<Esc>')
+    screen:expect([[
+      5                                       |
+      6                                       |
+      7                                       |
+      8                                       |
+      9xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|
+      xxxxx^x                                  |
+      {8:[No Name] [+]                           }|
+                                              |
+    ]])
+    eq({ 6, 6, 10, 10 }, n.eval('[winline(), winheight(0), line("."), line("w$")]'))
+  end)
 end)
 
 describe('decoration_providers', function()
@@ -8195,6 +8228,50 @@ if (h->n_buckets < new_n_buckets) { // expand
       {1:~                                                 }|*8
                                                         |
     ]])
+  end)
+
+  it('keeps cursor onscreen when virt_lines_above pushes bottom line with on_win provider #43444', function()
+    command('set laststatus=2 wrap')
+    exec('call setline(1, range(20))')
+    exec_lua(function()
+      vim.api.nvim_set_decoration_provider(vim.api.nvim_create_namespace('repro'), {
+        on_win = function() end,
+      })
+    end)
+    feed('G')
+    screen:expect([[
+      10                                                |
+      11                                                |
+      12                                                |
+      13                                                |
+      14                                                |
+      15                                                |
+      16                                                |
+      17                                                |
+      18                                                |
+      ^19                                                |
+      {3:[No Name] [+]                                     }|
+                                                        |
+    ]])
+    api.nvim_buf_set_extmark(0, ns, 19, 0, {
+      virt_lines = { { { 'VIRT' } } },
+      virt_lines_above = true,
+    })
+    screen:expect([[
+      11                                                |
+      12                                                |
+      13                                                |
+      14                                                |
+      15                                                |
+      16                                                |
+      17                                                |
+      18                                                |
+      VIRT                                              |
+      ^19                                                |
+      {3:[No Name] [+]                                     }|
+                                                        |
+    ]])
+    eq({ 10, 10, 20, 20 }, n.eval('[winline(), winheight(0), line("."), line("w$")]'))
   end)
 end)
 

@@ -89,12 +89,25 @@ int plines_correct_topline(win_T *wp, linenr_T lnum, linenr_T *nextp, bool limit
   return n;
 }
 
+/// Update `VALID_TOPLINE` / `VALID_TOPLINE_AP` after `wp->w_botline` is recomputed.
+void update_topline_for_botline(win_T *wp, linenr_T old_botline)
+{
+  if (wp->w_valid & VALID_TOPLINE_AP) {
+    if (wp->w_botline != old_botline) {
+      wp->w_valid &= ~VALID_TOPLINE;
+    } else if (wp->w_valid & VALID_TOPLINE) {
+      wp->w_valid &= ~VALID_TOPLINE_AP;
+    }
+  }
+}
+
 // Compute wp->w_botline for the current wp->w_topline.  Can be called after
 // wp->w_topline changed.
 static void comp_botline(win_T *wp)
 {
   linenr_T lnum;
   int done;
+  const linenr_T old_botline = wp->w_botline;
 
   // If w_cline_row is valid, start there.
   // Otherwise have to start at w_topline.
@@ -175,6 +188,7 @@ static void comp_botline(win_T *wp)
   // wp->w_botline is the line that is just below the window
   wp->w_botline = lnum;
   wp->w_valid |= VALID_BOTLINE|VALID_BOTLINE_AP;
+  update_topline_for_botline(wp, old_botline);
   wp->w_viewport_invalid = true;
 
   set_empty_rows(wp, done);
@@ -336,7 +350,7 @@ void update_topline(win_T *wp)
   // Cursor position checks update w_valid_cursor. Track the cursor line for
   // the view separately, so those checks do not hide a pending view update.
   if (wp->w_cursor.lnum != wp->w_topline_cursor_lnum) {
-    wp->w_valid &= ~VALID_TOPLINE;
+    wp->w_valid &= ~(VALID_TOPLINE | VALID_TOPLINE_AP);
   }
   if (wp->w_valid & VALID_TOPLINE) {
     return;
@@ -511,6 +525,9 @@ void update_topline(win_T *wp)
     }
   }
   set_topline_valid(wp);
+  if (!(wp->w_valid & VALID_BOTLINE)) {
+    wp->w_valid |= VALID_TOPLINE_AP;
+  }
   wp->w_viewport_invalid = true;
   win_check_anchored_floats(wp);
 
@@ -593,7 +610,7 @@ void update_curswant(void)
 void set_topline_valid(win_T *wp)
 {
   wp->w_topline_cursor_lnum = wp->w_cursor.lnum;
-  wp->w_valid |= VALID_TOPLINE;
+  wp->w_valid = (wp->w_valid | VALID_TOPLINE) & ~VALID_TOPLINE_AP;
 }
 
 // Check if the cursor has moved.  Set the w_valid flag accordingly.
@@ -648,7 +665,7 @@ void changed_window_setting(win_T *wp)
 {
   wp->w_lines_valid = 0;
   changed_line_abv_curs_win(wp);
-  wp->w_valid &= ~(VALID_BOTLINE|VALID_BOTLINE_AP|VALID_TOPLINE);
+  wp->w_valid &= ~(VALID_BOTLINE | VALID_BOTLINE_AP | VALID_TOPLINE | VALID_TOPLINE_AP);
   redraw_later(wp, UPD_NOT_VALID);
 }
 
@@ -678,7 +695,7 @@ void set_topline(win_T *wp, linenr_T lnum)
     // Keep the filler lines when the topline didn't change.
     wp->w_topfill = 0;
   }
-  wp->w_valid &= ~(VALID_WROW|VALID_CROW|VALID_BOTLINE|VALID_TOPLINE);
+  wp->w_valid &= ~(VALID_WROW | VALID_CROW | VALID_BOTLINE | VALID_TOPLINE | VALID_TOPLINE_AP);
   // Don't set VALID_TOPLINE here, 'scrolloff' needs to be checked.
   redraw_later(wp, UPD_VALID);
 }
@@ -718,8 +735,8 @@ void restore_viewstate(win_T *wp, const viewstate_T *vs)
 /// Need to take care of w_botline separately!
 void changed_cline_bef_curs(win_T *wp)
 {
-  wp->w_valid &= ~(VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW
-                   |VALID_CHEIGHT|VALID_TOPLINE);
+  wp->w_valid &= ~(VALID_WROW | VALID_WCOL | VALID_VIRTCOL | VALID_CROW
+                   | VALID_CHEIGHT | VALID_TOPLINE | VALID_TOPLINE_AP);
 }
 
 // Call this function when the length of a line (in screen characters) above
@@ -727,14 +744,14 @@ void changed_cline_bef_curs(win_T *wp)
 // Need to take care of w_botline separately!
 void changed_line_abv_curs(void)
 {
-  curwin->w_valid &= ~(VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW
-                       |VALID_CHEIGHT|VALID_TOPLINE);
+  curwin->w_valid &= ~(VALID_WROW | VALID_WCOL | VALID_VIRTCOL | VALID_CROW
+                       | VALID_CHEIGHT | VALID_TOPLINE | VALID_TOPLINE_AP);
 }
 
 void changed_line_abv_curs_win(win_T *wp)
 {
-  wp->w_valid &= ~(VALID_WROW|VALID_WCOL|VALID_VIRTCOL|VALID_CROW
-                   |VALID_CHEIGHT|VALID_TOPLINE);
+  wp->w_valid &= ~(VALID_WROW | VALID_WCOL | VALID_VIRTCOL | VALID_CROW
+                   | VALID_CHEIGHT | VALID_TOPLINE | VALID_TOPLINE_AP);
 }
 
 /// Make sure the value of wp->w_botline is valid.

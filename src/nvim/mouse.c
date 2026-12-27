@@ -1574,7 +1574,7 @@ retnomove:
           && curwin->w_cursor.lnum
           == curwin->w_buffer->b_ml.ml_line_count
           && curwin->w_cursor.lnum == curwin->w_topline) {
-        curwin->w_valid &= ~(VALID_TOPLINE);
+        curwin->w_valid &= ~(VALID_TOPLINE | VALID_TOPLINE_AP);
       }
     }
   }

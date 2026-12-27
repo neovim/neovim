@@ -7544,7 +7544,7 @@ void reset_lnums(void)
         wp->w_topline = wp->w_save_cursor.w_topline_save;
       }
       if (wp->w_save_cursor.w_topline_save > wp->w_buffer->b_ml.ml_line_count) {
-        wp->w_valid &= ~VALID_TOPLINE;
+        wp->w_valid &= ~(VALID_TOPLINE | VALID_TOPLINE_AP);
       }
     }
   }

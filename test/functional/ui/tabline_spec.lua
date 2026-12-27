@@ -6,6 +6,9 @@ local describe, it, before_each = t.describe, t.it, t.before_each
 local clear, command, eq = n.clear, n.command, t.eq
 local insert = n.insert
 local api = n.api
+local eval = n.eval
+local exec = n.exec
+local feed = n.feed
 local assert_alive = n.assert_alive
 
 describe('ui/ext_tabline', function()
@@ -253,5 +256,40 @@ describe('tabline', function()
       {7:Press ENTER or type command to continue}^   |
     ]],
     }
+  end)
+
+  it("keeps cursor onscreen when tabline evaluates line('w$')", function()
+    screen:try_resize(40, 8)
+    command('set laststatus=2 wrap showtabline=2')
+    command("set tabline=%!line('w$')")
+    exec([[
+      call setline(1, range(10))
+      autocmd TextChanged,TextChangedI * let &buftype = &buftype
+    ]])
+    feed('G')
+    screen:expect([[
+      {2:{MATCH:%d+ +}}|
+      5                                       |
+      6                                       |
+      7                                       |
+      8                                       |
+      ^9                                       |
+      {3:[No Name] [+]                           }|
+                                              |
+    ]])
+    feed('45Ax')
+    n.poke_eventloop()
+    feed('<Esc>')
+    screen:expect([[
+      {2:{MATCH:%d+ +}}|
+      6                                       |
+      7                                       |
+      8                                       |
+      9xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|
+      xxxxx^x                                  |
+      {3:[No Name] [+]                           }|
+                                              |
+    ]])
+    eq({ 5, 5, 10, 10 }, eval('[winline(), winheight(0), line("."), line("w$")]'))
   end)
 end)
