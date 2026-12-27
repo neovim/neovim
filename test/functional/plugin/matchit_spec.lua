@@ -151,4 +151,218 @@ describe('nvim.matchit', function()
     command('let b:match_ignorecase = 1')
     check('%', { { 1, 2 }, { 2, 2 } })
   end)
+
+  describe('with match.scm', function()
+    --- @param lang string
+    --- @param lines string[]
+    local function start(lang, lines)
+      api.nvim_buf_set_lines(0, 0, -1, true, lines)
+      n.exec_lua(function()
+        vim.treesitter.start(0, lang)
+      end)
+    end
+
+    it('finds words in the closest scope', function()
+      start('lua', {
+        'local function f(a)',
+        '  if a then return "end" -- end',
+        '  elseif g(a) then',
+        '    for _ in a do b() end',
+        '  else --[=[ if',
+        '  ]=] end',
+        'end',
+        'return f',
+      })
+      check('%', { { 1, 6 }, { 7, 0 } })
+      check('%', { { 2, 2 }, { 3, 2 }, { 5, 2 }, { 6, 6 } })
+      check('g%', { { 2, 2 }, { 6, 6 }, { 5, 2 }, { 3, 2 } })
+      check('%', { { 4, 4 }, { 4, 22 } })
+      check('%', { { 5, 7 }, { 6, 2 } })
+      -- Brackets still match if they are closer.
+      check('%', { { 1, 16 }, { 1, 18 } })
+      -- A word without a match is ignored.
+      check('%', { { 8, 0 } })
+    end)
+
+    it('uses words such as "return" only for % and g%', function()
+      start('lua', {
+        'function f()',
+        '  for _ in a do',
+        '    if a then',
+        '      return',
+        '    else',
+        '      break',
+        '    end',
+        '  end',
+        '  return 1',
+        'end',
+      })
+      check('%', { { 1, 0 }, { 10, 0 } })
+      check('%', { { 2, 2 }, { 8, 2 } })
+      check('%', { { 3, 4 }, { 5, 4 }, { 7, 4 } })
+      jump('%', { 4, 6 }, { 9, 2 })
+      jump('%', { 9, 2 }, { 10, 0 })
+      jump('g%', { 9, 2 }, { 4, 6 })
+      jump('g%', { 4, 6 }, { 1, 0 })
+      jump('%', { 2, 13 }, { 6, 6 })
+      jump('%', { 6, 6 }, { 8, 2 })
+      jump('[%', { 7, 4 }, { 5, 4 })
+      jump('[%', { 8, 2 }, { 2, 2 })
+      jump('[%', { 9, 9 }, { 1, 0 })
+      start('c', {
+        'void f() {',
+        'switch (a) {',
+        'case 1:',
+        '#if A',
+        'case 2:',
+        '#endif',
+        'default:',
+        'b;',
+        '}}',
+      })
+      check('%', { { 3, 0 }, { 5, 0 }, { 7, 0 } })
+      jump('%', { 2, 0 }, { 2, 9 })
+      jump('[%', { 8, 0 }, { 2, 11 })
+    end)
+
+    it('finds words with the same name', function()
+      n.exec_lua(function()
+        vim.treesitter.query.set(
+          'lua',
+          'match',
+          [=[
+            (do_statement) @match.scope.item
+            (do_statement ["do" "end"] @match)
+            (break_statement) @match.item
+            (goto_statement) @match.item @match.other
+            (chunk) @match.scope.other
+          ]=]
+        )
+      end)
+      start('lua', { 'do', 'break', 'do break end', 'goto a', 'end', 'goto b' })
+      check('%', { { 1, 0 }, { 5, 0 } })
+      check('%', { { 2, 0 }, { 4, 0 } })
+      check('g%', { { 2, 0 }, { 4, 0 } })
+      -- The other group is used if there is no match in the first one.
+      jump('%', { 6, 0 }, { 4, 0 })
+      jump('[%', { 4, 2 }, { 1, 0 })
+    end)
+
+    it('ignores a word without another one', function()
+      start('c', { 'void f() {', 'switch (a) {', '  case (1): b;', '}}' })
+      jump('%', { 3, 0 }, { 3, 9 })
+      jump('%', { 3, 2 }, { 3, 9 })
+      check('%', { { 3, 13 } })
+    end)
+
+    it('ignores a word that is captured twice', function()
+      n.exec_lua(function()
+        vim.treesitter.query.set(
+          'lua',
+          'match',
+          '(if_statement) @match.scope ["if" "else" "end"] @match (else_statement "else" @match)'
+        )
+      end)
+      start('lua', { 'if a then', 'else', 'end' })
+      check('%', { { 1, 0 }, { 2, 0 }, { 3, 0 } })
+      check('g%', { { 1, 0 }, { 3, 0 }, { 2, 0 } })
+    end)
+
+    it('finds words that contain other words, brackets, or several lines', function()
+      n.exec_lua(function()
+        vim.treesitter.query.set(
+          'lua',
+          'match',
+          [=[
+            [(if_statement) (string)] @match.scope
+            (if_statement condition: _ @match)
+            (if_statement ["if" "end"] @match)
+            (string start: _ @match)
+            (string end: _ @match)
+          ]=]
+        )
+      end)
+      start('lua', { 'if a == "b" then end' })
+      check('%', { { 1, 0 }, { 1, 3 }, { 1, 17 } })
+      check('%', { { 1, 8 }, { 1, 10 } })
+      start('lua', { 'if f(', 'a) then end' })
+      jump('%', { 1, 3 }, { 2, 8 })
+      jump('g%', { 2, 8 }, { 1, 3 })
+      api.nvim_win_set_cursor(0, { 1, 0 })
+      feed('d%')
+      eq({ ' then end' }, api.nvim_buf_get_lines(0, 0, -1, true))
+      start('lua', { 'a = [[ b ]]' })
+      jump('[%', { 1, 7 }, { 1, 4 })
+      feed('va%d')
+      eq({ 'a = ' }, api.nvim_buf_get_lines(0, 0, -1, true))
+      n.exec_lua(function()
+        vim.treesitter.query.set(
+          'lua',
+          'match',
+          '(table_constructor) @match.scope (table_constructor (field) @match)'
+        )
+      end)
+      start('lua', { 'a = {', '"#if b",', '"c" }' })
+      jump('%', { 2, 1 }, { 3, 0 })
+    end)
+
+    it('finds outer words', function()
+      start('lua', { 'do', '  if a then', '    f(b)', '  else', '    c()', '  end', 'end' })
+      jump('[%', { 3, 6 }, { 3, 5 })
+      jump('2[%', { 3, 6 }, { 2, 2 })
+      jump('9[%', { 3, 6 }, { 1, 0 })
+      jump('2]%', { 3, 6 }, { 4, 2 })
+      jump('[%', { 5, 0 }, { 4, 2 })
+      jump(']%', { 5, 0 }, { 6, 2 })
+      -- In a word.
+      jump('[%', { 6, 3 }, { 4, 2 })
+      jump(']%', { 6, 3 }, { 7, 0 })
+      api.nvim_win_set_cursor(0, { 5, 4 })
+      feed('va%a%a%d')
+      eq({ '' }, api.nvim_buf_get_lines(0, 0, -1, true))
+    end)
+
+    it('finds words in C and in injected languages', function()
+      start('c', { '#if A', '# ifdef B // #endif', '# endif', '#elif C', '#else', '#endif' })
+      check('%', { { 1, 0 }, { 4, 0 }, { 5, 0 }, { 6, 0 } })
+      check('%', { { 2, 0 }, { 3, 0 } })
+      start('markdown', { '```lua', 'do -- end', 'end', '```' })
+      check('%', { { 2, 0 }, { 3, 0 } })
+    end)
+
+    it('ignores b:match_skip', function()
+      command([[let b:match_skip = '0']])
+      start('lua', { 'do', '  -- (', '  a()', 'end' })
+      jump('[%', { 3, 2 }, { 1, 0 })
+      n.exec_lua(function()
+        vim.treesitter.query.set('lua', 'match', '')
+      end)
+      jump('[%', { 3, 2 }, { 2, 5 })
+    end)
+
+    it('works if the query does not fit the parser', function()
+      n.mkdir_p('Xmatch/queries/lua')
+      t.finally(function()
+        n.rmdir('Xmatch')
+      end)
+      t.write_file('Xmatch/queries/lua/match.scm', '(no_such_node) @match')
+      command('set runtimepath^=Xmatch')
+      start('lua', { 'do f(a) end' })
+      check('%', { { 1, 4 }, { 1, 6 } })
+      t.matches('Invalid node type "no_such_node"', n.exec_capture('messages'))
+    end)
+
+    it('uses b:match_words with syntax errors or an empty query', function()
+      command([[let b:match_words = '\<foo\>:\<bar\>']])
+      start('lua', { 'do foo() bar() end' })
+      check('%', { { 1, 0 }, { 1, 15 } })
+      start('lua', { 'do foo( bar end' })
+      check('%', { { 1, 3 }, { 1, 8 } })
+      n.exec_lua(function()
+        vim.treesitter.query.set('lua', 'match', '')
+      end)
+      start('lua', { 'do foo() bar() end' })
+      check('%', { { 1, 3 }, { 1, 9 } })
+    end)
+  end)
 end)

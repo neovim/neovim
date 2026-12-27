@@ -612,6 +612,90 @@ for large buffers. To disable injections for, e.g.,  `c`, just place an
 empty `queries/c/injections.scm` file in your 'runtimepath'.
 
 ==============================================================================
+TREESITTER KEYWORD MATCHING                                 *treesitter-match*
+
+Matching keywords, such as `if`, `else`, and `end` in Lua, are specified
+through queries named `match.scm`. If |treesitter-highlight| is active,
+|matchit| uses these queries for |matchit-%| and its other mappings. The match
+query allows you to specify the keywords using the following captures:
+
+    • `@match` - indicates that the captured node is a keyword (or a
+      delimiter) that has matching ones.
+    • `@match.scope` - indicates that the captured node contains matching
+      keywords. A `@match` only matches those with the same innermost
+      `@match.scope`.
+
+For example, the query >query
+
+    (if_statement) @match.scope
+    (if_statement
+      "end" @match)
+    [
+      "if"
+      "elseif"
+      "else"
+    ] @match
+<
+matches the keywords of each `if_statement` node. For the Lua code >lua
+
+    if a then
+      while b do
+        c()
+      end
+    else
+      if d then
+        e()
+      end
+    end
+<
+|matchit-%| goes from the first `if` to `else`, and from there to the last
+`end`. It skips the other keywords:
+
+    • The `end` of the loop is not captured, since it is a child of a
+      `while_statement`. If the query captured every `end`, |matchit-%| would
+      go to this one from the first `if`.
+    • The inner `if` and its `end` have a different innermost `@match.scope`,
+      which is the inner `if_statement`.
+
+A keyword such as `return` can occur any number of times in a function. To go
+from `return` to the `end` of the function, but not stop at each `return` on
+the way from `function` to `end`, use captures with an additional name:
+
+    • `@match.{name}` - like `@match`, but only matches those with the same
+      name and the same innermost `@match.scope.{name}`. |[%| and |]%| skip
+      these keywords.
+    • `@match.scope.{name}` - like `@match.scope`, but for both `@match` and
+      `@match.{name}`.
+
+For example, the following query matches `return` in Lua functions: >query
+
+    [
+      (function_declaration
+        "end" @match @match.function)
+      (function_definition
+        "end" @match @match.function)
+    ] @match.scope.function
+    "function" @match @match.function
+    "return" @match.function
+<
+Here, `function` and `end` have both captures. From these, |matchit-%| only
+goes to another `@match`. From a `return`, it goes to the next `return`, and
+from the last one to the `end`. If `function` and `end` were only captured as
+`@match`, it would go from the last `return` to the first one instead.
+
+The following names are used in queries for Nvim:
+
+    • `@match.function` - keywords that leave a function (e.g. `return`).
+    • `@match.loop` - keywords inside of a loop (e.g. `break`, or `do` after
+      the condition).
+    • `@match.case` - keywords for the cases of a statement with brackets
+      (e.g. `case` and `default` in C). If the statement ends with a keyword
+      instead (e.g. `esac` in shell scripts), use `@match`.
+
+Nvim includes match queries for C and Lua. To disable them for, e.g., `c`, just
+place an empty `queries/c/match.scm` file in your 'runtimepath'.
+
+==============================================================================
 DEFAULTS                                                 *treesitter-defaults*
 
                                             *treesitter-incremental-selection*
