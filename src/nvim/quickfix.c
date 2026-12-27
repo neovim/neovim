@@ -3366,7 +3366,15 @@ static void qf_jump_newwin(qf_info_T *qi, int dir, int errornr, int forceit, boo
 
   if (retval != OK) {
     if (opened_window) {
+      const unsigned save_qfid = qi != NULL ? qf_get_curlist(qi)->qf_id : 0;
+      const int save_changedtick = qi != NULL ? qf_get_curlist(qi)->qf_changedtick : 0;
       win_close(curwin, true, false);          // Close opened window
+      // Autocommands may have changed or freed the list, then don't use the entries.
+      if (qi != NULL && (qf_get_curlist(qi)->qf_id != save_qfid
+                         || qf_get_curlist(qi)->qf_changedtick != save_changedtick)) {
+        qi = NULL;
+        qf_ptr = NULL;
+      }
     }
     if (qf_ptr != NULL && qf_ptr->qf_fnum != 0) {
       // Couldn't open file, so put index back where it was.  This could
