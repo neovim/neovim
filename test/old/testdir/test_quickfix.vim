@@ -7558,4 +7558,34 @@ func Test_qftf_replaces_list()
   call Xtest_qftf_replaces_list('l')
 endfunc
 
+" Test for an autocommand replacing the list when the window opened for a
+" jump that failed is closed.  The use of freed memory was only detected with
+" valgrind or ASan.
+func Test_list_replaced_when_failed_jump_closes_window()
+  call writefile(['a', 'b'], 'Xwfbjump', 'D')
+  cgetexpr ['Xwfbjump:2:one']
+  setlocal winfixbuf
+  augroup QfFailedJump
+    au!
+    au WinNew * ++once setlocal winfixbuf
+    au WinClosed * ++once call setqflist(
+          \ [{'filename': 'Xother', 'lnum': 1, 'text': 'new'}], 'r')
+  augroup END
+  call assert_fails('cfirst', 'E1513:')
+  let l = getqflist({'items': 0, 'idx': 0})
+  call assert_equal(['new'], map(l.items, 'v:val.text'))
+  call assert_equal(1, l.idx)
+  " The list can still be used
+  cfirst!
+  call assert_equal('Xother', bufname())
+
+  augroup QfFailedJump
+    au!
+  augroup END
+  augroup! QfFailedJump
+  setlocal nowinfixbuf
+  call setqflist([], 'f')
+  %bw!
+endfunc
+
 " vim: shiftwidth=2 sts=2 expandtab
