@@ -2906,7 +2906,7 @@ local pattern = {
     -- Ignored extension
     ['~$'] = function(path, bufnr)
       local short = path:gsub('~+$', '', 1)
-      if path ~= short and short ~= '' then
+      if path ~= short and short ~= '' and short:sub(-1) ~= '/' then
         return M.match({ buf = bufnr, filename = fn.fnameescape(short) })
       end
     end,
