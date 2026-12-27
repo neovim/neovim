@@ -746,6 +746,17 @@ void ctx_restore(CtxSwitch *cs)
     win_T *cwp = ctx_win_rest(cs);
 
     ctx_restore_curwin(cs, firstwin);
+    // A tabpage may still remember the removed ctx_win as its curwin: unuse_tabpage() and
+    // leave_tabpage() store curwin when the tabpage is left, e.g. by nvim_win_call() or :tabnext
+    // inside the callback, and an external ctx_win can be moved to another tabpage. It is not in
+    // the tabpage anymore, so remember a window that is, instead.
+    // curwin may be outside curtab (cs_curwin_xtab).
+    win_T *const new_curwin = win_valid(curwin) ? curwin : firstwin;
+    FOR_ALL_TABS(tp) {
+      if (tp->tp_curwin == cwp) {
+        tp->tp_curwin = tp == curtab ? new_curwin : tp->tp_firstwin;
+      }
+    }
     // May need to restore insert-mode for a prompt buffer.
     // Pairs with the leaving_window() in ctx_switch().
     entering_window(curwin);

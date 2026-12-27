@@ -3932,6 +3932,87 @@ describe('API/win', function()
       eq(w2, fn.win_getid(fn.winnr('#')))
     end)
 
+    local function two_tabs_and_hidden_buf()
+      -- curtab is tab2; tab1 still has win1.
+      local tab1 = api.nvim_get_current_tabpage()
+      local win1 = api.nvim_get_current_win()
+      local hidden = api.nvim_create_buf(false, true)
+      command('tabnew')
+      return tab1, win1, hidden, api.nvim_get_current_tabpage(), api.nvim_get_current_win()
+    end
+
+    -- In each of these, tab1 remembers the temporary window of nvim_buf_call() as its curwin
+    -- when it is left. That window is removed when nvim_buf_call() returns, so it must not stay
+    -- the curwin of tab1: nvim_tabpage_get_win() aborts on a curwin that is not in the tabpage.
+    it('nested calls across tabpages keep the curwin of the tabpage #43432', function()
+      local tab1, win1, hidden, tab2, win2 = two_tabs_and_hidden_buf()
+
+      exec_lua(function()
+        vim.api.nvim_win_call(win1, function()
+          vim.api.nvim_buf_call(hidden, function()
+            vim.api.nvim_win_call(win2, function() end)
+          end)
+        end)
+      end)
+      eq(win1, api.nvim_tabpage_get_win(tab1))
+      eq(tab2, api.nvim_get_current_tabpage())
+      eq(win2, api.nvim_get_current_win())
+    end)
+
+    it('tabpage switch inside nvim_buf_call() keeps the curwin of the tabpage #43432', function()
+      local tab1, win1, hidden, tab2, win2 = two_tabs_and_hidden_buf()
+
+      exec_lua(function()
+        vim.api.nvim_win_call(win1, function()
+          vim.api.nvim_buf_call(hidden, function()
+            vim.api.nvim_set_current_tabpage(tab2)
+          end)
+        end)
+      end)
+      eq(win1, api.nvim_tabpage_get_win(tab1))
+      eq(tab2, api.nvim_get_current_tabpage())
+      eq(win2, api.nvim_get_current_win())
+    end)
+
+    it('call from a statusline of another tabpage keeps the curwin #43432', function()
+      local tab1, win1, hidden, tab2, win2 = two_tabs_and_hidden_buf()
+
+      -- While 'statusline' is evaluated for win2, curwin is win2, which is not in curtab (tab1).
+      exec_lua(function()
+        _G.buf_call = function()
+          vim.api.nvim_buf_call(hidden, function()
+            vim.api.nvim_win_call(win2, function() end)
+          end)
+          return ''
+        end
+        vim.api.nvim_win_call(win1, function()
+          vim.api.nvim_eval_statusline('%{v:lua.buf_call()}', { winid = win2 })
+        end)
+      end)
+      eq(win1, api.nvim_tabpage_get_win(tab1))
+      eq(tab2, api.nvim_get_current_tabpage())
+      eq(win2, api.nvim_get_current_win())
+    end)
+
+    it('external temporary window moved to another tabpage keeps the curwin #43432', function()
+      api.nvim_ui_attach(80, 24, { ext_multigrid = true })
+      local tab1, win1, hidden, tab2, win2 = two_tabs_and_hidden_buf()
+
+      -- The tabpage switch moves the external temporary window to tab2.
+      exec_lua(function()
+        vim.api.nvim_win_call(win1, function()
+          vim.api.nvim_buf_call(hidden, function()
+            local ctxwin = vim.api.nvim_get_current_win()
+            vim.api.nvim_win_set_config(ctxwin, { external = true, width = 10, height = 5 })
+            vim.api.nvim_set_current_tabpage(tab2)
+          end)
+        end)
+      end)
+      eq(win1, api.nvim_tabpage_get_win(tab1))
+      eq(tab2, api.nvim_get_current_tabpage())
+      eq(win2, api.nvim_get_current_win())
+    end)
+
     it('supports multiple returns', function()
       local cur = api.nvim_get_current_win()
       local other = api.nvim_open_win(api.nvim_create_buf(false, true), false, { split = 'left' })
