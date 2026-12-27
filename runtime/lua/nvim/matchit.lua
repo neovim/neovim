@@ -58,9 +58,10 @@ local function parse_group(item)
 end
 
 --- Parses |b:match_words|.
+---@param only_default boolean
 ---@return nvim.matchit.Group[]
-local function get_groups()
-  local words = vim.b.match_words or '' ---@type string
+local function get_groups(only_default)
+  local words = not only_default and vim.b.match_words or '' ---@type string
   if words ~= '' and not words:find(':') then
     words = api.nvim_eval(words)
   end
@@ -80,9 +81,10 @@ local function get_case()
 end
 
 --- Gets the expression to ignore a match at the cursor, see |b:match_skip|.
+---@param only_default boolean
 ---@return string
-local function get_skip()
-  local spec = vim.b.match_skip or [[s:comment\|string]] ---@type string
+local function get_skip(only_default)
+  local spec = not only_default and vim.b.match_skip or [[s:comment\|string]] ---@type string
   local kind, pattern = spec:match('^([sStTrR]):(.*)')
   if not kind then
     return spec
@@ -102,31 +104,44 @@ end
 ---@param middle string
 ---@param close string
 ---@param flags string
+---@param skip string see get_skip()
+---@param stop_line? integer
 ---@return [integer, integer]? target (1,0)-indexed position
----@return integer? end_col last column of the target
-local function search(pos, open, middle, close, flags)
+---@return [integer, integer]? last end of the target
+local function search(pos, open, middle, close, flags, skip, stop_line)
   local view = fn.winsaveview()
   api.nvim_win_set_cursor(0, pos)
-  local skip = get_skip()
   -- Allow matching within a string or comment when the cursor starts there.
   if skip ~= '' and fn.eval(skip) == 1 then
     skip = ''
   end
-  local found = fn.searchpairpos(open, middle, close, flags, skip)
+  local found = fn.searchpairpos(open, middle, close, flags, skip, stop_line or 0)
   fn.winrestview(view)
   if found[1] > 0 then
     local all = any(middle == '' and { open, close } or { open, middle, close })
     local end_col = fn.matchend(fn.getline(found[1]), ([[\%%%dc]]):format(found[2]) .. all)
-    return { found[1], found[2] - 1 }, math.max(end_col, found[2]) - 1
+    return { found[1], found[2] - 1 }, { found[1], math.max(end_col, found[2]) - 1 }
   end
+end
+
+---@param range Range4
+---@return [integer, integer] target (1,0)-indexed position
+---@return [integer, integer] last end of the target
+local function to_target(range)
+  return { range[1] + 1, range[2] }, { range[3] + 1, range[4] - 1 }
 end
 
 --- Finds the delimiter that |%| or |g%| goes to.
 ---@param dir 1|-1
 ---@return [integer, integer]? target (1,0)-indexed position
----@return integer? end_col last column of the target
+---@return [integer, integer]? last end of the target
 local function find(dir)
-  local groups, case = get_groups(), get_case()
+  local lnum, col = unpack(api.nvim_win_get_cursor(0)) ---@type integer, integer
+  local words, index = match.get_words({ lnum, col })
+  -- In a word such as "{#if a}", ignore the "#if" and other parts that are not brackets.
+  local in_word = words and index and words[index][2] <= col
+  local groups = in_word and {} or get_groups(words ~= nil) ---@type nvim.matchit.Group[]
+  local case = get_case()
   local all = {} ---@type string[]
   for _, group in ipairs(groups) do
     for _, pattern in ipairs(group) do
@@ -139,7 +154,6 @@ local function find(dir)
 
   -- Get the delimiter that ends after the cursor and starts closest to it, or the next one.
   local line = api.nvim_get_current_line()
-  local lnum, col = unpack(api.nvim_win_get_cursor(0)) ---@type integer, integer
   local pattern = any(all) .. case
   local around = ([[^.*\%%<%dc\zs%s\%%>%dc]]):format(col + 2, pattern, col + 1)
   local found = fn.matchstrpos(line, around)
@@ -147,6 +161,13 @@ local function find(dir)
     found = fn.matchstrpos(line, pattern, col, 1)
   end
   local from, to = found[2], found[3] ---@type integer, integer
+  if words and index then
+    -- Prefer the word to a delimiter that is as close.
+    local start = words[index][2]
+    if from < 0 or start <= from and from > col or start >= from and start <= col then
+      return to_target(words[(index - 1 + dir) % #words + 1])
+    end
+  end
   if from < 0 then
     return
   end
@@ -169,14 +190,15 @@ local function find(dir)
         local wrap = i == (dir == 1 and #group or 1)
         local middle = wrap and '' or table.concat(patterns, '\\|', 2, #group - 1)
         local flags = wrap == (dir == 1) and 'bW' or 'W'
-        return search({ lnum, from }, assert(patterns[1]), middle, assert(patterns[#group]), flags)
+        local open, close = assert(patterns[1]), assert(patterns[#group])
+        return search({ lnum, from }, open, middle, close, flags, get_skip(words ~= nil))
       end
     end
   end
 
   local other = match.get({ lnum, from })
   if other then
-    return other, other[2]
+    return other, other
   end
 end
 
@@ -184,10 +206,11 @@ end
 ---@param pos [integer, integer] (1,0)-indexed position
 ---@param dir 1|-1
 ---@return [integer, integer]? target (1,0)-indexed position
----@return integer? end_col last column of the target
+---@return [integer, integer]? last end of the target
 local function find_outer(pos, dir)
+  local word = match.get_outer_word(pos, dir)
   local open, middle, close = {}, {}, {} ---@type string[], string[], string[]
-  for _, group in ipairs(get_groups()) do
+  for _, group in ipairs(get_groups(word ~= nil)) do
     for i, pattern in ipairs(group) do
       local list = i == 1 and open or i == #group and close or middle
       list[#list + 1] = expand(pattern, group.ref)
@@ -198,13 +221,30 @@ local function find_outer(pos, dir)
     close[#close + 1] = '\\V' .. last .. '\\m'
   end
   local case, flags = get_case(), dir == 1 and 'W' or 'bW'
-  return search(pos, any(open) .. case, any(middle) .. case, any(close) .. case, flags)
+  local target, last = search(
+    pos,
+    any(open) .. case,
+    any(middle) .. case,
+    any(close) .. case,
+    flags,
+    get_skip(word ~= nil),
+    word and word[1] + 1 or nil
+  )
+  -- A bracket can be a part of the word.
+  local is_word_closer = word
+    and target
+    and (dir == 1 and word[2] < target[2] or dir == -1 and word[4] > target[2])
+  -- The other delimiter is closer if it is in another line, because of the limit for the search.
+  if word and (not target or target[1] == word[1] + 1 and is_word_closer) then
+    return to_target(word)
+  end
+  return target, last
 end
 
 --- Moves the cursor to a delimiter, which is included after an operator.
 ---@param target [integer, integer]? (1,0)-indexed position
----@param end_col integer?
-local function move(target, end_col)
+---@param last [integer, integer]?
+local function move(target, last)
   if not target then
     return
   end
@@ -215,7 +255,7 @@ local function move(target, end_col)
     end
     local lnum, col = unpack(api.nvim_win_get_cursor(0)) ---@type integer, integer
     if target[1] > lnum or target[1] == lnum and target[2] > col then
-      target[2] = assert(end_col)
+      target = assert(last)
     end
     api.nvim_win_set_cursor(0, target)
   else
@@ -240,16 +280,16 @@ end
 --- Goes to the closest delimiter of a group that contains the cursor, for |[%| and |]%|.
 ---@param dir 1|-1
 function M.jump_outer(dir)
-  local target, end_col ---@type [integer, integer]?, integer?
+  local target, last ---@type [integer, integer]?, [integer, integer]?
   -- Like |[(|, go as far as possible if the count is too large.
   for _ = 1, vim.v.count1 do
-    local outer, outer_end_col = find_outer(target or api.nvim_win_get_cursor(0), dir)
+    local outer, outer_last = find_outer(target or api.nvim_win_get_cursor(0), dir)
     if not outer then
       break
     end
-    target, end_col = outer, outer_end_col
+    target, last = outer, outer_last
   end
-  move(target, end_col)
+  move(target, last)
 end
 
 --- Extends the Visual area to the closest delimiters around it, for |v_a%|.
@@ -260,10 +300,10 @@ function M.select_outer()
   end
   local first = { from[2], from[3] - 1 }
   local last = { to[2], to[3] - 1 }
-  local target, end_col = find_outer(last, 1)
+  local _, outer_last = find_outer(last, 1)
   api.nvim_win_set_cursor(0, find_outer(first, -1) or first)
   vim.cmd.normal({ 'o', bang = true })
-  api.nvim_win_set_cursor(0, target and { target[1], assert(end_col) } or last)
+  api.nvim_win_set_cursor(0, outer_last or last)
 end
 
 return M

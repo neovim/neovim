@@ -254,6 +254,12 @@ instead of "Normal", for Visual and Operator-pending mode.
 
 CONFIGURATION                                                 *matchit-config*
 
+With |treesitter-highlight|, the words are defined by a query if there is one
+for the language, see |treesitter-match|. |b:match_words| and |b:match_skip| are
+then only used for code with syntax errors. To always use them instead of the
+query, add an empty query file to your 'runtimepath', for example
+`queries/lua/match.scm` in your |config| directory.
+
 b:match_words                                                  *b:match_words*
 		Comma-separated list of groups. Each group is a
 		colon-separated list of |pattern|s, from the word that opens a
