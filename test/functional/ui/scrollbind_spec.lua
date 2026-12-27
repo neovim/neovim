@@ -136,6 +136,178 @@ describe('Scrollbind', function()
     ]])
   end)
 
+  it('realigns a replaced diff buffer when the current view stays put', function()
+    local left, replacement = unpack(n.exec_lua(function()
+      vim.o.diffopt = 'internal,filler,context:6,foldcolumn:0'
+      vim.o.wrap = false
+      local original = {} --- @type string[]
+      for i = 1, 180 do
+        original[i] = ('line %03d '):format(i) .. ('text '):rep(10)
+      end
+
+      -- Put a one-line hunk between two larger hunks. Their six lines of
+      -- context keep line 80 visible once it matches on both sides.
+      local working = vim.deepcopy(original)
+      for i = 48, 75 do
+        working[i] = 'change ' .. original[i]
+      end
+      for i = 85, 115 do
+        working[i] = 'change ' .. original[i]
+      end
+      working[80] = 'isolated change ' .. original[80]
+
+      local api = vim.api
+      local right = api.nvim_get_current_win()
+      api.nvim_buf_set_lines(0, 0, -1, false, working)
+      vim.cmd('leftabove vnew')
+      local left = api.nvim_get_current_win()
+      api.nvim_buf_set_lines(0, 0, -1, false, original)
+      vim.cmd.diffthis()
+
+      -- The replacement matches the right buffer at line 80.
+      original[80] = working[80]
+      local replacement = api.nvim_create_buf(false, true)
+      api.nvim_buf_set_lines(replacement, 0, -1, false, original)
+
+      api.nvim_set_current_win(right)
+      vim.cmd.diffthis()
+      return { left, replacement }
+    end))
+
+    -- Center the right window on the one-line hunk and check that both views are aligned.
+    n.feed('80Gzz12zl')
+    local view = n.fn.winsaveview()
+    t.neq(1, view.topline)
+    t.eq(12, view.leftcol)
+    t.eq(view.topline, n.fn.line('w0', left))
+
+    -- Rebuild the diff with a fresh buffer on the left while the right window stays current.
+    n.exec_lua(function(win, buf)
+      vim.cmd.diffoff()
+      vim.api.nvim_win_call(win, vim.cmd.diffoff)
+      vim.api.nvim_win_set_buf(win, buf)
+      vim.api.nvim_win_call(win, vim.cmd.diffthis)
+      vim.cmd.diffthis()
+      vim.cmd.diffupdate()
+    end, left, replacement)
+
+    -- :diffupdate realigns both axes to the right window's original view.
+    local left_view = n.exec_lua(function(win)
+      return vim.api.nvim_win_call(win, vim.fn.winsaveview)
+    end, left)
+    t.eq(view.topline, left_view.topline)
+    t.eq(view.leftcol, left_view.leftcol)
+    t.eq(view.topline, n.fn.line('w0'))
+    t.eq(view.leftcol, n.fn.winsaveview().leftcol)
+  end)
+
+  it('realigns identical diff buffers after a buffer switch', function()
+    local left, middle, replacement = unpack(n.exec_lua(function()
+      vim.o.diffopt = 'internal,filler,foldcolumn:0'
+      vim.o.mouse = 'a'
+      vim.opt.scrollopt:append('hor')
+      local api = vim.api
+      local lines = {}
+      for i = 1, 60 do
+        lines[i] = ('line %02d '):format(i) .. ('text '):rep(10)
+      end
+
+      local right = api.nvim_get_current_win()
+      api.nvim_buf_set_lines(0, 0, -1, false, lines)
+      vim.cmd('leftabove vnew')
+      local middle = api.nvim_get_current_win()
+      local original = api.nvim_get_current_buf()
+      api.nvim_buf_set_lines(0, 0, -1, false, lines)
+      vim.cmd('diffthis | setlocal nofoldenable')
+
+      -- Save diff window options for both buffers in the middle window.
+      local replacement = api.nvim_create_buf(true, false)
+      api.nvim_buf_set_lines(replacement, 0, -1, false, lines)
+      vim.cmd.buffer(replacement)
+      vim.cmd('diffthis | setlocal nofoldenable')
+      vim.cmd.buffer(original)
+
+      vim.cmd('leftabove vnew')
+      local left = api.nvim_get_current_win()
+      api.nvim_buf_set_lines(0, 0, -1, false, lines)
+      vim.cmd('diffthis | setlocal nofoldenable')
+      api.nvim_set_current_win(right)
+      vim.cmd('diffthis | setlocal nofoldenable')
+      return { left, middle, replacement }
+    end))
+
+    n.feed('30Gzz12zl')
+    local view = n.fn.winsaveview()
+    t.neq(1, view.topline)
+    t.eq(12, view.leftcol)
+
+    -- Leave a separate horizontal offset in the left window.
+    n.api.nvim_input_mouse('wheel', 'right', '', 0, 3, 5)
+    n.poke_eventloop()
+    local leftcol = n.exec_lua(function(win)
+      return vim.api.nvim_win_call(win, vim.fn.winsaveview).leftcol
+    end, left)
+    t.neq(view.leftcol, leftcol)
+
+    -- Replace the buffer in the middle window while the right stays current.
+    n.exec_lua(function(win, buf)
+      vim.api.nvim_win_call(win, function()
+        vim.cmd.buffer(buf)
+      end)
+    end, middle, replacement)
+
+    n.poke_eventloop()
+    t.eq(view.topline, n.fn.line('w0', middle))
+    local actual_leftcol = n.exec_lua(function(win)
+      return vim.api.nvim_win_call(win, vim.fn.winsaveview).leftcol
+    end, left)
+    t.eq(leftcol, actual_leftcol)
+    local right_view = n.fn.winsaveview()
+    t.eq(view.topline, right_view.topline)
+    t.eq(view.leftcol, right_view.leftcol)
+  end)
+
+  it('preserves horizontal offsets across tab switches and repeated :diffthis', function()
+    local left = n.exec_lua(function()
+      vim.o.mouse = 'a'
+      vim.o.scrollopt = 'ver,hor,jump'
+      vim.o.diffopt = 'internal,filler,foldcolumn:0'
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, { ('right '):rep(20) })
+      vim.cmd('leftabove vnew')
+      local left = vim.api.nvim_get_current_win()
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, { ('left '):rep(20) })
+      vim.cmd.diffthis()
+      vim.cmd.wincmd('p')
+      vim.cmd.diffthis()
+      return left
+    end)
+
+    local function left_offset()
+      return n.exec_lua(function(win)
+        return vim.api.nvim_win_call(win, function()
+          return vim.fn.winsaveview().leftcol
+        end)
+      end, left)
+    end
+
+    n.feed(':tabnew<CR>gT')
+    n.api.nvim_input_mouse('wheel', 'right', '', 0, 3, 5)
+    n.poke_eventloop()
+    local offset = left_offset()
+    t.neq(0, offset)
+    t.eq(0, n.fn.winsaveview().leftcol)
+
+    n.feed('gtgT')
+    n.poke_eventloop()
+    t.eq(offset, left_offset())
+    t.eq(0, n.fn.winsaveview().leftcol)
+
+    n.feed(':diffthis<CR>')
+    n.poke_eventloop()
+    t.eq(offset, left_offset())
+    t.eq(0, n.fn.winsaveview().leftcol)
+  end)
+
   it('works with one buffer with virtual lines', function()
     n.exec_lua(function()
       local lines = {} --- @type string[]

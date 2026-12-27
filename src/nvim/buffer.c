@@ -1816,6 +1816,8 @@ static void enter_buffer(buf_T *buf)
   foldUpdateAll(curwin);        // update folds (later).
 
   if (curwin->w_p_diff) {
+    // The new buffer can reset the view even if it is already in the diff.
+    curtab->tp_diff_need_scrollbind = true;
     diff_buf_add(curbuf);
   }
 

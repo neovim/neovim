@@ -4814,7 +4814,7 @@ static void enter_tabpage(tabpage_T *tp, buf_T *old_curbuf, bool trigger_enter_a
   last_status(false);  // status line may appear or disappear
   win_float_update_statusline();
   win_comp_pos();      // recompute w_winrow for all windows
-  diff_need_scrollbind = true;
+  curtab->tp_diff_need_scrollbind = true;
 
   // If there was a click in a window, it won't be usable for a following
   // drag.
