@@ -3447,7 +3447,7 @@ win_T *winframe_remove(win_T *win, int *dirp, tabpage_T *tp, frame_T **unflat_al
   } else {
     assert(*dirp == 'h');
     frame_new_width(altfr, altfr->fr_width + frp_close->fr_width,
-                    altfr == frp_close->fr_next, !frame_fixed_height(altfr));
+                    altfr == frp_close->fr_next, !frame_fixed_width(altfr));
   }
 
   // If the altframe wasn't adjacent and left/above, or if it contains nested
