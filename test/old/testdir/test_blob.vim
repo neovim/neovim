@@ -592,6 +592,41 @@ func Test_blob_filter()
   END
   call CheckLegacyAndVim9Success(lines)
   call assert_fails('echo filter(0z10, "a10")', 'E121:')
+
+  " A callback that unlocks the Blob and empties it.  Only detected with
+  " ASan.
+  let g:fb = 0z0011223344
+  func s:Shrink(i, v)
+    unlockvar g:fb
+    if len(g:fb) > 0
+      call remove(g:fb, 0, len(g:fb) - 1)
+    endif
+    return 0
+  endfunc
+  call filter(g:fb, function('s:Shrink'))
+  call assert_equal(0z, g:fb)
+  call assert_equal(0, islocked('g:fb'))
+  delfunc s:Shrink
+
+  " A callback that unlocks the Blob and appends to it: only the bytes that
+  " were there at the start are visited, the added ones are kept.
+  for F in ['map', 'filter']
+    let g:fb = 0z1122
+    let g:calls = 0
+    func s:Grow(i, v)
+      let g:calls += 1
+      if g:calls < 100
+        unlockvar g:fb
+        call add(g:fb, 0x22)
+      endif
+      return a:v
+    endfunc
+    call call(F, [g:fb, function('s:Grow')])
+    call assert_equal(2, g:calls, F)
+    call assert_equal(0z11222222, g:fb, F)
+    delfunc s:Grow
+  endfor
+  unlet g:fb g:calls
 endfunc
 
 " map() item in blob
