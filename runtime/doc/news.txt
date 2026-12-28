@@ -118,7 +118,7 @@ PERFORMANCE
   context.
 • Diagnostic highlights update faster when editing with multiple cursors.
 • |matchparen| is faster with |treesitter-highlight| if there are many brackets.
-• Scrolling through Markdown with Tree-sitter highlighting and concealment
+• Scrolling through Markdown with Treesitter highlighting and concealment
   enabled is faster.
 
 PLUGINS
