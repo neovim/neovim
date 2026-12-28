@@ -21,6 +21,7 @@ local builtin_directive_handlers
 ---@field lang string parser language name
 ---@field captures string[] list of (unique) capture names defined in query
 ---@field info vim.treesitter.QueryInfo query context (e.g. captures, predicates, directives)
+---@field private _can_shift_back boolean?
 ---@field has_conceal_line boolean whether the query sets conceal_lines metadata
 ---@field has_conceal boolean whether the query can conceal text or override conceal
 ---@field has_combined_injections boolean whether the query contains combined injections
@@ -74,6 +75,12 @@ function Query:_process_patterns()
         end
         if vim.deep_equal(pattern, { 'set!', 'conceal_lines', '' }) then
           self.has_conceal_line = true
+        end
+        if
+          (pred_name == 'offset!' and (tonumber(pattern[3]) or 0) < 0)
+          or not builtin_directive_handlers[pred_name]
+        then
+          self._can_shift_back = true
         end
         -- Custom directives can set conceal metadata at either level.
         if
@@ -815,6 +822,14 @@ function M.add_predicate(name, handler, opts)
   predicate_handlers[name] = handler
 end
 
+local builtin_overridden = false
+
+--- A capture after the requested rows may still affect them via a directive.
+---@return boolean?
+function Query:_can_shift_capture_back()
+  return builtin_overridden or self._can_shift_back
+end
+
 --- Adds a new directive to be used in queries
 ---
 --- Handlers can set match level data by setting directly on the
@@ -841,6 +856,10 @@ function M.add_directive(name, handler, opts)
     error(string.format('Overriding existing directive %s', name))
   end
 
+  -- Overriding a built-in also affects queries that have already been parsed.
+  if builtin_directive_handlers[name] then
+    builtin_overridden = true
+  end
   directive_handlers[name] = handler
 end
 

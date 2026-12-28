@@ -456,14 +456,18 @@ local function on_range_impl(
       local root_node = state.tstree:root()
       -- Mainly used to skip over folds
 
+      -- A conceal check discards its iterator after this range. Avoid searching to EOF
+      -- for a later capture unless it could move into the range.
+      local bounded = on_conceal and not hl_query:_can_shift_capture_back()
+
       -- TODO(lewis6991): Creating a new iterator loses the cached predicate results for query
       -- matches. Move this logic inside iter_captures() so we can maintain the cache.
       state.iter = hl_query:iter_captures(
         root_node,
         self.bufnr,
         range_start_row,
-        root_range[3],
-        { start_col = range_start_col, end_col = root_range[4] }
+        bounded and range_end_row or root_range[3],
+        { start_col = range_start_col, end_col = bounded and range_end_col or root_range[4] }
       )
     end
 

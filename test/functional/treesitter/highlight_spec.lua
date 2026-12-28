@@ -1164,6 +1164,35 @@ describe('treesitter highlighting (C)', function()
       end)
     end
 
+    it('limits conceal queries to the requested row unless a capture can move back', function()
+      eq(
+        { 1, 0, 0 },
+        exec_lua(function()
+          vim.wo.wrap = false
+          local q = vim.treesitter.query
+          local calls = 0
+          q.add_predicate('count?', function()
+            calls = calls + 1
+            return true
+          end)
+          vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'int a;', 'int b;', '// hidden' })
+          local function height(offset)
+            q.set(
+              'c',
+              'highlights',
+              '((comment) @c (#count?) ' .. offset .. ' (#set! conceal_lines ""))'
+            )
+            vim.treesitter.start(0, 'c')
+            return vim.api.nvim_win_text_height(0, { start_row = 1, end_row = 1 }).all
+          end
+          local h = height('')
+          local before = calls
+          vim.treesitter.stop()
+          return { h, before, height('(#offset! @c -1 0 0 0)') }
+        end)
+      )
+    end)
+
     it('checks conceal_lines and intra-line conceal once per row', function()
       local c_query = [[
         ((comment) @comment (#set! conceal_lines ""))
