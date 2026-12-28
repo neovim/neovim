@@ -102,6 +102,11 @@ describe('lua vim.mpack', function()
     )
   end)
 
+  it('incomplete strings', function()
+    t.matches('incomplete msgpack string', t.pcall_err(exec_lua, [[vim.mpack.decode('\163a')]]))
+    eq(3, exec_lua([[return select(2, vim.mpack.Unpacker()('\163a'))]]))
+  end)
+
   it('encodes dict keys of length 20-31 as fixstr #32784', function()
     -- MessagePack fixstr format: 0xa0 | length (for lengths 0-31)
     -- Before #36737, strings 20-31 bytes were incorrectly encoded as str8 (0xd9, len)
