@@ -929,4 +929,18 @@ func Test_findfunc_completeslash()
   delfunc FindFwd
 endfunc
 
+func Test_findfile_backtick_dir()
+  CheckUnix
+  call mkdir('Xff`touch Xffpwned`', 'pR')
+  call writefile([], 'Xff`touch Xffpwned`/f')
+  " Edit a file inside the directory so '.' resolves to it, then search
+  " upward.  vim_findfile() must not pass the backtick directory name to
+  " the shell.
+  exe 'edit ' .. fnameescape('Xff`touch Xffpwned`/f')
+  call findfile('Xnosuchfile', '.;')
+  bwipe!
+  call assert_false(filereadable('Xffpwned'))
+  call delete('Xffpwned')
+endfunc
+
 " vim: shiftwidth=2 sts=2 expandtab

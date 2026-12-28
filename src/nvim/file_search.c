@@ -793,8 +793,8 @@ char *vim_findfile(void *search_ctx_arg)
         }
 
         // Expand wildcards like "*" and "$VAR".
-        // If the path is a URL don't try this.
-        if (path_with_url(dirptrs[0])) {
+        // If the path is a URL or contains a backtick don't try this.
+        if (path_with_url(dirptrs[0]) || vim_strchr(dirptrs[0], '`') != NULL) {
           stackp->ffs_filearray = xmalloc(sizeof(char *));
           stackp->ffs_filearray[0] = xmemdupz(dirptrs[0], file_path.size);
           stackp->ffs_filearray_size = 1;
