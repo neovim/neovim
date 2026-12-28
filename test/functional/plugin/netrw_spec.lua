@@ -1,6 +1,7 @@
 local t = require('test.testutil')
 local n = require('test.functional.testnvim')()
 
+local describe, it, before_each, after_each = t.describe, t.it, t.before_each, t.after_each
 local clear = n.clear
 local command = n.command
 local eq = t.eq
@@ -51,7 +52,7 @@ describe('netrw clipboard', function()
     command('edit ' .. fn.fnameescape(dir .. '/five.txt'))
     command('3delete')
     eq({ { 'baz', '' }, 'V' }, eval('g:' .. key))
-    command("let g:" .. key .. " = [['BRAVE_TEXT'], 'v']")
+    command('let g:' .. key .. " = [['BRAVE_TEXT'], 'v']")
     command('Explore ' .. fn.fnameescape(dir))
     eq({ { 'BRAVE_TEXT' }, 'v' }, eval('g:' .. key))
     eq(opt, eval('&clipboard'))
