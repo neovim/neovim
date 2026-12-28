@@ -319,7 +319,7 @@ void diff_invalidate(buf_T *buf)
     int i = diff_buf_idx(buf, tp);
     if (i != DB_COUNT) {
       tp->tp_diff_invalid = true;
-      if (tp == curtab && !tp->tp_diff_reloading) {
+      if (tp == curtab) {
         diff_redraw(true);
       }
     }
@@ -1090,45 +1090,15 @@ int diff_internal(void)
 /// @param sync_horizontal Also align columns when 'scrollopt' includes "hor".
 void diff_sync_scrollbind(bool sync_horizontal)
 {
-  if (curtab->tp_diff_invalid || curtab->tp_diff_reloading) {
+  if (curtab->tp_diff_invalid) {
     return;
   }
 
   curtab->tp_diff_need_scrollbind = false;
-  if (!curwin->w_p_diff || !curwin->w_p_scb) {
-    return;
+  if (curwin->w_p_diff && curwin->w_p_scb) {
+    update_topline(curwin);
+    check_scrollbind(0, sync_horizontal);  // Nonzero `leftcol_diff` aligns columns.
   }
-
-  win_T *source = curwin;
-  update_topline(source);
-
-  sync_horizontal = sync_horizontal && vim_strchr(p_sbo, 'h') != NULL;
-  int visual_active = Visual.active;
-  int visual_select = Visual.select;
-  Visual.active = Visual.select = 0;
-
-  FOR_ALL_WINDOWS_IN_TAB(wp, curtab) {
-    if (wp == source || !wp->w_p_diff || !wp->w_p_scb) {
-      continue;
-    }
-
-    linenr_T topline = wp->w_topline;
-    int topfill = wp->w_topfill;
-    diff_set_topline(source, wp);
-    // Keep a bound cursor in place when the view is already aligned.
-    if (wp->w_topline != topline || wp->w_topfill != topfill) {
-      cursor_correct(wp);
-      redraw_later(wp, UPD_VALID);
-      wp->w_redr_status = true;
-    }
-
-    if (sync_horizontal) {
-      set_leftcol(wp, source->w_leftcol);
-    }
-  }
-
-  Visual.active = visual_active;
-  Visual.select = visual_select;
 }
 
 /// Completely update the diffs for the buffers involved.
@@ -1140,11 +1110,6 @@ void diff_sync_scrollbind(bool sync_horizontal)
 /// @param eap can be NULL
 void ex_diffupdate(exarg_T *eap)
 {
-  bool check_files = eap != NULL && eap->forceit;
-  if (curtab->tp_diff_reloading && !check_files) {
-    return;
-  }
-
   if (diff_busy) {
     diff_need_update = true;
     return;
@@ -1159,35 +1124,19 @@ void ex_diffupdate(exarg_T *eap)
 
   bool redraw = curtab->tp_first_diff != NULL;
 
-  // Reload all changed files before computing the diff. Queries during the
-  // reload can request a diff while a different window is temporarily current.
-  if (check_files) {
-    tabpage_T *tp = curtab;
-    handle_T tab = tp->handle;
-    bool reloading = tp->tp_diff_reloading;
-    tp->tp_diff_reloading = true;
+  // Reload all changed files before computing the diff. A reload can request a diff while a
+  // different window is temporarily current: defer it to the diff below.
+  if (eap != NULL && eap->forceit) {
+    diff_busy = true;
     for (int i = 0; i < DB_COUNT; i++) {
-      buf_T *buf = tp->tp_diffbuf[i];
+      buf_T *buf = curtab->tp_diffbuf[i];
       if (buf_valid(buf)) {
         buf_check_timestamp(buf);
-        // A reload autocommand can close the tab or switch to another one.
-        tp = handle_get_tabpage(tab);
-        if (tp == NULL) {
-          return;
-        }
       }
     }
-    if (reloading) {
-      return;  // The outer command will compute the diff after the reloads.
-    }
-    tp->tp_diff_reloading = false;
-    if (tp != curtab) {
-      tp->tp_diff_invalid = true;
-      tp->tp_diff_need_scrollbind = true;
-      return;
-    }
-    // The diff below includes changes made by these reloads.
-    tp->tp_diff_update = false;
+    diff_busy = false;
+    diff_need_update = false;
+    curtab->tp_diff_update = false;
   }
 
   // Delete all diffblocks.
@@ -1236,9 +1185,6 @@ theend:
   }
 
   // A replacement can reset the other view even if the diff has no hunks.
-  // Automatic updates may run with a temporary current window. In that case,
-  // wait for the normal-mode loop to use the actual current window.
-  curtab->tp_diff_need_scrollbind = true;
   if (eap != NULL) {
     diff_sync_scrollbind(true);
   }
