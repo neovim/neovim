@@ -701,7 +701,8 @@ local function dialog_on_key(_, typed)
   map['<PageUp>'], map['<S-PageUp>'] = [[\<C-B>]], [[\<C-B>]]
   map['<PageDown>'], map['<S-PageDown>'] = [[\<C-F>]], [[\<C-F>]]
 
-  local ver = tonumber(o.mousescroll:match('ver:(%d+)')) or 3
+  local mousescroll = o.mousescroll --[[@as string]]
+  local ver = tonumber(mousescroll:match('ver:(%d+)')) or 3
   if ver > 0 then
     map['<ScrollWheelUp>'], map['<ScrollWheelDown>'] = ver .. [[\<C-Y>]], ver .. [[\<C-E>]]
   end

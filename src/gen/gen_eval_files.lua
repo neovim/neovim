@@ -80,6 +80,8 @@ local OPTION_TYPES = {
   boolean = 'boolean',
   number = 'integer',
   string = 'string',
+  func = 'string|function',
+  expr = 'string|function',
 }
 
 --- @param s string
@@ -688,21 +690,36 @@ local function render_option_meta(_f, opt, write)
   end
 
   -- A non-list string option with a fixed value set (e.g. 'ambiwidth', 'tagcase') documents its
-  -- exact value union; everything else uses its Lua type.
+  -- exact value union.
   local values = {} --- @type string[]
   if opt.type == 'string' and not opt.list and opt.schema then
     for _, v in ipairs(require('nvim.options').schema_values(opt.schema)) do
       values[#values + 1] = fmt("'%s'", v)
     end
   end
-  if opt.type == 'func' or opt.type == 'expr' then
-    -- "Callback" option ('operatorfunc', 'foldexpr', …).
-    write('--- @type string|function')
-  elseif #values > 0 then
-    write('--- @type ' .. table.concat(values, '|'))
+  local option_type = OPTION_TYPES[opt.type]
+  if #values > 0 then
+    option_type = table.concat(values, '|')
+  elseif opt.full_name == 'wildchar' or opt.full_name == 'wildcharm' then
+    option_type = 'integer|string'
   else
-    write('--- @type ' .. OPTION_TYPES[opt.type])
+    -- Accessor fields have one annotation for reading and writing. Include the structured
+    -- inputs accepted by optval_from_obj() alongside the scalar type returned when reading.
+    if opt.list then
+      option_type = option_type .. '|string[]'
+    end
+    if opt.list == 'flags' or opt.list == 'flagscomma' then
+      -- A truthy value includes the flag, regardless of the value's type.
+      option_type = option_type .. '|table<string, any>'
+    elseif
+      opt.list == 'commacolon'
+      or opt.list == 'onecommacolon'
+      or (opt.schema and opt.schema.dict)
+    then
+      option_type = option_type .. '|table<string, string|integer|boolean>'
+    end
   end
+  write('--- @type ' .. option_type)
 
   write(
     'vim.o.'

@@ -1302,17 +1302,18 @@ end
 --- @return vim.tohtml.state.global
 local function opt_to_global_state(opt, title)
   local fonts = {} --- @type string[]
+  local guifont = not opt.font and (vim.o.guifont --[[@as string]]):match('^[^:]+')
   if opt.font then
     fonts = (type(opt.font) == 'string' and { opt.font } or opt.font) --[[@as string[] ]]
     for i, v in pairs(fonts) do
       fonts[i] = ('"%s"'):format(v)
     end
-  elseif vim.o.guifont:match('^[^:]+') then
+  elseif guifont then
     -- Example:
     -- Input: "Font,Escape\,comma, Ignore space after comma"
     -- Output: { "Font","Escape,comma","Ignore space after comma" }
     local prev = ''
-    for name in vim.gsplit(assert(vim.o.guifont:match('^[^:]+')), ',', { trimempty = true }) do
+    for name in vim.gsplit(guifont, ',', { trimempty = true }) do
       if vim.endswith(name, '\\') then
         prev = prev .. vim.trim(name:sub(1, -2) .. ',')
       elseif vim.trim(name) ~= '' then

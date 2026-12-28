@@ -149,6 +149,7 @@ local function check_config()
   end
 
   local writeable = true
+  --- @diagnostic disable: param-type-mismatch, assign-type-mismatch
   local shadaopt = vim.fn.split(vim.o.shada, ',')
   local shadafile = (
     vim.o.shada == '' and vim.o.shada
@@ -182,6 +183,7 @@ local function check_config()
         .. shadafile
     )
   end
+  --- @diagnostic enable: param-type-mismatch, assign-type-mismatch
 
   if ok then
     health.ok('no issues found')
@@ -367,7 +369,7 @@ local function check_rplugin_manifest()
   end
 
   --- @type string[]
-  local paths = vim.fn.map(vim.split(vim.o.runtimepath, ','), 'resolve(v:val)')
+  local paths = vim.fn.map(vim.split(vim.o.runtimepath --[[@as string]], ','), 'resolve(v:val)')
 
   for _, path in ipairs(paths) do
     handle_path(path)

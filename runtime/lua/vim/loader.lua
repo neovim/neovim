@@ -97,7 +97,7 @@ local function get_rtp()
     return (rtp_cached or {}), false
   end
   local updated = false
-  local key = vim.go.rtp
+  local key = vim.go.rtp --[[@as string]]
   if key ~= rtp_cache_key then
     rtp_cached = {}
     for _, path in ipairs(vim.api.nvim_get_runtime_file('', true)) do

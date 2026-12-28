@@ -162,7 +162,7 @@ function TSHighlighter.new(tree, opts)
     end
   end
   update_conceal_metadata()
-  self.orig_spelloptions = vim.bo[self.bufnr].spelloptions
+  self.orig_spelloptions = vim.bo[self.bufnr].spelloptions --[[@as string]]
 
   vim.bo[self.bufnr].syntax = ''
   vim.b[self.bufnr].ts_highlight = true
