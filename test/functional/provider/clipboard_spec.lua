@@ -214,8 +214,8 @@ describe('clipboard', function()
     clear({ env = { LANG = 'en_GB', LC_ALL = 'C', PATH = dir .. ':' .. os.getenv('PATH') } })
     command("let g:clipboard = 'pbcopy'")
     command("call setreg('+', 'x')")
-    eq(':UTF-8', t.read_file(copied))
     eq(':UTF-8', eval("getreg('+')"))
+    eq(':UTF-8', t.read_file(copied))
   end)
 
   describe('g:clipboard using shell commands', function()
@@ -292,6 +292,75 @@ describe('clipboard', function()
       end)
     end)
 
+    it('copies without waiting, in order', function()
+      -- Later copies are faster.
+      setup_tool(0, 'read l; sleep 0.$((3 - l)); echo $l >> "$1"; echo $l >> "$1.log"')
+      command([[for i in range(0, 2) | call setreg('+', i, 'V') | endfor]])
+      eq(nil, t.read_file(dir .. '/plus.log'))
+      -- Pasting waits. The second copy was outdated before the first one was done.
+      eq('0\n2\n', eval([[getreg('+')]]))
+      eq('0\n2\n', t.read_file(dir .. '/plus.log'))
+    end)
+
+    it('completes a copy before exit', function()
+      setup_tool(0, 'sleep 0.1; cat > "$1"')
+      command([[call setreg('+', 'first')]])
+      command([[call setreg('+', 'last')]])
+      n.expect_exit(command, 'qall!')
+      eq('last', t.read_file(dir .. '/plus'))
+    end)
+
+    it('waits for all copies before pasting, if the first one already exited', function()
+      setup_tool(0, 'cat > "$1.tmp"; sleep 0.1; mv "$1.tmp" "$1"')
+      command([[call setreg('+', 'first') | call setreg('+', 'last')]])
+      -- system() handles the exit, but not the callbacks.
+      command([[call system('sleep 0.2') | let g:pasted = getreg('+')]])
+      eq('last', eval('g:pasted'))
+    end)
+
+    it('waits for the copy command before calling a paste function', function()
+      setup_tool(0, 'sleep 0.1; cat > "$1"')
+      api.nvim_set_var('plus', dir .. '/plus')
+      command([[let g:clipboard.paste = {'+': {-> readfile(g:plus, 'b')}, '*': {-> []}}]])
+      command([[call setreg('+', 'x')]])
+      eq('x', eval([[getreg('+')]]))
+    end)
+
+    it('completes a copy during VimLeave', function()
+      setup_tool(0, 'sleep 0.1; cat > "$1"')
+      command([[autocmd VimLeave * call setreg('+', 'first') | call setreg('+', 'last')]])
+      n.expect_exit(command, 'qall!')
+      eq('last', t.read_file(dir .. '/plus'))
+    end)
+
+    it('does not wait for a process that was forked by the tool', function()
+      setup_tool(0, 'cat > "$1"; (sleep 5) &')
+      local start = vim.uv.hrtime()
+      command([[call setreg('+', 'x')]])
+      eq('x', eval([[getreg('+')]]))
+      assert((vim.uv.hrtime() - start) / 1e6 < 4000)
+    end)
+
+    it('CTRL-C stops the copy command when pasting', function()
+      setup_tool(0, 'echo $$ > "$1.pid"; exec sleep 30', 'echo pasted')
+      command([[call setreg('+', 'x')]])
+      t.retry(nil, nil, function()
+        t.matches('%d', t.read_file(dir .. '/plus.pid') or '')
+      end)
+      api.nvim_set_var('started', dir .. '/started')
+      n.feed([[:call writefile([], g:started) | call getreg('+')<CR>]])
+      t.retry(nil, nil, function()
+        t.neq(nil, vim.uv.fs_stat(dir .. '/started'))
+      end)
+      vim.uv.sleep(50)
+      n.feed('<C-c>')
+      local pid = assert(tonumber(vim.trim(assert(t.read_file(dir .. '/plus.pid')))))
+      t.retry(nil, 5000, function()
+        eq(nil, (vim.uv.kill(pid, 0)))
+      end)
+      n.assert_alive()
+    end)
+
     it('shows errors', function()
       setup_tool(0, 'cat > /dev/null; echo copy failed; exit 1', 'echo paste failed; exit 1')
       command([[call setreg('+', 'x')]])
@@ -306,7 +375,7 @@ describe('clipboard', function()
       setup_tool(1, 'cat > /dev/null; echo copy failed >&2; exit 1')
       command([[call setreg('+', 'x')]])
       t.retry(nil, nil, function()
-        eq('clipboard: error invoking sh: copy failed ', n.exec_capture('messages'))
+        eq('clipboard: error invoking sh: copy failed', n.exec_capture('messages'))
       end)
     end)
 
@@ -453,12 +522,18 @@ describe('clipboard', function()
     eq({ { 'abc', '' } }, eval('g:copied'))
   end)
 
-  it('works in the sandbox', function()
+  it('works in the sandbox, except for commands', function()
+    local xxd = n.testprg('xxd')
+    api.nvim_set_var('copy', { xxd, '-p', '-', 'Xcopied' })
+    api.nvim_set_var('paste', { xxd, '-r', '-p', 'Xcopied' })
+    t.finally(function()
+      os.remove('Xcopied')
+    end)
     source([[
       let g:copied = ['a']
       let g:clipboard = {
-            \ 'copy': {'+': {lines -> extend(g:, {'copied': lines})}, '*': ['tool']},
-            \ 'paste': {'+': {-> g:copied}, '*': ['tool']},
+            \ 'copy': {'+': {lines -> extend(g:, {'copied': lines})}, '*': g:copy},
+            \ 'paste': {'+': {-> g:copied}, '*': g:paste},
             \}
     ]])
     -- Loads the provider.
@@ -466,6 +541,11 @@ describe('clipboard', function()
     command('sandbox let @+ = "b"')
     eq('b', eval('@+'))
     t.matches('E48:', n.exec_capture('sandbox let @* = "b"'))
+    eq(nil, t.read_file('Xcopied'))
+    -- Also not later, when the first command is done.
+    command('let @* = "c" | sandbox let @* = "d"')
+    eq('c', eval('@*'))
+    eq('', n.exec_capture('sandbox echo @*'))
   end)
 
   it('reports a paste function which returns nothing', function()

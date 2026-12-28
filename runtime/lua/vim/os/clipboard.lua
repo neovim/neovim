@@ -40,7 +40,11 @@ local tool --- @type vim.os.clipboard.Tool?
 local err = ''
 local did_error = false
 local active = false
+local restricted = false -- Commands are not allowed (sandbox).
 local selections = {} --- @type table<string, vim.os.clipboard.Selection?>
+local queue = {} --- @type { reg: string, cmd: string[], data: string }[] Copies to run.
+local running --- @type integer? Job of the current copy.
+local did_setup = false
 
 --- @param msg string
 local function warn(msg)
@@ -314,15 +318,115 @@ local function cmd_error(msg)
   end
 end
 
---- Runs a command and waits for it.
+--- Starts a copy command.
 ---
 --- @param cmd string[]
---- @param input string[]
+--- @param data string|string[]
+--- @param opts table<string, any> Options for |jobstart()|. Ignores stdout if it is not buffered.
+--- @param on_exit fun(msg?: string|integer) Gets the error message, if any. Also called if the command
+--- cannot be started.
+--- @return integer? job
+local function start_copy(cmd, data, opts, on_exit)
+  local output = {} --- @type string[]
+  local function on_output(_, lines)
+    vim.list_extend(output, lines)
+  end
+  opts.on_stdout = opts.stdout_buffered and on_output or nil
+  opts.on_stderr = on_output
+  opts.stderr_buffered = true
+  opts.on_exit = function(_, code)
+    -- Code is 128+SIGNUM if the process was stopped by a signal.
+    local failed = code > 0 and code < 128
+    on_exit(failed and (vim.iter(output):find(function(line)
+      return line ~= ''
+    end) or code) or nil)
+  end
+
+  local ok, job = pcall(vim.fn.jobstart, cmd, opts)
+  if not ok or job <= 0 then
+    on_exit(ok and cmd[1] or job)
+    return
+  end
+  vim.fn.chansend(job, data)
+  vim.fn.chanclose(job, 'stdin')
+  return job
+end
+
+--- Starts the next copy command.
+local function run_queue()
+  running = nil
+  local item = table.remove(queue, 1)
+  if not item then
+    return
+  end
+
+  local job = start_copy(item.cmd, item.data, {
+    detach = vim.fn.has('win32') == 0, -- Shows a console window on Windows. #25928
+    stdout_buffered = true,
+  }, function(msg)
+    if msg then
+      cmd_error(msg)
+    end
+    run_queue()
+  end)
+  running = job or running
+end
+
+--- Waits for the copy commands.
+---
+--- @param timeout? integer Per command (ms).
+local function flush(timeout)
+  while running do
+    local job = running
+    local status = vim.fn.jobwait({ job }, timeout or -1)[1]
+    -- Status is -1 for a timeout, -2 if interrupted (which stops the job), and -3 if the job already
+    -- exited (then only its on_exit was pending).
+    if status == -1 or status == -2 or running == job then
+      return
+    end
+  end
+end
+
+--- Copies without waiting. Only one command runs at a time, so that the last copy wins. Skips copies
+--- which are outdated before their command was started.
+---
+--- @param reg string
+--- @param cmd string[]
+--- @param data string
+local function copy_async(reg, cmd, data)
+  if restricted then -- jobstart() may be called later, outside of the sandbox.
+    cmd_error('E48: Not allowed in sandbox')
+    return
+  end
+  if not did_setup then
+    did_setup = true
+    vim.api.nvim_create_autocmd({ 'VimLeave', 'VimSuspend' }, {
+      group = vim.api.nvim_create_augroup('nvim.clipboard', {}),
+      desc = 'Wait for the clipboard tool',
+      callback = function()
+        flush(2000)
+      end,
+    })
+  end
+
+  queue = vim.tbl_filter(function(item)
+    return item.reg ~= reg
+  end, queue)
+  table.insert(queue, { reg = reg, cmd = cmd, data = data })
+  if not running then
+    run_queue()
+  end
+  if vim.v.exiting ~= vim.NIL then
+    flush(2000) -- Our VimLeave handler may have been called already.
+  end
+end
+
+--- @param cmd string[]
 --- @return string[]|0
-local function run(cmd, input)
+local function paste_cmd(cmd)
   -- Not vim.system(): it waits until the output is closed, but some tools fork a process that keeps
   -- it open.
-  local ok, out = pcall(vim.fn.systemlist, cmd, input, 1) --- @type boolean, string[]|string
+  local ok, out = pcall(vim.fn.systemlist, cmd, { '' }, 1) --- @type boolean, string[]|string
   if ok and vim.v.shell_error == 0 then
     return out --[[@as string[] ]]
   end
@@ -335,33 +439,15 @@ end
 --- @param selection vim.os.clipboard.Selection
 --- @param cmd string[]
 local function start_owner(selection, cmd)
-  local stderr = {} --- @type string[]
-  local ok, job = pcall(vim.fn.jobstart, cmd, {
-    cwd = '/',
-    detach = true,
-    stderr_buffered = true,
-    on_stderr = function(_, data)
-      stderr = data
-    end,
-    on_exit = function(_, code)
-      selection.owner = nil
-      -- Code is 128+SIGNUM if the process was stopped by a signal.
-      if code > 0 and code < 128 then
-        warn(('error invoking %s: %s'):format(cmd[1], table.concat(stderr, ' ')))
-      end
-    end,
-  })
-  if not ok or job <= 0 then
-    warn('failed to execute: ' .. (ok and cmd[1] or job))
-    return
-  end
-
-  selection.owner = job
-  vim.fn.chansend(job, selection.data)
-  vim.fn.chanclose(job, 'stdin')
+  selection.owner = start_copy(cmd, selection.data, { cwd = '/', detach = true }, function(msg)
+    selection.owner = nil
+    if msg then
+      warn(('error invoking %s: %s'):format(cmd[1], msg))
+    end
+  end)
   -- xclip does not close stdout when receiving input via stdin
-  if cmd[1] == 'xclip' then
-    vim.fn.chanclose(job, 'stdout')
+  if selection.owner and cmd[1] == 'xclip' then
+    vim.fn.chanclose(selection.owner, 'stdout')
   end
 end
 
@@ -395,12 +481,15 @@ function M.get(reg)
     return selection.data, { regtype = selection.regtype }
   end
 
+  if not restricted then -- Else this would start the queued commands in the sandbox.
+    flush()
+  end
   local paste = t.paste[reg]
   local data --- @type any
   if type(paste) == 'function' then
     data = paste()
   else
-    data = run(paste, { '' })
+    data = paste_cmd(paste)
   end
   if data == 0 then
     return nil -- The error was already shown.
@@ -450,7 +539,7 @@ function M.set(reg, text, opts)
   if type(copy) == 'function' then
     copy(to_lines(text), selection.regtype)
   elseif not t.cache_enabled then
-    run(copy, to_lines(text))
+    copy_async(reg, copy, text)
   else
     start_owner(selection, copy)
     -- The previous owner should exit when the new one takes ownership, but stop it to be sure that
@@ -540,13 +629,15 @@ end
 --- Called by the core.
 ---
 --- @param method 'get'|'set'
+--- @param secure boolean Commands are not allowed, because of the sandbox.
 --- @param ... string
 --- @return [string, string]?
-function M._call(method, ...)
+function M._call(method, secure, ...)
   if active then -- Clipboard provider must not recurse. #7184
     return nil
   end
   active = true
+  restricted = secure
   local fn = method == 'get' and core_get or core_set --- @type function
   local ok, ret = pcall(fn, ...) --- @type boolean, any
   if not ok then
@@ -557,6 +648,7 @@ function M._call(method, ...)
     end)
   end
   active = false
+  restricted = false
   if not ok then
     error(ret, 0) -- In a try block.
   end

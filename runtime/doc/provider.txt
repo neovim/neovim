@@ -206,6 +206,10 @@ Note: Clipboard providers are initialized by calling `has('clipboard')`, which
 is best avoided before setting `g:clipboard`. See "G:CLIPBOARD SETTINGS ARE NOT
 USED" in |faq-runtime| for workarounds.
 
+Copy commands run in the background, so an external command which is started
+right after copying may not see the new text yet. Nvim waits for them before it
+pastes, and up to 2 seconds before it exits.
+
 If "cache_enabled" is |TRUE| then when a selection is copied Nvim will cache
 the selection until the copy command process dies. When pasting, if the copy
 process has not died the cached selection is applied.
