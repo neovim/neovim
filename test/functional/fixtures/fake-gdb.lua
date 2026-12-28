@@ -11,6 +11,7 @@ local trace = { 18, 20, 6, 9, 10, 13, 20, 22 }
 local program --- @type string?
 local is_mi = false -- Whether stdin/stdout uses GDB/MI
 local commands = {} --- @type string[] Given with "-ex"
+local args = '' -- Of the program
 do
   local i = 1
   while _G.arg[i] do
@@ -22,6 +23,10 @@ do
       commands[#commands + 1] = _G.arg[i]
     elseif arg == '--interpreter=mi2' then
       is_mi = true
+    elseif arg == '--args' then
+      program = _G.arg[i + 1]
+      args = table.concat(_G.arg, '|', i + 2)
+      break
     elseif arg:sub(1, 1) ~= '-' then
       program = program or arg
     end
@@ -82,10 +87,12 @@ end
 
 local function bkpt_text(id)
   local bp = breakpoints[id]
-  local head = ('number="%d",type="breakpoint",disp="%s",enabled="%s"'):format(
+  local cond = bp.cond and (',cond=%s'):format(quote(bp.cond)) or ''
+  local head = ('number="%d",type="breakpoint",disp="%s",enabled="%s"%s'):format(
     id,
     bp.temp and 'del' or 'keep',
-    bp.enabled and 'y' or 'n'
+    bp.enabled and 'y' or 'n',
+    cond
   )
   if bp.pending then
     return ('bkpt={%s,addr="<PENDING>",pending=%s}'):format(head, quote(bp.pending))
@@ -160,7 +167,8 @@ end
 local function add_breakpoint(where, temp)
   last_id = last_id + 1
   local bp = { enabled = true, temp = temp, lines = {} }
-  where = where:gsub('^"(.*)"$', '%1')
+  bp.cond = where:match(' if (.*)$')
+  where = vim.trim((where:gsub(' if .*$', ''))):gsub('^"(.*)"$', '%1')
   if where == 'multi' or where == 'multi_old' then
     bp.lines = { 6, 9 }
     bp.old_format = where == 'multi_old'
@@ -179,7 +187,7 @@ local values = {
   n = '7',
   ['n = 8'] = '8',
   ptr = '0x1234',
-  ['*ptr'] = '{\n  a = 1,\n  b = "x"\n}',
+  ['*(ptr)'] = '{\n  a = 1,\n  b = "x"\n}',
   null = '0x0',
   bad = '0x99',
   str = '0x5678 "a\\nb \\"ü\\""',
@@ -201,11 +209,17 @@ local function run_command(cmd)
       return
     end
     resume()
-  elseif name == 'break' then
-    send_mi('=breakpoint-created,' .. bkpt_text(add_breakpoint(rest)))
+  elseif name == 'break' or name == 'tbreak' then
+    send_mi('=breakpoint-created,' .. bkpt_text(add_breakpoint(rest, name == 'tbreak')))
+  elseif name == 'delete' and is_running then
+    send_console('Cannot execute this command while the target is running.\n')
   elseif name == 'delete' then
-    breakpoints[tonumber(rest)] = nil
-    send_mi(('=breakpoint-deleted,id="%s"'):format(rest))
+    for id in rest:gmatch('%d+') do
+      breakpoints[tonumber(id)] = nil
+      send_mi(('=breakpoint-deleted,id="%s"'):format(id))
+    end
+  elseif name == 'show' then
+    send_console('args: ' .. args .. '\n')
   elseif name == 'disable' or name == 'enable' then
     breakpoints[tonumber(rest)].enabled = name == 'enable'
     send_mi('=breakpoint-modified,' .. bkpt_text(tonumber(rest)))
@@ -239,17 +253,22 @@ local function run_mi(line)
   end
   local name, rest = line:match('^(%S+)%s*(.*)$')
   if name == '-break-insert' then
-    local temp = rest:find('^%-t ') ~= nil
-    rest = rest:gsub('^%-t ', ''):gsub('^%-p %d+ ', ''):gsub('^%-c "[^"]*" ', '')
-    if rest:find(':%d+[^%d"]') and not rest:find('^%-%-source ') then
-      result('^error,msg="No source file named x."')
-      return
+    local file, lnum = rest:match('%-%-source "(.*)" %-%-line (%d+)$')
+    local cond = rest:match('%-c "(.*)" %-%-source')
+    local where = ('%s:%s%s'):format(file, lnum, cond and ' if ' .. cond or '')
+    result('^done,' .. bkpt_text(add_breakpoint(where, rest:find('^%-t ') ~= nil)))
+  elseif name == '-break-list' then
+    local items = {}
+    for id in vim.spairs(breakpoints) do
+      items[#items + 1] = bkpt_text(id)
     end
-    rest = rest:gsub('^%-%-source "(.*)" %-%-line (%d+)$', '%1:%2')
-    result('^done,' .. bkpt_text(add_breakpoint(rest, temp)))
-  elseif name == '-break-delete' then
-    breakpoints[tonumber(rest)] = nil
-    result('^done')
+    result(('^done,BreakpointTable={nr_rows="1",body=[%s]}'):format(table.concat(items, ',')))
+  elseif name == '-stack-list-frames' then
+    local frames = {}
+    for level = 0, 2 do
+      frames[level + 1] = ('frame={level="%d",%s}'):format(level, location(trace[pos] - level))
+    end
+    result(('^done,stack=[%s]'):format(table.concat(frames, ',')))
   elseif name == '-exec-run' then
     result('^running')
     run_command('run')
@@ -283,7 +302,7 @@ local function run_mi(line)
     result('^done,' .. frame_text())
   elseif name == '-stack-list-variables' then
     result(
-      '^done,variables=[{name="argc",arg="1",type="int",value="1"},'
+      '^done,variables=[{name="argc",type="int",value="1"},'
         .. '{name="s",type="char *",value="0x1 \\"a, \\\\\\"}\\\\\\"\\""},{name="arr",type="struct x"}]'
     )
   elseif name == '-interpreter-exec' then
