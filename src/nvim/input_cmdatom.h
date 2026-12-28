@@ -33,6 +33,7 @@ struct CmdFrame {
   int ex_normal;        ///< If higher than `root_frame().ex_normal`, a cmd fed this (:norm, feed).
   uint64_t captures;    ///< `atom_captures` at entry.
   uint64_t global_ops;  ///< `global_ops` at entry.
+  uint64_t redos;       ///< `redos` at entry.
   uint64_t beeps;       ///< `did_beep` at entry.
   uint64_t id;          ///< Identifies this frame (see `composite.frame`).
   bool follow;          ///< Follow-mode: updated until cursor-move happens (sticky) in this frame.

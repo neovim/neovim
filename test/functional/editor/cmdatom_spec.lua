@@ -985,16 +985,87 @@ describe('CmdAtom', function()
 
       -- Excmd that visually-selects. Replaying ":" prefills "'<,'>"; keys place <C-U> internally.
       command('command Sel normal! viw')
-      ev = check({ 'aa b', 'cccc d' }, 'v:<C-U>Sel<CR>d', { ' b', 'cccc d' }, 'j0.', { ' b', ' d' })
+      -- "." twice: the replayed ":normal!" runs the "d", redo stays the whole edit.
+      local sel = { 'aa b', 'cccc d', 'ee f' }
+      ev = check(sel, 'v:<C-U>Sel<CR>d', { ' b', 'cccc d', 'ee f' }, 'j0.j0.', { ' b', ' d', ' f' })
       eq(k('v:<C-U>Sel<NL>d'), ev.keys)
       -- Nothing typed a <C-U> here: this ":" keeps the prefilled range.
-      ev = check({ 'a', 'a', 'a' }, 'Vj:s/a/b/<CR>', { 'b', 'b', 'a' }, '', { 'b', 'b', 'a' })
+      ev = check({ 'a', 'a', 'a' }, 'Vj:s/a/b/<CR>', { 'b', 'b', 'a' }, '.', { 'b', 'b', 'b' })
       eq(k("Vj:<C-U>'<,'>s/a/b/<NL>"), ev.keys)
+
+      -- Ex/Lua mapping that edits the selection, and reads input: "." repeats it, like an operator.
+      n.exec_lua(function()
+        _G.Edit = function(from, to)
+          local char = vim.fn.getcharstr()
+          local s, e = vim.fn.getpos(from), vim.fn.getpos(to)
+          vim.api.nvim_buf_set_text(0, s[2] - 1, s[3] - 1, e[2] - 1, e[3], { char:rep(3) })
+        end
+        vim.keymap.set('x', 'g1', [[:<C-U>lua Edit("'<", "'>")<CR>]])
+        vim.keymap.set('x', 'g2', [[<Cmd>lua Edit('v', '.')<CR>]])
+        vim.keymap.set('x', 'g3', function()
+          _G.Edit('v', '.')
+        end)
+      end)
+      for _, keys in ipairs({ 'viwg1X', 'viwg2X<Esc>', 'viwg2Xv', 'viwg3X<Esc>' }) do
+        check({ 'aa bbbb c' }, keys, { 'XXX bbbb c' }, '0w.$.', { 'XXX XXX XXX' })
+        eq('.', atom_last().lhs)
+      end
+
+      -- Input supplied by a mapping or a macro.
+      command('xmap g6 g2Y')
+      check({ 'aa bbbb c' }, 'viwg6<Esc>', { 'YYY bbbb c' }, '0w.', { 'YYY YYY c' })
+      fn.setreg('q', 'viwg2Z\27')
+      api.nvim_buf_set_lines(0, 0, -1, true, { 'aa bbbb c' })
+      feed('gg0@q0w.')
+      eq({ 'ZZZ ZZZ c' }, get_lines())
+
+      -- Two Ex commands: each "." repeats both.
+      local aa = { 'aa', 'aa', 'aa' }
+      local two = { 'YXX', 'aa', 'aa' }
+      ev = check(aa, 'viwg2X:s/X/Y/<CR>', two, 'j0.j0.', { 'YXX', 'YXX', 'YXX' })
+      eq(ev.keys, atom_last().keys)
+
+      -- Prompt answer, continuation lines.
+      local read = {
+        ['V:s/a/b/c<CR>y'] = "V:<C-U>'<,'>s/a/b/c<NL><Input>=y<NL>",
+        ['V:<C-U>if 1<CR>s/a/b/<CR>endif<CR>'] = 'V:<C-U>if 1<NL><Input>=s/a/b/<NL><Input>=endif<NL>',
+      }
+      for keys, atom_keys in pairs(read) do
+        ev = check(aa, keys, { 'ba', 'aa', 'aa' }, 'j.', { 'ba', 'ba', 'aa' })
+        eq(k(atom_keys), ev.keys)
+      end
       -- 'operatorfunc' that reads input.
       n.exec(t_atom.minisurround_vim)
       command('xnoremap <expr> S MiniSurroundSetup()')
       ev = check({ 'aa b', 'cc d' }, 'viwS"', { '"aa" b', 'cc d' }, 'j0.', { '"aa" b', '"cc" d' })
       eq(k('viwg@<Input>="<NL>'), ev.keys)
+
+      -- Edit that resets 'modified' (plugin UI).
+      command([[xnoremap g7 <Cmd>call setline('.', 'X' .. getline('.')) <Bar> set nomodified<CR>]])
+      check({ 'a', 'b' }, 'vg7<Esc>', { 'Xa', 'b' }, 'j.', { 'Xa', 'Xb' })
+
+      -- "gv" falls back to same-size ("1v"), like an operator.
+      check({ 'aa bbbb c' }, 'viw<Esc>gvg1X', { 'XXX bbbb c' }, '0w.', { 'XXX XXXbb c' })
+
+      -- Visual sequence that did not edit (":write" changes b:changedtick), or did a global op
+      -- (undo): "." repeats the prior "x".
+      command('xnoremap g4 <Cmd>undo<CR>')
+      local fname = t.tmpname()
+      t.finally(function()
+        os.remove(fname)
+      end)
+      api.nvim_buf_set_name(0, fname)
+      local noedit = {
+        ['viw:<C-U>let g:x = 1<CR>'] = 'cd',
+        ['viw:<C-U>write!<CR>'] = 'cd',
+        ['V:normal .<CR>'] = 'd', -- Replayed "." keeps the redo that it repeated.
+        ['viwg4<Esc>'] = 'bcd',
+      }
+      for keys, expected in pairs(noedit) do
+        api.nvim_buf_set_lines(0, 0, -1, true, { 'abcd' })
+        feed('gg0x' .. keys .. '0.')
+        eq({ expected }, get_lines())
+      end
     end)
 
     it('|visual-fixed-size| example in visual.txt', function()
@@ -2082,16 +2153,30 @@ describe('CmdAtom', function()
     local key = 'keytrans(getcharstr())'
     check(key, '<C-Up>', { '<C-Up>1', '2' }, { '<C-Up>1', '<C-Up>2' }, '=<C-Up>')
     check(key, '<C-J>', { '<NL>1', '2' }, { '<NL>1', '<NL>2' }, '=<C-V><NL>')
-    -- Polled key: only its result is payload.
-    command(
-      'func Poll()\n while getchar(1) == 0\n sleep 1m\n endwhile\n return getcharstr(0)\n endfunc'
-    )
+    -- Polled key: only its result is payload. (A peeked K_EVENT is read as "".)
+    exec([[
+      func Poll()
+        let c = ''
+        while c == ''
+          while getchar(1) == 0
+            sleep 1m
+          endwhile
+          let c = getcharstr(0)
+        endwhile
+        return c
+      endfunc
+    ]])
     check('Poll()', 'x', { 'x1', '2' }, { 'x1', 'x2' }, '=x')
     -- Payload that its cmd does not read is dropped: it is not keys, nor payload of another cmd.
     command('let g:Read = {-> "k"}')
     api.nvim_buf_set_lines(0, 0, -1, true, { '1', '2' })
     api.nvim_feedkeys(k('<Input>=dd<NL>gg0g@l<Input>=ddi<NL><Input>!<NL>j'), 'nx', false)
     eq({ { 'k1', '2' }, { 2, 0 } }, { get_lines(), api.nvim_win_get_cursor(0) })
+    -- Malformed item is not payload.
+    command('let g:Read = {-> strlen(getcharstr(0))}')
+    api.nvim_feedkeys(k('ggg@l<Input><NL>'), 'nx', false)
+    eq({ { '3k1', '2' }, { 2, 0 } }, { get_lines(), api.nvim_win_get_cursor(0) })
+    api.nvim_buf_set_lines(0, 0, -1, true, { 'k1', '2' })
     command(
       [[let g:Read = {-> execute("normal! l\<Input>=Z\nl") .. (getcharstr(0) ==# 'Z' ? 'Z' : 'k')}]]
     )

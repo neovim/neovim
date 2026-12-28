@@ -850,8 +850,9 @@ void stuffescaped(const char *arg, bool literally)
 ///
 /// @param old_redo  repeat the last-but-one change (i_CTRL-O ".": the insert
 ///                  session's own prep moved the last change to redobuff.old)
+/// @param[out] replayed  The composed redo, for redo_set() after the replay. Allocated if OK.
 /// @return  FAIL for failure, OK otherwise
-int start_redo(int count, bool old_redo)
+int start_redo(int count, bool old_redo, CmdSpec *replayed)
 {
   CmdSpec *rd = old_redo ? &redobuff.old : &redobuff.cur;
   if (rd->body.size == 0 && rd->regname == 0 && rd->count == 0) {
@@ -877,7 +878,20 @@ int start_redo(int count, bool old_redo)
   }
 
   add_buff(&readbuf2, rd->body.items, (ptrdiff_t)rd->body.size);
+  *replayed = spec;
+  kv_concat_len(replayed->body, rd->body.items, rd->body.size);
   return OK;
+}
+
+/// Sets the pending change (redo) to `spec`. Takes ownership of its body.
+void redo_set(CmdSpec spec)
+{
+  if (block_redo) {
+    kv_destroy(spec.body);
+    return;
+  }
+  kv_destroy(redobuff.cur.body);
+  redobuff.cur = spec;
 }
 
 /// Repeats the last insert (R, o, O, a, A, i or I command) by stuffing the redo body's inserted
@@ -1391,10 +1405,11 @@ static bool can_get_ungot(void)
 static size_t payload_item_len(const uint8_t *p, size_t len)
   FUNC_ATTR_NONNULL_ALL FUNC_ATTR_PURE
 {
-  if (len < 3 || p[0] != K_SPECIAL || p[1] != KS_EXTRA || p[2] != KE_INPUT) {
+  if (len < 5 || p[0] != K_SPECIAL || p[1] != KS_EXTRA || p[2] != KE_INPUT
+      || vim_strchr("=!?", p[3]) == NULL) {
     return 0;
   }
-  for (size_t i = 3; i < len; i++) {
+  for (size_t i = 4; i < len; i++) {
     if (p[i] == K_SPECIAL) {
       i += 2;
     } else if (p[i] == Ctrl_V) {
@@ -1413,6 +1428,9 @@ void typeahead_take_payload(StringBuilder *sb)
 {
   while (true) {
     StuffBuf *buf = readbuf1.keys.size > 0 ? &readbuf1 : readbuf2.keys.size > 0 ? &readbuf2 : NULL;
+    if (buf == NULL && typebuf.tb_len == 0) {  // `tb_buf` may be NULL.
+      return;
+    }
     const uint8_t *p = buf != NULL ? (uint8_t *)buf->keys.items + buf->read
                                    : typebuf.tb_buf + typebuf.tb_off;
     const size_t len = payload_item_len(p, buf != NULL ? buf->keys.size - buf->read

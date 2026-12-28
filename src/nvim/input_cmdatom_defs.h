@@ -37,6 +37,7 @@ typedef struct {
   pos_T pos;          ///< Primary cursor position at the start (`win.w_cursor` moves after).
   uint32_t mcursor;   ///< Mcursor overlapping primary at `pos` (mark id, 0: none). Not replayed.
   varnumber_T tick;   ///< b:changedtick.
+  int undoseq;        ///< Undo state (`b_u_seq_cur`).
   int maptick;        ///< Advances on typed input (globals.h:maptick).
 } CmdOrigin;
 

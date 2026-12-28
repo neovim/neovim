@@ -5844,12 +5844,17 @@ static void nv_dot(cmdarg_T *cap)
   // If "restart_edit" is true, the last but one command is repeated
   // instead of the last command (inserting text). This is used for
   // CTRL-O <.> in insert mode.
-  if (start_redo(cap->count0, restart_edit != 0 && Ins.moved == kInsNone) == false) {
+  CmdSpec replayed;
+  if (start_redo(cap->count0, restart_edit != 0 && Ins.moved == kInsNone, &replayed) == false) {
     clearopbeep(cap->oap);
     return;
   }
+  atom_did_redo();
   // Execute the redo keys here: the whole replay resolves within this "." command.
   exec_stuffed(cap);
+  // "." keeps the redo it replayed: its commands may prep a partial one (a ":"-textobject's
+  // ":normal!" runs the replayed operator).
+  redo_set(replayed);
 }
 
 /// CTRL-R: undo undo or specify register in select mode
