@@ -963,6 +963,7 @@ static bool normal_get_command_count(NormalState *s)
 
 static void normal_finish_command(NormalState *s, CmdFrame *frame)
 {
+  const bool prev_finish_op = finish_op;
   bool did_visual_op = false;
 
   if (s->command_finished) {
@@ -1014,7 +1015,6 @@ normal_end:
     set_reg_var(get_default_register_name());
   }
 
-  const bool prev_finish_op = finish_op;
   if (s->oa.op_type == OP_NOP) {
     // Reset finish_op, in case it was set
     finish_op = false;
