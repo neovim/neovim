@@ -47,7 +47,7 @@ local wshada, _, fname = get_shada_rw('Xtest-functional-plugin-shada.shada')
 
 local wshada_tmp, _, fname_tmp = get_shada_rw('Xtest-functional-plugin-shada.shada.tmp.f')
 
-describe('autoload/shada.vim', function()
+describe('nvim.shada', function()
   local epoch = os.date('%Y-%m-%dT%H:%M:%S', 0)
   setup(function()
     reset()
@@ -75,58 +75,66 @@ describe('autoload/shada.vim', function()
         return a:val
       endif
     endfunction
+
+    " Dumps a list of dicts with the parts of an entry.
+    function DumpEntries(entries)
+      let objects = []
+      for entry in a:entries
+        let objects += [entry.type, entry.timestamp, get(entry, 'length', 1), entry.data]
+      endfor
+      return msgpackdump(objects, 'B')
+    endfunction
+
+    function ParseEntries(data)
+      let objects = msgpackparse(a:data)
+      let entries = []
+      for i in range(0, len(objects) - 1, 4)
+        call add(entries, {'type': objects[i], 'timestamp': objects[i + 1], 'data': objects[i + 3]})
+      endfor
+      return entries
+    endfunction
     ]])
   end)
+
+  --- @param expr string Vimscript expression which returns a Blob
+  local function decode(expr)
+    return n.exec_lua(function(expr0)
+      return require('nvim.shada').decode(vim.api.nvim_eval(expr0))
+    end, expr)
+  end
+
+  --- @param lines string[]
+  local function encode(lines)
+    return n.exec_lua(function(lines0)
+      return require('nvim.shada').encode(lines0)
+    end, lines)
+  end
 
   local sp = function(typ, val)
     return ('{"_TYPE": v:msgpack_types.%s, "_VAL": %s}'):format(typ, val)
   end
 
-  describe('function shada#mpack_to_sd', function()
-    local mpack2sd = function(arg)
-      return ('shada#mpack_to_sd(%s)'):format(arg)
+  it('decode() checks the entries', function()
+    local function decode_err(objects)
+      return pcall_err(decode, ('msgpackdump(%s, "B")'):format(objects))
     end
-
-    it('works', function()
-      eq({}, nvim_eval(mpack2sd('[]')))
-      eq({ { type = 1, timestamp = 5, length = 1, data = 7 } }, nvim_eval(mpack2sd('[1, 5, 1, 7]')))
-      eq({
-        { type = 1, timestamp = 5, length = 1, data = 7 },
-        { type = 1, timestamp = 10, length = 1, data = 5 },
-      }, nvim_eval(mpack2sd('[1, 5, 1, 7, 1, 10, 1, 5]')))
-      t.matches(
-        'zero%-uint:Entry 1 has type element which is zero',
-        pcall_err(nvim_command, 'call ' .. mpack2sd('[0, 5, 1, 7]'))
-      )
-      t.matches(
-        'zero%-uint:Entry 1 has type element which is zero',
-        pcall_err(
-          nvim_command,
-          'call ' .. mpack2sd(('[%s, 5, 1, 7]'):format(sp('integer', '[1, 0, 0, 0]')))
-        )
-      )
-      t.matches(
-        'not%-uint:Entry 1 has timestamp element which is not an unsigned integer',
-        pcall_err(nvim_command, 'call ' .. mpack2sd('[1, -1, 1, 7]'))
-      )
-      t.matches(
-        'not%-uint:Entry 1 has length element which is not an unsigned integer',
-        pcall_err(nvim_command, 'call ' .. mpack2sd('[1, 1, -1, 7]'))
-      )
-      t.matches(
-        'not%-uint:Entry 1 has type element which is not an unsigned integer',
-        pcall_err(nvim_command, 'call ' .. mpack2sd('["", 1, -1, 7]'))
-      )
-    end)
+    t.matches('Entry 1 has type which is zero', decode_err('[0, 5, 1, 7]'))
+    t.matches('Entry 2 has type which is zero', decode_err('[9, 5, 1, 7, 0, 5, 1, 7]'))
+    t.matches('Entry 1 has timestamp which is not an unsigned integer', decode_err('[1, -1, 1, 7]'))
+    t.matches('Entry 1 has length which is not an unsigned integer', decode_err('[1, 1, -1, 7]'))
+    t.matches('Entry 1 has type which is not an unsigned integer', decode_err('["", 1, -1, 7]'))
+    t.matches('Incomplete ShaDa file', decode_err('[1, 1, 1]'))
+    t.matches('Incomplete ShaDa file', pcall_err(decode, '0z010101A3'))
+    t.matches('Invalid ShaDa file', pcall_err(decode, '0z010101C1'))
   end)
 
-  describe('function shada#sd_to_strings', function()
+  describe('decode()', function()
     local sd2strings_eq = function(expected, arg)
       if type(arg) == 'table' then
-        eq(expected, fn['shada#sd_to_strings'](arg))
-      else
-        eq(expected, nvim_eval(('shada#sd_to_strings(%s)'):format(arg)))
+        api.nvim_set_var('__input', arg)
+        arg = 'g:__input'
       end
+      eq(expected, decode(('DumpEntries(%s)'):format(arg)))
     end
 
     it('works with empty input', function()
@@ -1567,32 +1575,20 @@ describe('autoload/shada.vim', function()
     end)
   end)
 
-  describe('function shada#get_strings', function()
-    it('works', function()
-      eq({
-        'Header with timestamp ' .. epoch .. ':',
-        '  % Key  Value',
-      }, nvim_eval('shada#get_strings(msgpackdump([1, 0, 0, {}]))'))
-    end)
-  end)
-
-  describe('function shada#strings_to_sd', function()
+  describe('encode()', function()
     local strings2sd_eq = function(expected, input)
+      api.nvim_set_var('shada#add_own_header', 0)
       api.nvim_set_var('__input', input)
       nvim_command(
-        'let g:__actual = map(shada#strings_to_sd(g:__input), '
-          .. '"filter(v:val, \\"v:key[0] isnot# \'_\' '
-          .. '&& v:key isnot# \'length\'\\")")'
+        [[let g:__actual = ParseEntries(luaeval("require('nvim.shada').encode(_A) .. '\\0'", g:__input)[:-2])]]
       )
-      -- print()
+      api.nvim_del_var('shada#add_own_header')
       if type(expected) == 'table' then
         api.nvim_set_var('__expected', expected)
-        nvim_command('let g:__expected = ModifyVal(g:__expected)')
+        nvim_command([[call map(g:__expected, 'extend(v:val, {"data": ModifyVal(v:val.data)})')]])
         expected = 'g:__expected'
-        -- print(nvim_eval('msgpack#string(g:__expected)'))
       end
-      -- print(nvim_eval('msgpack#string(g:__actual)'))
-      eq(1, nvim_eval(('msgpack#equal(%s, g:__actual)'):format(expected)))
+      eq(nvim_eval(('ParseEntries(DumpEntries(%s))'):format(expected)), nvim_eval('g:__actual'))
       if type(expected) == 'table' then
         nvim_command('unlet g:__expected')
       end
@@ -2520,17 +2516,84 @@ describe('autoload/shada.vim', function()
     end)
   end)
 
-  describe('function shada#get_binstrings', function()
+  it('keeps all values', function()
+    api.nvim_set_var('shada#add_own_header', 0)
+    for _, case in ipairs({
+      { 'CFFFFFFFFFFFFFFFFF', '0xffffffffffffffff' },
+      { 'CF7FFFFFFFFFFFFFFF', '9223372036854775807' },
+      { 'CF0020000000000001', '9007199254740993' },
+      { 'D3FFDFFFFFFFFFFFFF', '-9007199254740993' },
+      { 'D38000000000000000', '-9223372036854775808' },
+      { 'D280000000', '-2147483648' },
+      { 'D1FF7F', '-129' },
+      { 'E0', '-32' },
+      { 'CB3FF0000000000000', '1.0' },
+      { 'CB3FB999999999999A', '0.1' },
+      { 'CB3FD5555555555555', '0.33333333333333331' },
+      { 'CB4202A05F20000000', '1.0e10' },
+      { 'CB3DDB7CDFD9D7BDBB', '1.0e-10' },
+      { 'CBFFF0000000000000', '-inf' },
+      { 'A3610062', [["a\0b"]] },
+      { 'C70305610062', [[+(5)"a\0b"]] },
+      { 'D4FF61', '+(-1)"a"' },
+      { '83A17A01A16102A16D03', '{"z": 1, "a": 2, "m": 3}' },
+      { '82010203A161', '{1: 2, 3: "a"}' },
+    }) do
+      local bytes, text = unpack(case)
+      local lines = decode('0z640001' .. bytes)
+      eq({ 'Unknown (0x64) with timestamp ' .. epoch .. ':', '  = ' .. text }, lines)
+      -- The data starts after type, timestamp and length.
+      local actual = encode(lines):sub(4):gsub('.', function(c)
+        return ('%02X'):format(c:byte())
+      end)
+      eq(bytes, actual)
+    end
+    api.nvim_del_var('shada#add_own_header')
+  end)
+
+  it('encode() supports the escapes of Vimscript strings', function()
+    api.nvim_set_var('shada#add_own_header', 0)
+    for text, expected in pairs({
+      [ [["a\<Esc>b"]] ] = '\163a\27b',
+      [ [["\u20ac\x41\101\e"]] ] = '\166€AA\27',
+      [ [["\0\\n\"\n1"]] ] = '\166\0\\n"\n1',
+    }) do
+      eq(
+        '\100\0' .. string.char(#expected) .. expected,
+        encode({ 'Unknown (0x64) with timestamp ' .. epoch .. ':', '  = ' .. text })
+      )
+    end
+    api.nvim_del_var('shada#add_own_header')
+  end)
+
+  it('encode() checks the text', function()
+    local header = 'Unknown (0x64) with timestamp ' .. epoch .. ':'
+    local function encode_err(...)
+      return pcall_err(encode, { ... })
+    end
+    t.matches('Header has invalid format: foo', encode_err('foo'))
+    t.matches('Unknown type Foo', encode_err('Foo with timestamp ' .. epoch .. ':'))
+    t.matches('Invalid timestamp', encode_err('Jump with timestamp 2001-02-31T00:00:00:'))
+    t.matches('Unrecognized line:   foo', encode_err(header, '  foo'))
+    t.matches('invalid format: x ', encode_err(header, '  % Key  Value', 'x + a    1'))
+    t.matches('Invalid mapping header', encode_err(header, '  % foo'))
+    t.matches('Invalid array header', encode_err(header, '  @ foo'))
+    t.matches('Invalid value', encode_err(header, '  = '))
+    t.matches('Unknown name: foo', encode_err(header, '  = foo'))
+    t.matches('Invalid string: "foo', encode_err(header, '  = "foo'))
+    t.matches('Expected "," or "]": 2]', encode_err(header, '  = [1 2]'))
+    t.matches('Expected ":": }', encode_err(header, '  = {1}'))
+    t.matches('Unexpected text after the value:  2', encode_err(header, '  = 1 2'))
+    t.matches('Integer is too large', encode_err(header, '  = 18446744073709551616'))
+    t.matches('Integer is too small', encode_err(header, '  = -9223372036854775809'))
+  end)
+
+  describe('encode()', function()
     local getbstrings_eq = function(expected, input)
-      local result = fn['shada#get_binstrings'](input)
-      for i, s in ipairs(result) do
-        result[i] = s:gsub('\n', '\0')
-      end
-      local mpack_result = table.concat(result, '\n')
-      return mpack_eq(expected, mpack_result)
+      return mpack_eq(expected, encode(input))
     end
 
-    it('works', function()
+    it('adds and removes headers', function()
       local version = api.nvim_get_vvar('version')
       getbstrings_eq({
         {
