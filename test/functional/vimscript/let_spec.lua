@@ -171,4 +171,19 @@ describe(':let and :const', function()
       sandbox call Func()
     ]])
   end)
+
+  it('heredoc in a function is not parsed as code', function()
+    for _, cmd in ipairs({ 'let', 'const' }) do
+      exec(([[
+        func! Func()
+          %s lines =<< trim END
+            endfunc
+            \ continued
+          END
+          return lines
+        endfunc
+      ]]):format(cmd))
+      eq({ 'endfunc', '\\ continued' }, eval('Func()'))
+    end
+  end)
 end)
