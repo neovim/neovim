@@ -23,6 +23,9 @@ local err = ''
 local did_error = false
 local active = false
 local selections = {} --- @type table<string, vim.os.clipboard.Selection?>
+local queue = {} --- @type { reg: string, cmd: string[], lines: string[] }[] Copies to run.
+local running --- @type integer? Job of the current copy.
+local did_setup = false
 
 --- @param msg string
 local function warn(msg)
@@ -264,15 +267,97 @@ local function cmd_error(msg)
   end
 end
 
---- Runs a command and waits for it.
+--- Starts the next copy command.
+local function run_queue()
+  local item = table.remove(queue, 1)
+  if not item then
+    return
+  end
+
+  local output = {} --- @type string[]
+  local function on_output(_, data)
+    vim.list_extend(output, data)
+  end
+  local ok, job = pcall(vim.fn.jobstart, item.cmd, {
+    detach = vim.fn.has('win32') == 0, -- Shows a console window on Windows. #25928
+    stdout_buffered = true,
+    stderr_buffered = true,
+    on_stdout = on_output,
+    on_stderr = on_output,
+    on_exit = function(_, code)
+      running = nil
+      -- Code is 128+SIGNUM if the process was stopped by a signal.
+      if code > 0 and code < 128 then
+        cmd_error(vim.iter(output):find(function(line)
+          return line ~= ''
+        end) or code)
+      end
+      run_queue()
+    end,
+  })
+  if not ok or job <= 0 then
+    cmd_error(ok and item.cmd[1] or job)
+    return run_queue()
+  end
+
+  running = job
+  vim.fn.chansend(job, item.lines)
+  vim.fn.chanclose(job, 'stdin')
+end
+
+--- Waits for the copy commands.
 ---
+--- @param timeout? integer Per command (ms).
+local function flush(timeout)
+  while running do
+    local job = running
+    local status = vim.fn.jobwait({ job }, timeout or -1)[1]
+    if status == -2 then -- Interrupted.
+      vim.fn.jobstop(job)
+    end
+    -- Status is -3 if the job already exited, then only its on_exit was pending.
+    if status == -1 or status == -2 or running == job then
+      return
+    end
+  end
+end
+
+--- Copies without waiting. Only one command runs at a time, so that the last copy wins. Skips copies
+--- which are outdated before their command was started.
+---
+--- @param reg string
 --- @param cmd string[]
---- @param input string[]
+--- @param lines string[]
+local function copy_async(reg, cmd, lines)
+  if not did_setup then
+    did_setup = true
+    vim.api.nvim_create_autocmd({ 'VimLeave', 'VimSuspend' }, {
+      group = vim.api.nvim_create_augroup('nvim.clipboard', {}),
+      desc = 'Wait for the clipboard tool',
+      callback = function()
+        flush(2000)
+      end,
+    })
+  end
+
+  queue = vim.tbl_filter(function(item)
+    return item.reg ~= reg
+  end, queue)
+  table.insert(queue, { reg = reg, cmd = cmd, lines = lines })
+  if not running then
+    run_queue()
+  end
+  if vim.v.exiting ~= vim.NIL then
+    flush(2000) -- Our VimLeave handler may have been called already.
+  end
+end
+
+--- @param cmd string[]
 --- @return string[]|0
-local function run(cmd, input)
+local function paste_cmd(cmd)
   -- Not vim.system(): it waits until the output is closed, but some tools fork a process that keeps
   -- it open.
-  local ok, out = pcall(vim.fn.systemlist, cmd, input, 1) --- @type boolean, string[]|string
+  local ok, out = pcall(vim.fn.systemlist, cmd, { '' }, 1) --- @type boolean, string[]|string
   if ok and vim.v.shell_error == 0 then
     return out --[[@as string[] ]]
   end
@@ -323,6 +408,7 @@ local function get(reg)
     return selection.data
   end
 
+  flush()
   local paste = assert(tool).paste[reg]
   local data --- @type any
   if type(paste) == 'function' then
@@ -331,7 +417,7 @@ local function get(reg)
       cmd_error('paste function returned invalid data')
     end
   else
-    data = run(paste, { '' })
+    data = paste_cmd(paste)
   end
   if
     selection
@@ -365,7 +451,7 @@ local function set(lines, regtype, reg)
   if type(copy) == 'function' then
     copy(lines, regtype)
   elseif not cache_enabled then
-    run(copy, lines)
+    copy_async(reg, copy, lines)
   else
     start_owner(selection, copy)
     -- The previous owner should exit when the new one takes ownership, but stop it to be sure that
