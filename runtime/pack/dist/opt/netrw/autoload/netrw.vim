@@ -7535,8 +7535,45 @@ function s:NetrwWideListing()
     endif
 endfunction
 
+" s:NetrwClipboardSuspend: {{{2
+"   With 'clipboard' set to unnamed or unnamedplus, Neovim publishes the
+"   unnamed register when the current Ex command finishes. A directory
+"   listing runs :g and :d, which change that register, and
+"   s:NetrwOptionsRestore() then puts the previous value back. The deferred
+"   publish would send the restored text to the system clipboard. Neovim
+"   does not save or restore @* and @+ (see s:NetrwOptionsSave()), so
+"   suspend 'clipboard' while the listing runs instead of writing those
+"   registers.
+function s:NetrwClipboardSuspend()
+    if !has('nvim')
+        return
+    endif
+    if !exists('s:netrw_cbstack')
+        let s:netrw_cbstack = []
+    endif
+    call add(s:netrw_cbstack, &clipboard)
+    set clipboard=
+endfunction
+
+" s:NetrwClipboardResume: {{{2
+function s:NetrwClipboardResume()
+    if !has('nvim') || !exists('s:netrw_cbstack') || empty(s:netrw_cbstack)
+        return
+    endif
+    let &clipboard = remove(s:netrw_cbstack, -1)
+endfunction
+
 " s:PerformListing: {{{2
 function s:PerformListing(islocal)
+    call s:NetrwClipboardSuspend()
+    try
+        call s:PerformListingImpl(a:islocal)
+    finally
+        call s:NetrwClipboardResume()
+    endtry
+endfunction
+
+function s:PerformListingImpl(islocal)
     sil! NetrwKeepj %d _
     "  call DechoBuf(bufnr("%"))
 
