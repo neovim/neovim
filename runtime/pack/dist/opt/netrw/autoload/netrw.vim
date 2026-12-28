@@ -7536,14 +7536,18 @@ function s:NetrwWideListing()
 endfunction
 
 " s:NetrwClipboardSuspend: {{{2
-"   With 'clipboard' set to unnamed or unnamedplus, Neovim publishes the
-"   unnamed register when the current Ex command finishes. A directory
-"   listing runs :g and :d, which change that register, and
-"   s:NetrwOptionsRestore() then puts the previous value back. The deferred
-"   publish would send the restored text to the system clipboard. Neovim
-"   does not save or restore @* and @+ (see s:NetrwOptionsSave()), so
-"   suspend 'clipboard' while the listing runs instead of writing those
-"   registers.
+"   Banner off, banner on, or otherwise, netrw does not affect the
+"   clipboard. With 'clipboard' set to unnamed or unnamedplus, Neovim
+"   publishes the unnamed register when the current Ex command finishes.
+"   A listing runs :g and :d, which change that register, and the restore
+"   puts the previous value back. The deferred publish would send that
+"   restored text to the clipboard. Neovim does not save or restore @*
+"   and @+ (see s:NetrwOptionsSave()). Suspend 'clipboard' for all of
+"   s:PerformListing() instead of writing those registers. The wrapper is
+"   not conditional on g:netrw_banner. Hide, tree, wide, long, sort,
+"   style, and the banner toggle all refresh through it. The option is
+"   restored before the command finishes, so a later delete outside netrw
+"   still publishes.
 function s:NetrwClipboardSuspend()
     if !has('nvim')
         return
