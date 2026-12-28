@@ -37,7 +37,10 @@ describe('netrw clipboard', function()
       \}
     ]])
     command('set noswapfile shortmess+=F')
+    -- Banner is read when netrw's autoload is sourced. -u NONE does not
+    -- load plugins, so :Explore does not exist until this packadd.
     command('let g:netrw_banner = 0')
+    command('packadd netrw')
   end)
 
   after_each(function()
