@@ -1130,10 +1130,9 @@ Format description:
 2. Each entry starts with line that has format "{type} with timestamp
    {timestamp}:". {timestamp} is |strftime()|-formatted string representing
    actual Unix timestamp value. First strftime() argument is equal to
-   `%Y-%m-%dT%H:%M:%S`.  When writing this timestamp is parsed using
-   |msgpack#strptime()|, with caching (it remembers which timestamp produced
-   particular strftime() output and uses this value if you did not change
-   timestamp). {type} is one of
+   `%Y-%m-%dT%H:%M:%S`.  When writing this timestamp is parsed, with caching
+   (it remembers which timestamp produced particular strftime() output and
+   uses this value if you did not change timestamp). {type} is one of
     1 - Header
     2 - Search pattern
     3 - Replacement string
@@ -1163,8 +1162,8 @@ Format description:
       on width and contents, except that empty descriptions are allowed.
       Description column may be omitted.
 
-      When writing description is ignored.  Keys with values |msgpack#equal|
-      to default ones are ignored.  Order of keys is preserved.  All keys are
+      When writing description is ignored.  Keys with values equal to default
+      ones are ignored.  Order of keys is preserved.  All keys are
       treated as strings (not binary strings).
 
       Note: specifically for buffer list entries it is allowed to have more
