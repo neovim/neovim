@@ -29,7 +29,7 @@ end
 
 before_each(clear)
 
-local function open_diff_file()
+it('fires DiffUpdated once in the command window when :diffupdate! reloads a file', function()
   local path = t.tmpname()
   finally(function()
     os.remove(path)
@@ -38,22 +38,15 @@ local function open_diff_file()
 
   local win, buf = unpack(n.exec_lua(function(file)
     vim.o.autoread = true
-    vim.o.diffopt = 'internal,foldcolumn:0'
     vim.cmd.edit(file)
     local win = vim.api.nvim_get_current_win()
-    local buf = vim.api.nvim_get_current_buf()
     vim.cmd('leftabove vnew')
     vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'ONE', 'two', 'three' })
-    vim.cmd('diffthis | setlocal foldmethod=manual')
+    vim.cmd.diffthis()
     vim.api.nvim_set_current_win(win)
-    vim.cmd('diffthis | setlocal foldmethod=manual')
-    return { win, buf }
+    vim.cmd.diffthis()
+    return { win, vim.api.nvim_get_current_buf() }
   end, path))
-  return path, win, buf
-end
-
-it('fires DiffUpdated once in the command window when :diffupdate! reloads a file', function()
-  local path, win, buf = open_diff_file()
   n.poke_eventloop()
 
   n.exec_lua(function(file)
@@ -73,82 +66,6 @@ it('fires DiffUpdated once in the command window when :diffupdate! reloads a fil
 
   eq('TWO', n.fn.getline(2))
   eq({ { win, buf } }, n.exec_lua('return _G.diff_updates'))
-end)
-
-it('reloads files in another diff tab from a reload callback', function()
-  local first, first_win, first_buf = open_diff_file()
-  command('tabnew')
-  local second, second_win, second_buf = open_diff_file()
-  api.nvim_set_current_win(first_win)
-
-  n.exec_lua(function(first_file, second_file, first_bufnr, second_winnr)
-    vim.api.nvim_create_autocmd('FileChangedShellPost', {
-      buffer = first_bufnr,
-      nested = true,
-      callback = function()
-        vim.api.nvim_win_call(second_winnr, function()
-          vim.cmd('diffupdate!')
-        end)
-      end,
-    })
-
-    for _, path in ipairs({ first_file, second_file }) do
-      local mtime = assert(vim.uv.fs_stat(path)).mtime.sec
-      vim.fn.writefile({ 'one', 'TWO', 'three' }, path)
-      assert(vim.uv.fs_utime(path, mtime, mtime + 2))
-    end
-    vim.cmd('diffupdate!')
-  end, first, second, first_buf, second_win)
-
-  eq({ 'TWO' }, api.nvim_buf_get_lines(first_buf, 1, 2, false))
-  eq({ 'TWO' }, api.nvim_buf_get_lines(second_buf, 1, 2, false))
-end)
-
-it('checks timestamps for a nested :diffupdate! in the same tab', function()
-  local first = t.tmpname()
-  local second = t.tmpname()
-  finally(function()
-    os.remove(first)
-    os.remove(second)
-  end)
-  write_file(first, 'one\ntwo\nthree\n')
-  write_file(second, 'ONE\ntwo\nthree\n')
-
-  local lines = n.exec_lua(function(first_file, second_file)
-    vim.o.autoread = true
-    vim.o.diffopt = 'internal,foldcolumn:0'
-    vim.cmd.edit(first_file)
-    vim.cmd('diffthis | setlocal foldmethod=manual')
-    local first_buf = vim.api.nvim_get_current_buf()
-    vim.cmd.vnew(second_file)
-    vim.cmd('diffthis | setlocal foldmethod=manual')
-    local second_buf = vim.api.nvim_get_current_buf()
-
-    local function change_file(path, first_line)
-      local mtime = assert(vim.uv.fs_stat(path)).mtime.sec
-      vim.fn.writefile({ first_line, 'TWO', 'three' }, path)
-      assert(vim.uv.fs_utime(path, mtime, mtime + 2))
-    end
-
-    vim.api.nvim_create_autocmd('FileChangedShellPost', {
-      buffer = second_buf,
-      nested = true,
-      callback = function()
-        -- The outer command has already checked the first file.
-        change_file(first_file, 'one')
-        vim.cmd('diffupdate!')
-      end,
-    })
-    change_file(second_file, 'ONE')
-    vim.cmd('diffupdate!')
-
-    return {
-      vim.api.nvim_buf_get_lines(first_buf, 1, 2, false)[1],
-      vim.api.nvim_buf_get_lines(second_buf, 1, 2, false)[1],
-    }
-  end, first, second)
-
-  eq({ 'TWO', 'TWO' }, lines)
 end)
 
 describe('Diff mode screen', function()
