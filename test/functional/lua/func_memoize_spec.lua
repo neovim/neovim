@@ -46,6 +46,22 @@ describe('vim.func._memoize', function()
     ]])
 
     eq(3, exec_lua([[return _G.count]]))
+
+    -- GC between storing and returning the result. #43380
+    eq(
+      -1,
+      exec_lua(function()
+        local adder = vim.func._memoize('concat-2', function(arg1, arg2)
+          return arg1 + arg2
+        end)
+        debug.sethook(function()
+          collectgarbage()
+        end, '', 1) -- GC after every VM instruction.
+        local _, rv = pcall(adder, 3, -4)
+        debug.sethook()
+        return rv
+      end)
+    )
   end)
 
   it('can cache using a strong table', function()
