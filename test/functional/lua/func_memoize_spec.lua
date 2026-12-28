@@ -140,4 +140,20 @@ describe('vim.func._memoize', function()
 
     eq(2, exec_lua([[return _G.count]]))
   end)
+
+  it('keeps the cached value reachable until it is unpacked', function()
+    exec_lua([[
+      local adder = vim.func._memoize('concat', function(arg1, arg2)
+        return arg1 + arg2
+      end)
+
+      local mt = getmetatable(adder._cache)
+      mt.__newindex = function(t, k, v)
+        rawset(t, k, v)
+        rawset(t, k, nil)
+      end
+
+      assert(adder(3, -4) == -1)
+    ]])
+  end)
 end)
