@@ -100,6 +100,13 @@ describe('ui mode_change event', function()
     }
   end)
 
+  it('is restored to Normal mode after cancelling "!!"', function()
+    feed('!!')
+    screen:expect({ mode = 'cmdline_normal' })
+    feed('<Esc>')
+    screen:expect({ mode = 'normal' })
+  end)
+
   -- oldtest: Test_mouse_shape_indent_norm_with_gq()
   it('is restored to Normal mode after "gq" indents using :normal #12309', function()
     screen:try_resize(60, 6)
