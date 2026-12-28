@@ -6739,7 +6739,14 @@ bool eval_has_provider(const char *feat, bool throw_if_fast)
   if (eval_variable(buf, len, &tv, NULL, false, true) == FAIL) {
     // Trigger autoload once.
     len = snprintf(buf, sizeof(buf), "provider#%s#bogus", name);
+    const int save_sandbox = sandbox;
+    if (strequal(name, "clipboard")) {
+      // Uses Lua, which is not allowed in the sandbox. This is safe, because (unlike for other
+      // providers) loading it does not execute anything given by a "g:" variable.
+      sandbox = 0;
+    }
     script_autoload(buf, (size_t)len, false);
+    sandbox = save_sandbox;
 
     // Retry the (non-autoload-style) variable.
     len = snprintf(buf, sizeof(buf), "g:loaded_%s_provider", name);

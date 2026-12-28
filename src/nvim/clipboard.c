@@ -109,8 +109,8 @@ bool get_clipboard(int name, yankreg_T **target, bool quiet)
   typval_T result = eval_call_provider("clipboard", "get", args, false);
 
   if (result.v_type != VAR_LIST) {
-    if (result.v_type == VAR_NUMBER && result.vval.v_number == 0) {
-      // failure has already been indicated by provider
+    if (result.v_type == VAR_NUMBER && result.vval.v_number <= 0) {
+      // failure has already been indicated by provider, or by an error (-1)
       errmsg = false;
     }
     goto err;
