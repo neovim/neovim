@@ -2808,9 +2808,10 @@ static int expand_files_and_dirs(expand_T *xp, char *pat, char ***matches, int *
     xfree(pat);
   }
 #ifdef BACKSLASH_IN_FILENAME
-  if (((options & WILD_USE_SHELLSLASH) && !p_ssl)
-      || ((options & WILD_USE_COMPLETESLASH)
-          && ((p_csl[0] == NUL && !p_ssl) || p_csl[0] == 'b'))) {
+  if ((((options & WILD_USE_SHELLSLASH) && !p_ssl)
+       || ((options & WILD_USE_COMPLETESLASH)
+           && ((p_csl[0] == NUL && !p_ssl) || p_csl[0] == 'b')))
+      && xp->xp_context != EXPAND_FINDFUNC) {
     for (int j = 0; j < *numMatches; j++) {
       char *ptr = (*matches)[j];
       for (; *ptr; ptr++) {
