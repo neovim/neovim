@@ -45,6 +45,7 @@ describe('vim.loader', function()
   end)
 
   it('handles changing files #23027', function()
+    clear({ env = { XDG_CACHE_HOME = t.tmpname(false) } })
     exec_lua(function()
       vim.loader.enable()
     end)
@@ -61,6 +62,10 @@ describe('vim.loader', function()
         return _G.TEST
       end)
     )
+    local cname = exec_lua(function()
+      return vim.fn.glob(('%s/*%s*'):format(vim.loader.path, vim.fs.basename(tmp)))
+    end)
+    local ino = assert(vim.uv.fs_stat(cname)).ino
 
     -- fs latency
     vim.uv.sleep(10)
@@ -74,36 +79,8 @@ describe('vim.loader', function()
         return _G.TEST
       end)
     )
-  end)
-
-  it('replaces a stale cache file instead of modifying it', function()
-    local root = t.tmpname(false)
-    assert(t.mkdir(root))
-    t.finally(function()
-      n.rmdir(root)
-    end)
-    clear({ env = { XDG_CACHE_HOME = root } })
-    local mod = root .. '/mod.lua'
-    local link = root .. '/link'
-
-    local function load_mod(text)
-      t.write_file(mod, text)
-      return exec_lua(function()
-        vim.loader.enable()
-        return loadfile(mod)()
-      end)
-    end
-
-    eq(1, load_mod('return 1'))
-    local cached = exec_lua([[return vim.fn.glob(vim.loader.path .. '/*', true, true)]])
-    eq(1, #cached)
-    -- The link keeps the old file, like another Nvim that is still reading it.
-    assert(vim.uv.fs_link(cached[1], link))
-    local old = t.read_file(link)
-
-    eq(22, load_mod('return 22'))
-    assert(old ~= t.read_file(cached[1]), 'cache file was not updated')
-    assert(old == t.read_file(link), 'cache file was modified in place')
+    -- Cache file was replaced atomically, not mutated in-place. #43421
+    t.neq(ino, assert(vim.uv.fs_stat(cname)).ino)
   end)
 
   it('handles % signs in modpath #24491', function()
