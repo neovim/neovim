@@ -196,6 +196,13 @@ describe('path.c', function()
       neq(0, path_cmp('foo', 'foo//', 5))
       neq(0, path_cmp('foo/', 'foo//', 5))
     end)
+
+    itp("compares composing characters when 'fileignorecase' is set", function()
+      options.p_fic = true
+      eq(0, path_cmp('Xe\u{301}', 'xe\u{301}', 10))
+      neq(0, path_cmp('Xe', 'Xe\u{301}', 10))
+      neq(0, path_cmp('की', 'के', 10))
+    end)
   end)
 
   describe('path_tail', function()

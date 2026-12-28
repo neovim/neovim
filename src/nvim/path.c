@@ -2020,7 +2020,7 @@ int path_fold_char(bool ic, const char *p, int *len)
     *len = 1;
     return PATHSEP;
   }
-  *len = ic ? utfc_ptr2len(p) : 1;
+  *len = ic ? utf_ptr2len(p) : 1;
   return ic ? utf_fold(utf_ptr2char(p)) : (uint8_t)*p;
 }
 
