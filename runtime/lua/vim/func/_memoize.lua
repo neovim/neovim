@@ -78,10 +78,13 @@ return function(hash, fn, weak)
     __call = function(self, ...)
       local key = self._hash(...)
       local cache = self._cache
-      if cache[key] == nil then
-        cache[key] = vim.F.pack_len(fn(...))
+      -- Keep the result in a local: GC may clear the (weak) cache entry before it is returned.
+      local v = cache[key]
+      if v == nil then
+        v = vim.F.pack_len(fn(...))
+        cache[key] = v
       end
-      return vim.F.unpack_len(cache[key])
+      return vim.F.unpack_len(v)
     end,
   })
 end
