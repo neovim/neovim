@@ -633,7 +633,9 @@ local function render_virtual_lines(namespace, bufnr, diagnostics, opts)
       end
     end
 
-    api.nvim_buf_set_extmark(bufnr, namespace, line_anchor[lnum] or lnum, 0, {
+    -- Stale diagnostics may end past the last line.
+    local anchor = math.min(line_anchor[lnum] or lnum, api.nvim_buf_line_count(bufnr) - 1)
+    api.nvim_buf_set_extmark(bufnr, namespace, anchor, 0, {
       virt_lines_overflow = opts.overflow or 'auto',
       virt_lines = virt_lines,
     })
