@@ -2611,6 +2611,21 @@ describe('vim.diagnostic', function()
       eq('Error here!', result[1][4].virt_lines[1][3][1])
     end)
 
+    it('anchors to the last line if the end of the diagnostic was deleted #43516', function()
+      local result = exec_lua(function()
+        vim.diagnostic.config({ virtual_lines = { current_line = true } })
+        vim.diagnostic.set(_G.diagnostic_ns, _G.diagnostic_bufnr, {
+          _G.make_error('Error here!', 0, 0, 5, 1),
+        })
+        vim.api.nvim_buf_set_lines(_G.diagnostic_bufnr, 3, -1, true, {})
+        vim.api.nvim_exec_autocmds('CursorHold', { buf = _G.diagnostic_bufnr })
+        return _G.get_virt_lines_extmarks(_G.diagnostic_ns)
+      end)
+
+      eq(1, #result)
+      eq(2, result[1][2])
+    end)
+
     it('supports a format function for diagnostic messages', function()
       local result = exec_lua(function()
         vim.diagnostic.config({
