@@ -604,6 +604,8 @@ describe('msgpackdump() function', function()
   it('can dump special ext mapping', function()
     command('let todump = {"_TYPE": v:msgpack_types.ext, "_VAL": [5, ["",""]]}')
     dump_eq({ '\212\005', '' }, '[todump]')
+    command('let todump._VAL[1] = ["abc"]')
+    dump_eq({ '\199\003\005abc' }, '[todump]')
   end)
 
   it('can dump special array mapping', function()
