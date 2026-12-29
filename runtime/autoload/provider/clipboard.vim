@@ -1,11 +1,3 @@
-if exists('g:loaded_clipboard_provider')
-  finish
-endif
-
-function! provider#clipboard#Call(method, args) abort
-  return s:LuaCall(a:method, a:args)
-endfunction
-
 " Vimscript functions in g:clipboard cannot be passed to Lua.
 function! provider#clipboard#SaveConfig() abort
   let s:config = deepcopy(g:clipboard)
@@ -27,8 +19,5 @@ function! provider#clipboard#Error() abort
   return v:lua.require'vim.os.clipboard'._error()
 endfunction
 
-" Default to 0, in case of an error.
-let g:loaded_clipboard_provider = 0
-" Unlike v:lua, a funcref can be called in the sandbox.
-let s:LuaCall = luaeval("require('vim.os.clipboard')._call")
-let g:loaded_clipboard_provider = empty(v:lua.require'vim.os.clipboard'._detect()) ? 0 : 2
+" Sets g:loaded_clipboard_provider, see |provider-reload|.
+call has('clipboard')

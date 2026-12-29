@@ -19,6 +19,7 @@
 #include "nvim/change.h"
 #include "nvim/channel.h"
 #include "nvim/charset.h"
+#include "nvim/clipboard.h"
 #include "nvim/cmdexpand_defs.h"
 #include "nvim/context.h"
 #include "nvim/cursor.h"
@@ -6739,14 +6740,10 @@ bool eval_has_provider(const char *feat, bool throw_if_fast)
   if (eval_variable(buf, len, &tv, NULL, false, true) == FAIL) {
     // Trigger autoload once.
     len = snprintf(buf, sizeof(buf), "provider#%s#bogus", name);
-    const int save_sandbox = sandbox;
-    if (strequal(name, "clipboard")) {
-      // Uses Lua, which is not allowed in the sandbox. This is safe, because (unlike for other
-      // providers) loading it does not execute anything given by a "g:" variable.
-      sandbox = 0;
-    }
     script_autoload(buf, (size_t)len, false);
-    sandbox = save_sandbox;
+    if (strequal(name, "clipboard")) {
+      clipboard_load();
+    }
 
     // Retry the (non-autoload-style) variable.
     len = snprintf(buf, sizeof(buf), "g:loaded_%s_provider", name);
@@ -6765,7 +6762,7 @@ bool eval_has_provider(const char *feat, bool throw_if_fast)
             ? 2 == tv.vval.v_number  // Value of 2 means "loaded and working".
             : false;
 
-  if (ok) {
+  if (ok && !strequal(name, "clipboard")) {
     // Call() must be defined if provider claims to be working.
     snprintf(buf, sizeof(buf), "provider#%s#Call", name);
     if (!find_func(buf)) {

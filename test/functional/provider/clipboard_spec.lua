@@ -10,7 +10,7 @@ local expect, eq, eval, source = n.expect, t.eq, n.eval, n.source
 local command = n.command
 local api = n.api
 
-local function basic_register_test(noblock)
+local function basic_register_test()
   insert('some words')
 
   feed('^dwP')
@@ -68,19 +68,10 @@ local function basic_register_test(noblock)
     some some text, stuff and some more]])
 
   feed('ggw<c-v>jwyggP')
-  if noblock then
-    expect([[
-      stuf
-      me s
-      , stuff and some more
-      some some random text
-      some some text, stuff and some more]])
-  else
-    expect([[
-      stuf, stuff and some more
-      me ssome some random text
-      some some text, stuff and some more]])
-  end
+  expect([[
+    stuf, stuff and some more
+    me ssome some random text
+    some some text, stuff and some more]])
 
   -- pasting in visual does unnamed delete of visual selection
   feed('ggdG')
@@ -638,8 +629,18 @@ describe('clipboard (with fake clipboard.vim)', function()
 
     it('works with pure text clipboard', function()
       command('let g:cliplossy = 1')
-      -- expect failure for block mode
-      basic_register_test(true)
+      basic_register_test()
+
+      -- The regtype of a yank is known, until the clipboard changes.
+      feed('gg0<c-v>jy')
+      eq('\0221', eval('getregtype("*")'))
+      command("let g:test_clip['*'] = [['some', 'block', ''], 'b']")
+      eq('V', eval('getregtype("*")'))
+      feed('gg"_dGP')
+      expect([[
+        some
+        block
+        ]])
     end)
 
     it('links the "* and unnamed registers', function()

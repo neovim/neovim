@@ -15,7 +15,8 @@ local M = {}
 --- @field cache_enabled boolean
 
 --- @class (private) vim.os.clipboard.Selection
---- @field data [string[], string] Lines and regtype.
+--- @field data string
+--- @field regtype string
 --- @field owner? integer Job that owns the selection.
 
 local tool --- @type vim.os.clipboard.Tool?
@@ -27,6 +28,35 @@ local selections = {} --- @type table<string, vim.os.clipboard.Selection?>
 --- @param msg string
 local function warn(msg)
   vim.api.nvim_echo({ { 'clipboard: ' .. msg, 'WarningMsg' } }, true, {})
+end
+
+--- Joins lines as used by Vimscript, where "\n" represents NUL. |NL-used-for-Nul|
+---
+--- @param lines any[]
+--- @return string? # nil if a line is not a string.
+local function to_text(lines)
+  local ret = {} --- @type string[]
+  for i, line in ipairs(lines) do
+    if type(line) ~= 'string' then
+      return nil
+    end
+    ret[i] = line:find('\n', 1, true) and line:gsub('\n', '\0') or line
+  end
+  return table.concat(ret, '\n')
+end
+
+--- Reverts to_text().
+---
+--- @param text string
+--- @return string[]
+local function to_lines(text)
+  local ret = vim.split(text, '\n', { plain = true })
+  if text:find('\0', 1, true) then
+    for i, line in ipairs(ret) do
+      ret[i] = line:gsub('%z', '\n')
+    end
+  end
+  return ret
 end
 
 --- @param name string
@@ -85,7 +115,7 @@ local tools = {
     return cmd_tool('termux-clipboard', { 'termux-clipboard-set' }, { 'termux-clipboard-get' })
   end,
   tmux = function()
-    local version = vim.version.parse(vim.fn.system({ 'tmux', '-V' }))
+    local version = vim.version.parse(vim.system({ 'tmux', '-V' }):wait().stdout or '')
     return cmd_tool(
       'tmux',
       version and vim.version.ge(version, { 3, 2, 0 }) and { 'tmux', 'load-buffer', '-w', '-' }
@@ -234,27 +264,23 @@ local function from_config(config)
   }
 end
 
---- Chooses the clipboard tool.
----
---- @return string # Name of the tool, or empty if there is none.
-function M._detect()
-  err = ''
-  local config = vim.g.clipboard
-  -- g:clipboard=false explicitly opts in to the builtin tools.
-  if config ~= nil and config ~= false then
-    tool = from_config(config)
-    err = tool and '' or 'clipboard: invalid g:clipboard'
-  else
-    local name = find_builtin()
-    tool = name and tools[name]()
-    err = tool and '' or 'clipboard: No clipboard tool. :help clipboard'
+--- @return vim.os.clipboard.Tool # Uses a custom autoload/provider/clipboard.vim.
+local function script_tool()
+  local ret = {
+    name = 'autoload/provider/clipboard.vim',
+    copy = {},
+    paste = {},
+    cache_enabled = false,
+  }
+  for _, reg in ipairs({ '+', '*' }) do
+    ret.copy[reg] = function(lines, regtype)
+      vim.fn['provider#clipboard#Call']('set', { lines, regtype, reg })
+    end
+    ret.paste[reg] = function()
+      return vim.fn['provider#clipboard#Call']('get', { reg })
+    end
   end
-  return tool and tool.name or ''
-end
-
---- @return string # Why _detect() failed, or empty.
-function M._error()
-  return err
+  return ret
 end
 
 --- @param msg string|integer
@@ -308,7 +334,7 @@ local function start_owner(selection, cmd)
   end
 
   selection.owner = job
-  vim.fn.chansend(job, selection.data[1])
+  vim.fn.chansend(job, selection.data)
   vim.fn.chanclose(job, 'stdin')
   -- xclip does not close stdout when receiving input via stdin
   if cmd[1] == 'xclip' then
@@ -316,54 +342,77 @@ local function start_owner(selection, cmd)
   end
 end
 
---- @param reg string
---- @return any
+--- @return vim.os.clipboard.Tool?
+local function get_tool()
+  if not tool and vim.fn.has('clipboard') == 1 then
+    M._detect() -- A custom script has set g:loaded_clipboard_provider.
+  end
+  return tool
+end
+
+--- @param reg '+'|'*'
+--- @return string? text Text, or nil if it failed.
+--- @return string? regtype
 local function get(reg)
-  local selection = selections[reg]
-  if selection and selection.owner then
-    return selection.data
+  local t = get_tool()
+  if not t then
+    return nil
   end
 
-  local paste = assert(tool).paste[reg]
+  local selection = selections[reg]
+  if selection and selection.owner then
+    return selection.data, selection.regtype
+  end
+
+  local paste = t.paste[reg]
   local data --- @type any
   if type(paste) == 'function' then
     data = paste()
   else
     data = run(paste, { '' })
   end
-  if
-    selection
-    and vim.o.clipboard:find('unnamed', 1, true)
-    and vim.deep_equal(selection.data[1], data)
-  then
-    -- Not changed since the last copy, for which the regtype is known.
-    return selection.data
+  if data == 0 then
+    return nil -- The error was already shown.
   end
-  return data
+
+  local regtype --- @type string?
+  if type(data) == 'table' and #data == 2 and type(data[1]) == 'table' then
+    data, regtype = data[1], data[2]
+  end
+  local text = vim.islist(data) and to_text(data)
+  if not text then
+    error('clipboard: provider returned invalid data', 0)
+  end
+  if
+    not regtype
+    and selection
+    and selection.data == text
+    and vim.o.clipboard:find('unnamed', 1, true)
+  then
+    regtype = selection.regtype -- Not changed since the last copy, for which it is known.
+  end
+  return text, regtype
 end
 
---- @param lines string[]
+--- @param reg '+'|'*'
+--- @param text string
 --- @param regtype string
---- @param reg string
-local function set(lines, regtype, reg)
-  local copies, cache_enabled = assert(tool).copy, assert(tool).cache_enabled
-  if reg == '"' then
-    set(lines, regtype, '+')
-    if not vim.deep_equal(copies['*'], copies['+']) then
-      set(lines, regtype, '*')
-    end
+local function set(reg, text, regtype)
+  local t = get_tool()
+  if not t then
     return
   end
 
   local prev = selections[reg]
-  local selection = { data = { lines, regtype } } --- @type vim.os.clipboard.Selection
+  --- @type vim.os.clipboard.Selection
+  local selection = { data = text, regtype = regtype }
   selections[reg] = selection
 
-  local copy = copies[reg]
+  local copy = t.copy[reg]
   if type(copy) == 'function' then
-    copy(lines, regtype)
-  elseif not cache_enabled then
-    run(copy, lines)
+    copy(to_lines(text), regtype)
+  elseif not t.cache_enabled then
+    run(copy, to_lines(text))
   else
     start_owner(selection, copy)
     -- The previous owner should exit when the new one takes ownership, but stop it to be sure that
@@ -378,29 +427,93 @@ local function set(lines, regtype, reg)
   end
 end
 
+--- Chooses the clipboard tool.
+---
+--- @return string # Name of the tool, or empty if there is none.
+function M._detect()
+  err = ''
+  local config = vim.g.clipboard
+  if vim.fn.exists('*provider#clipboard#Call') == 1 then
+    tool = script_tool()
+  -- g:clipboard=false explicitly opts in to the builtin tools.
+  elseif config ~= nil and config ~= false then
+    tool = from_config(config)
+    err = tool and '' or 'clipboard: invalid g:clipboard'
+  else
+    local name = find_builtin()
+    tool = name and tools[name]()
+    err = tool and '' or 'clipboard: No clipboard tool. :help clipboard'
+  end
+  return tool and tool.name or ''
+end
+
+--- @return string # Why _detect() failed, or empty.
+function M._error()
+  return err
+end
+
+--- Called by the core if g:loaded_clipboard_provider is not set.
+function M._load()
+  if vim.g.loaded_clipboard_provider ~= nil then
+    return -- Set by a custom script.
+  end
+  vim.g.loaded_clipboard_provider = 0 -- In case of an error.
+  if M._detect() ~= '' then
+    vim.g.loaded_clipboard_provider = 2
+  end
+end
+
+--- @param reg '+'|'*'
+--- @return [string, string]? # Text and regtype.
+local function core_get(reg)
+  local text, regtype = get(reg)
+  if text == nil then
+    return nil -- The error was already shown.
+  end
+  if not regtype or regtype == '' then
+    regtype = (text == '' or vim.endswith(text, '\n')) and 'V' or 'v'
+  end
+  return { text, regtype }
+end
+
+--- @param reg '+'|'*'|'"'
+--- @param text string
+--- @param regtype string
+local function core_set(reg, text, regtype)
+  if reg ~= '"' then
+    set(reg, text, regtype)
+    return
+  end
+  set('+', text, regtype)
+  if not tool or not vim.deep_equal(tool.copy['*'], tool.copy['+']) then
+    set('*', text, regtype)
+  end
+end
+
+--- Called by the core.
+---
 --- @param method 'get'|'set'
---- @param args any[]
---- @return any
-function M._call(method, args)
+--- @param ... string
+--- @return [string, string]?
+function M._call(method, ...)
   if active then -- Clipboard provider must not recurse. #7184
-    return 0
+    return nil
   end
   active = true
-  local fn = method == 'get' and get or set --- @type function
-  local ok, ret = pcall(fn, unpack(args))
+  local fn = method == 'get' and core_get or core_set --- @type function
+  local ok, ret = pcall(fn, ...) --- @type boolean, any
   if not ok then
     local msg = tostring(ret)
     ok, ret = pcall(function()
       -- Do this while `active`, because `:redir @+` copies the message.
       vim.api.nvim_echo({ { msg } }, true, { err = true })
-      return 0
     end)
   end
   active = false
   if not ok then
     error(ret, 0) -- In a try block.
   end
-  return ret -- nil is invalid if method is "get".
+  return ret
 end
 
 return M
