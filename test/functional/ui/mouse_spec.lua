@@ -2518,99 +2518,217 @@ describe('ui/mouse/input', function()
     end)
 
     describe("'mousefocus'", function()
-      it('does not switch windows on hover when disabled', function()
-        screen:try_resize(40, 10)
-        command('vnew')
-        local left = api.nvim_get_current_win()
-        api.nvim_input_mouse('move', '', '', 0, 2, 30)
+      local left, right ---@type integer, integer
+      local float_config = { relative = 'editor', row = 1, col = 2, width = 10, height = 3 }
+
+      --- Moves the mouse to `col`, and checks that `win` is then the current window.
+      local function hover(col, win)
+        api.nvim_input_mouse('move', '', '', 0, 2, col)
         poke_eventloop()
-        eq(left, api.nvim_get_current_win())
+        eq(win, api.nvim_get_current_win())
+      end
+
+      before_each(function()
+        screen:try_resize(40, 10)
+        right = api.nvim_get_current_win()
+        command('set mouse=a | vnew')
+        left = api.nvim_get_current_win()
+      end)
+
+      it('does not switch windows on hover when disabled', function()
+        hover(30, left)
       end)
 
       it('switches focus between splits on hover without moving cursor', function()
-        screen:try_resize(40, 10)
-        command('set mouse=a mousefocus')
-        local right = api.nvim_get_current_win()
+        command('set mousefocus')
         api.nvim_win_set_cursor(right, { 2, 3 })
-        command('vnew')
         feed('ifirst<CR>second<esc>')
-        local left = api.nvim_get_current_win()
         api.nvim_win_set_cursor(left, { 1, 2 })
 
-        api.nvim_input_mouse('move', '', '', 0, 2, 30)
-        poke_eventloop()
-        eq(right, api.nvim_get_current_win())
+        hover(30, right)
         eq({ 2, 3 }, api.nvim_win_get_cursor(right))
-
         -- Moving over the vertical separator does not switch back.
-        api.nvim_input_mouse('move', '', '', 0, 2, 19)
-        poke_eventloop()
-        eq(right, api.nvim_get_current_win())
-
-        api.nvim_input_mouse('move', '', '', 0, 2, 5)
-        poke_eventloop()
-        eq(left, api.nvim_get_current_win())
+        hover(19, right)
+        hover(5, left)
         eq({ 1, 2 }, api.nvim_win_get_cursor(left))
       end)
 
-      it('ignores non-focusable floats and works with mousemoveevent', function()
-        screen:try_resize(40, 10)
-        command('set mouse=a mousefocus mousemoveevent')
-        local right = api.nvim_get_current_win()
-        command('vnew')
-        local left = api.nvim_get_current_win()
+      it('only switches when mouse enters a window (not mere "jiggle")', function()
+        command('set mousefocus')
+        -- First mouse event of the session.
+        api.nvim_set_current_win(right)
+        hover(5, left)
+        for _, opt in ipairs({ 'nomousemoveevent', 'mousemoveevent' }) do
+          command(('set %s'):format(opt))
+          -- Moving within a window does not undo a keyboard switch.
+          api.nvim_set_current_win(right)
+          hover(6, right)
+          -- Moving within a window that appeared under the mouse, does not switch to it.
+          local float = api.nvim_open_win(0, true, float_config)
+          command('redraw')
+          api.nvim_set_current_win(right)
+          hover(5, right)
+          api.nvim_win_close(float, true)
+        end
+        command('set nomousemoveevent')
 
-        local buf = api.nvim_create_buf(false, true)
-        local float_win = api.nvim_open_win(buf, false, {
-          relative = 'editor',
-          row = 1,
-          col = 2,
-          width = 10,
-          height = 3,
-          focusable = false,
-          mouse = true,
-        })
-        command('redraw')
-
-        api.nvim_input_mouse('move', '', '', 0, 2, 30)
-        poke_eventloop()
-        eq(right, api.nvim_get_current_win())
-        eq(right, fn.getmousepos().winid)
-
-        -- Hovering over a non-focusable float with mouse=true does not focus it.
-        api.nvim_input_mouse('move', '', '', 0, 2, 5)
-        poke_eventloop()
-        eq(right, api.nvim_get_current_win())
-        eq(float_win, fn.getmousepos().winid)
-
-        -- With mouse=false, hover passes through to the underlying split.
-        api.nvim_win_set_config(float_win, { mouse = false })
-        command('redraw')
+        -- Moving does not cancel a pending register, CTRL-O, or mapping.
+        fn.setline(1, { 'abc', 'def' })
+        api.nvim_win_set_cursor(right, { 1, 0 })
+        fn.setreg('a', 'REG')
+        fn.setreg('"', 'unnamed')
+        feed('"a')
+        hover(6, right)
+        feed('P')
+        eq('REG', api.nvim_get_current_line():sub(1, 3))
+        feed('ui<C-o>')
+        hover(5, right)
+        feed('x<Esc>')
+        eq('bc', api.nvim_get_current_line())
+        command('nnoremap ,x <Cmd>let g:mapped = 1<CR>')
+        feed(',')
         api.nvim_input_mouse('move', '', '', 0, 2, 6)
+        feed('x')
+        eq(1, api.nvim_get_var('mapped'))
+
+        -- Macro replay does not switch windows.
+        hover(30, right)
+        feed('qq')
+        hover(5, left)
+        hover(30, right)
+        feed('q')
+        api.nvim_set_current_win(left)
+        feed('@q')
         poke_eventloop()
         eq(left, api.nvim_get_current_win())
+
+        -- Does not switch during Insert, an unfinished cmd, prompt, cmdwin, or autocmd.
+        command('set cmdwinheight=1')
+        for _, keys in ipairs({
+          'd',
+          '"a',
+          'i',
+          'R',
+          'i<C-o>',
+          'v',
+          ':',
+          'q:',
+          ':call getchar()<CR>',
+          [[:echo "a\nb"<CR>]],
+        }) do
+          api.nvim_set_current_win(right)
+          hover(30, right)
+          feed(keys)
+          hover(5, api.nvim_get_current_win())
+          feed('<C-c>')
+          feed('<Esc>')
+        end
+        api.nvim_set_current_win(right)
+        hover(30, right)
+        command([[autocmd User x call nvim_input_mouse('move', '', '', 0, 2, 5) | sleep 10m]])
+        command('doautocmd User x')
+        eq(right, api.nvim_get_current_win())
+
+        -- Hover during an unfinished command or mapping is dropped, not deferred.
+        command('inoremap jk <Esc>')
+        for _, keys in ipairs({ { 'f', 'x' }, { '3', 'l' }, { '<C-w>', '<Esc>' }, { 'ij', 'k' } }) do
+          api.nvim_set_current_win(right)
+          hover(30, right)
+          feed(keys[1])
+          eq(true, api.nvim_get_mode().blocking)
+          api.nvim_input_mouse('move', '', '', 0, 2, 5)
+          feed(keys[2])
+          poke_eventloop()
+          eq({ 'n', right }, { fn.mode(), api.nvim_get_current_win() }, keys[1])
+        end
+
+        -- Typed keys are handled before a pending hover, which then does not undo a window-switch.
+        hover(30, right)
+        local move = "<Cmd>call nvim_input_mouse('move', '', '', 0, 2, %d)<CR>"
+        command(('nnoremap <F2> %s<C-w>s'):format(move:format(5)))
+        feed('<F2>')
+        poke_eventloop()
+        t.neq(left, api.nvim_get_current_win())
+        command('close')
+        api.nvim_set_current_win(right)
+        hover(30, right)
+        -- The last of multiple pending hovers wins.
+        command(('nnoremap <F2> %s%sl'):format(move:format(5), move:format(30)))
+        feed('<F2>')
+        hover(30, right)
+
+        -- Clicking a statusline item does not disable hover.
+        command([[let &l:statusline = '%@Nop@item%X' ]])
+        command('function! Nop(...)\nendfunction')
+        command('redraw')
+        for _, button in ipairs({ 'left', 'middle' }) do
+          api.nvim_input_mouse(button, 'press', '', 0, 8, 22)
+          api.nvim_input_mouse(button, 'release', '', 0, 8, 22)
+        end
+        poke_eventloop()
+        hover(30, right)
+        hover(5, left)
+
+        -- CursorHold triggers in the new window.
+        command('set updatetime=1 | autocmd CursorHold * let g:hold = win_getid()')
+        feed('l')
+        t.retry(nil, 1000, function()
+          eq(left, api.nvim_get_var('hold'))
+        end)
+        hover(30, right)
+        t.retry(nil, 1000, function()
+          eq(right, api.nvim_get_var('hold'))
+        end)
+      end)
+
+      it('popup-menu', function()
+        command('set mousefocus mousemodel=popup')
+        command('autocmd! nvim.popupmenu')
+        command('aunmenu PopUp')
+        command([[menu PopUp.foo :let g:item = 'foo'<CR>]])
+        command([[menu PopUp.bar :let g:item = 'bar'<CR>]])
+        api.nvim_input_mouse('right', 'press', '', 0, 2, 5)
+        api.nvim_input_mouse('right', 'release', '', 0, 2, 5)
+        -- Moving through another window does not switch, after the menu is closed.
+        api.nvim_input_mouse('move', '', '', 0, 2, 30)
+        api.nvim_input_mouse('move', '', '', 0, 4, 6)
+        feed('<CR>')
+        poke_eventloop()
+        eq('bar', api.nvim_get_var('item'))
+        eq(left, api.nvim_get_current_win())
+      end)
+
+      it('ignores non-focusable floats and works with mousemoveevent', function()
+        command('set mousefocus mousemoveevent')
+        local config = vim.tbl_extend('error', float_config, { focusable = false, mouse = true })
+        local float = api.nvim_open_win(api.nvim_create_buf(false, true), false, config)
+        command('redraw')
+
+        hover(30, right)
+        eq(right, fn.getmousepos().winid)
+        -- Hovering over a non-focusable float with mouse=true does not focus it.
+        hover(5, right)
+        eq(float, fn.getmousepos().winid)
+        -- With mouse=false, hover passes through to the underlying split.
+        api.nvim_win_set_config(float, { mouse = false })
+        command('redraw')
+        hover(30, right)
+        hover(6, left)
         eq(left, fn.getmousepos().winid)
       end)
 
-      it('switches focus in Insert mode', function()
-        screen:try_resize(40, 10)
-        command('set mouse=a mousefocus')
-        local right = api.nvim_get_current_win()
-        command('vnew')
-        local left = api.nvim_get_current_win()
-
+      it('into a finished terminal ends in Normal mode, so that a key does not close it', function()
+        command('set mousefocus')
+        api.nvim_open_term(api.nvim_win_get_buf(left), {})
+        local chan = api.nvim_open_term(api.nvim_create_buf(false, true), {})
+        api.nvim_win_set_buf(right, api.nvim_get_chan_info(chan).buffer)
+        fn.chanclose(chan)
         feed('i')
-        eq({ mode = 'i', blocking = false }, api.nvim_get_mode())
-        api.nvim_input_mouse('move', '', '', 0, 2, 30)
-        poke_eventloop()
+        eq('t', fn.mode(1))
+        hover(30, right)
+        eq('nt', fn.mode(1))
+        feed('l')
         eq(right, api.nvim_get_current_win())
-        eq({ mode = 'i', blocking = false }, api.nvim_get_mode())
-
-        api.nvim_input_mouse('move', '', '', 0, 2, 5)
-        poke_eventloop()
-        eq(left, api.nvim_get_current_win())
-        eq({ mode = 'i', blocking = false }, api.nvim_get_mode())
-        feed('<Esc>')
       end)
     end)
   end

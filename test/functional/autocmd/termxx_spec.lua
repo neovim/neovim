@@ -229,6 +229,20 @@ it('autocmd TermEnter, TermLeave', function()
     { 'TermClose', 't' },
     { 'TermLeave', 'n' },
   }, eval('g:evs'))
+
+  -- TermLeave fires in the terminal buffer, even if Terminal mode ended by switching windows.
+  command('terminal')
+  local term_buf = api.nvim_get_current_buf()
+  command('split bar')
+  local bar = api.nvim_get_current_win()
+  command('wincmd w')
+  command('autocmd TermLeave term://* let g:left = [str2nr(expand("<abuf>")), bufnr()]')
+  feed('i')
+  eq('t', eval('mode()'))
+  command('wincmd w')
+  feed('<Ignore>') -- Add input to separate two RPC requests
+  eq({ term_buf, term_buf }, eval('g:left'))
+  eq(bar, api.nvim_get_current_win())
 end)
 
 describe('autocmd TextChangedT,WinResized', function()

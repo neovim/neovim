@@ -4,7 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "nvim/api/private/helpers.h"
 #include "nvim/ascii_defs.h"
+#include "nvim/autocmd.h"
 #include "nvim/buffer.h"
 #include "nvim/buffer_defs.h"
 #include "nvim/charset.h"
@@ -16,7 +18,10 @@
 #include "nvim/eval.h"
 #include "nvim/eval/typval.h"
 #include "nvim/eval/vars.h"
+#include "nvim/event/loop.h"
+#include "nvim/event/multiqueue.h"
 #include "nvim/ex_docmd.h"
+#include "nvim/ex_getln.h"
 #include "nvim/fold.h"
 #include "nvim/globals.h"
 #include "nvim/grid.h"
@@ -26,6 +31,7 @@
 #include "nvim/insert.h"
 #include "nvim/keycodes.h"
 #include "nvim/macros_defs.h"
+#include "nvim/main.h"
 #include "nvim/mark_defs.h"
 #include "nvim/mbyte.h"
 #include "nvim/mbyte_defs.h"
@@ -40,6 +46,7 @@
 #include "nvim/ops.h"
 #include "nvim/option.h"
 #include "nvim/option_vars.h"
+#include "nvim/os/input.h"
 #include "nvim/plines.h"
 #include "nvim/popupmenu.h"
 #include "nvim/pos_defs.h"
@@ -50,6 +57,7 @@
 #include "nvim/statusline.h"
 #include "nvim/statusline_defs.h"
 #include "nvim/strings.h"
+#include "nvim/terminal.h"
 #include "nvim/types_defs.h"
 #include "nvim/ui.h"
 #include "nvim/ui_compositor.h"
@@ -392,7 +400,7 @@ bool do_mouse(oparg_T *oap, int c, int dir, int count, bool fixindent)
 
   if (c == K_MOUSEMOVE) {
     // Mouse moved without a button pressed.
-    return mouse_focus_win(oap);
+    return false;
   }
 
   // Ignore drag and release events if we didn't get a click.
@@ -1249,29 +1257,21 @@ void reset_dragwin(void)
   dragwin = NULL;
 }
 
-/// Return the window that 'mousefocus' should activate at the current mouse position,
-/// or NULL if focus should not change.
-win_T *mouse_focus_target(void)
+/// Gets the window that 'mousefocus' may activate at the given mouse position.
+///
+/// @return  NULL if there is none, e.g. on a statusline, separator, or non-focusable float.
+static win_T *mouse_focus_target(int grid, int row, int col)
 {
-  if (!p_mousef || got_click || dragwin != NULL) {
-    return NULL;
-  }
-
-  int grid = mouse_grid;
-  int row = mouse_row;
-  int col = mouse_col;
-
-  // Don't switch focus when moving across the tabline.
-  if (grid <= 1 && row == 0 && firstwin->w_winrow > 0) {
+  if (row < 0 || (grid <= 1 && row == 0 && firstwin->w_winrow > 0)) {  // Unknown, or in tabline.
     return NULL;
   }
 
   win_T *wp = mouse_find_win_inner(&grid, &row, &col);
-  if (wp == NULL || wp == curwin || (wp->w_floating && !wp->w_config.focusable)) {
+  if (wp == NULL || (wp->w_floating && !wp->w_config.focusable)) {
     return NULL;
   }
 
-  // Only focus when hovering inside the window itself, not statusline/separator borders.
+  // On statusline/separator?
   if (grid == DEFAULT_GRID_HANDLE
       && (row + wp->w_winbar_height < 0 || row + wp->w_winbar_height >= wp->w_height
           || col < 0 || col >= wp->w_width)) {
@@ -1281,22 +1281,46 @@ win_T *mouse_focus_target(void)
   return wp;
 }
 
-/// Focus the window under the mouse pointer when 'mousefocus' is enabled.
-///
-/// @return true if the current window changed.
-static bool mouse_focus_win(oparg_T *oap)
+/// Handles 'mousefocus': schedules a window-switch if the mouse moved into a different window.
+void mouse_focus(int prev_grid, int prev_row, int prev_col, int grid, int row, int col)
 {
-  if (Visual.active || (oap != NULL && oap->op_type != OP_NOP)) {
-    return false;
+  if (input_blocking()) {  // Unfinished command or mapping. The event would run after it.
+    return;
   }
 
-  win_T *wp = mouse_focus_target();
-  if (wp == NULL) {
-    return false;
+  win_T *wp = mouse_focus_target(grid, row, col);
+  if (wp != NULL && wp != mouse_focus_target(prev_grid, prev_row, prev_col)) {
+    multiqueue_put(main_loop.events, mouse_focus_event, (void *)(intptr_t)curwin->handle);
+  }
+}
+
+static void mouse_focus_event(void **argv)
+{
+  if (curwin->handle != (handle_T)(intptr_t)argv[0]) {  // Switched since the hover, e.g. by a key.
+    return;
+  }
+
+  int grid, row, col;
+  input_mouse_pos(&grid, &row, &col);
+  win_T *wp = mouse_focus_target(grid, row, col);
+  if (wp == NULL || wp == curwin) {
+    return;
+  }
+
+  // Don't interrupt an insert, or an unfinished command, selection, prompt, or autocommand.
+  if ((State != MODE_NORMAL && State != MODE_TERMINAL)
+      || (State == MODE_NORMAL && (op_pending() || restart_edit != 0))
+      || no_mapping != 0  // getchar()
+      || Visual.active || autocmd_busy || cmdwin_type != 0 || text_locked()) {
+    return;
   }
 
   win_enter(wp, true);
-  return true;
+  did_cursorhold = false;
+
+  if (State == MODE_TERMINAL && curbuf->terminal && !terminal_running(curbuf->terminal)) {
+    Ins.stop_insert_mode = true;  // Else the next key would close the finished terminal.
+  }
 }
 
 /// Move the cursor to the specified row and column on the screen.

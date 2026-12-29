@@ -1336,6 +1336,12 @@ bool pum_visible(void)
   return pum_is_visible;
 }
 
+/// @return true if a |popup-menu| (not completion) is displayed.
+bool pum_menu_visible(void)
+{
+  return pum_visible() && !ins_compl_active() && !cmdline_pum_active();
+}
+
 /// @return true if the popup menu is displayed and drawn on the grid.
 bool pum_drawn(void)
 {
