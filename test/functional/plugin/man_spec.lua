@@ -373,6 +373,32 @@ describe(':Man', function()
     }, get_search_history('other_man(1)'))
   end)
 
+  it('uses -l if the man(1) page is missing #43536', function()
+    if fn.has('win32') == 1 then
+      return -- fake `man` below is a POSIX shell script
+    end
+    local dir = fn.tempname()
+    fn.mkdir(dir .. '/bin', 'p')
+    fn.mkdir(dir .. '/man1', 'p')
+    fn.writefile({ 'NVIMTESTFOO(1)', 'nvimtestfoo page' }, dir .. '/man1/nvimtestfoo.1')
+    fn.writefile({
+      '#!/bin/sh',
+      'if [ "$1" = "-w" ] && [ "$2" = "nvimtestfoo" ]; then',
+      '  echo "' .. dir .. '/man1/nvimtestfoo.1"; exit 0',
+      'fi',
+      'if [ "$1" = "-l" ]; then cat "$2"; exit 0; fi',
+      'echo "No manual entry for $1" >&2; exit 1',
+    }, dir .. '/bin/man')
+    fn.setfperm(dir .. '/bin/man', 'rwxr-xr-x')
+    exec_lua(function(bin)
+      vim.env.PATH = bin .. ':' .. vim.env.PATH
+    end, dir .. '/bin')
+    command('Man nvimtestfoo')
+    eq('man://nvimtestfoo(1)', fn.bufname())
+    matches('nvimtestfoo page', table.concat(fn.getline(1, '$'), '\n'))
+    fn.delete(dir, 'rf')
+  end)
+
   it('can complete', function()
     eq(
       true,
