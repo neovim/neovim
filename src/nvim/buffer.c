@@ -2760,6 +2760,16 @@ static char *fname_match(regmatch_T *rmp, char *name, bool ignore_case)
     xfree(p);
   }
 
+  // Directory name: also match without the trailing path separator, for "dir$".
+  size_t len = strlen(name);
+  if (match == NULL && len > 1 && vim_ispathsep_nocolon(name[len - 1]) && !path_with_url(name)) {
+    char *p = xmemdupz(name, len - 1);
+    if (fname_match(rmp, p, ignore_case) != NULL) {
+      match = name;
+    }
+    xfree(p);
+  }
+
   return match;
 }
 

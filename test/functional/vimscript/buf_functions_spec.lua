@@ -1,7 +1,8 @@
 local t = require('test.testutil')
 local n = require('test.functional.testnvim')()
 
-local describe, it, before_each, after_each = t.describe, t.it, t.before_each, t.after_each
+local describe, it, before_each, after_each, finally =
+  t.describe, t.it, t.before_each, t.after_each, t.finally
 local eq = t.eq
 local clear = n.clear
 local fn = n.fn
@@ -120,6 +121,21 @@ describe('bufnr() function', function()
     eq(1, fn.bufnr(wd))
     eq(1, fn.bufnr(curdirname))
     eq(1, fn.bufnr('X'))
+  end)
+  it('finds a directory buffer if a file in the directory is also open', function()
+    mkdir(dirname)
+    finally(function()
+      rmdir(dirname)
+    end)
+    command('edit ' .. dirname)
+    command('edit ' .. dirname .. '/' .. fname)
+    command('cd .')
+    eq(1, fn.bufnr(dirname))
+    eq(1, fn.bufnr(dirname .. '$'))
+    eq(1, fn.bufnr(dirname .. '/$'))
+    eq(2, fn.bufnr(dirname .. '/' .. fname))
+    command('buffer ' .. dirname)
+    eq(1, fn.bufnr('%'))
   end)
   it('returns number of last buffer with "$"', function()
     eq(1, fn.bufnr('$'))
