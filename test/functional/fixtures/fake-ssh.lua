@@ -3,12 +3,13 @@
 --
 -- Behaves as {config} (JSON, see `setup_fake_ssh()` in ssh_spec.lua) says, and writes to its `dir`:
 --   tunnel.args         Args of the tunnel (`-L`) command, and the script it got on stdin.
+--   tunnel.env          SSH_ASKPASS_REQUIRE of the tunnel, or "(unset)".
 --   tunnel.pid          PID of the tunnel.
 --   forward.cancelled   Created by `-O cancel -L`.
 --   home/               Remote $HOME of remote commands.
 
 io.stdout:setvbuf('no')
---- @type { dir: string, nvim_prog: string, ssh_config: string, uname: string, tunnel: table }
+--- @type { dir: string, nvim_prog: string, ssh_config: string, ssh_version: string, uname: string, tunnel: table }
 local config = vim.json.decode(table.remove(_G.arg, 1))
 
 local function write(name, data)
@@ -71,6 +72,7 @@ local function tunnel(opts, cmd)
     error('tunnel script not fed to sh -s', 0)
   end
   write('tunnel.args', ('%s %s'):format(table.concat(_G.arg, ' '), table.concat(script, '\n')))
+  write('tunnel.env', os.getenv('SSH_ASKPASS_REQUIRE') or '(unset)')
   write('tunnel.pid', tostring(vim.uv.os_getpid()))
 
   local server --- @type integer? Job id.
@@ -102,6 +104,11 @@ end
 
 --- @return integer exit_code
 local function main()
+  if _G.arg[1] == '-V' then -- Prints the version.
+    io.stderr:write(config.ssh_version .. '\n')
+    return 0
+  end
+
   local opts, cmd = parse_args(_G.arg)
   if opts.G then -- Prints the effective ssh_config.
     io.stdout:write(config.ssh_config)
