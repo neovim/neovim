@@ -383,9 +383,12 @@ describe(':Man', function()
     fn.writefile({ 'NVIMTESTFOO(1)', 'nvimtestfoo page' }, dir .. '/man1/nvimtestfoo.1')
     fn.writefile({
       '#!/bin/sh',
-      'if [ "$1" = "-w" ] && [ "$2" = "nvimtestfoo" ]; then',
-      '  echo "' .. dir .. '/man1/nvimtestfoo.1"; exit 0',
-      'fi',
+      'for a in "$@"; do',
+      '  if [ "$a" = "nvimtestfoo" ]; then',
+      '    echo "' .. dir .. '/man1/nvimtestfoo.1"; exit 0',
+      '  fi',
+      'done',
+      'if [ "$1" = "-w" ]; then exit 1; fi',
       'if [ "$1" = "-l" ]; then cat "$2"; exit 0; fi',
       'echo "No manual entry for $1" >&2; exit 1',
     }, dir .. '/bin/man')
