@@ -13,7 +13,27 @@ They should not be used in new scripts, and old scripts should be updated.
 ------------------------------------------------------------------------------
 DEPRECATED IN 0.14					*deprecated-0.14*
 
-• todo
+VIMSCRIPT
+
+• msgpack.vim (all msgpack#… functions).		*msgpack.vim-deprecated*
+  Use these instead:
+  • msgpack#strftime()		|strftime()|
+  • msgpack#strptime()		|strptime()|
+  • msgpack#int_dict_to_str()	|printf()| with "0x%016x"
+  • msgpack#string()		|msgpackdump()| or `v:lua.vim.mpack.encode()`
+				to save a value, |string()| to show it
+  • msgpack#eval()		|msgpackparse()| or `v:lua.vim.mpack.decode()`,
+				|eval()|
+  • msgpack#deepcopy()		|deepcopy()|
+  • msgpack#equal()		|expr-==#|
+  • msgpack#type(), msgpack#special_type(), msgpack#is_int(),
+    msgpack#is_uint()		|type()|
+
+  Only msgpackdump() supports |msgpack-special-dict| values. To get their
+  type, compare "_TYPE" with the values of |v:msgpack_types|, using |expr-is|.
+  |vim.mpack| (which can be called from Vimscript with |v:lua-call|) returns
+  the value itself instead of a list, but changes 1.0 to 1 and rounds integers
+  above 2^53.
 
 ------------------------------------------------------------------------------
 DEPRECATED IN 0.13					*deprecated-0.13*
