@@ -182,7 +182,8 @@ end
 ---@see |vim.system()|
 function M.open(path, opt)
   vim.validate('path', path, 'string')
-  if not vim.uri.parse(path) then
+  -- XXX: Support URLs that vim.uri.parse rejects (e.g. AT URIs).
+  if not vim._core.path_is_url(path) and not vim.uri.parse(path) then
     path = vim.fs.normalize(path)
   end
 

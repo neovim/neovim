@@ -202,6 +202,16 @@ describe('vim.ui', function()
       )
     end)
 
+    it('passes an AT URI to the opener unchanged', function()
+      local uri = 'at://did:plc:635xovhsdw27inbgxukm3qtp/app.bsky.feed.post/3n4ayt567fk2o'
+      eq(
+        ('arg1=%s;'):format(uri),
+        exec_lua(function(path, opener)
+          return vim.ui.open(path, { cmd = { opener } }):wait().stdout
+        end, uri, n.testprg('printargs-test'))
+      )
+    end)
+
     it('gx finds treesitter URLs at the cursor', function()
       local function urls(lang, line, col)
         return exec_lua(function()
