@@ -209,9 +209,9 @@ describe('vim.ui', function()
         exec_lua(function(path, opener)
           return vim.ui.open(path, { cmd = { opener } }):wait().stdout
         end, uri, n.testprg('printargs-test'))
-  )
+      )
     end)
-      
+
     it('gx finds treesitter URLs at the cursor', function()
       local function urls(lang, line, col)
         return exec_lua(function()
