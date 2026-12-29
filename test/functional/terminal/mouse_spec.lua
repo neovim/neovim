@@ -650,6 +650,59 @@ describe(':terminal mouse', function()
           :bn                                               |
         ]])
       end)
+
+      it('exits focus to another split on hover with mousefocus', function()
+        command('set mouse=a mousefocus')
+        local right = api.nvim_get_current_win()
+        eq('t', eval('mode(1)'))
+
+        -- Hovering inside the active terminal keeps Terminal mode.
+        feed('<MouseMove><30,1>')
+        eq('t', eval('mode(1)'))
+        eq(right, api.nvim_get_current_win())
+
+        -- Hovering over a non-focusable float keeps Terminal mode.
+        local buf = api.nvim_create_buf(false, true)
+        api.nvim_open_win(buf, false, {
+          relative = 'editor',
+          row = 0,
+          col = 2,
+          width = 10,
+          height = 3,
+          focusable = false,
+          mouse = true,
+        })
+        command('redraw')
+        feed('<MouseMove><5,1>')
+        eq('t', eval('mode(1)'))
+        eq(right, api.nvim_get_current_win())
+
+        -- Hovering into the left regular split exits Terminal mode to Normal mode.
+        feed('<MouseMove><5,4>')
+        eq('n', eval('mode(1)'))
+        t.neq(right, api.nvim_get_current_win())
+      end)
+    end)
+
+    it('switches between two terminal splits on hover with mousefocus', function()
+      command('set mouse=a mousefocus')
+      local right = api.nvim_get_current_win()
+      command('vnew')
+      command('terminal ' .. table.concat({ n.testprg('tty-test') }, ' '))
+      local left = api.nvim_get_current_win()
+      feed('i')
+      eq('t', eval('mode(1)'))
+
+      feed('<MouseMove><35,1>')
+      eq('nt', eval('mode(1)'))
+      eq(right, api.nvim_get_current_win())
+
+      -- Entering Terminal mode in the right split and hovering back to the left split.
+      feed('i')
+      eq('t', eval('mode(1)'))
+      feed('<MouseMove><5,1>')
+      eq('nt', eval('mode(1)'))
+      eq(left, api.nvim_get_current_win())
     end)
   end)
 end)

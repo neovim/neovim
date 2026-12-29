@@ -2118,6 +2118,84 @@ describe('TUI', function()
     end)
   end)
 
+  it('honors mousefocus when hovering over file splits', function()
+    child_session:request(
+      'nvim_exec2',
+      [[
+        set mouse=a mousefocus
+        call setline(1, ['right1', 'right2'])
+        vnew
+        call setline(1, ['left1', 'left2'])
+      ]],
+      {}
+    )
+    screen:expect([[
+      ^left1                    │right1                  |
+      left2                    │right2                  |
+      {100:~}                        │{100:~}                       |*2
+      {3:[No Name] [+]             }{2:[No Name] [+]           }|
+                                                        |
+      {5:-- TERMINAL --}                                    |
+    ]])
+
+    -- Send move through the outer terminal so it only reaches child if ?1003h is active.
+    api.nvim_input_mouse('move', '', '', 0, 1, 35)
+    screen:expect([[
+      left1                    │^right1                  |
+      left2                    │right2                  |
+      {100:~}                        │{100:~}                       |*2
+      {2:[No Name] [+]             }{3:[No Name] [+]           }|
+                                                        |
+      {5:-- TERMINAL --}                                    |
+    ]])
+
+    api.nvim_input_mouse('move', '', '', 0, 1, 5)
+    screen:expect([[
+      ^left1                    │right1                  |
+      left2                    │right2                  |
+      {100:~}                        │{100:~}                       |*2
+      {3:[No Name] [+]             }{2:[No Name] [+]           }|
+                                                        |
+      {5:-- TERMINAL --}                                    |
+    ]])
+  end)
+
+  it('treats orphan mouse drag events as <MouseMove>', function()
+    child_session:request(
+      'nvim_exec2',
+      [[
+        set mouse=a mousemoveevent
+        let g:events = []
+        nnoremap <MouseMove> <Cmd>call add(g:events, 'move')<CR>
+        nnoremap <RightMouse> <Cmd>call add(g:events, 'rdown')<CR>
+        nnoremap <RightDrag> <Cmd>call add(g:events, 'rdrag')<CR>
+        nnoremap <RightRelease> <Cmd>call add(g:events, 'rup')<CR>
+      ]],
+      {}
+    )
+
+    -- Orphan RightDrag without a preceding press becomes <MouseMove>.
+    feed_data('\027[<34;10;2M')
+    retry(nil, nil, function()
+      local _, events = child_session:request('nvim_get_var', 'events')
+      eq({ 'move' }, events)
+    end)
+
+    -- Real right press, drag, and release remain intact.
+    feed_data('\027[<2;10;2M\027[<34;11;2M\027[<2;11;2m')
+    retry(nil, nil, function()
+      local _, events = child_session:request('nvim_get_var', 'events')
+      eq({ 'move', 'rdown', 'rdrag', 'rup' }, events)
+    end)
+
+    -- Orphan RightDrag after release becomes <MouseMove> again.
+    feed_data('\027[<34;12;2M')
+    retry(nil, nil, function()
+      local _, events = child_session:request('nvim_get_var', 'events')
+      eq({ 'move', 'rdown', 'rdrag', 'rup', 'move' }, events)
+    end)
+  end)
+
   it('accepts keypad keys from kitty keyboard protocol #19180', function()
     feed_data('i')
     feed_data(fn.nr2char(57399)) -- KP_0
