@@ -838,7 +838,8 @@ M.funcs = {
       A full match is preferred, otherwise a match at the start, end
       or middle of the buffer name is accepted.  If you only want a
       full match then put "^" at the start and "$" at the end of the
-      pattern.
+      pattern.  For a directory include the path separator: "dir/$"
+      matches the buffer of directory "dir", "dir$" does not.
       Listed buffers are found first.  If there is a single match
       with a listed buffer, that one is returned.  Next unlisted
       buffers are searched for.
