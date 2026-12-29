@@ -302,7 +302,7 @@ describe('autoread file watcher', function()
     write_file(path, 'external\n')
 
     n.feed(':checktime<CR>')
-    screen:expect({ any = 'has been created after editing started' })
+    screen:expect({ any = 'W13:' })
     n.feed('L')
     screen:expect({ any = 'reload failed' })
     n.feed('<CR>')
