@@ -2019,7 +2019,7 @@ failed:
     }
     if (aborting()) {       // autocmds may abort script processing
       xfree(old_b_fname);
-      return FAIL;
+      return (flags & READ_RELOAD) ? OK : FAIL;
     }
   }
 
@@ -3324,7 +3324,7 @@ void buf_reload(buf_T *buf, int orig_mode, bool reload_options)
   bufref_T bufref;
   int saved = OK;
   CtxSwitch aco = { 0 };
-  int flags = READ_NEW;
+  int flags = READ_NEW | READ_RELOAD;
 
   // Set curwin/curbuf for "buf" and save some things.
   ctx_switch(&aco, NULL, NULL, buf, 0);
@@ -3397,6 +3397,11 @@ void buf_reload(buf_T *buf, int orig_mode, bool reload_options)
         move_lines(savebuf, buf);
       }
     } else if (buf == curbuf) {  // "buf" still valid.
+      if (aborting()) {  // Require "!" to overwrite: autocmd failure may leave PARTIAL text.
+        buf->b_flags |= BF_READERR;
+      } else {
+        buf->b_flags &= ~BF_READERR;
+      }
       // Mark the buffer as unmodified and free undo info.
       unchanged(buf, true, true);
       if ((flags & READ_KEEP_UNDO) == 0) {
