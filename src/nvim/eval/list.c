@@ -444,6 +444,7 @@ void f_foreach(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 void f_add(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 {
   rettv->vval.v_number = 1;  // Default: failed.
+
   if (argvars[0].v_type == VAR_LIST) {
     list_T *const l = argvars[0].vval.v_list;
     if (!value_check_lock(tv_list_locked(l), N_("add() argument"),
