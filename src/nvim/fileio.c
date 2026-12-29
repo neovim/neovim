@@ -3381,6 +3381,8 @@ void buf_reload(buf_T *buf, int orig_mode, bool reload_options)
   if (saved == OK) {
     curbuf->b_flags |= BF_CHECK_RO;           // check for RO again
     curbuf->b_keep_filetype = true;           // don't detect 'filetype'
+    const int64_t old_mtime_read = buf->b_mtime_read;
+    const int64_t old_mtime_read_ns = buf->b_mtime_read_ns;
     if (readfile(buf->b_ffname, buf->b_fname, 0, 0,
                  (linenr_T)MAXLNUM, &ea, flags, shortmess(kShmFileinfo)) != OK) {
       if (!aborting()) {
@@ -3395,6 +3397,9 @@ void buf_reload(buf_T *buf, int orig_mode, bool reload_options)
           }
         }
         move_lines(savebuf, buf);
+        // The text is older than the file, ":write" must warn about that.
+        buf->b_mtime_read = old_mtime_read;
+        buf->b_mtime_read_ns = old_mtime_read_ns;
       }
     } else if (buf == curbuf) {  // "buf" still valid.
       // Mark the buffer as unmodified and free undo info.

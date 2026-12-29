@@ -1,5 +1,6 @@
 local t = require('test.testutil')
 local n = require('test.functional.testnvim')()
+local Screen = require('test.functional.ui.screen')
 
 local describe, it, before_each = t.describe, t.it, t.before_each
 local clear = n.clear
@@ -273,6 +274,23 @@ describe('autoread file watcher', function()
       t.matches('autoread:.*boom from test autocmd', n.eval('v:errmsg'))
       eq(0, api.nvim_get_option_value('busy', { buf = bufnr }))
     end)
+  end)
+
+  it(':write warns if a failed reload restored the old text #43484', function()
+    local screen = Screen.new()
+    local path = open_watched('original\n')
+    command('autocmd BufReadPost * call Oops()')
+
+    write_file(path, 'changed\n')
+    retry(nil, 3000, function()
+      t.matches('autoread:.*Oops', n.eval('v:errmsg'))
+    end)
+    eq({ 'original' }, api.nvim_buf_get_lines(0, 0, 1, true))
+
+    n.feed(':write<CR>')
+    screen:expect({ any = 'The file has been changed since reading it' })
+    n.feed('n<CR>')
+    eq('changed\n', t.read_file(path))
   end)
 
   it('detects changes after atomic rename (external editor save)', function()
