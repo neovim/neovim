@@ -890,7 +890,7 @@ msgstr "%d%%"
 
 #, c-format
 msgid "%s (y/n)?"
-msgstr "%s（是／否）？"
+msgstr "%s (y/n)?"
 
 #, c-format
 msgid "%s Autocommands for \"%s\""
@@ -965,7 +965,7 @@ msgid ""
 "&OK\n"
 "&Load File\n"
 "Load File &and Options"
-msgstr "&確定\n&載入檔案\n載入檔案&與選項"
+msgstr "確定(&O)\n載入檔案(&L)\n載入檔案與選項(&A)"
 
 msgid "&Ok"
 msgstr "確定(&O)"
@@ -3216,7 +3216,7 @@ msgstr "E415: 不該有的等號: %s"
 
 #, c-format
 msgid "E474: Expected four hex digits after \\u: %.*s"
-msgstr "E474: \\\\u 後預期有四位十六進位數字：%.*s"
+msgstr "E474: \\u 後預期有四位十六進位數字：%.*s"
 
 #, fuzzy, c-format
 msgid "E474: Expected null: %.*s"
