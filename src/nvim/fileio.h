@@ -23,6 +23,7 @@ enum {
   READ_FIFO       = 0x40,   ///< read from fifo or socket
   READ_NOWINENTER = 0x80,   ///< do not trigger BufWinEnter
   READ_NOFILE     = 0x100,  ///< do not read a file, do trigger BufReadCmd
+  READ_RELOAD     = 0x200,  ///< Reload the buffer: keep the new text if a *ReadPost autocmd fails.
 };
 
 typedef varnumber_T (*CheckItem)(void *expr, const char *name);
