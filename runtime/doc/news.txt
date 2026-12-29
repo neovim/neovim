@@ -48,7 +48,8 @@ PLUGINS
 
 • |matchit| ignores |b:match_words| and |b:match_skip| if
   |treesitter-highlight| is active and there is a `match.scm` query, which is
-  included for C and Lua. See |matchit-config| to use |b:match_words| instead.
+  included for C, Lua, and help files. See |matchit-config| to use
+  |b:match_words| instead.
 
 TREESITTER
 
@@ -154,8 +155,8 @@ TERMINAL
 TREESITTER
 
 • |Query:iter_matches()| supports specifying starting and ending columns.
-• |matchit| can find words with `match.scm` queries, which are included for C
-  and Lua. |treesitter-match|
+• |matchit| can find words with `match.scm` queries, which are included for C,
+  Lua, and code blocks in help files. |treesitter-match|
 
 TUI
 
