@@ -330,7 +330,7 @@ it would be easier to simply type two d's to delete a line.
 
  6. Now type `u`{normal} a few times to undo the `U`{normal} and preceding commands.
 
- 7. Now type `<C-r>`{normal} (Control + R) a few times to redo the commands.
+ 7. Now type `<C-r>`{normal} (Control + r) a few times to redo the commands.
 
 Fiix the errors oon thhis line and reeplace them witth undo. [[Fix the errors on this line and replace them with undo.]]
 

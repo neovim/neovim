@@ -860,7 +860,9 @@ vim.go.ccv = vim.go.charconvert
 --- that is lower than the amount of entries in the quickfix list stack,
 --- entries will be removed starting from the oldest one.  If the current
 --- quickfix list was removed, then the quickfix list at top of the stack
---- (the most recently created) will be used in its place.  For additional
+--- (the most recently created) will be used in its place.  The option
+--- cannot be changed while a quickfix command is busy, e.g. from an
+--- autocommand triggered by it, this gives error E1544.  For additional
 --- info, see `quickfix-stack`.
 ---
 --- @type integer
@@ -4355,8 +4357,7 @@ vim.go.mp = vim.go.makeprg
 --- ```vim
 --- 	au FileType c,cpp,java set mps+==:;
 --- ```
---- For a more advanced way of using "%", see the matchit.vim plugin in
---- the $VIMRUNTIME/plugin directory. `add-local-help`
+--- For a more advanced way of using "%", see `matchit`.
 ---
 --- @type string
 vim.o.matchpairs = "(:),{:},[:]"

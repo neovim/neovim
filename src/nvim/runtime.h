@@ -20,6 +20,8 @@ extern garray_T exestack;
 #define SOURCING_NAME (((estack_T *)exestack.ga_data)[exestack.ga_len - 1].es_name)
 /// line number in the message source or zero
 #define SOURCING_LNUM (((estack_T *)exestack.ga_data)[exestack.ga_len - 1].es_lnum)
+/// Type of the current execution context.
+#define SOURCING_TYPE (((estack_T *)exestack.ga_data)[exestack.ga_len - 1].es_type)
 
 /// Growarray to store info about already sourced scripts.
 extern garray_T script_items;

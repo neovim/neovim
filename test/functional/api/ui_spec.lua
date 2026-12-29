@@ -76,6 +76,7 @@ describe('nvim_ui_attach()', function()
     eq('UI not attached to channel: 1', pcall_err(request, 'nvim_ui_try_resize', 40, 10))
     eq('UI not attached to channel: 1', pcall_err(request, 'nvim_ui_set_option', 'rgb', true))
     eq('UI not attached to channel: 1', pcall_err(request, 'nvim_ui_detach'))
+    eq('UI not attached to channel: 999', pcall_err(request, 'nvim__screenshot', 999, 'foo'))
 
     local _ = Screen.new(nil, nil, { rgb = false })
     eq(

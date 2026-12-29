@@ -433,7 +433,7 @@ func s:GetFilenameChecks() abort
     \ 'jq': ['file.jq'],
     \ 'json': ['file.json', 'file.jsonp', 'file.json-patch', 'file.geojson', 'file.webmanifest', 'Pipfile.lock', 'file.ipynb', 'file.jupyterlab-settings', 'file.cps',
     \          '.prettierrc', '.firebaserc', '.stylelintrc', '.lintstagedrc', 'file.slnf', 'file.sublime-project', 'file.sublime-settings', 'file.sublime-workspace',
-    \          'file.bd', 'file.bda', 'file.xci', 'flake.lock', 'pack.mcmeta', 'deno.lock', '.swcrc', 'composer.lock', 'symfony.lock'],
+    \          'file.bd', 'file.bda', 'file.xci', 'flake.lock', 'pack.mcmeta', 'deno.lock', '.swcrc', 'composer.lock', 'symfony.lock', 'file.sarif'],
     \ 'json5': ['file.json5'],
     \ 'jsonc': ['file.jsonc', '.babelrc', '.eslintrc', 'file.hujson', '.jsfmtrc', '.jshintrc', '.jscsrc', '.vsconfig', '.hintrc', '.swrc', 'jsconfig.json', 'osquery.conf', 'tsconfig.json', 'tsconfig.test.json', 'tsconfig-test.json', '.luaurc', 'bun.lock', expand("$HOME/.config/VSCodium/User/settings.json"), '/home/user/.config/waybar/config' ],
     \ 'jsonl': ['file.jsonl'],
@@ -685,7 +685,7 @@ func s:GetFilenameChecks() abort
     \ 'pymanifest': ['MANIFEST.in'],
     \ 'pyret': ['file.arr'],
     \ 'pyrex': ['file.pyx', 'file.pxd', 'file.pxi', 'file.pyx+'],
-    \ 'python': ['file.py', 'file.pyw', '.pythonstartup', '.pythonrc', '.python_history', '.jline-jython.history', 'file.ptl', 'file.pyi', 'SConstruct', 'file.ipy'],
+    \ 'python': ['file.py', 'file.pyw', '.pythonstartup', '.pythonrc', '.python_history', '.jline-jython.history', 'file.ptl', 'file.pyi', 'SConstruct', 'file.ipy', 'file.FCMacro'],
     \ 'ql': ['file.ql', 'file.qll'],
     \ 'qml': ['file.qml', 'file.qbs'],
     \ 'qmldir': ['qmldir'],
@@ -1847,6 +1847,7 @@ endfunc
 
 func Test_haredoc_file()
   filetype on
+
   call assert_true(mkdir('foo/bar', 'pR'))
 
   call writefile([], 'README', 'D')
@@ -1854,28 +1855,37 @@ func Test_haredoc_file()
   call assert_notequal('haredoc', &filetype)
   bwipe!
 
+  let g:filetype_haredoc = 3
+  call writefile([], 'foo/bar/bar.ha', 'D')
+  split README
+  call assert_equal('haredoc', &filetype)
+  bwipe!
+
+  let g:filetype_haredoc = 2
+  split README
+  call assert_notequal('haredoc', &filetype)
+  bwipe!
+
+  call writefile([], 'foo/foo.ha', 'D')
+  split README
+  call assert_equal('haredoc', &filetype)
+  bwipe!
+
   let g:filetype_haredoc = 1
   split README
   call assert_notequal('haredoc', &filetype)
   bwipe!
 
-  call writefile([], 'foo/quux.ha')
+  call writefile([], 'main.ha', 'D')
   split README
   call assert_equal('haredoc', &filetype)
   bwipe!
-  call delete('foo/quux.ha')
 
-  call writefile([], 'foo/bar/baz.ha', 'D')
+  let g:filetype_haredoc = 0
   split README
   call assert_notequal('haredoc', &filetype)
   bwipe!
-
-  let g:haredoc_search_depth = 2
-  split README
-  call assert_equal('haredoc', &filetype)
-  bwipe!
   unlet g:filetype_haredoc
-  unlet g:haredoc_search_depth
 
   filetype off
 endfunc
@@ -3635,6 +3645,63 @@ func Test_as_file()
   bwipe!
 
   filetype off
+endfunc
+
+" A backtick in the name must not be executed by the Hare module check.
+func Test_haredoc_backtick_dir()
+  CheckUnix
+  filetype on
+
+  call mkdir('Xhare`touch Xharepwned1`', 'pR')
+  call writefile([], 'Xhare`touch Xharepwned1`/README')
+  exe 'split ' .. fnameescape('Xhare`touch Xharepwned1`/README')
+  bwipe!
+  call assert_false(filereadable('Xharepwned1'))
+
+  call mkdir('Xhare2/`touch Xharepwned2`', 'pR')
+  call writefile([], 'Xhare2/README')
+  let g:filetype_haredoc = 2
+  split Xhare2/README
+  bwipe!
+  call assert_false(filereadable('Xharepwned2'))
+  unlet g:filetype_haredoc
+
+  call delete('Xharepwned1')
+  call delete('Xharepwned2')
+  filetype off
+endfunc
+
+func Test_ruby_backtick_dir()
+  CheckUnix
+  filetype plugin on
+
+  call mkdir('Xruby`touch Xrubypwned`', 'pR')
+  call writefile(['puts 1'], 'Xruby`touch Xrubypwned`/foo.rb')
+  exe 'split ' .. fnameescape('Xruby`touch Xrubypwned`/foo.rb')
+  call assert_false(filereadable('Xrubypwned'))
+
+  bwipe!
+  call delete('Xrubypwned')
+endfunc
+
+func Test_cucumber_backtick_dir()
+  CheckUnix
+  filetype plugin on
+
+  call mkdir('Xcuke`touch Xcukepwned`/features/step_definitions', 'pR')
+  call writefile(['Given(/a cart/) do', 'end'],
+        \ 'Xcuke`touch Xcukepwned`/features/step_definitions/steps.rb')
+  call writefile(['Feature: Shop', '  Scenario: Buy', '    Given a cart'],
+        \ 'Xcuke`touch Xcukepwned`/features/shop.feature')
+  exe 'split ' .. fnameescape('Xcuke`touch Xcukepwned`/features/shop.feature')
+  normal! 3G
+  silent! normal ]d
+  silent! pclose!
+  call assert_false(filereadable('Xcukepwned'))
+
+  bwipe!
+  call delete('Xcukepwned')
+  filetype plugin off
 endfunc
 
 " vim: shiftwidth=2 sts=2 expandtab

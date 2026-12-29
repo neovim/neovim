@@ -589,7 +589,7 @@ static void diff_mark_adjust_tp(tabpage_T *tp, int idx, linenr_T line1, linenr_T
     // Need to recompute the scroll binding, may remove or add filler
     // lines (e.g., when adding lines above w_topline). But it's slow when
     // making many changes, postpone until redrawing.
-    diff_need_scrollbind = true;
+    tp->tp_diff_need_scrollbind = true;
   }
 }
 
@@ -945,8 +945,7 @@ static int lnum_compare(const void *s1, const void *s2)
 ///
 /// @param dio
 /// @param idx_orig
-/// @param eap   can be NULL
-static void diff_try_update(diffio_T *dio, int idx_orig, exarg_T *eap)
+static void diff_try_update(diffio_T *dio, int idx_orig)
 {
   if (dio->dio_internal) {
     ga_init(&dio->dio_diff.dout_ga, sizeof(diffhunk_T), 100);
@@ -963,16 +962,6 @@ static void diff_try_update(diffio_T *dio, int idx_orig, exarg_T *eap)
     // Check external diff is actually working.
     if (check_external_diff(dio) == FAIL) {
       goto theend;
-    }
-  }
-
-  // :diffupdate!
-  if (eap != NULL && eap->forceit) {
-    for (int idx_new = idx_orig; idx_new < DB_COUNT; idx_new++) {
-      buf_T *buf = curtab->tp_diffbuf[idx_new];
-      if (buf_valid(buf)) {
-        buf_check_timestamp(buf);
-      }
     }
   }
 
@@ -1097,6 +1086,21 @@ int diff_internal(void)
   return (diff_flags & DIFF_INTERNAL) != 0 && p_dex.type == kCallbackNone;
 }
 
+/// Apply a pending alignment of scrollbound diff windows with the current window.
+/// @param sync_horizontal Also align columns when 'scrollopt' includes "hor".
+void diff_sync_scrollbind(bool sync_horizontal)
+{
+  if (curtab->tp_diff_invalid) {
+    return;
+  }
+
+  curtab->tp_diff_need_scrollbind = false;
+  if (curwin->w_p_diff && curwin->w_p_scb) {
+    update_topline(curwin);
+    check_scrollbind(0, sync_horizontal);  // Nonzero `leftcol_diff` aligns columns.
+  }
+}
+
 /// Completely update the diffs for the buffers involved.
 ///
 /// When using the external "diff" command the buffers are written to a file,
@@ -1118,7 +1122,22 @@ void ex_diffupdate(exarg_T *eap)
     return;
   }
 
-  int had_diffs = curtab->tp_first_diff != NULL;
+  bool redraw = curtab->tp_first_diff != NULL;
+
+  // Reload all changed files before computing the diff. A reload can request a diff while a
+  // different window is temporarily current: defer it to the diff below.
+  if (eap != NULL && eap->forceit) {
+    diff_busy = true;
+    for (int i = 0; i < DB_COUNT; i++) {
+      buf_T *buf = curtab->tp_diffbuf[i];
+      if (buf_valid(buf)) {
+        buf_check_timestamp(buf);
+      }
+    }
+    diff_busy = false;
+    diff_need_update = false;
+    curtab->tp_diff_update = false;
+  }
 
   // Delete all diffblocks.
   diff_clear(curtab);
@@ -1152,7 +1171,7 @@ void ex_diffupdate(exarg_T *eap)
   diffio_T diffio = { 0 };
   diffio.dio_internal = diff_internal();
 
-  diff_try_update(&diffio, idx_orig, eap);
+  diff_try_update(&diffio, idx_orig);
 
   // force updating cursor position on screen
   changed_line_abv_curs();
@@ -1160,8 +1179,17 @@ void ex_diffupdate(exarg_T *eap)
 theend:
   // A redraw is needed if there were diffs and they were cleared, or there
   // are diffs now, which means they got updated.
-  if (had_diffs || curtab->tp_first_diff != NULL) {
+  redraw = redraw || curtab->tp_first_diff != NULL;
+  if (redraw) {
     diff_redraw(true);
+  }
+
+  // A replacement can reset the other view even if the diff has no hunks.
+  if (eap != NULL) {
+    diff_sync_scrollbind(true);
+  }
+
+  if (redraw) {
     window_layout_lock();
     apply_autocmds(EVENT_DIFFUPDATED, NULL, NULL, false, curbuf);
     window_layout_unlock();

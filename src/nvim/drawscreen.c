@@ -2121,9 +2121,10 @@ static void win_update(win_T *wp)
       foldinfo_T foldinfo = wp->w_p_cul && lnum == wp->w_cursor.lnum
                             ? cursorline_fi : fold_info(wp, lnum);
 
-      // If the line is concealed and has no filler lines, go to the next line.
+      // If the line is concealed and has no filler lines shown, go to the next line.
+      // At the top only the w_topfill filler lines are shown.
       bool concealed = decor_conceal_line(wp, lnum - 1, false);
-      if (concealed && win_get_fill(wp, lnum) == 0) {
+      if (concealed && (lnum == wp->w_topline ? wp->w_topfill : win_get_fill(wp, lnum)) == 0) {
         if (lnum == mod_top && lnum < mod_bot) {
           mod_top += foldinfo.fi_lines ? foldinfo.fi_lines : 1;
         }
@@ -2497,7 +2498,10 @@ redr_statuscol:
 
   // Reset the type of redrawing required, the window has been updated.
   wp->w_redr_type = 0;
-  wp->w_old_topfill = wp->w_topfill;
+  wp->w_old_topfill = (wp->w_lines_valid > 0 && wp->w_lines[0].wl_valid
+                       && wp->w_lines[0].wl_lnum != wp->w_topline)
+                      ? win_get_fill(wp, wp->w_lines[0].wl_lnum)
+                      : wp->w_topfill;
   wp->w_old_botfill = wp->w_botfill;
 
   // Send win_extmarks if needed

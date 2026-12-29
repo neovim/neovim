@@ -299,6 +299,7 @@ static int lmpack_unpacker_delete(lua_State *L)
 #ifndef MPACK_DEBUG_REGISTRY_LEAK
   luaL_unref(L, LUA_REGISTRYINDEX, unpacker->reg);
 #endif
+  free(unpacker->string_buffer);  /* only set if a string is incomplete */
   free(unpacker->parser);
   return 0;
 }
@@ -938,6 +939,8 @@ static int lmpack_session_receive(lua_State *L)
     case MPACK_RPC_RESPONSE:
       lua_pushstring(L, "response");
       lmpack_geti(L, session->reg, (int)session->unpacked.msg.data.i);
+      lmpack_unref(L, session->reg, (int)session->unpacked.msg.data.i);
+      session->unpacked.msg.data.i = LUA_NOREF;
       break;
     case MPACK_RPC_NOTIFICATION:
       lua_pushstring(L, "notification");
@@ -1069,6 +1072,7 @@ static int lmpack_unpack(lua_State *L)
       lmpack_parse_exit);
 
   luaL_unref(L, LUA_REGISTRYINDEX, unpacker.reg);
+  free(unpacker.string_buffer);  /* only set if a string is incomplete */
 
   if (result == MPACK_NOMEM)
     return luaL_error(L, "object was too deep to unpack");

@@ -60,9 +60,12 @@ EXTERN bool nlua_disable_preload INIT( = false);
 /// Tracks the active Lua thread
 extern lua_State *active_lstate;
 
+/// Brackets an API call from Lua: sets the active Lua thread and the script context.
 #define ENTER_LUA_ACTIVE_STATE(new_state) \
   lua_State *const save_active_lstate = active_lstate; \
-  active_lstate = (new_state);
+  active_lstate = (new_state); \
+  const sctx_T save_current_sctx = api_set_sctx(LUA_INTERNAL_CALL);
 
 #define LEAVE_LUA_ACTIVE_STATE() \
-  active_lstate = save_active_lstate;
+  active_lstate = save_active_lstate; \
+  current_sctx = save_current_sctx;

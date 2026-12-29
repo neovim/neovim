@@ -50,6 +50,7 @@ The syntax highlighting attributes are used.  When the cursor currently is not
 in a string or comment syntax item, then matches inside string and comment
 syntax items are ignored.  Any syntax items with "string" or "comment"
 somewhere in their name are considered string or comment items.
+With |treesitter-highlight|, matches are found in the syntax tree if possible.
 
 The search is limited to avoid a delay when moving the cursor.  The limits
 are:
@@ -63,8 +64,7 @@ are:
   their buffer-local equivalents "b:matchparen_timeout" and
   "b:matchparen_insert_timeout".
 
-If you would like the |%| command to work better, the |matchit| plugin can be
-used.  This plugin also helps to skip matches in comments.  This is unrelated
-to the matchparen highlighting, they use a different mechanism.
+The |matchit| plugin finds brackets in the same way for the |%| command, and
+extends it to words such as "if" and "end".
 
  vim:tw=78:ts=8:noet:ft=help:norl:

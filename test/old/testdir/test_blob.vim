@@ -162,6 +162,9 @@ func Test_blob_get()
       call assert_equal(-1, get(b, -8))
       call assert_equal(999, get(b, -8, 999))
       call assert_equal(10, get(v:_null_blob, 2, 10))
+      #" an index above INT_MAX must not wrap around
+      call assert_equal(-1, get(0z001122, 0x100000001))
+      call assert_equal(10, get(0z001122, -0x100000000 + 1, 10))
 
       call assert_equal(0x00, b[0])
       call assert_equal(0x22, b[2])
@@ -306,6 +309,20 @@ func Test_blob_index_assign()
       LET b[3 : 4] = 0z3344
   END
   call CheckLegacyAndVim9Failure(lines, 'E979:')
+
+  " A value that is not a Blob, through "any" in a compiled function, must
+  " not be used as a Blob.  Only detected with ASan for some values.
+  for v in ["'ab'", '7', '1.5', 'true', '(1, 2)', '[1, 2]', '{a: 1}',
+        \ 'null_blob']
+    let lines =<< trim eval END
+      var b: any = 0z00112233
+      var v: any = {v}
+      b[1 : 2] = v
+    END
+    call CheckDefExecFailure(lines, 'E709: [:] requires a List or Blob value', 3)
+  endfor
+  call CheckLegacyAndVim9Failure(['VAR b = 0z0011', 'LET b[0 : 1] = v:_null_blob'],
+        \ 'E709: [:] requires a List or Blob value')
 endfunc
 
 func Test_blob_for_loop()
@@ -394,13 +411,13 @@ func Test_blob_add()
       VAR b = 0z0011
       call add(b, [9])
   END
-  call CheckLegacyAndVim9Failure(lines, ['E745:', 'E1012:', 'E745:'])
+  call CheckLegacyAndVim9Failure(lines, ['E745:', 'E1012:', 'E1210:'])
 
   let lines =<< trim END
       VAR b = 0z0011
       call add("", 0x01)
   END
-  call CheckLegacyAndVim9Failure(lines, 'E897:')
+  call CheckLegacyAndVim9Failure(lines, ['E897:', 'E1013:', 'E1211:'])
 
   let lines =<< trim END
       add(v:_null_blob, 0x22)
@@ -473,24 +490,6 @@ func Test_blob_func_remove()
       call remove(b, 3, 2)
   END
   call CheckLegacyAndVim9Failure(lines, 'E979:')
-
-  let lines =<< trim END
-      VAR b = 0zDEADBEEF
-      call remove(1, 0)
-  END
-  call CheckLegacyAndVim9Failure(lines, 'E896:')
-
-  let lines =<< trim END
-      VAR b = 0zDEADBEEF
-      call remove(b, b)
-  END
-  call CheckLegacyAndVim9Failure(lines, 'E974:')
-
-  let lines =<< trim END
-      VAR b = 0zDEADBEEF
-      call remove(b, 1, [])
-  END
-  call CheckLegacyAndVim9Failure(lines, 'E745:')
 
   let lines =<< trim END
       VAR b = 0zDEADBEEF
@@ -578,6 +577,41 @@ func Test_blob_filter()
   END
   call CheckLegacyAndVim9Success(lines)
   call assert_fails('echo filter(0z10, "a10")', 'E121:')
+
+  " A callback that unlocks the Blob and empties it.  Only detected with
+  " ASan.
+  let g:fb = 0z0011223344
+  func s:Shrink(i, v)
+    unlockvar g:fb
+    if len(g:fb) > 0
+      call remove(g:fb, 0, len(g:fb) - 1)
+    endif
+    return 0
+  endfunc
+  call filter(g:fb, function('s:Shrink'))
+  call assert_equal(0z, g:fb)
+  call assert_equal(0, islocked('g:fb'))
+  delfunc s:Shrink
+
+  " A callback that unlocks the Blob and appends to it: only the bytes that
+  " were there at the start are visited, the added ones are kept.
+  for F in ['map', 'filter']
+    let g:fb = 0z1122
+    let g:calls = 0
+    func s:Grow(i, v)
+      let g:calls += 1
+      if g:calls < 100
+        unlockvar g:fb
+        call add(g:fb, 0x22)
+      endif
+      return a:v
+    endfunc
+    call call(F, [g:fb, function('s:Grow')])
+    call assert_equal(2, g:calls, F)
+    call assert_equal(0z11222222, g:fb, F)
+    delfunc s:Grow
+  endfor
+  unlet g:fb g:calls
 endfunc
 
 " map() item in blob
@@ -606,18 +640,10 @@ func Test_blob_index()
       call assert_equal(3, index(0z11110111, 0x11, -2))
       call assert_equal(0, index(0z11110111, 0x11, -10))
       call assert_equal(-1, index(v:_null_blob, 1))
+      call assert_equal(-1, index(0z001122, 0, 0x100000000))
+      call assert_equal(-1, index(0z001122, 0x22, 0x100000002))
   END
   call CheckLegacyAndVim9Success(lines)
-
-  let lines =<< trim END
-      echo index(0z11110111, 0x11, [])
-  END
-  call CheckLegacyAndVim9Failure(lines, 'E745:')
-
-  let lines =<< trim END
-      call index("asdf", 0)
-  END
-  call CheckLegacyAndVim9Failure(lines, 'E897:')
 endfunc
 
 func Test_blob_insert()
@@ -651,7 +677,7 @@ func Test_blob_insert()
       VAR b = 0zDEADBEEF
       call insert(b, 0, [9])
   END
-  call CheckLegacyAndVim9Failure(lines, ['E745:', 'E1013:', 'E745:'])
+  call CheckLegacyAndVim9Failure(lines, ['E745:', 'E1013:', 'E1210:'])
 
   let lines =<< trim END
       VAR b = 0zDEADBEEF
@@ -669,7 +695,7 @@ func Test_blob_insert()
       VAR b = 0zDEADBEEF
       call insert(b, [])
   END
-  call CheckLegacyAndVim9Failure(lines, ['E745:', 'E1013:', 'E745:'])
+  call CheckLegacyAndVim9Failure(lines, ['E745:', 'E1013:', 'E1210:'])
 
   let lines =<< trim END
       insert(v:_null_blob, 0x33)

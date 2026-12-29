@@ -16,7 +16,7 @@
 
 #include "mapping.h.generated.h"
 
-EXTERN int repeat_luamap INIT( = 0);  ///< Lua-mapping id for dot-repeat. 0: none.
+EXTERN int repeat_luamap INIT( = 0);  ///< Lua mapping-id for dot-repeat. 0: none.
 
 /// Used for the first argument of do_map()
 enum {

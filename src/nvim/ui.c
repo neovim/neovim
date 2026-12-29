@@ -35,6 +35,7 @@
 #include "nvim/option_defs.h"
 #include "nvim/option_vars.h"
 #include "nvim/os/fs.h"
+#include "nvim/os/os.h"
 #include "nvim/os/os_defs.h"
 #include "nvim/os/time.h"
 #include "nvim/state_defs.h"
@@ -244,16 +245,17 @@ void ui_refresh(void)
   }
 
   ui_default_colors_set();
+  // Before screen_resize(), so that its flush includes these.
+  ui_mode_info_set();
+  pending_mode_update = true;
+  pending_has_mouse = -1;
 
   int save_p_lz = p_lz;
   p_lz = false;  // convince redrawing() to return true ...
   screen_resize(width, height);
   p_lz = save_p_lz;
 
-  ui_mode_info_set();
-  pending_mode_update = true;
   ui_cursor_shape();
-  pending_has_mouse = -1;
 }
 
 int ui_pum_get_height(void)
@@ -597,7 +599,9 @@ void ui_flush(void)
   if (*cwd != NUL && !strequal(cwd, ui_cwd)) {
     xfree(ui_cwd);
     ui_cwd = xstrdup(cwd);
-    ui_call_chdir(cstr_as_string(ui_cwd));
+    char host[UV_MAXHOSTNAMESIZE];
+    os_get_hostname(host, sizeof(host));
+    ui_call_chdir(cstr_as_string(ui_cwd), cstr_as_string(host));
   }
 
   static bool cursor_was_obscured = false;

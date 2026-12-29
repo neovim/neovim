@@ -858,19 +858,21 @@ end
 ---@param bufnr integer
 function lsp._set_defaults(client, bufnr)
   if
-    client:supports_method('textDocument/definition') and is_empty_or_default(bufnr, 'tagfunc')
+    client:supports_method('textDocument/definition', bufnr)
+    and is_empty_or_default(bufnr, 'tagfunc')
   then
     vim.bo[bufnr].tagfunc = lsp.tagfunc
   end
   if
-    client:supports_method('textDocument/completion') and is_empty_or_default(bufnr, 'omnifunc')
+    client:supports_method('textDocument/completion', bufnr)
+    and is_empty_or_default(bufnr, 'omnifunc')
   then
     vim.bo[bufnr].omnifunc = lsp.omnifunc
   end
   if
     (
-      client:supports_method('textDocument/rangeFormatting')
-      or client:supports_method('textDocument/formatting')
+      client:supports_method('textDocument/rangeFormatting', bufnr)
+      or client:supports_method('textDocument/formatting', bufnr)
     )
     and is_empty_or_default(bufnr, 'formatprg')
     and is_empty_or_default(bufnr, 'formatexpr')

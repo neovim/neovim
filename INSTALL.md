@@ -62,15 +62,15 @@ You can use this powershell script to install the MSI from the [releases page](h
 
 - For x86_64:
   ```pwsh
-  iwr -Uri "https://github.com/neovim/neovim/releases/download/nightly/nvim-win64.msi" -OutFile nvim-win64.msi
+  Invoke-WebRequest -Uri "https://github.com/neovim/neovim/releases/download/nightly/nvim-win64.msi" -OutFile nvim-win64.msi
   msiexec /i nvim-win64.msi /passive
-  rm nvim-win64.msi
+  Remove-Item nvim-win64.msi
   ```
 - For arm64:
   ```pwsh
-  iwr -Uri "https://github.com/neovim/neovim/releases/download/nightly/nvim-win-arm64.msi" -OutFile nvim-win-arm64.msi
+  Invoke-WebRequest -Uri "https://github.com/neovim/neovim/releases/download/nightly/nvim-win-arm64.msi" -OutFile nvim-win-arm64.msi
   msiexec /i nvim-win-arm64.msi /passive
-  rm nvim-win-arm64.msi
+  Remove-Item nvim-win-arm64.msi
   ```
 
 ### Zip

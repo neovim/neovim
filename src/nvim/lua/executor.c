@@ -1143,7 +1143,7 @@ static int nlua_print(lua_State *const lstate)
     // Do not use nlua_pcall here to avoid duplicate stack trace information
     if (lua_pcall(lstate, 1, 1, 0) || lua_type(lstate, -1) != LUA_TSTRING) {
       // NB: this might try tostring once more to print a weird error from
-      // a __tostring methamethod but we stop after that.
+      // a __tostring metamethod but we stop after that.
       errmsg = nlua_get_error(lstate, &errmsg_len);
       goto nlua_print_error;
     }
@@ -1709,7 +1709,7 @@ int nlua_exec_typval_callable(LuaRef lua_cb, int argcount, typval_T *argvars, ty
 /// @param[in]  str  String to execute.
 /// @param[in]  chunkname Chunkname, defaults to "<nvim>".
 /// @param[in]  args array of ... args
-/// @param[in]  mode Whether and how the the return value should be converted to Object
+/// @param[in]  mode Whether and how the return value should be converted to Object
 /// @param[in] arena  can be NULL, then nested allocations are used
 /// @param[out]  err  Location where error will be saved.
 ///
@@ -1824,7 +1824,7 @@ bool nlua_ref_is_function(LuaRef ref)
 /// @param ref     the reference to call (not consumed)
 /// @param name    if non-NULL, sent to callback as first arg
 ///                if NULL, only args are used
-/// @param mode    Whether and how the the return value should be converted to Object
+/// @param mode    Whether and how the return value should be converted to Object
 /// @param arena   can be NULL, then nested allocations are used
 /// @param err     Error details, if any (if NULL, errors are echoed)
 /// @return        Return value of function, as per mode
@@ -2072,7 +2072,13 @@ void ex_luado(exarg_T *const eap)
 void ex_luafile(exarg_T *const eap)
   FUNC_ATTR_NONNULL_ALL
 {
+  const sctx_T save_current_sctx = current_sctx;
+  if (!script_is_lua(current_sctx.sc_sid)) {  // Treat the file (not the caller) as SID.
+    current_sctx.sc_sid = SID_LUA;
+    current_sctx.sc_lnum = 0;
+  }
   nlua_exec_file(eap->arg);
+  current_sctx = save_current_sctx;
 }
 
 /// Executes Lua code from a file or "-" (stdin).

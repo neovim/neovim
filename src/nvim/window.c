@@ -3447,7 +3447,7 @@ win_T *winframe_remove(win_T *win, int *dirp, tabpage_T *tp, frame_T **unflat_al
   } else {
     assert(*dirp == 'h');
     frame_new_width(altfr, altfr->fr_width + frp_close->fr_width,
-                    altfr == frp_close->fr_next, !frame_fixed_height(altfr));
+                    altfr == frp_close->fr_next, !frame_fixed_width(altfr));
   }
 
   // If the altframe wasn't adjacent and left/above, or if it contains nested
@@ -4814,7 +4814,7 @@ static void enter_tabpage(tabpage_T *tp, buf_T *old_curbuf, bool trigger_enter_a
   last_status(false);  // status line may appear or disappear
   win_float_update_statusline();
   win_comp_pos();      // recompute w_winrow for all windows
-  diff_need_scrollbind = true;
+  curtab->tp_diff_need_scrollbind = true;
 
   // If there was a click in a window, it won't be usable for a following
   // drag.

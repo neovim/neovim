@@ -3224,7 +3224,7 @@ void cursor_pos_info(dict_T *dict)
 /// here. For OP_COLON/OP_FILTER the user types the rest after the stuffed part.
 static void op_colon(oparg_T *oap)
 {
-  if (oap->is_VIsual) {
+  if (oap->is_VIsual && !finish_op) {
     stuffReadbuff("'<,'>");
   } else {
     // Make the range look nice, so it can be repeated.

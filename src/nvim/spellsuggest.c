@@ -1939,7 +1939,11 @@ static void suggest_trie_walk(suginfo_T *su, langp_T *lp, char *fword, bool soun
       } else {
         newscore = SCORE_INS;
       }
-      if (c != (uint8_t)fword[sp->ts_fidx]
+      // Skipping is only correct for a single-byte character: a
+      // multi-byte character can share its first byte with a different
+      // character (all of U+0430-U+043F start with 0xD0), so accepting
+      // the byte is not equivalent to inserting the character.
+      if ((c != (uint8_t)fword[sp->ts_fidx] || MB_BYTE2LEN(c) > 1)
           && TRY_DEEPER(su, stack, depth, newscore)) {
         go_deeper(stack, depth, newscore);
 #ifdef DEBUG_TRIEWALK

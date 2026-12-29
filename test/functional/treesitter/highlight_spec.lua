@@ -710,6 +710,33 @@ describe('treesitter highlighting (C)', function()
     })
   end)
 
+  it('fails only once if an injected language has a broken query', function()
+    local testlog = 'Xtest_highlight_log'
+    clear({ env = { NVIM_LOG_FILE = testlog } })
+    insert('```lua\nlocal x = 1\n```')
+
+    local redraw_count = exec_lua(function()
+      vim.g._ts_force_sync_parsing = true
+      vim.treesitter.query.set('lua', 'injections', '(nonexistent) @injection.content')
+      vim.treesitter.start(0, 'markdown')
+      local buf = vim.api.nvim_get_current_buf()
+      vim.cmd.new()
+      vim.treesitter.start(0, 'c')
+      local other = vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()]
+      for _ = 1, 5 do
+        vim.api.nvim_buf_set_lines(buf, 0, 0, false, { 'text' })
+        vim.cmd.redraw({ bang = true })
+      end
+      return other.redraw_count
+    end)
+
+    -- An error in one buffer skips highlighting in all windows for that redraw.
+    eq(4, redraw_count)
+    t.assert_log('Invalid node type "nonexistent"', testlog, 100)
+    n.check_close()
+    os.remove(testlog)
+  end)
+
   it('supports highlighting with custom highlight groups', function()
     insert(hl_text_c)
     feed('gg')

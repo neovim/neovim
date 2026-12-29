@@ -1135,3 +1135,19 @@ void nvim_ui_send(uint64_t channel_id, String content, Error *err)
 {
   ui_call_ui_send(content);
 }
+
+/// Writes the current screen (e.g. TUI escape seqs) of the `chan` UI to `path`, asynchronously.
+///
+/// @nodoc
+void nvim__screenshot(Integer chan, String path, Error *err)
+  FUNC_API_FAST
+{
+  RemoteUI *ui = get_ui_or_err((uint64_t)chan, err);
+  if (!ui) {
+    return;
+  }
+  MAXSIZE_TEMP_ARRAY(args, 1);
+  ADD_C(args, STRING_OBJ(path));
+  push_call(ui, "screenshot", args);
+  ui_flush_buf(ui, false);
+}

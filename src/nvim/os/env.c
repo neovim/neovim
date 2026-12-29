@@ -46,10 +46,6 @@
 # include <crt_externs.h>
 #endif
 
-#ifdef HAVE_SYS_UTSNAME_H
-# include <sys/utsname.h>
-#endif
-
 #include "auto/pathdef.h"
 
 #include "os/env.c.generated.h"
@@ -363,43 +359,21 @@ void os_hint_priority(void)
 #endif
 }
 
-/// Gets the hostname of the current machine.
+/// Gets the hostname of the current machine, or empty string on failure.
 ///
-/// @param hostname   Buffer to store the hostname.
-/// @param size       Size of `hostname`.
+/// @param[out] hostname  Buffer to store the hostname. Truncated if too small.
+/// @param size           Size of `hostname`.
 void os_get_hostname(char *hostname, size_t size)
 {
-#ifdef HAVE_SYS_UTSNAME_H
-  struct utsname vutsname;
-
-  if (uname(&vutsname) < 0) {
+  char buf[UV_MAXHOSTNAMESIZE];  // uv_os_gethostname() fails if the buffer is too small.
+  size_t len = sizeof(buf);
+  int err = uv_os_gethostname(buf, &len);
+  if (err != 0) {
+    ELOG("uv_os_gethostname failed: %s", uv_strerror(err));
     *hostname = NUL;
-  } else {
-    xstrlcpy(hostname, vutsname.nodename, size);
-  }
-#elif defined(MSWIN)
-  wchar_t host_utf16[MAX_COMPUTERNAME_LENGTH + 1];
-  DWORD host_wsize = sizeof(host_utf16) / sizeof(host_utf16[0]);
-  if (GetComputerNameW(host_utf16, &host_wsize) == 0) {
-    *hostname = NUL;
-    DWORD err = GetLastError();
-    semsg("GetComputerNameW failed: %d", err);
     return;
   }
-  host_utf16[host_wsize] = NUL;
-
-  char *host_utf8;
-  int conversion_result = utf16_to_utf8(host_utf16, -1, &host_utf8);
-  if (conversion_result != 0) {
-    semsg("utf16_to_utf8 failed: %d", conversion_result);
-    return;
-  }
-  xstrlcpy(hostname, host_utf8, size);
-  xfree(host_utf8);
-#else
-  emsg("os_get_hostname failed: missing uname()");
-  *hostname = NUL;
-#endif
+  xstrlcpy(hostname, buf, size);
 }
 
 /// The "real" home directory as determined by `init_homedir`.

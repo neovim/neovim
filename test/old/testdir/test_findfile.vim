@@ -904,4 +904,43 @@ func Test_path_env_variable_with_whitespaces()
     enew
 endfunc
 
+func Test_findfunc_completeslash()
+  CheckMSWindows
+
+  func FindBsl(pat, cmdarg)
+    return ['Xdir\foo.c']->matchfuzzy(a:pat)
+  endfunc
+  func FindFwd(pat, cmdarg)
+    return ['Xdir/foo.c']->matchfuzzy(a:pat)
+  endfunc
+
+  set findfunc=FindBsl
+  set completeslash=slash
+  call feedkeys(":find Xdir\<C-A>\<C-B>\"\<CR>", 'tx')
+  call assert_equal('"find Xdir\foo.c', @:)
+
+  set findfunc=FindFwd
+  set completeslash=backslash
+  call feedkeys(":find Xdir\<C-A>\<C-B>\"\<CR>", 'tx')
+  call assert_equal('"find Xdir/foo.c', @:)
+
+  set completeslash& findfunc&
+  delfunc FindBsl
+  delfunc FindFwd
+endfunc
+
+func Test_findfile_backtick_dir()
+  CheckUnix
+  call mkdir('Xff`touch Xffpwned`', 'pR')
+  call writefile([], 'Xff`touch Xffpwned`/f')
+  " Edit a file inside the directory so '.' resolves to it, then search
+  " upward.  vim_findfile() must not pass the backtick directory name to
+  " the shell.
+  exe 'edit ' .. fnameescape('Xff`touch Xffpwned`/f')
+  call findfile('Xnosuchfile', '.;')
+  bwipe!
+  call assert_false(filereadable('Xffpwned'))
+  call delete('Xffpwned')
+endfunc
+
 " vim: shiftwidth=2 sts=2 expandtab

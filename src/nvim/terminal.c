@@ -1933,9 +1933,8 @@ static int cursor_virtcol(Terminal *term)
     int next_col = col + cell_width;
     int display_width = cell_display_width(cells);
 
-    if (next_col > term->cursor.col) {
-      vcol += MIN(display_width, term->cursor.col - col);
-      break;
+    if (next_col > term->cursor.col) {  // Cursor is inside a wide cell.
+      return vcol + MIN(display_width, term->cursor.col - col);
     }
 
     vcol += display_width;

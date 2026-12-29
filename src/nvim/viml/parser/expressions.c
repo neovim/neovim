@@ -1560,7 +1560,7 @@ static inline bool pt_is_assignment(const ExprASTParseType pt)
 /// highlighting to actual strings.
 typedef struct {
   size_t start;  ///< Where special character starts in original string.
-  size_t orig_len;  ///< Length of orininal string (e.g. 4 for "\x80").
+  size_t orig_len;  ///< Length of original string (e.g. 4 for "\x80").
   size_t act_len;  ///< Length of resulting character(s) (e.g. 1 for "\x80").
   bool escape_not_known;  ///< True if escape sequence in original is not known.
 } StringShift;

@@ -7689,7 +7689,7 @@ static int regtry(bt_regprog_T *prog, colnr_T col, proftime_T *tm, int *timed_ou
 {
   rex.input = rex.line + col;
   rex.need_clear_subexpr = true;
-  // Clear the external match subpointers if necessaey.
+  // Clear the external match subpointers if necessary.
   rex.need_clear_zsubexpr = (prog->reghasz == REX_SET);
 
   if (regmatch(&prog->program[1], tm, timed_out) == 0) {

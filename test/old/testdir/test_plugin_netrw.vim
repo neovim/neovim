@@ -205,6 +205,16 @@ endfunction
 function Test_NetrwHome() abort
     return s:NetrwHome()
 endfunction
+
+function Test_NetrwSafeRemoteName(fname) abort
+    return s:NetrwSafeRemoteName(a:fname)
+endfunction
+
+function Test_MakeSshCmd(sshcmd, user, machine) abort
+    let s:user    = a:user
+    let s:machine = a:machine
+    return s:MakeSshCmd(a:sshcmd)
+endfunction
 " }}}
 END
 
@@ -733,6 +743,40 @@ func Test_netrw_obtain_local()
   endtry
 endfunc
 
+" Browsing a directory must not change the modification time of its parent
+" directory (see #18854).
+func Test_netrw_browse_keeps_mtime()
+  let parentdir = getcwd() .. '/Xnetrwmtime'
+  let dir = parentdir .. '/sub'
+  call mkdir(dir, 'pR')
+  let mtime = getftime(parentdir)
+  sleep 1
+  try
+    exe 'Explore' dir
+    call assert_equal(mtime, getftime(parentdir))
+  finally
+    bwipe!
+  endtry
+endfunc
+
+" Files opened from a listing must respect 'swapfile' (see #22124), only the
+" listing buffer itself has to be created without one (see #18854).
+func Test_netrw_edit_file_swapfile()
+  let dir = getcwd() .. '/Xnetrwswap'
+  call mkdir(dir, 'pR')
+  call writefile(['swap'], dir .. '/Xswapfile')
+  try
+    exe 'Explore' dir
+    call search('^Xswapfile$')
+    exe "normal \<CR>"
+    call assert_equal('Xswapfile', expand('%:t'))
+    call assert_true(&swapfile)
+    call assert_notequal('', swapname('%'))
+  finally
+    bwipe!
+  endtry
+endfunc
+
 func Test_netrw_hostname()
   let valid_hostnames = [
   \   'localhost',
@@ -1067,6 +1111,43 @@ func Test_netrw_home_setting()
   else
     let g:netrw_home = save_home
   endif
+endfunc
+
+" ftp/sftp/dav remote names that would break out of the client script are
+" refused (was command injection via get/put).
+func Test_netrw_safe_remote_name()
+  call assert_equal(1, Test_NetrwSafeRemoteName('notes.txt'))
+  call assert_equal(1, Test_NetrwSafeRemoteName('my file.pdf'))
+  call assert_equal(1, Test_NetrwSafeRemoteName('résumé.txt'))
+  call assert_equal(0, Test_NetrwSafeRemoteName('notes.txt"' .. "\t" .. '"|touch pwned'))
+  call assert_equal(0, Test_NetrwSafeRemoteName('|cmd'))
+  call assert_equal(0, Test_NetrwSafeRemoteName("a\nb"))
+endfunc
+
+" The ssh user/host is inserted into the command literally, so a
+" shellescape()d quote survives substitute() and a $(...) in the name
+" stays single-quoted instead of running in the local shell.
+func Test_netrw_makesshcmd_no_injection()
+  let cmd = Test_MakeSshCmd('ssh HOSTNAME ls', "x'$(touch pwned)'y", 'localhost')
+  " the broken form collapses '\'' to ''', unquoting $(...): must not appear
+  call assert_notmatch("'''", cmd)
+  call assert_match('localhost', cmd)
+endfunc
+
+" :Rexplore escapes the stored file name, so a | in the name cannot start
+" a second Ex command.
+func Test_netrw_rexplore_fname_escape()
+  CheckNotMSWindows
+  call mkdir('Xrexdir', 'R')
+  let fname = 'Xrexdir/notes|call writefile(["x"],"Xrexran")|.txt'
+  call writefile(['hello'], fname)
+  call delete('Xrexran')
+  exe 'edit ' .. fnameescape(fname)
+  Explore
+  Rexplore
+  call assert_false(filereadable('Xrexran'), 'Rexplore ran an injected command')
+  call delete('Xrexran')
+  bwipe!
 endfunc
 
 " vim:ts=8 sts=2 sw=2 et

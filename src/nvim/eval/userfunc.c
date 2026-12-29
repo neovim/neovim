@@ -2562,7 +2562,7 @@ static int get_function_body(exarg_T *eap, garray_T *newlines, char *line_arg_in
         //       and ":cmd [a, b] =<< [trim] EOF"
         // Where "cmd" can be "let" or "const".
         arg = p;
-        if (checkforcmd(&arg, "let", 2) || checkforcmd(&p, "const", 5)) {
+        if (checkforcmd(&arg, "let", 2) || checkforcmd(&arg, "const", 5)) {
           int var_count = 0;
           int semicolon = 0;
           arg = (char *)skip_var_list(arg, &var_count, &semicolon, true);
@@ -3856,18 +3856,20 @@ void make_partial(dict_T *const selfdict, typval_T *const rettv)
       // be referenced elsewhere.
       if (ret_pt->pt_name != NULL) {
         pt->pt_name = xstrdup(ret_pt->pt_name);
+      }
+      if (ret_pt->pt_argc > 0) {
+        size_t arg_size = sizeof(typval_T) * (size_t)ret_pt->pt_argc;
+        pt->pt_argv = (typval_T *)xmalloc(arg_size);
+      }
+      if (pt->pt_name != NULL) {
         func_ref(pt->pt_name);
       } else {
         pt->pt_func = ret_pt->pt_func;
         func_ptr_ref(pt->pt_func);
       }
-      if (ret_pt->pt_argc > 0) {
-        size_t arg_size = sizeof(typval_T) * (size_t)ret_pt->pt_argc;
-        pt->pt_argv = (typval_T *)xmalloc(arg_size);
-        pt->pt_argc = ret_pt->pt_argc;
-        for (int i = 0; i < pt->pt_argc; i++) {
-          tv_copy(&ret_pt->pt_argv[i], &pt->pt_argv[i]);
-        }
+      pt->pt_argc = ret_pt->pt_argc;
+      for (int i = 0; i < pt->pt_argc; i++) {
+        tv_copy(&ret_pt->pt_argv[i], &pt->pt_argv[i]);
       }
       partial_unref(ret_pt);
     }

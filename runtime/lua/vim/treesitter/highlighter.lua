@@ -713,7 +713,9 @@ function TSHighlighter._on_start()
       else
         highlighter.parsing = highlighter.parsing
           or nil
-            == highlighter.tree:parse(ranges, function(_, trees)
+            == highlighter.tree:parse(ranges, function(err, trees)
+              -- Do not retry after an error: it skips highlighting in all windows.
+              highlighter.parsing = highlighter.parsing or err ~= nil
               if trees and highlighter.parsing and TSHighlighter.active[buf] == highlighter then
                 highlighter.parsing = false
                 api.nvim__redraw({ buf = buf, valid = false, flush = false })

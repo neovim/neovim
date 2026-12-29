@@ -577,7 +577,7 @@ bool set_indent(int size, int flags)
   // If 'preserveindent' and 'expandtab' are both set keep the original
   // characters and allocate accordingly.  We will fill the rest with spaces
   // after the if (!curbuf->b_p_et) below.
-  int skipcols = 0;  // number of columns (in bytes) that were presved
+  int skipcols = 0;  // number of columns (in bytes) that were preserved
   if (orig_char_len != -1) {
     int newline_size;  // = orig_char_len + size - ind_done + line_len
     STRICT_ADD(orig_char_len, size, &newline_size, int);

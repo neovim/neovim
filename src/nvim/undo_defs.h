@@ -56,6 +56,7 @@ struct u_header {
   extmark_undo_vec_t uh_extmark;  ///< info to move extmarks
   visualinfo_T uh_visual;         ///< Visual areas before undo/after redo
   time_t uh_time;                 ///< timestamp when the change was made
+  uint64_t uh_chan;               ///< This non-UI RPC chan made the changes. Not saved to undofile.
   int uh_save_nr;                 ///< set when the file was saved after the
                                   ///< changes in this block
 #ifdef U_DEBUG
@@ -65,9 +66,10 @@ struct u_header {
 
 /// values for uh_flags
 enum {
-  UH_CHANGED  = 0x01,  ///< b_changed flag before undo/after redo
-  UH_EMPTYBUF = 0x02,  ///< buffer was empty
-  UH_RELOAD   = 0x04,  ///< buffer was reloaded
+  UH_CHANGED  = 0x01,  ///< b_changed flag before undo/after redo.
+  UH_EMPTYBUF = 0x02,  ///< Buffer was empty.
+  UH_RELOAD   = 0x04,  ///< Buffer was reloaded.
+  UH_RPC      = 0x08,  ///< All changes were made by non-UI RPC. See `uh_chan`.
 };
 
 /// Checkpoint of buffer undo state, for "undo-invisible" speculative edits: u_checkpoint() detaches

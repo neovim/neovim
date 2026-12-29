@@ -28,7 +28,7 @@ describe('nvim_get_commands', function()
       range = NIL,
       register = false,
       keepscript = false,
-      script_id = 0,
+      script_id = -9, -- API client
     }, overrides)
   end
 
@@ -136,14 +136,14 @@ describe('nvim_get_commands', function()
       desc = 'Preview Lua Cmd',
       name = 'PreviewLuaCmd',
       nargs = '1',
-      script_id = -8, -- Lua
+      script_id = -9, -- API client
     })
     local withDesc = command_info({
       definition = 'echo "hi"',
       desc = 'Says hi',
       name = 'WithDesc',
       nargs = '0',
-      script_id = -8,
+      script_id = -9,
     })
 
     source([[

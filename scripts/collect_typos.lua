@@ -131,14 +131,14 @@ local function main()
     -- If there are conflicts, it will fail and need manual conflict resolution.
     if run({ 'git', 'apply', '--index', '--3way', '-' }, patch_file) then
       table.insert(close_pr_lines, ('Close #%d'):format(pr_number))
-      for author in patch_file:gmatch('\nFrom: (.- <.->)\n') do
-        local co_author_line = ('Co-authored-by: %s'):format(mime_decode(author))
+      for name, email in patch_file:gmatch('\nFrom: (.-) (<.->)\n') do
+        local co_author_line = ('Co-authored-by: %s %s'):format(mime_decode(name), email)
         if not vim.list_contains(co_author_lines, co_author_line) then
           table.insert(co_author_lines, co_author_line)
         end
       end
-      for author in patch_file:gmatch('\nCo%-authored%-by: (.- <.->)\n') do
-        local co_author_line = ('Co-authored-by: %s'):format(mime_decode(author))
+      for name, email in patch_file:gmatch('\nCo%-authored%-by: (.-) (<.->)\n') do
+        local co_author_line = ('Co-authored-by: %s %s'):format(mime_decode(name), email)
         if not vim.list_contains(co_author_lines, co_author_line) then
           table.insert(co_author_lines, co_author_line)
         end

@@ -29,6 +29,45 @@ end
 
 before_each(clear)
 
+it('fires DiffUpdated once in the command window when :diffupdate! reloads a file', function()
+  local path = t.tmpname()
+  finally(function()
+    os.remove(path)
+  end)
+  write_file(path, 'one\ntwo\nthree\n')
+
+  local win, buf = unpack(n.exec_lua(function(file)
+    vim.o.autoread = true
+    vim.cmd.edit(file)
+    local win = vim.api.nvim_get_current_win()
+    vim.cmd('leftabove vnew')
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'ONE', 'two', 'three' })
+    vim.cmd.diffthis()
+    vim.api.nvim_set_current_win(win)
+    vim.cmd.diffthis()
+    return { win, vim.api.nvim_get_current_buf() }
+  end, path))
+  n.poke_eventloop()
+
+  n.exec_lua(function(file)
+    _G.diff_updates = {}
+    vim.api.nvim_create_autocmd('DiffUpdated', {
+      callback = function(args)
+        table.insert(_G.diff_updates, { vim.api.nvim_get_current_win(), args.buf })
+      end,
+    })
+
+    local mtime = assert(vim.uv.fs_stat(file)).mtime.sec
+    vim.fn.writefile({ 'one', 'TWO', 'three' }, file)
+    assert(vim.uv.fs_utime(file, mtime, mtime + 2))
+    vim.cmd('diffupdate!')
+  end, path)
+  n.poke_eventloop()
+
+  eq('TWO', n.fn.getline(2))
+  eq({ { win, buf } }, n.exec_lua('return _G.diff_updates'))
+end)
+
 describe('Diff mode screen', function()
   local fname = 'Xtest-functional-diff-screen-1'
   local fname_2 = fname .. '.2'

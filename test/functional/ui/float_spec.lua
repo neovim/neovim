@@ -1160,7 +1160,7 @@ describe('float window', function()
     ]])
     command('tabnew | tabnext')
     screen:expect([[
-      {5: }{100:3}{5:  Name] }{24: No Name]X}|
+      {5: }{100:3}{5: Name] }{24: o Name] }{2: }{24:X}|
       ^             {31:┌─────┐}|
       {1:~            }{31:│}{4:     }{31:│}|
       {1:~            }{31:└─────┘}|
@@ -1172,7 +1172,7 @@ describe('float window', function()
     ]])
     command('vsplit')
     screen:expect([[
-      {5: }{100:4}{5:  Name] }{24: No Name]X}|
+      {5: }{100:4}{5: Name] }{24: o Name] }{2: }{24:X}|
       ^             {31:┌─────┐}|
       {1:~            }{31:│}{4:     }{31:│}|
       {1:~            }{31:└─────┘}|
@@ -1186,7 +1186,7 @@ describe('float window', function()
     command('quit')
     api.nvim_win_set_config(tabwin, { relative = 'tabline', border = 'single', width = 5, height = 1, row = 1, col = 0 })
     screen:expect([[
-      {5: }{100:3}{5:  Name] }{24: No Name]X}|
+      {5: }{100:3}{5: Name] }{24: o Name] }{2: }{24:X}|
       ^                    |
       {31:┌─────┐}{1:             }|
       {31:│}{4:     }{31:│}{1:             }|

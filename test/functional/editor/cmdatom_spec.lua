@@ -466,6 +466,17 @@ describe('CmdAtom', function()
       feed(':<F3><CR>')
       eq(before + 1, #atoms())
       eq_partial({ type = 'excmd', lhs = ':echo 1\n', keys = ':echo 1\n' }, atom_last())
+
+      -- The expansion of a "<Cmd>" mapping is not the user-typed cmdline.
+      command('cnoremap <F4> <Cmd>let g:x = 1<CR>')
+      feed(':let g:y = 2<F4><CR>')
+      eq({ 1, 2 }, n.eval('[g:x, g:y]'))
+      eq_partial({
+        keys = ':let g:y = 2\n',
+        lhs = ':let g:y = 2\n',
+        text = 'let g:y = 2',
+        type = 'excmd',
+      }, atom_last())
     end)
 
     it('Terminal-mode mapping captures Normal-mode tail', function()
@@ -851,6 +862,7 @@ describe('CmdAtom', function()
       feed('gg0vghd')
       eq('aaaa', fn.getline(1))
       eq('visual', atom_last().type)
+      eq(nil, atom_last().atoms[2].text) -- Lua mapping-id is not a user-typed cmdline payload.
       feed('j0.')
       eq('b', fn.getline(2)) -- The API move clamps on the short line; "1v" would have emptied it.
       -- Also when only the fed key follows the API move: "o" alone would replay a 1-char selection.
@@ -1479,7 +1491,9 @@ describe('CmdAtom', function()
     feed('d/END<CR>')
     eq({ 'END bb' }, get_lines())
     eq({ k('d/END<NL>') }, atoms_tail(1))
-    eq_partial({ operator = 'd', cmd = '/', changed = true }, atom_last())
+    eq_partial({ operator = 'd', cmd = '/', changed = true, text = 'END' }, atom_last())
+    feed('d:call cursor(1, 4)<CR>') -- ":" operator.
+    eq_partial({ operator = 'd', cmd = ':', text = 'call cursor(1, 4)' }, atom_last())
 
     -- An operand (mark or register name, target char) is its own field; the second char of a
     -- two-char command NAME ("gJ") composes into `cmd`.

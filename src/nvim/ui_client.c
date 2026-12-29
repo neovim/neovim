@@ -1,4 +1,4 @@
-/// Nvim's own UI client, which attaches to a child or remote Nvim server.
+/// Nvim's own UI client (the "builtin TUI"), which attaches to a child or remote Nvim server.
 
 #include <assert.h>
 #include <limits.h>
@@ -227,6 +227,24 @@ void ui_client_set_size(int width, int height)
   tui_height = height;
 }
 
+/// Validates the args of UI event `name`. `kObjectTypeNil` accepts any type.
+static bool ui_client_check_args(const char *name, Array args, const ObjectType *types,
+                                 size_t ntypes)
+{
+  if (args.size < ntypes) {
+    ELOG("Invalid UI event: '%s' expected %zu args, got %zu", name, ntypes, args.size);
+    return false;
+  }
+  for (size_t i = 0; i < ntypes; i++) {
+    if (types[i] != kObjectTypeNil && args.items[i].type != types[i]) {
+      ELOG("Invalid UI event: '%s' arg %zu: expected %s, got %s", name, i + 1,
+           api_typename(types[i]), api_typename(args.items[i].type));
+      return false;
+    }
+  }
+  return true;
+}
+
 UIClientHandler ui_client_get_redraw_handler(const char *name, size_t name_len, Error *error)
 {
   int hash = ui_client_handler_hash(name, name_len);
@@ -267,11 +285,8 @@ static HlAttrs ui_client_dict2hlattrs(Dict d, bool rgb)
 
 void ui_client_event_grid_resize(Array args)
 {
-  if (args.size < 3
-      || args.items[0].type != kObjectTypeInteger
-      || args.items[1].type != kObjectTypeInteger
-      || args.items[2].type != kObjectTypeInteger) {
-    ELOG("Invalid UI event: 'grid_resize' wrong type");
+  static const ObjectType types[] = { kObjectTypeInteger, kObjectTypeInteger, kObjectTypeInteger };
+  if (!ui_client_check_args("grid_resize", args, types, ARRAY_SIZE(types))) {
     return;
   }
 
@@ -312,11 +327,32 @@ void ui_client_event_raw_line(GridLineEvent *g)
                (const schar_T *)grid_line_buf_char, grid_line_buf_attr);
 }
 
+/// Handles the "screenshot" ui-event.
+void ui_client_event_screenshot(Array args)
+{
+  static const ObjectType types[] = { kObjectTypeString };
+  if (!ui_client_check_args("screenshot", args, types, ARRAY_SIZE(types))) {
+    return;
+  }
+  StringBuilder data = KV_INITIAL_VALUE;
+  tui_screenshot(tui, &data);
+  MAXSIZE_TEMP_ARRAY(lua_args, 2);
+  ADD_C(lua_args, args.items[0]);
+  ADD_C(lua_args, STRING_OBJ(cbuf_as_string(data.items, data.size)));
+  MAXSIZE_TEMP_ARRAY(exec_args, 2);
+  ADD_C(exec_args, STATIC_CSTR_AS_OBJ("local path, data = ... "
+                                      "local f = assert(io.open(path, 'wb')) "
+                                      "f:write(data) f:close()"));
+  ADD_C(exec_args, ARRAY_OBJ(lua_args));
+  rpc_send_event(ui_client_channel_id, "nvim__exec_lua_fast", exec_args);
+  kv_destroy(data);
+}
+
 /// Handles the "connect" ui-event.
 void ui_client_event_connect(Array args)
 {
-  if (args.size < 1 || args.items[0].type != kObjectTypeString) {
-    ELOG("Error handling UI event 'connect'");
+  static const ObjectType types[] = { kObjectTypeString };
+  if (!ui_client_check_args("connect", args, types, ARRAY_SIZE(types))) {
     return;
   }
 
@@ -337,7 +373,7 @@ static void channel_connect_event(void **argv)
   uint64_t chan = channel_connect(is_tcp, server_addr, true, false, on_data, 500, &err);
 
   if (!strequal(err, "")) {
-    ELOG("Cannot connect to server %s: %s", server_addr, err);
+    ELOG("Cannot connect to server %.100s: %s", server_addr, err);
     ui_client_stop(0);  // Leave the alternate screen, and print the "Detached from" hint.
     fprintf(stderr, "Cannot connect to server %s: %s\n", server_addr, err);
     xfree(server_addr);
@@ -349,7 +385,7 @@ static void channel_connect_event(void **argv)
   set_chan_addr(server_addr);
   ui_client_attach(tui_width, tui_height, tui_term, tui_rgb);
 
-  ILOG("Connected to server %s on channel %" PRId64, server_addr, chan);
+  ILOG("Connected to server %.100s on channel %" PRId64, server_addr, chan);
   xfree(server_addr);
 }
 
@@ -397,18 +433,15 @@ void ui_client_attach_to_restarted_server(bool error_restart)
 
   restart_pending = false;
 
-  if (args.size < 1 || args.items[0].type != kObjectTypeString) {
-    ELOG("Error handling ui event 'restart'");
+  static const ObjectType types[] = { kObjectTypeString, kObjectTypeArray };
+  if (!ui_client_check_args(start_server ? "_set_restart_on_crash_exit" : "restart", args, types,
+                            start_server ? 2 : 1)) {  // "restart" requires only the first.
     goto cleanup;
   }
 
   uint64_t chan_id;
   const char *first_arg = args.items[0].data.string.data;
   if (start_server) {  // Restart after server crash.
-    if (args.size < 2 || args.items[1].type != kObjectTypeArray) {
-      ELOG("Error handling ui event 'restart'");
-      goto cleanup;
-    }
     Array cmdargs = args.items[1].data.array;
     char **argv = xcalloc(cmdargs.size + 1, sizeof(char *));
     for (size_t i = 0; i < cmdargs.size; i++) {
@@ -421,12 +454,15 @@ void ui_client_attach_to_restarted_server(bool error_restart)
     }
     chan_id = ui_client_start_server(first_arg, cmdargs.size, argv);
     xfree(argv);
+    if (chan_id == 0) {  // Exit with the crashed server's status.
+      goto cleanup;
+    }
   } else {  // "restart" UI event: connect to the new server.
     bool is_tcp = socket_address_tcp_host_end(first_arg) != NULL;
     const char *err = NULL;
     chan_id = channel_connect(is_tcp, first_arg, true, false, CALLBACK_READER_INIT, 500, &err);
     if (err != NULL) {
-      ELOG("cannot connect to server %s: %s", first_arg, err);
+      ELOG("cannot connect to server %.100s: %s", first_arg, err);
       goto cleanup;
     }
     if (args.size > 1 && args.items[1].type == kObjectTypeDict) {
@@ -444,7 +480,7 @@ void ui_client_attach_to_restarted_server(bool error_restart)
   exit_msg[0] = NUL;
   ui_client_attach(tui_width, tui_height, tui_term, tui_rgb);
 
-  ILOG("restarted server address=%s id=%" PRId64, first_arg, chan_id);
+  ILOG("restarted server address=%.100s id=%" PRId64, first_arg, chan_id);
 cleanup:
   api_free_array(restart_args);
   restart_args = (Array)ARRAY_DICT_INIT;
@@ -466,9 +502,8 @@ void ui_client_set_error_exit(int status, const char *msg, ...)
 /// Handles the "error_exit" ui-event.
 void ui_client_event_error_exit(Array args)
 {
-  if (args.size < 1
-      || args.items[0].type != kObjectTypeInteger) {
-    ELOG("Error handling ui event 'error_exit'");
+  static const ObjectType types[] = { kObjectTypeInteger };
+  if (!ui_client_check_args("error_exit", args, types, ARRAY_SIZE(types))) {
     return;
   }
   ui_client_error_exit = (int)args.items[0].data.integer;

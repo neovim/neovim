@@ -260,4 +260,17 @@ func Test_tabline_empty()
   set tabline&
 endfunc
 
+func Test_tabline_last_tab_visible()
+  let save_columns = &columns
+  set columns=80
+  for i in range(11)
+    tabnew
+  endfor
+  redraw!
+  let line = join(map(range(1, &columns), 'screenstring(1, v:val)'), '')
+  call assert_equal(12, count(line, 'ame]'), line)
+  tabonly!
+  let &columns = save_columns
+endfunc
+
 " vim: shiftwidth=2 sts=2 expandtab

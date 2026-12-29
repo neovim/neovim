@@ -176,18 +176,25 @@ static void filter_map_blob(blob_T *blob_arg, filtermap_T filtermap, typval_T *e
     b->bv_lock = VAR_LOCKED;
   }
 
-  for (int i = 0, idx = 0; i < b->bv_ga.ga_len; i++) {
+  // Visit only the bytes present now.  A callback that unlocks the Blob
+  // can change it: stop at its new end.  filter() moves each kept byte
+  // once and removes the others at the end.  Until then a callback sees
+  // the Blob half-compacted: the kept bytes at the front, then stale bytes
+  // up to index "i", then the bytes not visited yet.  That is acceptable,
+  // changing the Blob from the callback is unusual, it only has to be safe.
+  int len = b->bv_ga.ga_len, kept = 0, i;
+  for (i = 0; i < len; i++) {
     const varnumber_T val = tv_blob_get(b, i);
     typval_T tv = {
       .v_type = VAR_NUMBER,
       .v_lock = VAR_UNLOCKED,
       .vval.v_number = val,
     };
-    set_vim_var_nr(VV_KEY, idx);
+    set_vim_var_nr(VV_KEY, i);
     typval_T newtv;
     bool rem;
     if (filter_map_one(&tv, expr, filtermap, &newtv, &rem) == FAIL
-        || did_emsg) {
+        || did_emsg || i >= b->bv_ga.ga_len) {
       break;
     }
     if (filtermap != FILTERMAP_FOREACH) {
@@ -197,17 +204,24 @@ static void filter_map_blob(blob_T *blob_arg, filtermap_T filtermap, typval_T *e
         break;
       }
       if (filtermap != FILTERMAP_FILTER) {
-        if (newtv.vval.v_number != val) {
+        if (newtv.vval.v_number != val && i < b_ret->bv_ga.ga_len) {
           tv_blob_set(b_ret, i, (uint8_t)newtv.vval.v_number);
         }
-      } else if (rem) {
-        char *const p = (char *)blob_arg->bv_ga.ga_data;
-        memmove(p + i, p + i + 1, (size_t)(b->bv_ga.ga_len - i - 1));
-        b->bv_ga.ga_len--;
-        i--;
+      } else if (!rem) {
+        tv_blob_set(b, kept++, tv_blob_get(b, i));
       }
     }
-    idx++;
+  }
+
+  if (filtermap == FILTERMAP_FILTER && kept < i) {
+    // Keep the bytes that were not visited: after an error, or added by the callback.
+    if (b->bv_ga.ga_len > i) {
+      uint8_t *p = (uint8_t *)b->bv_ga.ga_data;
+      memmove(p + kept, p + i, (size_t)(b->bv_ga.ga_len - i));
+      b->bv_ga.ga_len -= i - kept;
+    } else if (b->bv_ga.ga_len > kept) {
+      b->bv_ga.ga_len = kept;
+    }
   }
 
   b->bv_lock = prev_lock;
@@ -430,6 +444,7 @@ void f_foreach(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 void f_add(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 {
   rettv->vval.v_number = 1;  // Default: failed.
+
   if (argvars[0].v_type == VAR_LIST) {
     list_T *const l = argvars[0].vval.v_list;
     if (!value_check_lock(tv_list_locked(l), N_("add() argument"),

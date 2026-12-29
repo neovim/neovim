@@ -268,10 +268,10 @@ describe('vim.health', function()
       command('checkhealth full_render')
       n.expect([[
       ==============================================================================
-      test_plug.full_render:                                              1 ⚠️  1 ❌
+      test_plug.full_render:                                              1 ⚠️  1 ❌️
 
       report 1 ~
-      - ✅ OK life is fine
+      - ✅️ OK life is fine
       - ⚠️ WARNING no what installed
         - ADVICE:
           - pip what
@@ -279,7 +279,7 @@ describe('vim.health', function()
 
       report 2 ~
       - stuff is stable
-      - ❌ ERROR why no hardcopy
+      - ❌️ ERROR why no hardcopy
         - ADVICE:
           - :help |:hardcopy|
           - :help |:TOhtml|
@@ -319,28 +319,28 @@ describe('vim.health', function()
       end)
       n.expect([[
         ==============================================================================
-        test_plug:                                                                  ✅
+        test_plug:                                                                  ✅️
 
         report 1 ~
-        - ✅ OK everything is fine
+        - ✅️ OK everything is fine
 
         report 2 ~
-        - ✅ OK nothing to see here
+        - ✅️ OK nothing to see here
 
         ==============================================================================
-        test_plug.success1:                                                         ✅
+        test_plug.success1:                                                         ✅️
 
         report 1 ~
-        - ✅ OK everything is fine
+        - ✅️ OK everything is fine
 
         report 2 ~
-        - ✅ OK nothing to see here
+        - ✅️ OK nothing to see here
 
         ==============================================================================
-        test_plug.success2:                                                         ✅
+        test_plug.success2:                                                         ✅️
 
         another 1 ~
-        - ✅ OK ok
+        - ✅️ OK ok
         ]])
     end)
 
@@ -348,13 +348,13 @@ describe('vim.health', function()
       command('checkhealth test_plug.submodule')
       n.expect([[
         ==============================================================================
-        test_plug.submodule:                                                        ✅
+        test_plug.submodule:                                                        ✅️
 
         report 1 ~
-        - ✅ OK everything is fine
+        - ✅️ OK everything is fine
 
         report 2 ~
-        - ✅ OK nothing to see here
+        - ✅️ OK nothing to see here
         ]])
     end)
 
@@ -362,9 +362,9 @@ describe('vim.health', function()
       command('checkhealth test_plug.submodule_empty')
       n.expect([[
       ==============================================================================
-      test_plug.submodule_empty:                                                1 ❌
+      test_plug.submodule_empty:                                                1 ❌️
 
-      - ❌ ERROR The healthcheck report for "test_plug.submodule_empty" plugin is empty.
+      - ❌️ ERROR The healthcheck report for "test_plug.submodule_empty" plugin is empty.
       ]])
     end)
 
@@ -389,13 +389,13 @@ describe('vim.health', function()
         {Bar:^                                                  }|
         {h1:foo:                                              }|
                                                           |
-        - ❌ {Error:ERROR} No healthcheck found for "foo" plugin. |
+        - ❌️ {Error:ERROR} No healthcheck found for "foo" plugin. |
                                                           |
         {Bar:                                                  }|
         {h1:test_plug.success1:                               }|
                                                           |
         {h2:report 1}                                          |
-        - ✅ {Ok:OK} everything is fine                        |
+        - ✅️ {Ok:OK} everything is fine                        |
         {Done:checkhealth}: checks done                          |
       ]],
       }
@@ -406,9 +406,9 @@ describe('vim.health', function()
       -- luacheck: ignore 613
       n.expect([[
         ==============================================================================
-        non_existent_healthcheck:                                                 1 ❌
+        non_existent_healthcheck:                                                 1 ❌️
 
-        - ❌ ERROR No healthcheck found for "non_existent_healthcheck" plugin.
+        - ❌️ ERROR No healthcheck found for "non_existent_healthcheck" plugin.
         ]])
     end)
 
@@ -423,10 +423,10 @@ describe('vim.health', function()
       command('checkhealth lua')
       n.expect([[
       ==============================================================================
-      test_plug.lua:                                                              ✅
+      test_plug.lua:                                                              ✅️
 
       nested lua/ directory ~
-      - ✅ OK everything is ok
+      - ✅️ OK everything is ok
       ]])
     end)
 
@@ -440,10 +440,10 @@ describe('vim.health', function()
       command('checkhealth nest')
       n.expect([[
       ==============================================================================
-      nest:                                                                       ✅
+      nest:                                                                       ✅️
 
       healthy pack ~
-      - ✅ OK healthy ok
+      - ✅️ OK healthy ok
       ]])
     end)
 
@@ -465,10 +465,10 @@ describe('vim.health', function()
       command('checkhealth test_plug.trycatch')
       n.expect([[
       ==============================================================================
-      test_plug.trycatch:                                                         ✅
+      test_plug.trycatch:                                                         ✅️
 
       try-catch ~
-      - ✅ OK caught
+      - ✅️ OK caught
       ]])
       eq('missing', api.nvim_buf_get_var(0, 'src'))
     end)
@@ -502,10 +502,10 @@ describe(':checkhealth window', function()
       {14:                            }                      |
       {h1:test_plug.                                        }|
       {h1:success1:                                         }|
-      {h1:                ✅}                                |
+      {h1:                ✅️}                                |
                                                         |
       {h2:report 1}                                          |
-      - ✅ {32:OK} everything is fine                        |
+      - ✅️ {32:OK} everything is fine                        |
                                                         |
       {h2:report 2}                                          |
     ## grid 3
@@ -545,14 +545,14 @@ describe(':checkhealth window', function()
       {h1:test_plug.               }|
       {h1:success1:                }|
       {h1:                         }|
-      {h1:                ✅}       |
+      {h1:                ✅️}       |
                                |
       {h2:report 1}                 |
-      - ✅ {32:OK} everything is    |
+      - ✅️ {32:OK} everything is    |
       fine                     |
                                |
       {h2:report 2}                 |
-      - ✅ {32:OK} nothing to see   |
+      - ✅️ {32:OK} nothing to see   |
       here                     |
                                |
       {1:~                        }|
@@ -604,13 +604,13 @@ describe(':checkhealth window', function()
                                                         |
       test_plug.                                        |
       success1:                                         |
-                      ✅                                |
+                      ✅️                                |
                                                         |
       report 1                                          |
-      - ✅ OK everything is fine                        |
+      - ✅️ OK everything is fine                        |
                                                         |
       report 2                                          |
-      - ✅ OK nothing to see here                       |
+      - ✅️ OK nothing to see here                       |
                                                         |
     ]]):format(
         top

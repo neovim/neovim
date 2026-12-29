@@ -226,8 +226,12 @@ the editor.
 	however a UI might still use such options when rendering raw text
 	sent from Nvim, like for |ui-cmdline|.
 
-["chdir", path] ~
-	The |current-directory| changed to `path`.
+["chdir", path, host] ~
+	The |current-directory| changed. UI should ignore this if `host` does
+	not match the current machine.
+
+	- `path`: The new current directory.
+	- `host`: |hostname()| of the machine where `path` is.
 
 ["mode_change", mode, mode_idx] ~
 	Editor mode changed.  The `mode` parameter is a string representing

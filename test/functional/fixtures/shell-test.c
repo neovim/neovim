@@ -9,6 +9,7 @@
 # include <stdlib.h>
 # include <termios.h>
 # include <unistd.h>
+extern char **environ;
 #endif
 
 static void flush_wait(void)
@@ -33,8 +34,9 @@ static void help(void)
   puts("    Prints \"ready $ prog args...\\n\" to stderr.");
   puts("  shell-test -t {prompt text} EXE \"prog args...\"");
   puts("    Prints \"{prompt text} $ progs args...\" to stderr.");
-  puts("  shell-test EXECVP \"prog\" \"arg0\" args...");
-  puts("    Executes prog arg0 args... using execvp().");
+  puts("  shell-test EXECVE [key=value] ... -- \"prog\" \"arg0\" args...");
+  puts("    Executes prog with command line arg0 args... using execve().");
+  puts("    Each key=value pair passed is added to environ[] without deduplicating.");
   puts("  shell-test REP N {text}");
   puts("    Prints \"{lnr}: {text}\\n\" to stdout N times, pausing every 100 lines.");
   puts("    Example:");
@@ -91,12 +93,49 @@ int main(int argc, char **argv)
         fprintf(stderr, "ready $ ");
       }
 #ifndef MSWIN
-    } else if (strcmp(argv[1], "EXECVP") == 0) {
-      if (argc < 4) {
-        fprintf(stderr, "Not enough arguments for EXECVP\n");
+    } else if (strcmp(argv[1], "EXECVE") == 0) {
+      int exec_index = 2;
+      while (exec_index < argc && strcmp(argv[exec_index], "--") != 0) {
+        if (strchr(argv[exec_index], '=') == NULL) {
+          fprintf(stderr, "EXECVE environment entry must contain '=': %s\n",
+                  argv[exec_index]);
+          return 6;
+        }
+        exec_index++;
+      }
+      if (exec_index == argc) {
+        fprintf(stderr, "EXECVE missing -- separator\n");
         return 6;
       }
-      execvp(argv[2], argv + 3);
+      if (exec_index + 2 >= argc) {
+        fprintf(stderr, "EXECVE expects \"prog\" and \"arg0\"\n");
+        return 6;
+      }
+
+      int environ_count = 0;
+      for (char **env = environ; *env != NULL; env++) {
+        environ_count++;
+      }
+      int env_count = environ_count + exec_index - 2;
+      char **envp = malloc((size_t)(env_count + 1) * sizeof(*envp));
+      if (envp == NULL) {
+        fprintf(stderr, "EXECVE: out of memory\n");
+        return 6;
+      }
+
+      int env_index = 0;
+      for (char **env = environ; *env != NULL; env++) {
+        envp[env_index++] = *env;
+      }
+      for (int i = 2; i < exec_index; i++) {
+        envp[env_index++] = argv[i];
+      }
+      envp[env_index] = NULL;
+
+      execve(argv[exec_index + 1], argv + exec_index + 2, envp);
+      perror("execve");
+      free(envp);
+      return 6;
 #endif
     } else if (strcmp(argv[1], "REP") == 0 || strcmp(argv[1], "REPFAST") == 0) {
       bool fast = strcmp(argv[1], "REPFAST") == 0;

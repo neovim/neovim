@@ -963,6 +963,7 @@ static bool normal_get_command_count(NormalState *s)
 
 static void normal_finish_command(NormalState *s, CmdFrame *frame)
 {
+  const bool prev_finish_op = finish_op;
   bool did_visual_op = false;
 
   if (s->command_finished) {
@@ -1014,7 +1015,6 @@ normal_end:
     set_reg_var(get_default_register_name());
   }
 
-  const bool prev_finish_op = finish_op;
   if (s->oa.op_type == OP_NOP) {
     // Reset finish_op, in case it was set
     finish_op = false;
@@ -1443,9 +1443,8 @@ static int normal_check(VimState *state)
 
     // Scroll-binding for diff mode may have been postponed until
     // here.  Avoids doing it for every change.
-    if (diff_need_scrollbind) {
-      check_scrollbind(0, 0);
-      diff_need_scrollbind = false;
+    if (curtab->tp_diff_need_scrollbind) {
+      diff_sync_scrollbind(false);
     }
 
     normal_check_folds(s);
@@ -1900,6 +1899,48 @@ void clear_showcmd(void)
   display_showcmd();
 }
 
+/// Append `str` to the 'showcmd' buffer, dropping the oldest characters if needed.
+///
+/// Keeps the buffer within SHOWCMD_BUFLEN bytes without splitting a multibyte
+/// character and, for UIs without ext_messages, within SHOWCMD_COLS cells.
+static void showcmd_append(const char *str)
+  FUNC_ATTR_NONNULL_ALL
+{
+  size_t add = strlen(str);
+  while (add > SHOWCMD_BUFLEN - 1) {
+    size_t clen = (size_t)utfc_ptr2len(str);
+    str += clen;
+    add -= clen;
+  }
+
+  char *keep = showcmd_buf;
+  size_t len = strlen(showcmd_buf);
+  while (len + add > SHOWCMD_BUFLEN - 1) {
+    size_t clen = (size_t)utfc_ptr2len(keep);
+    keep += clen;
+    len -= clen;
+  }
+  if (keep != showcmd_buf) {
+    memmove(showcmd_buf, keep, len);
+  }
+  memcpy(showcmd_buf + len, str, add + 1);
+
+  if (!ui_has(kUIMessages)) {
+    size_t cells = 0;
+    for (char *p = showcmd_buf; *p != NUL; p += utfc_ptr2len(p)) {
+      cells += (size_t)utf_ptr2cells(p);
+    }
+    char *p = showcmd_buf;
+    while (cells > SHOWCMD_COLS) {
+      cells -= (size_t)utf_ptr2cells(p);
+      p += utfc_ptr2len(p);
+    }
+    if (p != showcmd_buf) {
+      memmove(showcmd_buf, p, strlen(p) + 1);
+    }
+  }
+}
+
 /// Add 'c' to string of shown command chars.
 ///
 /// @return  true if output has been written (and setcursor() has been called).
@@ -1947,14 +1988,7 @@ bool add_to_showcmd(int c)
     mbyte_buf[utf_char2bytes(c, mbyte_buf)] = NUL;
     p = mbyte_buf;
   }
-  size_t old_len = strlen(showcmd_buf);
-  size_t extra_len = strlen(p);
-  size_t limit = ui_has(kUIMessages) ? SHOWCMD_BUFLEN - 1 : SHOWCMD_COLS;
-  if (old_len + extra_len > limit) {
-    size_t overflow = old_len + extra_len - limit;
-    memmove(showcmd_buf, showcmd_buf + overflow, old_len - overflow + 1);
-  }
-  strcat(showcmd_buf, p);
+  showcmd_append(p);
 
   if (char_avail()) {
     return false;
@@ -2193,7 +2227,7 @@ void check_scrollbind(linenr_T vtopline_diff, int leftcol_diff)
 
     // do the horizontal scroll
     if (want_hor) {
-      set_leftcol(tgt_leftcol);
+      set_leftcol(curwin, tgt_leftcol);
     }
   }
 
@@ -2822,7 +2856,7 @@ static void nv_zet(cmdarg_T *cap)
   case 'h':
   case K_LEFT:
     if (!curwin->w_p_wrap) {
-      set_leftcol((colnr_T)cap->count1 > curwin->w_leftcol
+      set_leftcol(curwin, (colnr_T)cap->count1 > curwin->w_leftcol
                   ? 0 : curwin->w_leftcol - (colnr_T)cap->count1);
     }
     break;
@@ -2836,7 +2870,7 @@ static void nv_zet(cmdarg_T *cap)
   case 'l':
   case K_RIGHT:
     if (!curwin->w_p_wrap) {
-      set_leftcol(curwin->w_leftcol + (colnr_T)cap->count1);
+      set_leftcol(curwin, curwin->w_leftcol + (colnr_T)cap->count1);
     }
     break;
 

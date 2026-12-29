@@ -3216,13 +3216,14 @@ describe('TUI', function()
     child_session:request('nvim_set_option_value', 'termsync', true, {})
     child_session:request('nvim_buf_set_lines', 0, 0, -1, true, { ('Ꝩ'):rep(21844), 'b' })
 
-    child_session:request('nvim__screenshot', dump)
-    poke_both_eventloop()
-    local raw = assert(read_file(dump))
-
-    local _, starts = raw:gsub('\027%[%?2026h', '')
-    local _, ends = raw:gsub('\027%[%?2026l', '')
-    eq({ 1, 1 }, { starts, ends })
+    local _, uis = child_session:request('nvim_list_uis')
+    child_session:request('nvim__screenshot', uis[1].chan, dump)
+    retry(nil, nil, function() -- Server writes the screenshot sent by the TUI.
+      local raw = assert(read_file(dump))
+      local _, starts = raw:gsub('\027%[%?2026h', '')
+      local _, ends = raw:gsub('\027%[%?2026l', '')
+      eq({ 1, 1 }, { starts, ends })
+    end)
   end)
 
   it('draws correctly when setting title overflows #30793', function()
@@ -3316,6 +3317,18 @@ describe('TUI', function()
       screen:expect({ any = vim.pesc([[Nvim: Caught deadly signal 'SIGTERM']]) })
     end
     screen:expect({ any = vim.pesc('[Process exited 1]') })
+  end)
+
+  it('exits if server crashes and restarting it fails', function()
+    child_session:request('nvim__set_restart_on_crash', '/nonexistent/nvim', { 'nvim' })
+    local _, server_pid = child_session:request('nvim_call_function', 'getpid', {})
+    exec_lua([[vim.uv.kill(..., 'sigkill')]], server_pid)
+    screen:expect({
+      any = {
+        'E903: Process failed to start',
+        is_os('win') and '%[Process exited %d+%]' or '%[Process exited 137%]',
+      },
+    })
   end)
 
   it('exit on deadly signal dismisses dialog (returns default)', function()
@@ -3745,7 +3758,7 @@ describe('TUI', function()
     t.skip(t.is_arch('s390x'), 'FIXME s390x')
     local screen = Screen.new(50, 7, { rgb = false })
     fn.jobstart(
-      { testprg('shell-test'), 'EXECVP', nvim_prog, 'Xargv0nvim', '--clean' },
+      { testprg('shell-test'), 'EXECVE', '--', nvim_prog, 'Xargv0nvim', '--clean' },
       { term = true, env = { VIMRUNTIME = os.getenv('VIMRUNTIME') } }
     )
     command('startinsert')
@@ -5145,6 +5158,9 @@ describe('TUI bg color', function()
     retry(nil, nil, function()
       eq({ true, 'light' }, { session:request('nvim_eval', '&background') })
     end)
+    -- The TUI's mode 2031 (theme updates) request is written on its next flush.
+    session:request('nvim_command', 'echo "flushed"')
+    screen:expect({ any = 'flushed' })
     command('highlight clear Normal')
     command('set background=dark') -- flip the outer terminal at runtime
     retry(nil, nil, function()
@@ -5413,11 +5429,13 @@ describe('TUI client', function()
 
     -- Use FFI to send a chdir event to a non-directory path.
     server_exec_lua(ffi_str_defs .. [[
-      ffi.cdef('void ui_call_chdir(String path);')
-      ffi.C.ui_call_chdir(to_api_string('README.md'))
+      ffi.cdef('void ui_call_chdir(String path, String host);')
+      ffi.C.ui_call_chdir(to_api_string('CMakeLists.txt'), to_api_string('other-host'))
+      ffi.C.ui_call_chdir(to_api_string('README.md'), to_api_string(vim.fn.hostname()))
     ]])
     screen_client:expect_unchanged()
     assert_log('Failed to chdir to README%.md: not a directory', testlog)
+    t.assert_nolog('CMakeLists', testlog) -- Path on another machine is ignored.
   end)
 
   it('nvim_ui_send works with remote client #36317', function()
@@ -5448,8 +5466,9 @@ describe('TUI client', function()
   it('validates UI events from server', function()
     clear()
     local server_pipe = new_pipename()
+    local dump = t.tmpname(false)
     -- Fake server: sends invalid events after the client attaches.
-    exec_lua(function(addr)
+    exec_lua(function(addr, dump)
       local function line(row, col, cells)
         return { 'grid_line', { 1, row, col, cells, false } }
       end
@@ -5460,6 +5479,8 @@ describe('TUI client', function()
       local events = {
         { 'grid_resize', { 1, 50, 6 } },
         { 'grid_resize', { 1, -1, 6 } },
+        { 'grid_resize', { 1, 'x', 6 } },
+        { 'chdir', { 'x' } },
         { 'grid_cursor_goto', { 1, 1000, 5 } },
         { 'flush', {} },
         { 'grid_cursor_goto', { 1, 1000, 1 } },
@@ -5475,6 +5496,7 @@ describe('TUI client', function()
         { 'mode_change', { 'normal', 1000 } },
         line(1, 0, { { 'o', 0 }, { 'k', 0 } }),
         { 'grid_cursor_goto', { 1, 1, 2 } },
+        { 'screenshot', { dump } }, -- Untrusted server can't write local files.
         { 'flush', {} },
       }
       _G.server = assert(vim.uv.new_pipe())
@@ -5498,7 +5520,7 @@ describe('TUI client', function()
           end
         end)
       end)
-    end, server_pipe)
+    end, server_pipe, dump)
     finally(function()
       exec_lua(function()
         for _, h in ipairs({ _G.conn, _G.server }) do
@@ -5523,6 +5545,9 @@ describe('TUI client', function()
     for _, event in ipairs({ 'grid_resize', 'grid_line', 'grid_scroll', 'hl_attr_define' }) do
       assert_log(("Invalid UI event: '%s' out of range"):format(event), testlog, 100)
     end
+    assert_log("Invalid UI event: 'grid_resize' arg 2: expected Integer, got String", testlog, 100)
+    assert_log("Invalid UI event: 'chdir' expected 2 args, got 1", testlog, 100)
+    eq(nil, read_file(dump))
 
     -- UI client exits if the server sends invalid data.
     local function grid_line(text)

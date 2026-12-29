@@ -1498,8 +1498,8 @@ bool scrolldown(win_T *wp, linenr_T line_count, int byfold)
   hasFolding(wp, wp->w_topline, &wp->w_topline, NULL);
   validate_cursor(wp);            // w_wrow needs to be valid
   for (int todo = line_count; todo > 0; todo--) {
-    bool can_fill = wp->w_topfill < wp->w_view_height - 1
-                    && wp->w_topfill < win_get_fill(wp, wp->w_topline);
+    int fill = win_get_fill(wp, wp->w_topline);
+    bool can_fill = wp->w_topfill < wp->w_view_height - 1 && wp->w_topfill < fill;
     // break when at the very top
     if (wp->w_topline == 1 && !can_fill && (!do_sms || wp->w_skipcol < width1)) {
       break;
@@ -1518,6 +1518,9 @@ bool scrolldown(win_T *wp, linenr_T line_count, int byfold)
       done++;
     } else {
       // scroll a text line down
+      // Filler lines of the old top line that did not fit in the window are
+      // displayed once it is no longer the top line.
+      done += MAX(fill - wp->w_topfill, 0);
       wp->w_topline--;
       wp->w_skipcol = 0;
       wp->w_topfill = 0;
@@ -1671,6 +1674,21 @@ bool scrollup(win_T *wp, linenr_T line_count, bool byfold)
           }
         }
       }
+    }
+
+    // Don't leave w_topline on concealed lines when the next line doesn't fit
+    // in the window below its filler lines: it couldn't be displayed. Move
+    // to that line so that check_topfill() keeps it in view.
+    linenr_T lnum = wp->w_topline;
+    while (lnum < wp->w_buffer->b_ml.ml_line_count && decor_conceal_line(wp, lnum - 1, false)) {
+      hasFolding(wp, lnum, NULL, &lnum);
+      lnum++;
+    }
+    if (lnum > wp->w_topline && lnum <= wp->w_buffer->b_ml.ml_line_count
+        && plines_win(wp, lnum, true) > wp->w_view_height) {
+      wp->w_botline += lnum - wp->w_topline;  // approximate w_botline
+      wp->w_topline = lnum;
+      wp->w_topfill = win_get_fill(wp, lnum);
     }
 
     if (prev_skipcol > 0 || wp->w_skipcol > 0) {

@@ -163,7 +163,7 @@ void event_init(void)
 
   autocmd_init();
   signal_init();
-  // mspgack-rpc initialization
+  // msgpack-rpc initialization
   channel_init();
   terminal_init();
   ui_init();
@@ -2335,7 +2335,7 @@ static void print_mainerr(const char *msg1, const char *msg2, const char *msg3)
 /// Prints version information for "nvim -v" or "nvim --version".
 static void version(void)
 {
-  // TODO(bfred): not like this?
+  // TODO(bfredl): not like this?
   nlua_init(NULL, 0, -1);
   info_message = true;  // use stdout, not stderr
   list_version();

@@ -726,6 +726,7 @@ local extension = {
   webmanifest = 'json',
   ipynb = 'json',
   ['jupyterlab-settings'] = 'json',
+  sarif = 'json',
   ['sublime-project'] = 'json',
   ['sublime-settings'] = 'json',
   ['sublime-workspace'] = 'json',
@@ -1095,6 +1096,7 @@ local extension = {
   pyi = 'python',
   ptl = 'python',
   ipy = 'python',
+  FCMacro = 'python',
   ql = 'ql',
   qll = 'ql',
   qml = 'qml',
@@ -2904,7 +2906,7 @@ local pattern = {
     -- Ignored extension
     ['~$'] = function(path, bufnr)
       local short = path:gsub('~+$', '', 1)
-      if path ~= short and short ~= '' then
+      if path ~= short and short ~= '' and short:sub(-1) ~= '/' then
         return M.match({ buf = bufnr, filename = fn.fnameescape(short) })
       end
     end,

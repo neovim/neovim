@@ -895,6 +895,14 @@ func Test_fileinfo_after_last_bd()
   call StopVimInTerminal(buf)
 endfunc
 
+func Test_silent_last_bd()
+  set shortmess-=F
+  edit Xtest_silent_last_bd
+  silent bd
+  call assert_false(Ntest_getvalue('need_fileinfo'))
+  set shortmess&
+endfunc
+
 func Test_undo_messages()
   new
 

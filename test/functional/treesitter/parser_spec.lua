@@ -655,6 +655,30 @@ describe('treesitter parser API', function()
     eq({ 0, 0, 0, 13 }, ret)
   end)
 
+  it('can parse asynchronously again after an error', function()
+    insert('```lua\nlocal x = 1\n```')
+
+    local ret = exec_lua(function()
+      vim.g._ts_force_sync_parsing = true
+      vim.treesitter.query.set('lua', 'injections', '(nonexistent) @injection.content')
+      local parser = assert(vim.treesitter.get_parser(0, 'markdown'))
+      local res = {}
+      local function parse(throw)
+        local ok = pcall(parser.parse, parser, true, function(err)
+          res[#res + 1] = err and 'error' or 'parsed'
+          assert(not throw)
+        end)
+        res[#res + 1] = ok
+      end
+      parse() -- parse error
+      parse(true) -- callback error
+      parse()
+      return res
+    end)
+
+    eq({ 'error', false, 'parsed', false, 'parsed', true }, ret)
+  end)
+
   it('can run async parses with string parsers', function()
     local ret = exec_lua(function()
       local parser = vim.treesitter.get_string_parser('int foo = 42;', 'c')

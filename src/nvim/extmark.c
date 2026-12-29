@@ -656,7 +656,7 @@ void extmark_splice_impl(buf_T *buf, int start_row, colnr_T start_col, bcount_t 
                           new_row, new_col, new_byte);
 
   if (old_row > 0 || old_col > 0) {
-    // Copy and invalidate marks that would be effected by delete
+    // Copy and invalidate marks that would be affected by delete
     // TODO(bfredl): Be smart about marks that already have been
     // saved (important for merge!)
     int end_row = start_row + old_row;

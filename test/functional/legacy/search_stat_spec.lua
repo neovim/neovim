@@ -4,6 +4,7 @@ local Screen = require('test.functional.ui.screen')
 
 local describe, it, before_each = t.describe, t.it, t.before_each
 local clear, feed, exec, command = n.clear, n.feed, n.exec, n.command
+local eq, eval = t.eq, n.eval
 
 describe('search stat', function()
   local screen
@@ -216,5 +217,13 @@ describe('search stat', function()
       {1:~                             }|*7
       /mAin                W [1/1]  |
     ]])
+  end)
+
+  it('searchcount() respects timeout if there is no match', function()
+    exec([[
+      call setline(1, repeat([repeat('a', 100)], 10000))
+      let @/ = '\(a*\)*b'
+    ]])
+    eq(1, eval('searchcount(#{timeout: 1}).incomplete'))
   end)
 end)

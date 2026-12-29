@@ -20,7 +20,7 @@ typedef enum {
 
 /// Lexer token type
 typedef enum {
-  kExprLexInvalid = 0,  ///< Invalid token, indicaten an error.
+  kExprLexInvalid = 0,  ///< Invalid token, indicates an error.
   kExprLexMissing,  ///< Missing token, for use in parser.
   kExprLexSpacing,  ///< Spaces, tabs, newlines, etc.
   kExprLexEOC,  ///< End of command character: NL, |, just end of stream.

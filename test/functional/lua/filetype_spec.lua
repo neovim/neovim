@@ -84,6 +84,15 @@ describe('vim.filetype', function()
     )
   end)
 
+  it('does not detect a file named "~" as a directory', function()
+    eq(
+      nil,
+      exec_lua(function()
+        return vim.filetype.match({ filename = '/tmp/~' })
+      end)
+    )
+  end)
+
   it('matches URI buffer names as-is #42598', function()
     eq(
       { 'example', 'myft', 'fugitive:///repo/a.sql', 'deno:/https/deno.land/a.sql' },

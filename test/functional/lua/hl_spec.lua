@@ -114,6 +114,20 @@ describe('vim.hl.range', function()
     ]])
   end)
 
+  it('clamps columns in a non-current buffer', function()
+    local marks = exec_lua(function()
+      local buf = vim.api.nvim_get_current_buf()
+      vim.cmd.new()
+      local ns = vim.api.nvim_create_namespace('')
+      vim.hl.range(buf, ns, 'Search', { 0, 100 }, { 2, 100 })
+      vim.hl.range(buf, ns, 'Search', { 3, 3 }, { 3, 100 })
+      return vim.tbl_map(function(mark)
+        return { mark[2], mark[3], mark[4].end_row, mark[4].end_col }
+      end, vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true }))
+    end)
+    eq({ { 0, 9, 2, 10 }, { 3, 3, 3, 13 } }, marks)
+  end)
+
   it('removes highlight after `timeout`', function()
     local timeout = 300
     exec_lua(function()

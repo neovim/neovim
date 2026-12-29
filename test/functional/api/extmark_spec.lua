@@ -554,7 +554,7 @@ describe('API/extmarks', function()
     check_undo_redo(ns, marks[1], 0, 3, 0, 6)
   end)
 
-  -- gravity right as definted in tk library
+  -- gravity right as defined in tk library
   it('marks have gravity right', function()
     -- insertchar in insert.c (the ins_str branch)
     set_extmark(ns, marks[1], 0, 2)

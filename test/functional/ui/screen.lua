@@ -1070,9 +1070,9 @@ function Screen:_handle_mode_info_set(cursor_style_enabled, mode_info)
 end
 
 function Screen:_handle_clear()
-  -- the first implemented UI protocol clients (python-gui and builitin TUI)
+  -- the first implemented UI protocol clients (python-gui and builtin TUI)
   -- allowed the cleared region to be restricted by setting the scroll region.
-  -- this was never used by nvim tough, and not documented and implemented by
+  -- this was never used by nvim though, and not documented and implemented by
   -- newer clients, to check we remain compatible with both kind of clients,
   -- ensure the scroll region is in a reset state.
   local expected_region = {

@@ -120,7 +120,7 @@ struct TUIData {
     bool resize_events : 1;
   } modes;
 
-  FILE *screenshot;
+  StringBuilder *screenshot;  ///< Captures output instead of writing it to the terminal.
   cursorentry_T cursor_shapes[SHAPE_IDX_COUNT];
   HlAttrs clear_attrs;
   kvec_t(HlAttrs) attrs;
@@ -1400,7 +1400,7 @@ static CursorShape tui_cursor_decode_shape(const char *shape_str)
   } else if (strequal(shape_str, "horizontal")) {
     shape = SHAPE_HOR;
   } else {
-    WLOG("Unknown shape value '%s'", shape_str);
+    WLOG("Unknown shape value '%.100s'", shape_str);
     shape = SHAPE_BLOCK;
   }
   return shape;
@@ -1875,20 +1875,16 @@ void tui_set_icon(TUIData *tui, String icon)
 {
 }
 
-void tui_screenshot(TUIData *tui, String path)
+/// Captures the output to redraw the whole screen, into `out`.
+void tui_screenshot(TUIData *tui, StringBuilder *out)
 {
-  FILE *f = fopen(path.data, "w");
-  if (f == NULL) {
-    return;
-  }
-
   UGrid *grid = &tui->grid;
   flush_buf(tui, kFlushBufFinal);
   grid->row = 0;
   grid->col = 0;
 
-  tui->screenshot = f;
-  fprintf(f, "%d,%d\n", grid->height, grid->width);
+  tui->screenshot = out;
+  kv_printf(*out, "%d,%d\n", grid->height, grid->width);
   terminfo_out(tui, kTerm_clear_screen);
   for (int i = 0; i < grid->height; i++) {
     cursor_goto(tui, i, 0);
@@ -1901,8 +1897,6 @@ void tui_screenshot(TUIData *tui, String path)
   }
   flush_buf(tui, kFlushBufFinal);
   tui->screenshot = NULL;
-
-  fclose(f);
 }
 
 void tui_option_set(TUIData *tui, String name, Object value)
@@ -1939,11 +1933,17 @@ void tui_option_set(TUIData *tui, String name, Object value)
   }
 }
 
-void tui_chdir(TUIData *tui, String path)
+/// Sets CWD of the TUI. Some programs (tmux) look at CWD of the foreground process. #21771
+void tui_chdir(TUIData *tui, String path, String host)
 {
+  char local_host[UV_MAXHOSTNAMESIZE];
+  os_get_hostname(local_host, sizeof(local_host));
+  if (!strequal(host.data, local_host)) {
+    return;  // Path is on another machine.
+  }
   int err = uv_chdir(path.data);
   if (err != 0) {
-    ELOG("Failed to chdir to %s: %s", path.data, uv_strerror(err));
+    ELOG("Failed to chdir to %.100s: %s", path.data, uv_strerror(err));
   }
 }
 
@@ -2677,7 +2677,7 @@ static void flush_buf(TUIData *tui, FlushBufFinish finish)
 
   if (tui->screenshot) {
     for (size_t i = 0; i < ARRAY_SIZE(bufs); i++) {
-      fwrite(bufs[i].base, bufs[i].len, 1, tui->screenshot);
+      kv_concat_len(*tui->screenshot, bufs[i].base, bufs[i].len);
     }
   } else {
     unsigned nbufs = ARRAY_SIZE(bufs);

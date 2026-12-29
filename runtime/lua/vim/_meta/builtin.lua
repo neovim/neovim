@@ -74,6 +74,7 @@ vim.NIL = ...
 --- |lua-loop-callbacks|) which can be invoked whenever Nvim polls for input.
 --- When this is `false` most API functions are callable (but may be subject
 --- to other restrictions such as |textlock|).
+--- @return boolean
 function vim.in_fast_event() end
 
 --- Creates a special empty table (marked with a metatable), which Nvim

@@ -4660,7 +4660,7 @@ void get_user_input(const typval_T *const argvars, typval_T *const rettv, const 
   }
 
   // Only the part of the message after the last NL is considered as
-  // prompt for the command line, unlsess cmdline is externalized
+  // prompt for the command line, unless cmdline is externalized
   const char *p = prompt;
   if (!ui_has(kUICmdline)) {
     const char *lastnl = strrchr(prompt, '\n');

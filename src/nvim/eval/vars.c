@@ -2575,13 +2575,15 @@ static hashtab_T *find_var_ht_dict(const char *name, const size_t name_len, cons
     *d = get_funccal_local_dict();
   } else if (*name == 's'  // script variable
              && (current_sctx.sc_sid > 0 || current_sctx.sc_sid == SID_STR
-                 || current_sctx.sc_sid == SID_LUA)
+                 || current_sctx.sc_sid == SID_LUA
+                 || (current_sctx.sc_sid == SID_API_CLIENT  // Not a bare request: nvim_eval().
+                     && SOURCING_TYPE != ETYPE_TOP))
              && current_sctx.sc_sid <= script_items.ga_len) {
     // For anonymous scripts without a script item, create one now so script vars can be used
     // Try to resolve lua filename & linenr so it can be shown in last-set messages.
     nlua_set_sctx(&current_sctx);
-    if (current_sctx.sc_sid == SID_STR || current_sctx.sc_sid == SID_LUA) {
-      // Create SID if s: scope is accessed from Lua or anon Vimscript. #15994
+    if (current_sctx.sc_sid < 0) {
+      // Create SID if s: scope is accessed from Lua, non-UI RPC or anon Vimscript. #15994
       new_script_item(NULL, &current_sctx.sc_sid);
     }
     *d = &SCRIPT_SV(current_sctx.sc_sid)->sv_dict;

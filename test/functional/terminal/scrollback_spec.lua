@@ -198,7 +198,10 @@ local function test_terminal_scrollback(hide_curbuf)
       it('clearing scrollback with ED 3', function()
         feed_data('\027[3J')
         screen:expect_unchanged(hide_curbuf)
-        eq({ 0, 3, 4, 0 }, fn.getpos("'m"))
+        -- Wait for the terminal refresh, which does not change the screen.
+        retry(nil, nil, function()
+          eq({ 0, 3, 4, 0 }, fn.getpos("'m"))
+        end)
         eq({ 0, 3, 6, 0 }, fn.getpos('.'))
         feed('gg')
         screen:expect([[
@@ -436,7 +439,10 @@ local function test_terminal_scrollback(hide_curbuf)
       -- Clearing 1 line of scrollback
       feed_data('\027[3J')
       screen:expect_unchanged(hide_curbuf)
-      eq(6, api.nvim_buf_line_count(0))
+      -- Wait for the terminal refresh, which does not change the screen.
+      retry(nil, nil, function()
+        eq(6, api.nvim_buf_line_count(0))
+      end)
       eq({ 0, 2, 4, 0 }, fn.getpos("'m"))
       -- Outputting a line
       feed_data('line6\n')

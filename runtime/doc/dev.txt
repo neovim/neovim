@@ -729,6 +729,7 @@ versions of Nvim may add new items to existing events. The API is strongly
 backwards-compatible, but clients must not break if new (optional) fields are
 added to existing events.
 
+
 STANDARD FEATURES
 
 External UIs are expected to implement these common features:
@@ -752,6 +753,14 @@ External UIs are expected to implement these common features:
   The "url" attr should be presented as a clickable hyperlink.
 - Handle the "restart" UI event so that |:restart| works.
 - Detect capslock and show an indicator if capslock is active.
+
+
+SECURITY                                                    *dev-ui-security*
+
+For security, UIs should treat the server as untrusted, because it may be on
+another machine (e.g. |--remote-ui| or |:connect|):
+- Reject server-to-client API calls.
+- Never let UI events choose local files or programs.
 
 
 MULTIGRID UI                                                *dev-ui-multigrid*

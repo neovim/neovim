@@ -14,6 +14,16 @@ local eq = t.eq
 describe('operator', function()
   before_each(clear)
 
+  it("gq with 'formatprg' uses the range selected by an operator-pending mapping", function()
+    api.nvim_set_option_value('formatprg', n.testprg('shell-test') .. ' REP 2 X', {})
+    command('onoremap ix <Cmd>normal! Vj<CR>')
+    fn.setline(1, { 'a', 'b', 'c', 'd' })
+    feed('ggV<Esc>jgqix')
+    eq({ 'a', '0: X', '1: X', 'd' }, fn.getline(1, '$'))
+    feed('gvy')
+    eq('a\n', fn.getreg('"'))
+  end)
+
   it('forced-blockwise motion (o_CTRL-V): g@ and y get the block #42309', function()
     local marks = [=[[getpos("'[")[1:3], getpos("']")[1:3]]]=]
     n.exec(([[

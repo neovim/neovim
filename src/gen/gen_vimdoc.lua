@@ -1035,7 +1035,7 @@ local function render_fun(fun, classes, cfg)
   if internal or fun.since then
     local since = assert(tonumber(fun.since or (internal and 0)), 'invalid @since on ' .. fun.name)
     local nvim_api = false and nvim_api_info()
-    _ = nvim_api -- Disable prerelease "WARNING" doc, in preparation for for upcoming release.
+    _ = nvim_api -- Disable prerelease "WARNING" doc, in preparation for upcoming release.
 
     if
       internal or since == 0 --[[or (nvim_api.prerelease and since == nvim_api.level)]]

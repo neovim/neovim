@@ -50,18 +50,17 @@ local function call_ui_event_method(output, ev)
 
   local hlattrs_args_count = 0
   if #ev.parameters > 0 then
-    output:write('  if (args.size < ' .. #ev.parameters)
-    for j = 1, #ev.parameters do
-      local kind = ev.parameters[j][1]
-      if kind ~= 'Object' then
-        if kind == 'HlAttrs' then
-          kind = 'Dict'
-        end
-        output:write('\n      || args.items[' .. (j - 1) .. '].type != kObjectType' .. kind .. '')
-      end
+    local types = {} --- @type string[]
+    for j, param in ipairs(ev.parameters) do
+      local kind = param[1] == 'HlAttrs' and 'Dict' or param[1]
+      types[j] = kind == 'Object' and 'kObjectTypeNil' or ('kObjectType%s'):format(kind)
     end
-    output:write(') {\n')
-    output:write('    ELOG("Error handling ui event \'' .. ev.name .. '\'");\n')
+    output:write(
+      ('  static const ObjectType types[] = { %s };\n'):format(table.concat(types, ', '))
+    )
+    output:write(
+      ('  if (!ui_client_check_args("%s", args, types, ARRAY_SIZE(types))) {\n'):format(ev.name)
+    )
     output:write('    return;\n')
     output:write('  }\n')
   end

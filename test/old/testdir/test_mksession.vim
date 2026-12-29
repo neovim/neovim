@@ -269,7 +269,7 @@ func Test_mksession_one_buffer_two_windows()
     if line =~ 'edit \f\{-}Xtest2'
       let count2 += 1
     endif
-    if line =~ 'buffer \f\{-}Xtest2'
+    if line =~ "execute 'buffer' bufadd(.*Xtest2"
       let count2buf += 1
     endif
     if line =~ 'bufexists(fnamemodify(.*, ":p")'
@@ -284,6 +284,24 @@ func Test_mksession_one_buffer_two_windows()
   close
   bwipe!
   call delete('Xtest_mks.out')
+endfunc
+
+func Test_mksession_braces_in_buffer_name()
+  set splitbelow
+  defer execute('set splitbelow&')
+  defer delete('Xsession.vim')
+
+  edit Xfirst
+  execute 'split ' .. fnameescape('Xliteral{pair}.txt')
+  split
+  mksession! Xsession.vim
+  %bwipe!
+  source Xsession.vim
+
+  call assert_equal(['Xfirst', 'Xliteral{pair}.txt', 'Xliteral{pair}.txt'],
+        \ map(tabpagebuflist(), {_, b -> bufname(b)}))
+  call assert_equal(winbufnr(2), winbufnr(3))
+  %bwipe!
 endfunc
 
 func Test_mksession_lcd_multiple_tabs()

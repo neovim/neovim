@@ -4,6 +4,7 @@
 #include <uv.h>
 
 #include "nvim/api/private/dispatch.h"
+#include "nvim/eval/typval_defs.h"
 #include "nvim/map_defs.h"
 #include "nvim/ui_defs.h"
 
@@ -25,6 +26,7 @@ typedef struct {
   bool returned, errored;
   Object result;
   ArenaMem result_mem;
+  sctx_T sctx;  ///< Script context of the caller.
 } ChannelCallFrame;
 
 typedef struct {

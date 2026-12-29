@@ -161,7 +161,7 @@ static mapblock_T *map_luaid_scan(mapblock_T *const *mappings, size_t size, int 
   return NULL;
 }
 
-/// Resolves a Lua-mapping id to its callback.
+/// Resolves a Lua mapping-id to its callback.
 ///
 /// @return  Lua callback, or LUA_NOREF if the mapping no longer exists.
 LuaRef map_luaid_get(int n)
@@ -2768,8 +2768,6 @@ void modify_keymap(uint64_t channel_id, Buffer buffer, int maptype, String mode,
     return;
   }
 
-  const sctx_T save_current_sctx = api_set_sctx(channel_id);
-
   MapArguments parsed_args = MAP_ARGUMENTS_INIT;
   if (opts) {
     parsed_args.nowait = opts->nowait;
@@ -2879,7 +2877,6 @@ void modify_keymap(uint64_t channel_id, Buffer buffer, int maptype, String mode,
   }  // switch
 
 fail_and_free:
-  current_sctx = save_current_sctx;
   NLUA_CLEAR_REF(parsed_args.rhs_lua);
   xfree(parsed_args.rhs);
   xfree(parsed_args.orig_rhs);

@@ -130,10 +130,7 @@ getkey:
 void state_handle_k_event(bool prompt)
 {
   while (true) {
-    Event event = multiqueue_get(main_loop.events);
-    if (event.handler) {
-      event.handler(event.argv);
-    }
+    event_call(multiqueue_get(main_loop.events));
 
     if (multiqueue_empty(main_loop.events) || got_int) {
       // don't breakcheck before return, caller should return to main-loop

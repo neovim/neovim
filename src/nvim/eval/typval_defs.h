@@ -256,7 +256,7 @@ struct dictvar_S {
   ScopeType dv_scope;     ///< Non-zero (#VAR_SCOPE, #VAR_DEF_SCOPE) if
                           ///< dictionary represents a scope (i.e. g:, l: …).
   int dv_refcount;        ///< Reference count.
-  int64_t dv_copyID;      ///< ID used when recursivery traversing a value.
+  int64_t dv_copyID;      ///< ID used when recursively traversing a value.
   hashtab_T dv_hashtab;   ///< Hashtab containing all items.
   dict_T *dv_copydict;    ///< Copied dict used by deepcopy().
   dict_T *dv_used_next;   ///< Next dictionary in used dictionaries list.

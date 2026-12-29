@@ -500,7 +500,7 @@ function Option:get() end
 --- vim.opt.formatoptions:append('j')
 --- vim.opt.formatoptions = vim.opt.formatoptions + 'j'
 --- ```
----@param value string Value to append
+---@param value string|string[]|table<string,string|integer|boolean> Value to append
 ---@diagnostic disable-next-line:unused used for gen_vimdoc
 function Option:append(value) end -- luacheck: no unused
 
@@ -512,7 +512,7 @@ function Option:append(value) end -- luacheck: no unused
 --- vim.opt.wildignore:prepend('*.o')
 --- vim.opt.wildignore = vim.opt.wildignore ^ '*.o'
 --- ```
----@param value string Value to prepend
+---@param value string|string[]|table<string,string|integer|boolean> Value to prepend
 ---@diagnostic disable-next-line:unused used for gen_vimdoc
 function Option:prepend(value) end -- luacheck: no unused
 
@@ -524,7 +524,7 @@ function Option:prepend(value) end -- luacheck: no unused
 --- vim.opt.wildignore:remove('*.pyc')
 --- vim.opt.wildignore = vim.opt.wildignore - '*.pyc'
 --- ```
----@param value string Value to remove
+---@param value string|string[]|table<string,string|integer|boolean> Value to remove
 ---@diagnostic disable-next-line:unused used for gen_vimdoc
 function Option:remove(value) end -- luacheck: no unused
 

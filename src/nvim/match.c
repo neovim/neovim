@@ -933,13 +933,14 @@ void f_setmatches(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 {
   dict_T *d;
   list_T *s = NULL;
-  win_T *win = get_optional_window(argvars, 1);
 
   rettv->vval.v_number = -1;
+
   if (argvars[0].v_type != VAR_LIST) {
     emsg(_(e_listreq));
     return;
   }
+  win_T *win = get_optional_window(argvars, 1);
   if (win == NULL) {
     return;
   }

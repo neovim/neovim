@@ -45,6 +45,7 @@ describe('vim.loader', function()
   end)
 
   it('handles changing files #23027', function()
+    clear({ env = { XDG_CACHE_HOME = t.tmpname(false) } })
     exec_lua(function()
       vim.loader.enable()
     end)
@@ -61,6 +62,10 @@ describe('vim.loader', function()
         return _G.TEST
       end)
     )
+    local cname = exec_lua(function()
+      return vim.fn.glob(('%s/*%s*'):format(vim.loader.path, vim.fs.basename(tmp)))
+    end)
+    local ino = assert(vim.uv.fs_stat(cname)).ino
 
     -- fs latency
     vim.uv.sleep(10)
@@ -74,6 +79,8 @@ describe('vim.loader', function()
         return _G.TEST
       end)
     )
+    -- Cache file was replaced atomically, not mutated in-place. #43421
+    t.neq(ino, assert(vim.uv.fs_stat(cname)).ino)
   end)
 
   it('handles % signs in modpath #24491', function()

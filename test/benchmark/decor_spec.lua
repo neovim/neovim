@@ -7,6 +7,30 @@ local exec_lua = n.exec_lua
 describe('decor perf', function()
   before_each(n.clear)
 
+  it('restores diagnostic highlights among unrelated extmarks', function()
+    local elapsed = exec_lua(function()
+      local api = vim.api
+      local ns = api.nvim_create_namespace('diagnostics')
+      local cursors = api.nvim_create_namespace('cursors')
+      local lines = {}
+      for i = 1, 2000 do
+        lines[i] = 'abc'
+      end
+      api.nvim_buf_set_lines(0, 0, -1, false, lines)
+      for i = 0, #lines - 1 do
+        api.nvim_buf_set_extmark(0, cursors, i, 0, {})
+      end
+      vim.diagnostic.set(ns, 0, { { lnum = 0, col = 0, end_col = 1, message = 'error' } })
+
+      local start = vim.uv.hrtime()
+      for i = 1, #lines - 1 do
+        api.nvim_buf_set_text(0, i, 0, i, 0, { 'x' })
+      end
+      return (vim.uv.hrtime() - start) / 1e6
+    end)
+    print(('\nDiagnostic updates: %.1fms'):format(elapsed))
+  end)
+
   it('can handle long lines', function()
     Screen.new(100, 101)
 

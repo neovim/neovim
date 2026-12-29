@@ -1172,7 +1172,7 @@ additional options:
 - Use |:wshada| with bang.  Does not help in case of permission error.  If
   target file was actually the ShaDa file some information may be lost in this
   case.  To make the matters slightly better use |:rshada| prior to writing,
-  but this still will loose buffer-local marks and change list entries for any
+  but this still will lose buffer-local marks and change list entries for any
   file which is not opened in the current Nvim instance.
 - Remove the target file from shell and use |:wshada|.  Consequences are not
   different from using |:wshada| with bang, but "rm -f" works in some cases

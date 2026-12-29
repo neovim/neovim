@@ -215,6 +215,9 @@ char *estack_sfile(estack_arg_T which)
 
       size_t len = es_name.size + type_name.size + 26;
       ga_grow(&ga, (int)len);
+      if (ga.ga_len > 0) {
+        GA_CONCAT_LITERAL(&ga, "..");  // Between named entries, see event_call().
+      }
       ga_concat_len(&ga, type_name.data, type_name.size);
       ga_concat_len(&ga, es_name.data, es_name.size);
       // For the bottom entry of <sfile>: do not add the line number, it is used in
@@ -223,9 +226,6 @@ char *estack_sfile(estack_arg_T which)
         ga.ga_len += (int)vim_snprintf_safelen((char *)ga.ga_data + ga.ga_len,
                                                (size_t)(ga.ga_maxlen - ga.ga_len),
                                                "[%" PRIdLINENR "]", lnum);
-      }
-      if (idx != exestack.ga_len - 1) {
-        GA_CONCAT_LITERAL(&ga, "..");
       }
     }
   }
@@ -2350,9 +2350,10 @@ static int do_source_ext(char *const fname, const bool check_other, const int is
   // Sourcing a string doesn't allocate a script item immediately.
   assert((si != NULL) == (str == NULL));
 
-  // Don't change sc_sid to SID_STR when sourcing a string from a Lua script,
-  // as keeping the current sc_sid allows more useful :verbose messages.
-  if (str == NULL || !script_is_lua(current_sctx.sc_sid)) {
+  // Don't change sc_sid to SID_STR when sourcing a string from Lua or a non-UI RPC client, as
+  // keeping the current sc_sid allows more useful :verbose messages and undotree() "source".
+  if (str == NULL
+      || !(script_is_lua(current_sctx.sc_sid) || current_sctx.sc_sid == SID_API_CLIENT)) {
     current_sctx.sc_sid = sid;
     current_sctx.sc_lnum = 0;
   }

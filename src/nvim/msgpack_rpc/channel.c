@@ -161,7 +161,7 @@ Object rpc_send_call(uint64_t id, const char *method_name, Array args, int timeo
   log_request(SEND, channel->id, request_id, method_name);
 
   // Push the frame
-  ChannelCallFrame frame = { request_id, false, false, NIL, NULL };
+  ChannelCallFrame frame = { request_id, false, false, NIL, NULL, current_sctx };
   kv_push(rpc->call_stack, &frame);
   LOOP_PROCESS_EVENTS_UNTIL(&main_loop, channel->events, timeout, frame.returned || rpc->closed);
   (void)kv_pop(rpc->call_stack);
@@ -394,7 +394,16 @@ static void request_event(void **argv)
     goto free_ret;
   }
 
+  const sctx_T save_current_sctx = current_sctx;
+  // Serves our rpcrequest() (a notification can't), use the caller's SID.
+  if (e->type == kMessageTypeRequest && kv_size(channel->rpc.call_stack) > 0) {
+    current_sctx = kv_last(channel->rpc.call_stack)->sctx;
+  } else {
+    api_set_sctx(channel->id);
+  }
   Object result = handler.fn(channel->id, e->args, &e->used_mem, &error);
+  current_sctx = save_current_sctx;
+
   if (e->type == kMessageTypeRequest || ERROR_SET(&error)) {
     // Send the response.
     serialize_response(channel, e->handler, e->type, e->request_id, &error, &result);

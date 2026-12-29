@@ -146,6 +146,15 @@ describe(':let', function()
       eq(true, api.nvim_get_option_value(o, {}))
     end
   end)
+
+  it('shows the invalid value for a Blob byte', function()
+    command('let b = 0z00')
+    eq('Vim(let):E1239: Invalid value for blob: 0x100', t.pcall_err(command, 'let b[0] = 256'))
+    eq(
+      'Vim(call):E1239: Invalid value for blob: 0xFFFFFFFFFFFFFFFF',
+      t.pcall_err(command, 'call list2blob([-1])')
+    )
+  end)
 end)
 
 describe(':let and :const', function()
@@ -161,5 +170,20 @@ describe(':let and :const', function()
       endfunc
       sandbox call Func()
     ]])
+  end)
+
+  it('heredoc in a function is not parsed as code', function()
+    for _, cmd in ipairs({ 'let', 'const' }) do
+      exec(([[
+        func! Func()
+          %s lines =<< trim END
+            endfunc
+            \ continued
+          END
+          return lines
+        endfunc
+      ]]):format(cmd))
+      eq({ 'endfunc', '\\ continued' }, eval('Func()'))
+    end
   end)
 end)

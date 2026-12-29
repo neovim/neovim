@@ -92,16 +92,15 @@ function M.range(buf, ns, hlgroup, start, finish, opts)
     return
   end
 
-  vim._with({ buf = buf }, function()
-    if pos1[3] ~= v_maxcol then
-      local max_col1 = vim.fn.col({ pos1[2], '$' })
-      pos1[3] = math.min(pos1[3], max_col1)
-    end
-    if pos2[3] ~= v_maxcol then
-      local max_col2 = vim.fn.col({ pos2[2], '$' })
-      pos2[3] = math.min(pos2[3], max_col2)
-    end
-  end)
+  -- Clamp to the end of line: byte length + 1, like col({lnum, '$'}).
+  if pos1[3] ~= v_maxcol then
+    local line1 = api.nvim_buf_get_lines(buf, pos1[2] - 1, pos1[2], true)[1]
+    pos1[3] = math.min(pos1[3], #line1 + 1)
+  end
+  if pos2[3] ~= v_maxcol then
+    local line2 = api.nvim_buf_get_lines(buf, pos2[2] - 1, pos2[2], true)[1]
+    pos2[3] = math.min(pos2[3], #line2 + 1)
+  end
 
   -- For non-blockwise selection, use a single extmark and only compute its bounds.
   local bounds = regtype == 'v' or regtype == 'V'

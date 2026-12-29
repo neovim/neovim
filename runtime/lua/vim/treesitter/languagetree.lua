@@ -540,11 +540,13 @@ end
 --- @param trees? table<integer, TSTree>
 function LanguageTree:_run_async_callbacks(range, err, trees)
   local key = range_to_string(range)
-  for _, cb in ipairs(self._cb_queues[key]) do
-    cb(err, trees)
-  end
+  local queue = self._cb_queues[key]
+  -- Clear the state first, so that a failing callback does not block later parses of this range.
   self._ranges_being_parsed[key] = nil
   self._cb_queues[key] = nil
+  for _, cb in ipairs(queue) do
+    cb(err, trees)
+  end
 end
 
 --- Run an asynchronous parse, calling {on_parse} when complete.
@@ -590,7 +592,11 @@ function LanguageTree:_async_parse(range, on_parse)
     end
 
     thread_state.timeout = not vim.g._ts_force_sync_parsing and default_parse_timeout_ns or nil
-    local parse_time, trees, finished = tcall(parse, self, range, thread_state)
+    local ok, parse_time, trees, finished = pcall(tcall, parse, self, range, thread_state)
+    if not ok then
+      self:_run_async_callbacks(range, tostring(parse_time))
+      error(parse_time, 0)
+    end
     total_parse_time = total_parse_time + parse_time
 
     if finished then
@@ -622,10 +628,10 @@ end
 --- @param on_parse fun(err?: string, trees?: table<integer, TSTree>)? Function invoked when parsing completes.
 ---     When omitted, parsing is synchronous and always returns the trees.
 ---     When provided and `vim.g._ts_force_sync_parsing` is not set, parsing will run
----     asynchronously. The first argument to the function is a string representing the error type,
----     in case of a failure (currently only possible for timeouts). The second argument is the list
----     of trees returned by the parse (upon success), or `nil` if the parse timed out (determined
----     by 'redrawtime').
+---     asynchronously. The first argument to the function is a string in case of a failure:
+---     "TIMEOUT" if the parse timed out (determined by 'redrawtime'), else the error message (the
+---     error is also raised). The second argument is the list of trees returned by the parse (upon
+---     success), or `nil` upon failure.
 ---
 ---     If parsing was still able to finish synchronously (within 3ms), `parse()` returns the list
 ---     of trees. Otherwise, it returns `nil`.
