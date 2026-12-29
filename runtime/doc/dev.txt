@@ -99,7 +99,7 @@ Examples:
    scripting is performed by an external host process implemented in ~2k lines
    of Python.
 
-The provider framework invokes Vimscript from C.  It is composed of two
+The legacy provider framework invokes Vimscript from C.  It is composed of two
 functions in eval.c:
 
 - eval_call_provider({name}, {method}, {arguments}, {discard}): Calls
@@ -109,6 +109,9 @@ functions in eval.c:
 - eval_has_provider({name}): Checks the `g:loaded_{name}_provider` variable
   which must be set to 2 by the provider script to indicate that it is
   "enabled and working". Called by |has()| to check if features are available.
+
+This is only for the legacy providers. New code should define a Lua function
+which users can replace instead, such as |vim.os.clipboard.set()|. #27119
 
 For example, the Python provider is implemented by the
 "autoload/provider/python.vim" script, which sets `g:loaded_python_provider`

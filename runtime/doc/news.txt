@@ -38,7 +38,7 @@ LSP
 
 LUA
 
-• todo
+• |vim.os.clipboard| functions can be replaced to customize the |clipboard|.
 
 OPTIONS
 

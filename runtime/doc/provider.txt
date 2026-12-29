@@ -214,6 +214,9 @@ The "copy" function stores a list of lines and the register type. The "paste"
 function returns the clipboard as a `[lines, regtype]` list, where `lines` is
 a list of lines and `regtype` is a register type conforming to |setreg()|.
 
+To change how text is copied or pasted while still using the clipboard tool,
+see |vim.os.clipboard|.
+
 Example: set to "osc52" to force OSC52, skipping auto-detection of terminal
 support: >vim
 

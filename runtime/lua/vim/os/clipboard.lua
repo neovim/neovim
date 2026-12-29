@@ -1,4 +1,21 @@
---- The clipboard provider uses shell commands to communicate with the clipboard.
+--- @brief
+---
+--- Access to the system |clipboard|, for the registers "+" and "*". By default this uses a
+--- |clipboard-tool|. Nvim calls these functions whenever it needs the clipboard, so you can replace
+--- them to change what happens, and call the original function to keep the default behavior.
+---
+--- Example: convert line endings when pasting:
+---
+--- ```lua
+--- local get = vim.os.clipboard.get
+--- vim.os.clipboard.get = function(reg)
+---   local text, opts = get(reg)
+---   return text and text:gsub('\r\n', '\n'), opts
+--- end
+--- ```
+---
+--- If there is no |clipboard-tool|, replace both functions before Nvim uses the clipboard (see
+--- |provider-reload|), so that it is enabled.
 
 local M = {}
 
@@ -57,6 +74,12 @@ local function to_lines(text)
     end
   end
   return ret
+end
+
+--- @param text string
+--- @return string
+local function default_regtype(text)
+  return vim.endswith(text, '\n') and 'V' or 'v'
 end
 
 --- @param name string
@@ -350,10 +373,18 @@ local function get_tool()
   return tool
 end
 
+--- @class vim.os.clipboard.Opts
+--- @inlinedoc
+---
+--- "v", "V" or "b" as for |setreg()|. By default, "V" if the text ends with a newline, else "v".
+--- @field regtype? string
+
+--- Gets (pastes) the text from the clipboard.
+---
 --- @param reg '+'|'*'
---- @return string? text Text, or nil if it failed.
---- @return string? regtype
-local function get(reg)
+--- @return string? text Text, or nil if it failed. May contain any bytes, including NUL.
+--- @return vim.os.clipboard.Opts? opts As for |vim.os.clipboard.set()|.
+function M.get(reg)
   local t = get_tool()
   if not t then
     return nil
@@ -361,7 +392,7 @@ local function get(reg)
 
   local selection = selections[reg]
   if selection and selection.owner then
-    return selection.data, selection.regtype
+    return selection.data, { regtype = selection.regtype }
   end
 
   local paste = t.paste[reg]
@@ -391,13 +422,17 @@ local function get(reg)
   then
     regtype = selection.regtype -- Not changed since the last copy, for which it is known.
   end
-  return text, regtype
+  return text, { regtype = regtype }
 end
 
+--- Copies text to the clipboard.
+---
 --- @param reg '+'|'*'
---- @param text string
---- @param regtype string
-local function set(reg, text, regtype)
+--- @param text string May contain any bytes, including NUL.
+--- @param opts? vim.os.clipboard.Opts
+function M.set(reg, text, opts)
+  vim.validate('text', text, 'string')
+  vim.validate('opts', opts, 'table', true)
   local t = get_tool()
   if not t then
     return
@@ -405,12 +440,15 @@ local function set(reg, text, regtype)
 
   local prev = selections[reg]
   --- @type vim.os.clipboard.Selection
-  local selection = { data = text, regtype = regtype }
+  local selection = {
+    data = text,
+    regtype = opts and opts.regtype or default_regtype(text),
+  }
   selections[reg] = selection
 
   local copy = t.copy[reg]
   if type(copy) == 'function' then
-    copy(to_lines(text), regtype)
+    copy(to_lines(text), selection.regtype)
   elseif not t.cache_enabled then
     run(copy, to_lines(text))
   else
@@ -426,6 +464,8 @@ local function set(reg, text, regtype)
     end
   end
 end
+
+local builtin = { get = M.get, set = M.set }
 
 --- Chooses the clipboard tool.
 ---
@@ -444,7 +484,13 @@ function M._detect()
     tool = name and tools[name]()
     err = tool and '' or 'clipboard: No clipboard tool. :help clipboard'
   end
-  return tool and tool.name or ''
+  if tool then
+    return tool.name
+  elseif M.get ~= builtin.get and M.set ~= builtin.set then
+    err = ''
+    return 'vim.os.clipboard'
+  end
+  return ''
 end
 
 --- @return string # Why _detect() failed, or empty.
@@ -464,14 +510,15 @@ function M._load()
 end
 
 --- @param reg '+'|'*'
---- @return [string, string]? # Text and regtype.
+--- @return [string, string]? # Text and regtype. The core checks if they are valid.
 local function core_get(reg)
-  local text, regtype = get(reg)
+  local text, opts = M.get(reg)
   if text == nil then
     return nil -- The error was already shown.
   end
-  if not regtype or regtype == '' then
-    regtype = (text == '' or vim.endswith(text, '\n')) and 'V' or 'v'
+  local regtype = opts and opts.regtype or ''
+  if regtype == '' and type(text) == 'string' then
+    regtype = text == '' and 'V' or default_regtype(text)
   end
   return { text, regtype }
 end
@@ -481,12 +528,12 @@ end
 --- @param regtype string
 local function core_set(reg, text, regtype)
   if reg ~= '"' then
-    set(reg, text, regtype)
+    M.set(reg, text, { regtype = regtype })
     return
   end
-  set('+', text, regtype)
+  M.set('+', text, { regtype = regtype })
   if not tool or not vim.deep_equal(tool.copy['*'], tool.copy['+']) then
-    set('*', text, regtype)
+    M.set('*', text, { regtype = regtype })
   end
 end
 
