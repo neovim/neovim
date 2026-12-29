@@ -692,8 +692,9 @@ The following names are used in queries for Nvim:
       (e.g. `case` and `default` in C). If the statement ends with a keyword
       instead (e.g. `esac` in shell scripts), use `@match`.
 
-Nvim includes match queries for C and Lua. To disable them for, e.g., `c`, just
-place an empty `queries/c/match.scm` file in your 'runtimepath'.
+Nvim includes match queries for C, Lua, and code blocks in help files. To
+disable them for, e.g., `c`, just place an empty `queries/c/match.scm` file in
+your 'runtimepath'.
 
 ==============================================================================
 DEFAULTS                                                 *treesitter-defaults*
