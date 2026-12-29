@@ -2455,11 +2455,14 @@ int buflist_findpat(const char *pattern, const char *pattern_end, bool unlisted,
       match = -1;
     }
   } else {
-    // Try four ways of matching a listed buffer:
+    // Try six ways of matching a listed buffer:
     // attempt == 0: without '^' or '$' (at any position)
     // attempt == 1: with '^' at start (only at position 0)
     // attempt == 2: with '$' at end (only match at end)
     // attempt == 3: with '^' at start and '$' at end (only full match)
+    // attempt == 4: with "/$" at end (directory buffer)
+    // attempt == 5: with '^' at start and "/$" at end (directory buffer)
+    // Skip 4 and 5 if 2 or 3 found more than one match.
     // Repeat this for finding an unlisted buffer if there was no matching
     // listed buffer.
 
@@ -2467,7 +2470,9 @@ int buflist_findpat(const char *pattern, const char *pattern_end, bool unlisted,
     if (pat == NULL) {
       return -1;
     }
-    char *patend = pat + strlen(pat) - 1;
+    size_t patlen = strlen(pat);
+    pat = xrealloc(pat, patlen + 2);  // Room for "/".
+    char *patend = pat + patlen - 1;
     bool toggledollar = (patend > pat && *patend == '$');
 
     // First try finding a listed buffer.  If not found and "unlisted"
@@ -2475,10 +2480,14 @@ int buflist_findpat(const char *pattern, const char *pattern_end, bool unlisted,
 
     int find_listed = true;
     while (true) {
-      for (int attempt = 0; attempt <= 3; attempt++) {
-        // may add '^' and '$'
+      bool ambiguous = false;  // More than one match for "$" at end.
+      for (int attempt = 0; attempt <= 5; attempt++) {
+        if (attempt == 4 && ambiguous) {
+          break;
+        }
+        // may add '^' and '$' or "/$"
         if (toggledollar) {
-          *patend = (attempt < 2) ? NUL : '$';           // add/remove '$'
+          STRCPY(patend, attempt < 2 ? "" : (attempt < 4 ? "$" : "/$"));
         }
         char *p = pat;
         if (*p == '^' && !(attempt & 1)) {               // add/remove '^'
@@ -2513,6 +2522,7 @@ int buflist_findpat(const char *pattern, const char *pattern_end, bool unlisted,
             }
             if (match >= 0) {                   // already found a match
               match = -2;
+              ambiguous = attempt >= 2;
               break;
             }
             match = buf->b_fnum;                // remember first match
