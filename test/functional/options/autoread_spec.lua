@@ -293,6 +293,25 @@ describe('autoread file watcher', function()
     eq('changed\n', t.read_file(path))
   end)
 
+  it(':write fails if a failed reload restored a new file buffer #43484', function()
+    local screen = Screen.new()
+    local path = t.tmpname(false)
+    command('edit ' .. n.fn.fnameescape(path))
+    api.nvim_buf_set_lines(0, 0, -1, true, { 'buffer' })
+    command([[autocmd BufReadPost * ++once throw 'reload failed']])
+    write_file(path, 'external\n')
+
+    n.feed(':checktime<CR>')
+    screen:expect({ any = 'has been created after editing started' })
+    n.feed('L')
+    screen:expect({ any = 'reload failed' })
+    n.feed('<CR>')
+    eq({ 'buffer' }, api.nvim_buf_get_lines(0, 0, 1, true))
+
+    t.matches('E13:', t.pcall_err(command, 'write'))
+    eq('external\n', t.read_file(path))
+  end)
+
   it('detects changes after atomic rename (external editor save)', function()
     local path = open_watched('original\n')
 
