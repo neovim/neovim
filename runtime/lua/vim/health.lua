@@ -295,7 +295,7 @@ end
 ---
 --- @param msg string
 function M.ok(msg)
-  local input = format_report_message('✅ OK', msg)
+  local input = format_report_message('✅️ OK', msg)
   collect_output(input)
 end
 
@@ -314,7 +314,7 @@ end
 --- @param msg string
 --- @param ... string|string[] Optional advice
 function M.error(msg, ...)
-  local input = format_report_message('❌ ERROR', msg, ...)
+  local input = format_report_message('❌️ ERROR', msg, ...)
   collect_output(input)
   check_summary['error'] = check_summary['error'] + 1
 end
@@ -373,9 +373,9 @@ local function get_summary()
   local warns = check_summary['warn']
 
   s = s .. (warns > 0 and (' %2d ⚠️'):format(warns) or '')
-  s = s .. (errors > 0 and (' %2d ❌'):format(errors) or '')
+  s = s .. (errors > 0 and (' %2d ❌️'):format(errors) or '')
   if errors == 0 and warns == 0 then
-    s = s .. '✅'
+    s = s .. '✅️'
   end
 
   return s
@@ -523,7 +523,7 @@ function M._check(eap)
       local replen = vim.fn.strwidth(report)
       local header = {
         string.rep('=', 78),
-        -- Example: `foo.health: [ …] 1 ⚠️  5 ❌`
+        -- Example: `foo.health: [ …] 1 ⚠️  5 ❌️`
         ('%s: %s%s'):format(name, (' '):rep(76 - name:len() - replen), report),
         '',
       }
