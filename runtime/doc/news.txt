@@ -143,7 +143,7 @@ TREESITTER
 
 TUI
 
-• todo
+• 'mousefocus' is supported.
 
 UI
 

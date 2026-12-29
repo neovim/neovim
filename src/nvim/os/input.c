@@ -31,6 +31,7 @@
 #include "nvim/os/input.h"
 #include "nvim/os/os_defs.h"
 #include "nvim/os/time.h"
+#include "nvim/popupmenu.h"
 #include "nvim/profile.h"
 #include "nvim/state.h"
 #include "nvim/state_defs.h"
@@ -55,6 +56,9 @@ static PollState polling = kPollNone;
 static uint64_t cursorhold_time = 0;  ///< Time (ns) spent waiting for CursorHold event.
 static int cursorhold_tb_change_cnt = 0;  ///< tb_change_cnt when waiting started
 static unsigned breakcheck_count = 0;
+static int orig_mouse_grid = 0;  ///< Position of the last mouse event.
+static int orig_mouse_row = -1;  ///< -1: unknown.
+static int orig_mouse_col = 0;
 
 #include "os/input.c.generated.h"
 
@@ -350,9 +354,6 @@ static uint8_t check_multiclick(int code, int grid, int row, int col, bool *skip
 {
   static int orig_num_clicks = 0;
   static int orig_mouse_code = 0;
-  static int orig_mouse_grid = 0;
-  static int orig_mouse_col = 0;
-  static int orig_mouse_row = 0;
   static uint64_t orig_mouse_time = 0;  // time of previous mouse click
 
   if (code >= KE_MOUSEDOWN && code <= KE_MOUSERIGHT) {
@@ -389,6 +390,11 @@ static uint8_t check_multiclick(int code, int grid, int row, int col, bool *skip
     // For drag and release events the number of clicks is kept.
     // However, if the mouse has moved, the next click should reset the click count.
     orig_mouse_code = code;
+  }
+
+  if (code == KE_MOUSEMOVE && p_mousef && !pum_menu_visible()) {
+    mouse_focus(orig_mouse_grid, orig_mouse_row, orig_mouse_col, grid, row, col);
+    *skip_event = !p_mousemev;
   }
 
   orig_mouse_grid = grid;
@@ -479,6 +485,10 @@ static unsigned handle_mouse_event(const char **ptr, uint8_t *buf, unsigned bufs
 
 void input_enqueue_mouse(int code, uint8_t modifier, int grid, int row, int col)
 {
+  mouse_grid = grid;
+  mouse_row = row;
+  mouse_col = col;
+
   bool skip_event = false;
   modifier |= check_multiclick(code, grid, row, col, &skip_event);
   if (skip_event) {
@@ -496,12 +506,17 @@ void input_enqueue_mouse(int code, uint8_t modifier, int grid, int row, int col)
   p[1] = KS_EXTRA;
   p[2] = (uint8_t)code;
 
-  mouse_grid = grid;
-  mouse_row = row;
-  mouse_col = col;
-
   size_t written = 3 + (size_t)(p - buf);
   input_enqueue_raw((char *)buf, written);
+}
+
+/// Gets the position of the last mouse event. `row` is -1 if there was none.
+void input_mouse_pos(int *grid, int *row, int *col)
+  FUNC_ATTR_NONNULL_ALL
+{
+  *grid = orig_mouse_grid;
+  *row = orig_mouse_row;
+  *col = orig_mouse_col;
 }
 
 /// @return true if the main loop is blocked and waiting for input.

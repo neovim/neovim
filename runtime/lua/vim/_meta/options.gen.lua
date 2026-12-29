@@ -4661,11 +4661,13 @@ vim.go.more = vim.o.more
 vim.o.mouse = "nvi"
 vim.go.mouse = vim.o.mouse
 
---- The window that the mouse pointer is on is automatically activated.
---- When changing the window layout or window focus in another way, the
---- mouse pointer is moved to the window with keyboard focus.  Off is the
---- default because it makes using the pull down menus a little goofy, as
---- a pointer transit may activate a window unintentionally.
+--- Set (focus) the current window on mouse-hover, when the pointer enters
+--- the window.  Ignored in Insert mode.
+---
+--- When changing the window layout or window focus in another way (e.g.
+--- via Normal commands), the mouse pointer is moved to the window with
+--- keyboard focus (GUI only).  In the `TUI` the pointer stays where it
+--- is, and must leave that window and re-enter to focus it.
 ---
 --- @type boolean
 vim.o.mousefocus = false
