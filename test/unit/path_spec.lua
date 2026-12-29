@@ -221,6 +221,28 @@ describe('path.c', function()
     end)
   end)
 
+  describe('path_tail_dir', function()
+    local function path_tail_dir(file)
+      local res = cimp.path_tail_dir((to_cstr(file)))
+      neq(NULL, res)
+      return ffi.string(res)
+    end
+
+    itp('returns the tail of a file path', function()
+      eq('file.txt', path_tail_dir('directory/file.txt'))
+      eq('file.txt', path_tail_dir('directory///file.txt'))
+      eq('file.txt', path_tail_dir('file.txt'))
+      eq('', path_tail_dir(''))
+    end)
+
+    itp('returns the last component of a path that ends in a slash', function()
+      eq('directory/', path_tail_dir('directory/'))
+      eq('directory/', path_tail_dir('/some/directory/'))
+      eq('directory//', path_tail_dir('some//directory//'))
+      eq('', path_tail_dir('/'))
+    end)
+  end)
+
   describe('path_tail_with_sep', function()
     local function path_tail_with_sep(file)
       local res = cimp.path_tail_with_sep((to_cstr(file)))

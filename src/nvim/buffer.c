@@ -3528,7 +3528,7 @@ void maketitle(void)
     } else {
       char *name = buf_spname(curbuf);
       if (name == NULL) {
-        name = path_tail(curbuf->b_ffname);
+        name = path_tail_dir(curbuf->b_ffname);
       }
       // Truncate name at 100 bytes.
       int namelen = (int)strlen(name);

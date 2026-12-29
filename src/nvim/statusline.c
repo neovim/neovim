@@ -1508,7 +1508,7 @@ int build_stl_str_hl(win_T *wp, CharBuf out, char *fmt, OptIndex opt_idx, int op
       if (opt != STL_FILENAME) {
         str = NameBuff;
       } else {
-        str = path_tail(NameBuff);
+        str = path_tail_dir(NameBuff);
       }
       break;
     }
