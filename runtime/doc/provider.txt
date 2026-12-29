@@ -200,7 +200,7 @@ registers. Nvim supports these clipboard tools, in order of priority:
 								 *g:clipboard*
 To configure a custom clipboard tool, set `g:clipboard` to a string name (from
 the above |clipboard-tool| list), or dict (to explicitly specify the shell
-commands or |lambda| functions) before clipboard providers are initialized.
+commands) before clipboard providers are initialized.
 
 Note: Clipboard providers are initialized by calling `has('clipboard')`, which
 is best avoided before setting `g:clipboard`. See "G:CLIPBOARD SETTINGS ARE NOT
@@ -214,12 +214,12 @@ If "cache_enabled" is |TRUE| then when a selection is copied Nvim will cache
 the selection until the copy command process dies. When pasting, if the copy
 process has not died the cached selection is applied.
 
-The "copy" function stores a list of lines and the register type. The "paste"
-function returns the clipboard as a `[lines, regtype]` list, where `lines` is
-a list of lines and `regtype` is a register type conforming to |setreg()|.
+To use functions instead of shell commands, or to change how text is copied or
+pasted while still using the clipboard tool, see |vim.os.clipboard|.
 
-To change how text is copied or pasted while still using the clipboard tool,
-see |vim.os.clipboard|.
+DEPRECATED: The values of "copy" and "paste" can also be functions. "copy" gets
+a list of lines and a register type as for |setreg()|. "paste" returns the
+clipboard as a `[lines, regtype]` list.
 
 Example: set to "osc52" to force OSC52, skipping auto-detection of terminal
 support: >vim
@@ -246,19 +246,15 @@ Example: set to a dict which integrates the tmux clipboard: >vim
       \ }
 
 
-Example: set to a dict which uses g:foo as a fake clipboard: >vim
+Example: use functions as a fake clipboard: >lua
 
-    let g:clipboard = {
-      \   'name': 'myClipboard',
-      \   'copy': {
-      \      '+': {lines, regtype -> extend(g:, {'foo': [lines, regtype]}) },
-      \      '*': {lines, regtype -> extend(g:, {'foo': [lines, regtype]}) },
-      \    },
-      \   'paste': {
-      \      '+': {-> get(g:, 'foo', [])},
-      \      '*': {-> get(g:, 'foo', [])},
-      \   },
-      \ }
+    local text, opts = '', nil
+    vim.os.clipboard.set = function(_, ...)
+      text, opts = ...
+    end
+    vim.os.clipboard.get = function()
+      return text, opts
+    end
 <
 							      *clipboard-wsl*
 For Windows WSL, try this g:clipboard definition:
@@ -298,18 +294,18 @@ To force Nvim to use the OSC 52 provider you can set |g:clipboard|: >lua
 
     vim.g.clipboard = 'osc52'
 
-Which is equivalent to: >lua
-    vim.g.clipboard = {
-      name = 'OSC 52',
-      copy = {
-        ['+'] = require('vim.ui.clipboard.osc52').copy('+'),
-        ['*'] = require('vim.ui.clipboard.osc52').copy('*'),
-      },
-      paste = {
-        ['+'] = require('vim.ui.clipboard.osc52').paste('+'),
-        ['*'] = require('vim.ui.clipboard.osc52').paste('*'),
-      },
-    }
+To use it only for copying, and paste the last text which was copied: >lua
+
+    vim.g.clipboard = 'osc52'
+    local set = vim.os.clipboard.set
+    local text, opts = '', nil
+    vim.os.clipboard.set = function(reg, ...)
+      text, opts = ...
+      set(reg, ...)
+    end
+    vim.os.clipboard.get = function()
+      return text, opts
+    end
 <
 Note: not all terminal emulators support reading from the system clipboard
 (and even for those that do, users should be aware of the security
