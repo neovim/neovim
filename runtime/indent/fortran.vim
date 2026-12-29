@@ -1,8 +1,8 @@
 " Vim indent file
 " Language:	Fortran 2023 (and Fortran 2018, 2008, 2003, 95, 90, 77, 66)
-" Version:	(v50) 2023 December 22
-" Maintainers:	Ajit J. Thakkar <ajit@unb.ca>; <https://ajit.ext.unb.ca/>
-" 	        Joshua Hollett <j.hollett@uwinnipeg.ca>
+" Version:	(v51) 2026 December 13
+" Maintainer:	Ajit J. Thakkar <ajit@unb.ca>; <https://ajit.ext.unb.ca/>
+" Backup:     Joshua Hollett <j.hollett@uwinnipeg.ca>
 " Usage:	For instructions, do :help fortran-indent from Vim
 " Credits:
 "  Version 0.1 was created in September 2000 by Ajit Thakkar.
@@ -24,7 +24,8 @@ setlocal indentkeys+==~end,=~case,=~if,=~else,=~do,=~where,=~elsewhere,=~select
 setlocal indentkeys+==~endif,=~enddo,=~endwhere,=~endselect,=~elseif
 setlocal indentkeys+==~interface,=~forall,=~associate,=~block,=~enum,=~critical
 setlocal indentkeys+==~endforall,=~endassociate,=~endblock,=~endenum,=~endcritical
-if exists("b:fortran_indent_more") || exists("g:fortran_indent_more")
+" Indent program units unless instructed otherwise
+if !exists("b:fortran_indent_less") && !exists("g:fortran_indent_less")
   setlocal indentkeys+==~function,=~subroutine,=~module,=~contains,=~program
   setlocal indentkeys+==~endfunction,=~endsubroutine,=~endmodule
   setlocal indentkeys+==~endprogram

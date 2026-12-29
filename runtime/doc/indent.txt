@@ -723,13 +723,13 @@ FORTRAN							*ft-fortran-indent*
 
 Block if, select case, select type, select rank,  where, forall, type,
 interface, associate, block, enum, critical, and change team constructs are
-indented.  The indenting of subroutines, functions, modules, and program
-blocks is optional.  Comments, labeled statements, and continuation lines are
-indented in free source form, whereas they are not indented in fixed source
-form because of the left margin requirements.  Hence manual indent corrections
-will be necessary for labeled statements and continuation lines when fixed
-source form is being used.  For further discussion of the method used for the
-detection of source format see |ft-fortran-syntax|.
+indented.  The indenting of do loops, subroutines, functions, modules, and
+program blocks is optional as discussed below.  Comments, labeled statements,
+and continuation lines are indented in free source form, whereas they are not
+indented in fixed source form because of the left margin requirements.
+Hence, manual indent corrections will be necessary for labeled statements and
+continuation lines when fixed source form is being used.  For further discussion
+of the method used for the detection of source format, see |ft-fortran-syntax|.
 
 Do loops ~
 All do loops are left unindented by default.  Do loops can be unstructured in
@@ -756,10 +756,9 @@ to get do loops indented in .f90 files and left alone in Fortran files with
 other extensions such as .for.
 
 Program units ~
-Indenting of program units (subroutines, functions, modules, and program
-blocks) can be increased by setting the variable fortran_indent_more and can
-be decreased by setting the variable fortran_indent_less.  These variables
-can be set for all fortran files in your vimrc as follows >
+Program units (subroutines, functions, modules, and program blocks) are
+indented by default.  To disable this, set the variable fortran_indent_less.
+This variable can be set for all fortran files in your vimrc as follows >
 
   let fortran_indent_less=1
 
