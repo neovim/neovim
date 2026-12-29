@@ -379,6 +379,18 @@ describe('clipboard', function()
       end)
     end)
 
+    it('does not wait for a process that was forked while pasting', function()
+      -- Keeps stdout and stderr open until the directory is deleted.
+      setup_tool(0, 'cat > "$1"', 'cat "$1"; (while test -e "$1"; do sleep 0.05; done) &')
+      command([[call setreg('+', 'x')]])
+      eq('x', eval([[getreg('+')]]))
+    end)
+
+    it('does not paste stderr', function()
+      setup_tool(0, 'cat > "$1"', 'echo warning >&2; echo pasted')
+      eq('pasted\n', eval([[getreg('+')]]))
+    end)
+
     it('can be reloaded', function()
       setup_tool(0, 'cat > "$1"', 'echo old')
       eq('old\n', eval([[getreg('+')]]))

@@ -422,16 +422,27 @@ local function copy_async(reg, cmd, data)
 end
 
 --- @param cmd string[]
---- @return string[]|0
+--- @return string? # Output, or nil if it failed.
 local function paste_cmd(cmd)
-  -- Not vim.system(): it waits until the output is closed, but some tools fork a process that keeps
-  -- it open.
-  local ok, out = pcall(vim.fn.systemlist, cmd, { '' }, 1) --- @type boolean, string[]|string
-  if ok and vim.v.shell_error == 0 then
-    return out --[[@as string[] ]]
+  if restricted then
+    cmd_error('E48: Not allowed in sandbox')
+    return nil
   end
-  cmd_error(ok and (out[1] or vim.v.shell_error) or out --[[@as string]])
-  return 0
+  local ok, ret = pcall(function()
+    local obj = vim.system(cmd, { stdin = '' })
+    -- Wait only for the exit, because a forked process may keep the output open.
+    obj:wait(nil, function()
+      return obj:is_closing()
+    end)
+    obj:close()
+    return obj:wait()
+  end)
+  if ok and ret.code == 0 then
+    return ret.stdout
+  end
+  cmd_error(
+    ok and ((ret.stderr .. ret.stdout):match('[^\r\n]+') or ret.code) or ret --[[@as string]]
+  )
 end
 
 --- Runs a copy command which owns the selection until it exits.
@@ -485,23 +496,22 @@ function M.get(reg)
     flush()
   end
   local paste = t.paste[reg]
-  local data --- @type any
+  local text, regtype --- @type string?, string?
   if type(paste) == 'function' then
-    data = paste()
+    local data = paste() --- @type any
+    if data == 0 then
+      return nil -- The error was already shown.
+    end
+    if type(data) == 'table' and #data == 2 and type(data[1]) == 'table' then
+      data, regtype = data[1], data[2]
+    end
+    text = vim.islist(data) and to_text(data)
+      or error('clipboard: provider returned invalid data', 0)
   else
-    data = paste_cmd(paste)
-  end
-  if data == 0 then
-    return nil -- The error was already shown.
-  end
-
-  local regtype --- @type string?
-  if type(data) == 'table' and #data == 2 and type(data[1]) == 'table' then
-    data, regtype = data[1], data[2]
-  end
-  local text = vim.islist(data) and to_text(data)
-  if not text then
-    error('clipboard: provider returned invalid data', 0)
+    text = paste_cmd(paste)
+    if not text then
+      return nil -- The error was already shown.
+    end
   end
   if
     not regtype
