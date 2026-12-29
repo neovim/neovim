@@ -3,6 +3,8 @@ if exists('g:loaded_msgpack_autoload')
 endif
 let g:loaded_msgpack_autoload = 1
 
+call v:lua.vim.deprecate('msgpack.vim', 'a function listed in :help msgpack.vim-deprecated', '0.15')
+
 ""
 " Check that given value is an integer. Respects |msgpack-special-dict|.
 function msgpack#is_int(v) abort

@@ -23,6 +23,9 @@ Msgpack.vim introduction			*msgpack.vim-intro*
 This plugin contains utility functions to be used in conjunction with
 |msgpackdump()| and |msgpackparse()| functions.
 
+This plugin is deprecated and will be removed.  See |msgpack.vim-deprecated|
+for alternatives.
+
 ==============================================================================
 Msgpack.vim manual				*msgpack.vim-manual*
 
