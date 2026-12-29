@@ -71,6 +71,29 @@ describe('autoread file watcher', function()
       eq({ '*test*', 'vim:ft=help:' }, api.nvim_buf_get_lines(0, 0, -1, true))
     end)
     eq('', api.nvim_get_vvar('errmsg'))
+
+    -- Shared parser is updated only after FileType.
+    n.exec_lua(function()
+      local parser = assert(vim.treesitter.get_parser(0))
+      parser:parse()
+      _G.events = {}
+      parser:register_cbs({
+        on_changedtree = function()
+          table.insert(_G.events, 'changedtree')
+        end,
+      })
+      vim.api.nvim_create_autocmd('FileType', {
+        once = true,
+        callback = function()
+          table.insert(_G.events, 'FileType')
+        end,
+      })
+    end)
+    write_file(path, '*changed*\nvim:ft=help:\n')
+    retry(nil, 3000, function()
+      eq({ '*changed*', 'vim:ft=help:' }, api.nvim_buf_get_lines(0, 0, -1, true))
+    end)
+    eq({ 'FileType', 'changedtree' }, n.exec_lua('return vim.list_slice(_G.events, 1, 2)'))
   end)
 
   it('reloads on external change; survives hide; undoable; bdelete stops watch', function()
