@@ -1043,7 +1043,7 @@ static void typval_parse_exit(mpack_parser_t *parser, mpack_node_t *node)
   case MPACK_TOKEN_EXT: {
     list_T *const list = tv_list_alloc(2);
     tv_list_ref(list);
-    tv_list_append_number(list, node->tok.data.ext_type);
+    tv_list_append_number(list, (int8_t)node->tok.data.ext_type);
     list_T *const ext_val_list = tv_list_alloc(kListLenMayKnow);
     tv_list_append_list(list, ext_val_list);
     create_special_dict(result, kMPExt, ((typval_T) { .v_type = VAR_LIST,

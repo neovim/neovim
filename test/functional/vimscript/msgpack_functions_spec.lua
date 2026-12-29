@@ -440,6 +440,7 @@ describe('msgpackparse() function', function()
   it('restores FIXEXT1 as special dict', function()
     parse_eq({ { _TYPE = {}, _VAL = { 0x10, { '', '' } } } }, { '\212\016', '' })
     eq(1, eval('g:parsed[0]._TYPE is v:msgpack_types.ext'))
+    parse_eq({ { _TYPE = {}, _VAL = { -1, { 'a' } } } }, { '\212\255a' })
   end)
 
   it('restores MAP with BIN key as ordinary dict', function()
