@@ -5,6 +5,7 @@
 " Last Change:		2023 Dec 31
 "			2024 Jan 14 by Vim Project (browsefilter)
 "			2026 Jun 27 by Vim Project (normalize recommended style guard)
+"			2026 Dec 27 by Vim Project (fix code-injection)
 
 if (exists("b:did_ftplugin"))
   finish
@@ -115,7 +116,7 @@ function! s:build_path(path) abort
 endfunction
 
 if !exists('b:ruby_version') && !exists('g:ruby_path') && isdirectory(expand('%:p:h'))
-  let s:version_file = findfile('.ruby-version', '.;')
+  let s:version_file = findfile('.ruby-version', fnameescape(expand('%:p:h')).';')
   if !empty(s:version_file) && filereadable(s:version_file)
     let b:ruby_version = get(readfile(s:version_file, '', 1), '')
     if !has_key(g:ruby_version_paths, b:ruby_version)
