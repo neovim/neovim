@@ -460,10 +460,9 @@ local function get_page(path, silent, manwidth)
 
   if localfile_arg == nil then
     -- Check for -l support. Fall back to `path` if the man(1) page is
-    -- missing or its probe fails. #43536
+    -- missing or cannot be read. #43536
     local mpath = get_path('man')
-    localfile_arg = (mpath and system({ 'man', '-l', mpath }, true, { MANPAGER = 'cat' }) or '')
-        ~= ''
+    localfile_arg = (mpath and system({ 'man', '-l', mpath }, true, { MANPAGER = 'cat' }) ~= '')
       or system({ 'man', '-l', path }, true, { MANPAGER = 'cat' }) ~= ''
   end
 
