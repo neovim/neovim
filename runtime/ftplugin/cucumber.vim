@@ -1,9 +1,10 @@
 " Vim filetype plugin
 " Language:	Cucumber
 " Maintainer:	Tim Pope <vimNOSPAM@tpope.org>
-" Last Change:	2016 Aug 29
+" Last Change:	2026 Dec 27
 " 2026 May 26 by Vim Project: prevent Code Injection
 " https://github.com/vim/vim/security/advisories/GHSA-4473-94jm-w5x9
+" https://github.com/vim/vim/security/advisories/GHSA-jph8-cmhh-37fc
 
 " Only do this when not done yet for this buffer
 if (exists("b:did_ftplugin"))
@@ -21,9 +22,6 @@ setlocal omnifunc=CucumberComplete
 let b:undo_ftplugin = "setl fo< com< cms< ofu<"
 
 let b:cucumber_root = expand('%:p:h:s?.*[\/]\%(features\|stories\)\zs[\/].*??')
-if !exists("b:cucumber_steps_glob")
-  let b:cucumber_steps_glob = b:cucumber_root.'/**/*.rb'
-endif
 
 if !exists("g:no_plugin_maps") && !exists("g:no_cucumber_maps")
   cnoremap <SID>foldopen <Bar>if &foldopen =~# 'tag'<Bar>exe 'norm! zv'<Bar>endif
@@ -42,6 +40,22 @@ if !exists("g:no_plugin_maps") && !exists("g:no_cucumber_maps")
         \ "|sil! nunmap <buffer> ]d"
 endif
 
+function! s:rb_files(dir, depth) abort
+  if !isdirectory(a:dir)
+    return []
+  endif
+  let files = []
+  for name in readdir(a:dir)
+    let path = a:dir.'/'.name
+    if isdirectory(path) && a:depth < &maxfuncdepth
+      call extend(files, s:rb_files(path, a:depth + 1))
+    elseif name =~# '\.rb$'
+      call add(files, path)
+    endif
+  endfor
+  return files
+endfunction
+
 function! s:jump(command,count)
   let steps = s:steps('.')
   if len(steps) == 0 || len(steps) < a:count
@@ -50,14 +64,14 @@ function! s:jump(command,count)
     return 'echoerr "Multiple matching steps found"'
   else
     let c = a:count ? a:count-1 : 0
-    return a:command.' +'.steps[c][1].' '.escape(steps[c][0],' %#')
+    return a:command.' +'.steps[c][1].' '.fnameescape(steps[c][0])
   endif
 endfunction
 
 function! s:allsteps()
   let step_pattern = '\C^\s*\K\k*\>\s*(\=\s*\zs\S.\{-\}\ze\s*)\=\s*\%(do\|{\)\s*\%(|[^|]*|\s*\)\=\%($\|#\)'
   let steps = []
-  for file in split(glob(b:cucumber_steps_glob),"\n")
+  for file in s:rb_files(b:cucumber_root, 1)
     let lines = readfile(file)
     let num = 0
     for line in lines

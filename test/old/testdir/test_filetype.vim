@@ -3682,6 +3682,25 @@ func Test_ruby_backtick_dir()
 
   bwipe!
   call delete('Xrubypwned')
+endfunc
+
+func Test_cucumber_backtick_dir()
+  CheckUnix
+  filetype plugin on
+
+  call mkdir('Xcuke`touch Xcukepwned`/features/step_definitions', 'pR')
+  call writefile(['Given(/a cart/) do', 'end'],
+        \ 'Xcuke`touch Xcukepwned`/features/step_definitions/steps.rb')
+  call writefile(['Feature: Shop', '  Scenario: Buy', '    Given a cart'],
+        \ 'Xcuke`touch Xcukepwned`/features/shop.feature')
+  exe 'split ' .. fnameescape('Xcuke`touch Xcukepwned`/features/shop.feature')
+  normal! 3G
+  silent! normal ]d
+  silent! pclose!
+  call assert_false(filereadable('Xcukepwned'))
+
+  bwipe!
+  call delete('Xcukepwned')
   filetype plugin off
 endfunc
 
