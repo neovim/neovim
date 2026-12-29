@@ -1204,7 +1204,7 @@ describe('statusline', function()
     end)
     command('edit ' .. dir)
     command('cd .')
-    eq(dir .. '/', t.fix_slashes(api.nvim_eval_statusline('%t', {}).str))
+    eq(dir, api.nvim_eval_statusline('%t', {}).str)
   end)
 end)
 

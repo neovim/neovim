@@ -110,22 +110,6 @@ char *path_tail(const char *fname)
   return (char *)tail;
 }
 
-/// Like path_tail(), but if "fname" ends with path separators (directory name), the tail is the last
-/// component including those separators: "dir/" for "/path/to/dir/".
-///
-/// @param fname  A file path. (Must be != NULL.)
-char *path_tail_dir(const char *fname)
-  FUNC_ATTR_NONNULL_ALL FUNC_ATTR_NONNULL_RET
-{
-  const char *tail = get_past_head(fname);
-  for (const char *p = tail; *p != NUL; p++) {
-    if (vim_ispathsep_nocolon(*p) && p[1] != NUL && !vim_ispathsep_nocolon(p[1])) {
-      tail = p + 1;
-    }
-  }
-  return (char *)tail;
-}
-
 /// Get pointer to tail of "fname", including path separators.
 ///
 /// Takes care of "c:/" and "//". That means `path_tail_with_sep("dir///file.txt")`
