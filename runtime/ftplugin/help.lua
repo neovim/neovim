@@ -73,7 +73,8 @@ vim.keymap.set('n', '[[', function()
   require('vim.treesitter._headings').jump({ count = -1 })
 end, { buf = 0, silent = false, desc = 'Jump to previous section' })
 
-local parser = assert(vim.treesitter.get_parser(0, 'vimdoc'))
+-- Parse WITHOUT the shared parser, which is stale if file-reload triggered FileType.
+local root = vim.treesitter.languagetree.new(0, 'vimdoc'):parse()[1]:root()
 
 local function runnables()
   ---@type table<integer, { lang: string, code: string }>
@@ -90,7 +91,6 @@ local function runnables()
   ]]
   )
 
-  local root = parser:parse()[1]:root()
   for _, match, metadata in query:iter_matches(root, 0, 0, -1) do
     for id, nodes in pairs(match) do
       local name = query.captures[id]
@@ -122,11 +122,7 @@ local function runnables()
   end, { buf = 0 })
 end
 
--- Retry once if the buffer has changed during the iteration of the code
--- blocks. See #36574.
-if not pcall(runnables) then
-  runnables()
-end
+runnables()
 
 local url_ns = vim.api.nvim_create_namespace('nvim.help.urls')
 local function urls()
@@ -146,7 +142,6 @@ local function urls()
     )
 
     vim.api.nvim_buf_clear_namespace(0, url_ns, 0, -1)
-    local root = parser:parse()[1]:root()
     for _, match, _ in query:iter_matches(root, 0, 0, -1) do
       for id, nodes in pairs(match) do
         if query.captures[id] == 'helplink' then
@@ -165,11 +160,7 @@ local function urls()
   end
 end
 
--- Retry once if the buffer has changed during the iteration of the code
--- blocks. See #36574.
-if not pcall(urls) then
-  urls()
-end
+urls()
 
 vim.b.undo_ftplugin = (vim.b.undo_ftplugin or '')
   .. '\n sil! exe "nunmap <buffer> gO" | sil! exe "nunmap <buffer> g=="'
