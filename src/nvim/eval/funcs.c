@@ -1722,7 +1722,7 @@ static void f_get(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 
   if (argvars[0].v_type == VAR_BLOB) {
     bool error = false;
-    int idx = (int)tv_get_number_chk(&argvars[1], &error);
+    varnumber_T idx = tv_get_number_chk(&argvars[1], &error);
 
     if (!error) {
       rettv->v_type = VAR_NUMBER;
@@ -1732,7 +1732,7 @@ static void f_get(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
       if (idx < 0 || idx >= tv_blob_len(argvars[0].vval.v_blob)) {
         rettv->vval.v_number = -1;
       } else {
-        rettv->vval.v_number = tv_blob_get(argvars[0].vval.v_blob, idx);
+        rettv->vval.v_number = tv_blob_get(argvars[0].vval.v_blob, (int)idx);
         tv = rettv;
       }
     }
@@ -2700,47 +2700,48 @@ static void f_hlexists(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
   rettv->vval.v_number = highlight_exists(tv_get_string(&argvars[0]));
 }
 
-/// "index()" function
-static void f_index(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
+/// index() function for a blob
+static void index_func_blob(typval_T *argvars, typval_T *rettv)
+{
+  varnumber_T start = 0;
+  bool ic = false;
+
+  blob_T *const b = argvars[0].vval.v_blob;
+  if (b == NULL) {
+    return;
+  }
+
+  if (argvars[2].v_type != VAR_UNKNOWN) {
+    bool error = false;
+    start = tv_get_number_chk(&argvars[2], &error);
+    if (error) {
+      return;
+    }
+  }
+
+  if (start < 0) {
+    start = tv_blob_len(b) + start;
+    if (start < 0) {
+      start = 0;
+    }
+  }
+
+  for (varnumber_T idx = start; idx < tv_blob_len(b); idx++) {
+    typval_T tv;
+    tv.v_type = VAR_NUMBER;
+    tv.vval.v_number = tv_blob_get(b, (int)idx);
+    if (tv_equal(&tv, &argvars[1], ic)) {
+      rettv->vval.v_number = idx;
+      return;
+    }
+  }
+}
+
+/// index() function for a list
+static void index_func_list(typval_T *argvars, typval_T *rettv)
 {
   int idx = 0;
   bool ic = false;
-
-  rettv->vval.v_number = -1;
-  if (argvars[0].v_type == VAR_BLOB) {
-    bool error = false;
-    int start = 0;
-
-    if (argvars[2].v_type != VAR_UNKNOWN) {
-      start = (int)tv_get_number_chk(&argvars[2], &error);
-      if (error) {
-        return;
-      }
-    }
-    blob_T *const b = argvars[0].vval.v_blob;
-    if (b == NULL) {
-      return;
-    }
-    if (start < 0) {
-      start = tv_blob_len(b) + start;
-      if (start < 0) {
-        start = 0;
-      }
-    }
-    for (idx = start; idx < tv_blob_len(b); idx++) {
-      typval_T tv;
-      tv.v_type = VAR_NUMBER;
-      tv.vval.v_number = tv_blob_get(b, idx);
-      if (tv_equal(&tv, &argvars[1], ic)) {
-        rettv->vval.v_number = idx;
-        return;
-      }
-    }
-    return;
-  } else if (argvars[0].v_type != VAR_LIST) {
-    emsg(_(e_listblobreq));
-    return;
-  }
 
   list_T *const l = argvars[0].vval.v_list;
   if (l == NULL) {
@@ -2772,6 +2773,20 @@ static void f_index(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
       rettv->vval.v_number = idx;
       break;
     }
+  }
+}
+
+/// "index()" function
+static void f_index(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
+{
+  rettv->vval.v_number = -1;
+
+  if (argvars[0].v_type == VAR_BLOB) {
+    index_func_blob(argvars, rettv);
+  } else if (argvars[0].v_type == VAR_LIST) {
+    index_func_list(argvars, rettv);
+  } else {
+    emsg(_(e_listblobreq));
   }
 }
 
@@ -6497,7 +6512,6 @@ static void f_sha256(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 static void f_shellescape(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 {
   const bool do_special = non_zero_arg(&argvars[1]);
-
   rettv->vval.v_string =
     vim_strsave_shellescape(tv_get_string(&argvars[0]), do_special, do_special);
   rettv->v_type = VAR_STRING;

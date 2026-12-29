@@ -1318,10 +1318,10 @@ int do_search(oparg_T *oap, int dirc, int search_delim, char *pat, size_t patlen
           msgbuflen = strlen(msgbuf);
         }
 
-        // The search pattern could be shown on the right in rightleft
-        // mode, but the 'ruler' and 'showcmd' area use it too, thus
-        // it would be blanked out again very soon.  Show it on the
-        // left, but do reverse the text.
+        // The search pattern could be shown on the right in
+        // rightleft mode, but the 'ruler' and 'showcmd' area use
+        // it too, thus it would be blanked out again very soon.
+        // Show it on the left, but do reverse the text.
         if (curwin->w_p_rl && *curwin->w_p_rlc == 's') {
           char *r = reverse_text(msgbuf);
           xfree(msgbuf);
@@ -1384,6 +1384,7 @@ int do_search(oparg_T *oap, int dirc, int search_delim, char *pat, size_t patlen
       }
     }
 
+    // The actual search.
     c = searchit(curwin, curbuf, &pos, NULL, dirc == '/' ? FORWARD : BACKWARD,
                  searchstr, searchstrlen, count,
                  (spats[0].off.end * SEARCH_END
