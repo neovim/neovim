@@ -162,6 +162,9 @@ func Test_blob_get()
       call assert_equal(-1, get(b, -8))
       call assert_equal(999, get(b, -8, 999))
       call assert_equal(10, get(v:_null_blob, 2, 10))
+      #" an index above INT_MAX must not wrap around
+      call assert_equal(-1, get(0z001122, 0x100000001))
+      call assert_equal(10, get(0z001122, -0x100000000 + 1, 10))
 
       call assert_equal(0x00, b[0])
       call assert_equal(0x22, b[2])
@@ -637,6 +640,8 @@ func Test_blob_index()
       call assert_equal(3, index(0z11110111, 0x11, -2))
       call assert_equal(0, index(0z11110111, 0x11, -10))
       call assert_equal(-1, index(v:_null_blob, 1))
+      call assert_equal(-1, index(0z001122, 0, 0x100000000))
+      call assert_equal(-1, index(0z001122, 0x22, 0x100000002))
   END
   call CheckLegacyAndVim9Success(lines)
 endfunc
