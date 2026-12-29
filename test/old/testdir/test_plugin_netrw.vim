@@ -1137,6 +1137,7 @@ endfunc
 " :Rexplore escapes the stored file name, so a | in the name cannot start
 " a second Ex command.
 func Test_netrw_rexplore_fname_escape()
+  CheckNotMSWindows
   call mkdir('Xrexdir', 'R')
   let fname = 'Xrexdir/notes|call writefile(["x"],"Xrexran")|.txt'
   call writefile(['hello'], fname)
