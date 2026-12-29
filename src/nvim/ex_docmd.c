@@ -1576,6 +1576,14 @@ bool parse_cmdline(char **cmdline, exarg_T *eap, cmdmod_T *cmod, const char **er
     eap->arg = eap->cmdidx == CMD_bang ? p : skipwhite(p);
   }
 
+  // ":w !cmd", ":r !cmd", and ":r!cmd" pass the rest of the line to the shell.
+  // Don't set `eap->usefilter` since nvim_cmd() also executes "eap".
+  // `usefilter` must be calculated here, before the following block may
+  // alter `eap->forceit`.
+  bool arg_is_bang = *eap->arg == '!';
+  bool usefilter = eap->cmdidx == CMD_write && arg_is_bang;
+  usefilter |= eap->cmdidx == CMD_read && (eap->forceit || arg_is_bang);
+
   // Don't treat ":r! filter" like a bang
   if (eap->cmdidx == CMD_read && eap->forceit) {
     eap->forceit = false;  // :r! filter
@@ -1583,8 +1591,10 @@ bool parse_cmdline(char **cmdline, exarg_T *eap, cmdmod_T *cmod, const char **er
 
   // Check for '|' to separate commands and '"' to start comments.
   // Don't do this for ":read !cmd" and ":write !cmd".
-  if (!skipmods && (eap->argt & EX_TRLBAR)) {
+  if (!skipmods && !usefilter && (eap->argt & EX_TRLBAR)) {
     separate_nextcmd(eap);
+  } else if (!skipmods && usefilter) {
+    separate_nextcmd_at_newline(eap);
   } else if (!skipmods && cmd_has_expr_args(eap->cmdidx)) {
     // For commands without EX_TRLBAR, check for '|' separator
     // by skipping over expressions (including string literals)
@@ -1634,7 +1644,7 @@ bool parse_cmdline(char **cmdline, exarg_T *eap, cmdmod_T *cmod, const char **er
 
   // Set the "magic" values (characters that get treated specially)
   eap->magic.file = eap->argt & EX_XFILE;
-  eap->magic.bar = eap->argt & EX_TRLBAR;
+  eap->magic.bar = (eap->argt & EX_TRLBAR) && !usefilter;
 
   retval = true;
 end:
@@ -2317,16 +2327,7 @@ static char *do_one_cmd(char **cmdlinep, int flags, cstack_T *cstack, LineGetter
     // Check for <newline> to end a shell command.
     // Also do this for ":read !cmd", ":write !cmd" and ":global".
     // Any others?
-    for (char *s = ea.arg; *s; s++) {
-      // Remove one backslash before a newline.
-      if (*s == '\\' && s[1] == '\n') {
-        STRMOVE(s, s + 1);
-      } else if (*s == '\n') {
-        ea.nextcmd = s + 1;
-        *s = NUL;
-        break;
-      }
-    }
+    separate_nextcmd_at_newline(&ea);
   }
 
   if ((ea.argt & EX_DFLALL) && ea.addr_count == 0) {
@@ -4180,6 +4181,22 @@ void separate_nextcmd(exarg_T *eap)
 
   if (!(eap->argt & EX_NOTRLCOM)) {  // remove trailing spaces
     del_trailing_spaces(eap->arg);
+  }
+}
+
+/// Ends a shell command at a newline, and sets "nextcmd" to what follows it.
+/// A backslash before the newline keeps it in the command, and is removed.
+static void separate_nextcmd_at_newline(exarg_T *eap)
+{
+  for (char *s = eap->arg; *s; s++) {
+    // Remove one backslash before a newline.
+    if (*s == '\\' && s[1] == '\n') {
+      STRMOVE(s, s + 1);
+    } else if (*s == '\n') {
+      eap->nextcmd = s + 1;
+      *s = NUL;
+      break;
+    }
   }
 }
 
