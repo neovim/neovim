@@ -138,6 +138,7 @@ void mpack_ext(char *buf, size_t len, int8_t type, PackerBuffer *packer)
     mpack_w(&packer->ptr, 0xd5);
   } else if (len <= 0xff) {
     mpack_w(&packer->ptr, 0xc7);
+    mpack_w(&packer->ptr, len);
   } else if (len < 0xffff) {
     mpack_w(&packer->ptr, 0xc8);
     mpack_w2(&packer->ptr, (uint32_t)len);
