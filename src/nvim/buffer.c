@@ -3526,19 +3526,7 @@ void maketitle(void)
         icon_str = p_iconstring;
       }
     } else {
-      char *name = buf_spname(curbuf);
-      if (name == NULL) {
-        name = path_tail(curbuf->b_ffname);
-      }
-      // Truncate name at 100 bytes.
-      int namelen = (int)strlen(name);
-      if (namelen > 100) {
-        namelen -= 100;
-        namelen += utf_cp_bounds(name, name + namelen).end_off;
-        name += namelen;
-      }
-      STRCPY(buf, name);
-      trans_characters(buf, sizeof(buf));
+      build_stl_str_hl(curwin, outbuf, "%t", kOptIconstring, 0, 0, 100, NULL, NULL, NULL, NULL);
     }
   }
 

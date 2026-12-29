@@ -3,7 +3,7 @@ local n = require('test.functional.testnvim')()
 local tt = require('test.functional.testterm')
 local Screen = require('test.functional.ui.screen')
 
-local describe, it, before_each = t.describe, t.it, t.before_each
+local describe, it, before_each, finally = t.describe, t.it, t.before_each, t.finally
 local assert_alive = n.assert_alive
 local clear = n.clear
 local command = n.command
@@ -1194,6 +1194,17 @@ describe('statusline', function()
       {3:a}{131:b}{132:c}{131:d}{134:e}{131:f}{3:g                                 }|
                                               |
     ]])
+  end)
+
+  it('%t shows the name of a directory buffer', function()
+    local dir = 'Xstatusline_dir'
+    t.mkdir(dir)
+    finally(function()
+      n.rmdir(dir)
+    end)
+    command('edit ' .. dir)
+    command('cd .')
+    eq(dir, api.nvim_eval_statusline('%t', {}).str)
   end)
 end)
 

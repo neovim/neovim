@@ -1509,6 +1509,10 @@ int build_stl_str_hl(win_T *wp, CharBuf out, char *fmt, OptIndex opt_idx, int op
         str = NameBuff;
       } else {
         str = path_tail(NameBuff);
+        if (*str == NUL) {  // Directory name: drop the trailing slash.
+          *path_tail_with_sep(NameBuff) = NUL;
+          str = path_tail(NameBuff);
+        }
       }
       break;
     }

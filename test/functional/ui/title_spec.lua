@@ -2,7 +2,7 @@ local t = require('test.testutil')
 local n = require('test.functional.testnvim')()
 local Screen = require('test.functional.ui.screen')
 
-local describe, it, before_each = t.describe, t.it, t.before_each
+local describe, it, before_each, finally = t.describe, t.it, t.before_each, t.finally
 local clear = n.clear
 local command = n.command
 local curwin = n.api.nvim_get_current_win
@@ -46,6 +46,21 @@ describe('title', function()
     command('file myfile')
     screen:expect(function()
       eq(expected, screen.title)
+    end)
+  end)
+
+  it('and icon show the directory name if the buffer is a directory', function()
+    local dir = 'Xtitle_dir'
+    t.mkdir(dir)
+    finally(function()
+      n.rmdir(dir)
+    end)
+    command('edit ' .. dir)
+    command('cd .')
+    command('set title titlestring=%t icon')
+    screen:expect(function()
+      eq(dir, screen.title)
+      eq(dir, screen.icon)
     end)
   end)
 
