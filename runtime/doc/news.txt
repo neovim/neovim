@@ -179,6 +179,7 @@ These deprecated features were removed.
 • Calling |vim.lsp.Client| methods with "." (`client.stop()`). Use ":"
   (`client:stop()`) instead.
 • vim.lsp.log.should_log(). Use |vim.lsp.log.set_format_func()| instead.
+• msgpack.vim. See |msgpack.vim-deprecated| for alternatives.
 
 ==============================================================================
 DEPRECATIONS                                                *news-deprecations*

@@ -35,7 +35,6 @@ Help-link		Loaded	Short description ~
 |package-tohtml|	No	Convert buffer to html, syntax included
 |package-undotree|	No	Interactive textual undotree
 |pi_gzip.txt|		Yes	Reading and writing compressed files
-|pi_msgpack.txt|	No	msgpack utilities (deprecated)
 |pi_paren.txt|		Yes	Highlight matching parens
 |pi_spec.txt|		Yes	Filetype plugin to work with rpm spec files
 |pi_swapmouse|		No	Swap meaning of left and right mouse buttons
