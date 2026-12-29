@@ -1113,6 +1113,7 @@ void f_list2str(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 
   rettv->v_type = VAR_STRING;
   rettv->vval.v_string = NULL;
+
   if (argvars[0].v_type != VAR_LIST) {
     emsg(_(e_invarg));
     return;

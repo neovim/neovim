@@ -2707,6 +2707,7 @@ static void f_index(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
   bool ic = false;
 
   rettv->vval.v_number = -1;
+
   if (argvars[0].v_type == VAR_BLOB) {
     bool error = false;
     int start = 0;
@@ -6497,7 +6498,6 @@ static void f_sha256(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 static void f_shellescape(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
 {
   const bool do_special = non_zero_arg(&argvars[1]);
-
   rettv->vval.v_string =
     vim_strsave_shellescape(tv_get_string(&argvars[0]), do_special, do_special);
   rettv->v_type = VAR_STRING;
