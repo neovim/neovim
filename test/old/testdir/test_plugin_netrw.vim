@@ -205,6 +205,16 @@ endfunction
 function Test_NetrwHome() abort
     return s:NetrwHome()
 endfunction
+
+function Test_NetrwSafeRemoteName(fname) abort
+    return s:NetrwSafeRemoteName(a:fname)
+endfunction
+
+function Test_MakeSshCmd(sshcmd, user, machine) abort
+    let s:user    = a:user
+    let s:machine = a:machine
+    return s:MakeSshCmd(a:sshcmd)
+endfunction
 " }}}
 END
 
@@ -1101,6 +1111,43 @@ func Test_netrw_home_setting()
   else
     let g:netrw_home = save_home
   endif
+endfunc
+
+" ftp/sftp/dav remote names that would break out of the client script are
+" refused (was command injection via get/put).
+func Test_netrw_safe_remote_name()
+  call assert_equal(1, Test_NetrwSafeRemoteName('notes.txt'))
+  call assert_equal(1, Test_NetrwSafeRemoteName('my file.pdf'))
+  call assert_equal(1, Test_NetrwSafeRemoteName('résumé.txt'))
+  call assert_equal(0, Test_NetrwSafeRemoteName('notes.txt"' .. "\t" .. '"|touch pwned'))
+  call assert_equal(0, Test_NetrwSafeRemoteName('|cmd'))
+  call assert_equal(0, Test_NetrwSafeRemoteName("a\nb"))
+endfunc
+
+" The ssh user/host is inserted into the command literally, so a
+" shellescape()d quote survives substitute() and a $(...) in the name
+" stays single-quoted instead of running in the local shell.
+func Test_netrw_makesshcmd_no_injection()
+  let cmd = Test_MakeSshCmd('ssh HOSTNAME ls', "x'$(touch pwned)'y", 'localhost')
+  " the broken form collapses '\'' to ''', unquoting $(...): must not appear
+  call assert_notmatch("'''", cmd)
+  call assert_match('localhost', cmd)
+endfunc
+
+" :Rexplore escapes the stored file name, so a | in the name cannot start
+" a second Ex command.
+func Test_netrw_rexplore_fname_escape()
+  CheckNotMSWindows
+  call mkdir('Xrexdir', 'R')
+  let fname = 'Xrexdir/notes|call writefile(["x"],"Xrexran")|.txt'
+  call writefile(['hello'], fname)
+  call delete('Xrexran')
+  exe 'edit ' .. fnameescape(fname)
+  Explore
+  Rexplore
+  call assert_false(filereadable('Xrexran'), 'Rexplore ran an injected command')
+  call delete('Xrexran')
+  bwipe!
 endfunc
 
 " vim:ts=8 sts=2 sw=2 et

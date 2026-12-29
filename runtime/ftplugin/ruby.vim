@@ -5,6 +5,8 @@
 " Last Change:		2023 Dec 31
 "			2024 Jan 14 by Vim Project (browsefilter)
 "			2026 Jun 27 by Vim Project (normalize recommended style guard)
+"			2026 Dec 27 by Vim Project (fix code-injection)
+"			2026 Dec 28 by Vim Project (revert findfile workaround)
 
 if (exists("b:did_ftplugin"))
   finish
