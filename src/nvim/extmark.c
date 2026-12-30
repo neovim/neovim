@@ -82,6 +82,7 @@ void extmark_set(buf_T *buf, uint32_t ns_id, uint32_t *idp, int row, colnr_T col
   uint32_t *ns = map_put_ref(uint32_t, uint32_t)(buf->b_extmark_ns, ns_id, NULL, NULL);
   uint32_t id = idp ? *idp : 0;
   bool created = true;  // Mark did not exist before this call.
+  bool reused_id = false;
 
   uint32_t flags = mt_flags(right_gravity, no_undo, invalidate, decor.ext) | decor_flags;
   if (id == 0) {
@@ -99,7 +100,7 @@ void extmark_set(buf_T *buf, uint32_t ns_id, uint32_t *idp, int row, colnr_T col
                              col);
       }
       if (mt_paired(old_mark) || end_row > -1) {
-        extmark_del_id(buf, ns_id, id);
+        extmark_del(buf, itr, old_mark, false);
       } else {
         assert(marktree_itr_valid(itr));
         if (old_mark.pos.row == row && old_mark.pos.col == col) {
@@ -120,6 +121,7 @@ void extmark_set(buf_T *buf, uint32_t ns_id, uint32_t *idp, int row, colnr_T col
         }
       }
     } else {
+      reused_id = id <= *ns;
       *ns = MAX(*ns, id);
     }
   }
@@ -151,7 +153,7 @@ revised:
 
   if (created) {
     // A new multicursor extmark is a new cursor.
-    mc_on_extmark_set(buf, ns_id, id, (pos_T){ .lnum = row + 1, .col = col });
+    mc_on_extmark_set(buf, ns_id, id, (pos_T){ .lnum = row + 1, .col = col }, reused_id);
   }
 }
 
@@ -210,6 +212,7 @@ bool extmark_del_id(buf_T *buf, uint32_t ns_id, uint32_t id)
   MTKey key = marktree_lookup_ns(buf->b_marktree, ns_id, id, false, itr);
   if (key.id) {
     extmark_del(buf, itr, key, false);
+    mc_on_extmark_del(buf, ns_id, id);
   }
 
   return key.id > 0;

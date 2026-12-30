@@ -447,7 +447,6 @@ static void mc_cascade(void)
   if (edits) {
     mc_cleanup(true, NULL, 0);
     if (kv_size(mc_cursors) == 0) {
-      atoms_free(&g_atoms);
       return;
     }
   }
@@ -510,21 +509,51 @@ void mc_clock_edge(bool map_edit, bool map_moved, bool follow)
     // follow-mode) via :norm/Lua/… (thus no atom was captured/queued).
     atom_lhs_replay_queue();
   }
-  if (mc_buf_has_cursors(curbuf) && kv_size(g_atoms) > 0) {
-    bool has_edit = map_edit;
-    for (size_t i = 0; !has_edit && i < kv_size(g_atoms); i++) {
-      has_edit = kv_A(g_atoms, i).type != kAMotion;
-    }
-    if (has_edit || follow
-        // Cascade if a mapping left a selection open ("nn x w<Cmd>norm! viw<CR>").
-        || Visual.active) {
-      mc_cascade();
+  if (kv_size(g_atoms) == 0) {
+    return;
+  }
+  if (!mc_buf_has_cursors(curbuf)) {
+    atoms_free(&g_atoms);
+    return;
+  }
+  bool has_edit = map_edit;
+  for (size_t i = 0; !has_edit && i < kv_size(g_atoms); i++) {
+    has_edit = kv_A(g_atoms, i).type != kAMotion;
+  }
+  if (has_edit || follow
+      // Cascade if a mapping left a selection open ("nn x w<Cmd>norm! viw<CR>").
+      || Visual.active) {
+    mc_cascade();
+  } else {
+    // A pure-motion mapping without "q=" follow-motion: do not cascade
+    // (the atoms are still emitted as one composite CmdAtom).
+    atoms_free(&g_atoms);
+  }
+}
+
+/// Drops queued cascade atoms originating in `buf` (when `buf` loses its last cursor).
+static void mc_drop_buf_atoms(const buf_T *buf)
+{
+  size_t n = 0;
+  for (size_t i = 0; i < kv_size(g_atoms); i++) {
+    CmdAtom *atom = &kv_A(g_atoms, i);
+    if (atom->origin.buf.br_fnum == buf->handle) {
+      atom_free(atom);
     } else {
-      // A pure-motion mapping without "q=" follow-motion: do not cascade
-      // (the atoms are still emitted as one composite CmdAtom).
-      atoms_free(&g_atoms);
+      kv_A(g_atoms, n) = *atom;
+      n++;
     }
   }
+  kv_size(g_atoms) = n;
+}
+
+/// Ends the multicursor session when its last cursor is removed.
+static void mc_session_end(void)
+{
+  ctx_free(&mc_start.ctx);
+  mc_start.time = 0;
+  mc_lua_enable(false);
+  atoms_free(&g_atoms);
 }
 
 /// Prunes dead cursors, ends empty sessions, restores marks. Optionally dedupes.
@@ -553,8 +582,9 @@ static void mc_cleanup(bool dedupe, const pos_T *primary, uint32_t keep_mark)
                           && ctx->mark != keep_mark)
                          || mc_mark_at(buf, ctx->pos, 0) != ctx->mark);
     if (dup) {
-      extmark_del_id(buf, mc_ns(), ctx->mark);
+      const uint32_t mark = ctx->mark;
       ctx_free(ctx);
+      extmark_del_id(buf, mc_ns(), mark);
     } else {
       kv_A(mc_cursors, n) = *ctx;
       n++;
@@ -562,9 +592,7 @@ static void mc_cleanup(bool dedupe, const pos_T *primary, uint32_t keep_mark)
   }
   kv_size(mc_cursors) = n;
   if (n == 0 && had_cursors) {
-    ctx_free(&mc_start.ctx);
-    mc_start.time = 0;
-    mc_lua_enable(false);
+    mc_session_end();
   }
 }
 
@@ -1642,7 +1670,6 @@ void mc_toggle(buf_T *buf, pos_T pos, bool end_follow, TriState on)
   uint32_t mark = mc_mark_at(buf, pos, 0);
   if (mark != 0 && on != kTrue) {
     extmark_del_id(buf, mc_ns(), mark);
-    mc_cleanup(false, NULL, 0);
   } else if (mark == 0 && on != kFalse) {
     mc_add(buf, pos);
   }
@@ -1665,10 +1692,32 @@ Context *mc_add(buf_T *buf, pos_T pos)
   return kv_size(mc_cursors) > count ? &kv_last(mc_cursors) : NULL;
 }
 
+/// Called when a multicursor extmark is deleted.
+void mc_on_extmark_del(buf_T *buf, uint32_t ns_id, uint32_t id)
+{
+  if (ns_id != mc_ns() || mc_replaying()) {
+    return;
+  }
+  for (size_t i = 0; i < kv_size(mc_cursors); i++) {
+    Context *ctx = &kv_A(mc_cursors, i);
+    if (ctx->buf == buf->handle && ctx->mark == id) {
+      ctx_free(ctx);
+      memmove(ctx, ctx + 1, (kv_size(mc_cursors) - i - 1) * sizeof(*ctx));
+      kv_size(mc_cursors)--;
+      if (kv_size(mc_cursors) == 0) {
+        mc_session_end();
+      } else if (!mc_buf_has_cursors(buf)) {
+        mc_drop_buf_atoms(buf);
+      }
+      return;
+    }
+  }
+}
+
 /// Called when an extmark is set. Extmarks added to the "nvim.multicursor" namespace are cursors.
 ///
 /// Deletes the new extmark if a cursor already exists there, or during cascade (not supported).
-void mc_on_extmark_set(buf_T *buf, uint32_t ns_id, uint32_t id, pos_T pos)
+void mc_on_extmark_set(buf_T *buf, uint32_t ns_id, uint32_t id, pos_T pos, bool reused_id)
 {
   if (ns_id != mc_ns()) {
     return;
@@ -1683,6 +1732,9 @@ void mc_on_extmark_set(buf_T *buf, uint32_t ns_id, uint32_t id, pos_T pos)
   if (mc_mark_at(buf, pos, id) != 0) {
     extmark_del_id(buf, ns_id, id);  // Duplicate cursor (e.g. nvim_buf_set_extmark() at a cursor).
     return;
+  }
+  if (reused_id) {
+    mc_on_extmark_del(buf, ns_id, id);
   }
   mc_mark_upd(buf, &id, pos);  // Ensure our extmark flags.
   if (kv_size(mc_cursors) == 0) {
@@ -1774,10 +1826,6 @@ void mc_ns_cleared(buf_T *buf, uint32_t ns_id)
     }
   }
   mc_cleanup(false, NULL, 0);
-  if (kv_size(mc_cursors) == 0) {
-    // Session ended; drop the pending cascade.
-    atoms_free(&g_atoms);
-  }
 }
 
 #ifdef EXITFREE
