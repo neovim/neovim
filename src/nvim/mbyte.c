@@ -1073,7 +1073,7 @@ bool utf_printable(int c)
   // Boundaries of unprintable characters.
   // Some values are negative when converted to int16_t.
   // Ranges must not wrap around when converted to int16_t.
-  __m128i const lo = _mm_setr_epi16(L(0x180b), L(0x200b), L(0x202a), L(0x2060),
+  __m128i const lo = _mm_setr_epi16(L(0x180b), L(0x200b), L(0x2028), L(0x2060),
                                     L(0xd800), L(0xfeff), L(0xfff9), L(0xfffe));
 
   __m128i const hi = _mm_setr_epi16(H(0x180e), H(0x200f), H(0x202e), H(0x206f),
@@ -1131,7 +1131,7 @@ bool utf_printable(int c)
   // Sorted list of non-overlapping intervals.
   // 0xd800-0xdfff is reserved for UTF-16, actually illegal.
   static const struct interval nonprint[] = {
-    { 0x070f, 0x070f }, { 0x180b, 0x180e }, { 0x200b, 0x200f }, { 0x202a, 0x202e },
+    { 0x070f, 0x070f }, { 0x180b, 0x180e }, { 0x200b, 0x200f }, { 0x2028, 0x202e },
     { 0x2060, 0x206f }, { 0xd800, 0xdfff }, { 0xfeff, 0xfeff }, { 0xfff9, 0xfffb },
     { 0xfffe, 0xffff }
   };
