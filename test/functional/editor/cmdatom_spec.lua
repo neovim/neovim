@@ -1700,6 +1700,31 @@ describe('CmdAtom', function()
     fresh()
     feed('x')
     eq(1, #take())
+
+    -- No CmdAtom for actions that wipe their own buffer (cmdwin, picker UI, …). #43581
+    command('new')
+    feed(':bwipeout!<CR>')
+    eq({}, take())
+
+    -- No CmdAtom for a mapping that wipes its origin buffer, even if it then edits another buffer.
+    api.nvim_buf_set_lines(0, 0, -1, true, { 'a', 'b' })
+    command('new')
+    command('nnoremap ]z <Cmd>bwipeout!<CR>dd')
+    feed(']z')
+    eq({}, take())
+    eq({ 'b' }, get_lines())
+
+    -- No CmdAtom for closed (wiped) cmdwin. The confirmed cmdline emits its own CmdAtom.
+    feed('q:')
+    eq(1, #take())
+    feed(':q<CR>')
+    eq({}, take())
+    feed('q:')
+    feed('ilet g:x = 1<Esc>')
+    eq(2, #take())
+    feed('<CR>')
+    evs = take()
+    eq({ 1, ':let g:x = 1\n' }, { #evs, evs[1].keys })
   end)
 
   it('one event per user action', function()
@@ -2051,11 +2076,6 @@ describe('CmdAtom', function()
     -- <abuf> agrees with the Lua callback's `buf`.
     local abufs = n.eval('g:abufs')
     eq({ a, a, b }, { abufs[#abufs - 2], abufs[#abufs - 1], abufs[#abufs] })
-    -- Wiped buffer expected event, #43581.
-    feed(':bwipeout!<CR>')
-    n.poke_eventloop()
-    local wipeout_ev = n.exec_lua('return _G.evs[#_G.evs]')
-    eq_partial({ buf = b, keys = ':bwipeout!\n' }, wipeout_ev)
   end)
 
   it('reports `moved`/`pos` for the original buffer+window', function()
@@ -2116,5 +2136,17 @@ describe('CmdAtom', function()
     feed('<C-^>') -- back to `main`, whose cursor is on another line
     eq(main, api.nvim_get_current_buf())
     eq_partial({ type = 'normal', moved = false, pos = { 3, 0 } }, atom_last())
+
+    -- No pos/undoseq/… for a subatom that wiped its own buffer.
+    command('nnoremap ]z <Cmd>new<CR><Cmd>bwipeout!<CR>')
+    feed(']z')
+    eq({ text = 'bwipeout!' }, subatoms(atom_last(), 'text', 'moved', 'pos', 'undoseq')[2])
+    -- Subatoms that ran before buffer-wipe still report `pos`.
+    command('nnoremap ]z :new<CR>ihi<Esc>:bwipeout!<CR>')
+    feed(']z')
+    eq(
+      { { text = 'new', pos = { 1, 0 } }, { text = 'hi', pos = { 1, 0 } }, { text = 'bwipeout!' } },
+      subatoms(atom_last(), 'text', 'pos')
+    )
   end)
 end)
