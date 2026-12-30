@@ -143,6 +143,31 @@ describe('autocmd', function()
     eq(1, eval('v:vim_did_enter'))
   end)
 
+  it('deferred events execute before the next (pending) key', function()
+    api.nvim_buf_set_lines(0, 0, -1, true, { 'abcdef' })
+
+    -- :startinsert takes effect before the pending "hi".
+    command('autocmd MarkSet a ++once startinsert')
+    feed('mahi<Esc>')
+    eq('hiabcdef', fn.getline('.'))
+
+    -- Mapping = one undo block, even if a deferred event executes between the mapping cmds.
+    command('nnoremap <F6> xmbx')
+    command('autocmd MarkSet b let g:line = getline(".")')
+    feed('<F6>u')
+    eq({ 'habcdef', 'hiabcdef' }, { eval('g:line'), fn.getline('.') })
+
+    -- Handler that queues its own event does not block input.
+    command('autocmd MarkSet z mark z')
+    feed('mz:autocmd! MarkSet<CR>x')
+    eq('habcdef', fn.getline('.'))
+
+    -- OptionSet 'modified'.
+    command('set nomodified | autocmd OptionSet modified let g:line = getline(".")')
+    feed('0xx')
+    eq({ 'abcdef', 'bcdef' }, { eval('g:line'), fn.getline('.') })
+  end)
+
   describe('BufLeave autocommand', function()
     it('can wipe out the buffer created by :edit which triggered autocmd', function()
       api.nvim_set_option_value('hidden', true, {})

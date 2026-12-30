@@ -290,13 +290,11 @@ describe('CmdAtom', function()
       end, n.testprg('shell-test'))
       atoms_start()
       feed(',f')
-      n.poke_eventloop()
       eq(
         { buftype = 'terminal', mode = 't' },
         n.exec_lua('return { buftype = vim.bo.buftype, mode = vim.fn.mode(1) }')
       )
       feed('exit<CR>') -- Terminal-mode input: no atoms.
-      n.poke_eventloop()
       feed([[<C-\><C-N>]])
       feed('gg')
       eq({
@@ -497,6 +495,7 @@ describe('CmdAtom', function()
       local before = #atoms()
       feed('i')
       feed('<F3>')
+      n.poke_eventloop() -- Terminal mode: deferred CmdAtom executes when idle.
       -- Only the typed "i" and the motion: the RHS's trailing "i" is captured as nothing.
       eq(before + 2, #atoms())
       eq({
@@ -529,7 +528,6 @@ describe('CmdAtom', function()
       ]])
       feed('gg')
       feed(',sX<CR>')
-      n.poke_eventloop()
       eq('a oneX', fn.getline(1))
       ev = atom_last()
       eq_partial({ lhs = k(',sX<CR>'), keys = ':call Suffix()\nX\r' }, ev)
@@ -541,9 +539,7 @@ describe('CmdAtom', function()
       n.exec(t_atom.minisneak_vim)
       api.nvim_buf_set_lines(0, 0, -1, true, { 'aa (x) here', 'bb (y) here' })
       feed('gg0')
-      n.poke_eventloop()
       feed('dzhe')
-      n.poke_eventloop()
       eq('here', fn.getline(1))
       ev = atom_last()
       eq_partial(
@@ -570,7 +566,6 @@ describe('CmdAtom', function()
       -- own atom, and the K_IGNORE left by the peek stays out of `lhs`.
       api.nvim_buf_set_lines(0, 0, -1, true, { 'a (one)' })
       feed('gg0')
-      n.poke_eventloop()
       feed('f(ds)')
       eq({ 'a one' }, get_lines())
       eq({
@@ -582,7 +577,6 @@ describe('CmdAtom', function()
       command('nnoremap ,D d')
       api.nvim_buf_set_lines(0, 0, -1, true, { 'a x(one)' })
       feed('gg0')
-      n.poke_eventloop()
       feed(',Dt(ds)')
       eq({ 'one' }, get_lines())
       eq({
@@ -663,20 +657,16 @@ describe('CmdAtom', function()
       wait_active(true) -- the deferred CmdAtom activated the mappings
       eq(height + 1, fn.winheight(0))
       feed('+') -- temporary mapping: resizes without the CTRL-W prefix
-      n.poke_eventloop()
       eq(height + 2, fn.winheight(0))
       feed('-') -- its own use emits the same resolved keys: stays active
-      n.poke_eventloop()
       eq(height + 1, fn.winheight(0))
       feed('j') -- any unrelated atom expires the mappings
       wait_active(false)
       feed('-') -- back to the builtin: a motion (up one line), not a resize
-      n.poke_eventloop()
       eq(height + 1, fn.winheight(0))
       eq(1, fn.line('.'))
       -- A mapping whose atom RESOLVES to a resize also activates the submode.
       feed('\\+')
-      n.poke_eventloop()
       eq(height + 2, fn.winheight(0))
       wait_active(true)
     end)
@@ -1083,14 +1073,10 @@ describe('CmdAtom', function()
       local function both(line, pre, keys)
         api.nvim_buf_set_lines(0, 0, -1, true, { line, line })
         feed('gg0' .. pre)
-        n.poke_eventloop()
         feed(keys)
-        n.poke_eventloop()
         n.exec_lua('_G.save()')
         feed('2G0' .. pre)
-        n.poke_eventloop()
         n.exec_lua('_G.replay()')
-        n.poke_eventloop()
         local l = get_lines()
         local d = n.exec_lua('return _G.saved')
         local subs = d.atoms
@@ -1124,7 +1110,6 @@ describe('CmdAtom', function()
       -- Repeat fold command ("zf"). #9821
       api.nvim_buf_set_lines(0, 0, -1, true, { 'a {', '  x', '}', 'b {', '  y', '}' })
       feed('gg0zfa{')
-      n.poke_eventloop()
       n.exec_lua('_G.save()')
       eq_partial(
         { lhs = 'zfa{', keys = 'zfa{', changed = false, operator = 'zf' },
@@ -1133,7 +1118,6 @@ describe('CmdAtom', function()
       feed('zR4gg0') -- open the new fold, move past it
       eq(0, fn.foldlevel(4))
       n.exec_lua('_G.replay()')
-      n.poke_eventloop()
       eq({ 4, 6 }, { fn.foldclosed(4), fn.foldclosedend(4) }) -- "zf" closes what it creates
 
       -- Unreplayable: a void Visual op has empty keys, so the recipe feeds nothing
@@ -1149,19 +1133,16 @@ describe('CmdAtom', function()
       )
       feed('gg')
       feed(k('V<C-e>d'))
-      n.poke_eventloop()
       n.exec_lua('_G.save()')
       eq_partial({ keys = '' }, n.exec_lua('return _G.saved'))
       local before = get_lines()
       n.exec_lua('_G.replay()')
-      n.poke_eventloop()
       eq(before, get_lines())
 
       -- A repeat mapping is an atom too, and absent `keys` sends the recipe back to
       -- its own `lhs`: a recorder must skip it, or the repeat replays itself.
       n.exec_lua([[vim.keymap.set('n', '<F7>', function() end)]])
       feed('<F7>')
-      n.poke_eventloop()
       eq(
         { type = 'mapping', lhs = k('<F7>') },
         pick(n.exec_lua('return _G.last'), 'type', 'keys', 'lhs')
@@ -1188,30 +1169,27 @@ describe('CmdAtom', function()
             vim.api.nvim_feedkeys('.', 'n', false)
             return
           end
-          vim.schedule(function()
-            if last then
-              vim.api.nvim_feedkeys(last.keys or last.lhs, last.keys and 'n' or 'm', false)
-            end
-          end)
+          if last then
+            local keys = (last.keys or last.lhs):rep(vim.v.count1)
+            vim.api.nvim_feedkeys(keys, last.keys and 'ni' or 'mi', false)
+          end
         end)
       ]])
       n.exec(t_atom.delsurround_vim)
       fn.setline(1, { 'aa bb', 'a (one)', 'b (two)' })
       -- "Builtin" edit.
-      feed('gg0dw')
-      n.poke_eventloop()
-      feed('.')
-      retry(nil, 1000, function()
-        eq('', fn.getline(1))
-      end)
+      feed('gg0dw.')
+      eq('', fn.getline(1))
       -- Payload mapping: builtin "." could not repeat this (without e.g. vim-repeat).
       feed('2G0f(ds)')
-      n.poke_eventloop()
       eq('a one', fn.getline(2))
       feed('3G0f(.')
-      retry(nil, 1000, function()
-        eq('b two', fn.getline(3))
-      end)
+      eq('b two', fn.getline(3))
+
+      -- Typeahead, count: each "." repeats the edit before it, in order.
+      api.nvim_buf_set_lines(0, 0, -1, true, { 'abcdef', 'abcdef', '(a) (b) (c)' })
+      feed('gg0x.j.2.3G0ds)f(.')
+      eq({ 'cdef', 'def', 'a b (c)' }, get_lines())
 
       -- Edit fed by nvim_feedkeys(…, "mt") #41485.
       n.exec_lua([[
@@ -1221,13 +1199,9 @@ describe('CmdAtom', function()
       ]])
       api.nvim_buf_set_lines(0, 0, -1, true, { 'abcd' })
       feed('gg0<M-m>')
-      n.poke_eventloop()
       eq('bcd', fn.getline(1))
       feed('.')
-      retry(nil, 1000, function()
-        eq('cd', fn.getline(1))
-      end)
-
+      eq('cd', fn.getline(1))
       -- Undo is not captured: "." still repeats the edit.
       feed('u')
       n.poke_eventloop()
@@ -1276,22 +1250,15 @@ describe('CmdAtom', function()
           end,
         })
         vim.keymap.set('n', ',', function()
-          -- CmdAtom delivery is deferred: schedule the replay AFTER any pending
-          -- event, so `last` is fresh even when "," immediately follows a
-          -- motion. A scheduled replay is programmatic input: it emits no
-          -- CmdAtom itself (no feedback loop).
-          vim.schedule(function()
-            if last then
-              vim.api.nvim_feedkeys(last, 'n', false)  -- "n": already resolved
-            end
-          end)
+          if last then
+            vim.api.nvim_feedkeys(last, 'ni', false)
+          end
         end)
       ]])
       local screen = Screen.new(30, 3)
       fn.setline(1, { 'aa bb cc dd ee' })
       feed('gg0')
       feed('2w') -- last motion: "2w" (count included)
-      n.poke_eventloop() -- deliver the deferred CmdAtom before ","
       screen:expect([[
         aa bb ^cc dd ee                |
         {1:~                             }|
@@ -1303,14 +1270,7 @@ describe('CmdAtom', function()
         {1:~                             }|
                                       |
       ]])
-      feed('0fb') -- last motion: "fb" (payload char included)
-      n.poke_eventloop()
-      screen:expect([[
-        aa ^bb cc dd ee                |
-        {1:~                             }|
-                                      |
-      ]])
-      feed(',') -- repeated "fb": the second "b"
+      feed('0fb,') -- Typeahead: "," repeats the "fb" before it (payload char included).
       screen:expect([[
         aa b^b cc dd ee                |
         {1:~                             }|
@@ -1345,21 +1305,15 @@ describe('CmdAtom', function()
       --- column before the edit and after the undo: they must match.
       local function undone(pre, edit, undo)
         api.nvim_buf_set_lines(0, 0, -1, true, { 'this is a test' })
-        n.poke_eventloop()
         feed('gg0' .. pre)
-        n.poke_eventloop()
         local before = fn.col('.')
         feed(edit)
-        n.poke_eventloop()
-        -- Drained between steps: batched atoms would deliver the undo's restore
-        -- only after the redo already ran.
         for _, step in ipairs(type(undo) == 'table' and undo or { undo }) do
           if step:sub(1, 1) == ':' then
             command(step:sub(2))
           else
             feed(step)
           end
-          n.poke_eventloop()
         end
         return { before, fn.col('.') }
       end
@@ -1448,7 +1402,6 @@ describe('CmdAtom', function()
       })
     ]])
     feed('0w')
-    n.poke_eventloop()
     eq('motion', n.exec_lua('return _G.last_match'))
   end)
 
@@ -1628,9 +1581,8 @@ describe('CmdAtom', function()
 
   it('fires for user input, not programmatic sources', function()
     atoms_start()
-    -- Drain deferred CmdAtom events, then return + clear the collected list.
+    -- Returns + clears the collected list.
     local function take()
-      n.poke_eventloop()
       return n.exec_lua([[local a = _G.atoms; _G.atoms = {}; return a]])
     end
     -- Fresh buffer + cursor via the API (no keys, so no motion atoms).

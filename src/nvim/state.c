@@ -46,6 +46,7 @@ static bool wait_key_or_event(void)
 void state_enter(VimState *s)
   FUNC_ATTR_NONNULL_ALL
 {
+  int key = NUL;
   while (true) {
     // check() counts as waiting: it may peek for typed keys, e.g. ins_redraw().
     const bool waiting = !s->prompt && is_safe_now();
@@ -61,8 +62,6 @@ void state_enter(VimState *s)
     }
     // Execute this state.
 
-    int key;
-
 getkey:
     state_waiting = waiting;
     // Apply mappings first by calling vpeekc() directly.
@@ -74,7 +73,9 @@ getkey:
     //   - There is an incomplete mapping.
     //   A blocking wait for a character should only be done in the third case, which is the only
     //   case of the three where typebuf.tb_len > 0 after vpeekc() returns NUL.
-    if (vpeekc() != NUL || typebuf.tb_len > 0) {
+    if (key != K_EVENT && !ex_normal_busy && !multiqueue_empty(deferred_events)) {
+      key = K_EVENT;  // Execute deferred events before a pending key ("x." typeahead).
+    } else if (vpeekc() != NUL || typebuf.tb_len > 0) {
       key = safe_vgetc();
     } else if (!multiqueue_empty(main_loop.events)) {
       // No input available and processing events may take time, flush now.
@@ -104,7 +105,9 @@ getkey:
       // An event handler may use the value of reg_executing.
       // Clear it if it should be cleared when getting the next character.
       check_end_reg_executing(true);
-      may_sync_undo();
+      if (typebuf.tb_maplen == 0) {  // Keep a mapping as one undo block, no intermediate sync.
+        may_sync_undo();
+      }
     }
 
 #ifdef NVIM_LOG_DEBUG
@@ -129,13 +132,22 @@ getkey:
 /// @param prompt  Called by a prompt (see VimState.prompt).
 void state_handle_k_event(bool prompt)
 {
+  // Initial "batch" of deferred events. Don't loop forever if e.g. a handler queues new events.
+  size_t deferred = multiqueue_size(deferred_events);
+
   while (true) {
-    event_call(multiqueue_get(main_loop.events));
+    // Execute deferred_events before other events/typeahead, so handlers only see the result of the
+    // cmd that queued them ("x.": the "x" CmdAtom executes before ".").
+    event_call(multiqueue_get(deferred > 0 ? deferred_events : main_loop.events));
+    deferred = deferred > 0 ? deferred - 1 : 0;
 
     if (multiqueue_empty(main_loop.events) || got_int) {
       // don't breakcheck before return, caller should return to main-loop
       // and handle input already.
       return;
+    }
+    if (deferred > 0) {
+      continue;
     }
 
     // TODO(bfredl): as an further micro-optimization, we could check whether
@@ -144,7 +156,7 @@ void state_handle_k_event(bool prompt)
     state_waiting = !prompt && is_safe_now();  // Still waiting for user input.
     os_char_avail();
     state_waiting = save_state_waiting;
-    if (input_available()) {
+    if (input_available() || typebuf.tb_len > 0 || !stuff_empty()) {
       return;
     }
   }
