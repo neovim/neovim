@@ -459,10 +459,8 @@ local function get_page(path, silent, manwidth)
   manwidth = manwidth or get_manwidth()
 
   if localfile_arg == nil then
-    local mpath = get_path('man')
     -- Check for -l support.
-    localfile_arg = (mpath and system({ 'man', '-l', mpath }, true, { MANPAGER = 'cat' }) or '')
-      ~= ''
+    localfile_arg = system({ 'man', '-l', path }, true, { MANPAGER = 'cat' }) ~= ''
   end
 
   local cmd = localfile_arg and { 'man', '-l', path } or { 'man', path }

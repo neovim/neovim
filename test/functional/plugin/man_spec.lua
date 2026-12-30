@@ -32,6 +32,49 @@ local function get_search_history(name)
 end
 
 clear()
+describe(':Man with fake man', function()
+  it('uses -l when man -w man fails #43536', function()
+    t.skip(t.is_os('win'), 'N/A: shell script fixture')
+    local root = vim.fs.abspath(tmpname(false))
+    t.mkdir(root)
+    t.finally(function()
+      n.rmdir(root)
+    end)
+    t.mkdir(root .. '/man1')
+    t.write_file(root .. '/man1/ls.1', '.TH LS 1\n.SH NAME\nls \\- list directory contents\n')
+    t.write_file(
+      root .. '/man',
+      [[#!/bin/sh
+case "$1" in
+  -w)
+    [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || exit 1
+    [ "$2" = "man" ] && exit 1
+    printf '%s\n' "$MANPATH/man1/ls.1"
+    ;;
+  -l)
+    [ -f "$2" ] || exit 1
+    cat "$2"
+    ;;
+  *)
+    echo "No manual entry for $1" >&2
+    exit 1
+    ;;
+esac
+]]
+    )
+    vim.uv.fs_chmod(root .. '/man', tonumber('755', 8))
+    clear({
+      env = {
+        MANPATH = root,
+        PATH = root .. ':' .. os.getenv('PATH'),
+      },
+    })
+    command('runtime plugin/man.lua')
+    command('Man ls')
+    eq({ '.TH LS 1', '.SH NAME', 'ls \\- list directory contents' }, fn.getline(1, '$'))
+  end)
+end)
+
 if fn.executable('man') == 0 then
   pending('N/A: missing "man" command', function() end)
   return
