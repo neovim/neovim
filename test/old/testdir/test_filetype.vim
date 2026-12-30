@@ -3682,6 +3682,7 @@ func Test_ruby_backtick_dir()
 
   bwipe!
   call delete('Xrubypwned')
+  filetype plugin off
 endfunc
 
 func Test_cucumber_backtick_dir()
