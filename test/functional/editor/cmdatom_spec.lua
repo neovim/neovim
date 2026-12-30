@@ -2051,6 +2051,11 @@ describe('CmdAtom', function()
     -- <abuf> agrees with the Lua callback's `buf`.
     local abufs = n.eval('g:abufs')
     eq({ a, a, b }, { abufs[#abufs - 2], abufs[#abufs - 1], abufs[#abufs] })
+    -- Wiped buffer expected event, #43581.
+    feed(':bwipeout!<CR>')
+    n.poke_eventloop()
+    local wipeout_ev = n.exec_lua('return _G.evs[#_G.evs]')
+    eq_partial({ buf = b, keys = ':bwipeout!\n' }, wipeout_ev)
   end)
 
   it('reports `moved`/`pos` for the original buffer+window', function()

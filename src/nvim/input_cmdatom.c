@@ -458,7 +458,8 @@ static void atom_emit(const CmdAtom *atom)
     }
     PUT(data, "atoms", ARRAY_OBJ(atoms));
   }
-  buf_T *buf = atom->origin.buf.br_buf != NULL ? atom->origin.buf.br_buf : curbuf;
+  bufref_T origbuf = atom->origin.buf;
+  buf_T *buf = origbuf.br_buf != NULL && bufref_valid(&origbuf) ? origbuf.br_buf : curbuf;
   aucmd_defer(EVENT_CMDATOM, (char *)type_names[atom->type], NULL, AUGROUP_ALL, buf, NULL,
               &DICT_OBJ(data));
   api_free_dict(data);
