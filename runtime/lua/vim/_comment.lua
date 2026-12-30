@@ -2,7 +2,7 @@
 ---@field left string Left part of comment
 ---@field right string Right part of comment
 
---- Get 'commentstring' at cursor
+--- Get 'commentstring' at the reference position
 ---@param ref_position [integer,integer]
 ---@return string
 local function get_commentstring(ref_position)
@@ -236,10 +236,13 @@ local function operator(mode)
     return
   end
 
-  -- NOTE: use cursor position as reference for possibly computing local
-  -- tree-sitter-based 'commentstring'. Recompute every time for a proper
-  -- dot-repeat. In Visual and sometimes Normal mode it uses start position.
-  toggle_lines(lnum_from, lnum_to, vim.api.nvim_win_get_cursor(0))
+  -- Recompute the reference position on dot-repeat. For linewise motions the
+  -- cursor may be inside an injection, so use the first non-blank like gcc.
+  local ref_position = vim.api.nvim_win_get_cursor(0)
+  if mode == 'line' then
+    ref_position[2] = (vim.api.nvim_get_current_line():find('%S') or 1) - 1
+  end
+  toggle_lines(lnum_from, lnum_to, ref_position)
   return ''
 end
 
