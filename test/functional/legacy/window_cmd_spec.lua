@@ -8,6 +8,7 @@ local eq = t.eq
 local exec = n.exec
 local exec_lua = n.exec_lua
 local command = n.command
+local api = n.api
 local feed = n.feed
 local fn = n.fn
 
@@ -356,6 +357,39 @@ describe('splitkeep', function()
       {2:[No Name] [+]                           }|
       :wincmd s                               |
     ]])
+  end)
+
+  it(':pedit and :pbuffer keep cursor position with splitkeep=screen #31696', function()
+    screen:try_resize(80, 30)
+    exec([[
+      set previewheight=8 nowrap
+      call setline(1, range(1, 200))
+    ]])
+    local pbuf = api.nvim_create_buf(true, true)
+
+    -- Cursor covered by the upper preview split must not move or add a jump.
+    for _, cmd in ipairs({ 'pedit preview_test_file', ('pbuffer %d'):format(pbuf) }) do
+      command('normal! 50Gzt')
+      command('clearjumps')
+      command(cmd)
+      eq(50, fn.line('.'))
+      eq(0, #fn.getjumplist()[1])
+      command('pclose')
+      eq(50, fn.line('.'))
+    end
+
+    -- Cursor still visible after split keeps both cursor and screen row.
+    fn.winrestview({ topline = 50, lnum = 65 })
+    command('redraw')
+    local row65 = fn.screenpos(0, 65, 1).row
+    command('pedit preview_test_file')
+    command('redraw')
+    eq(65, fn.line('.'))
+    eq(row65, fn.screenpos(0, 65, 1).row)
+    command('pclose')
+    command('redraw')
+    eq(65, fn.line('.'))
+    eq(50, fn.line('w0'))
   end)
 end)
 
