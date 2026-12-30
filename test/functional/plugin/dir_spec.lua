@@ -162,7 +162,7 @@ describe('nvim.dir', function()
     expect_buftype_optionset(root)
   end)
 
-  it('handles nested autocmds deleting the directory buffer', function()
+  it('handles autocmds deleting the directory buffer', function()
     make_fixture()
     n.clear({
       args = {
@@ -171,11 +171,16 @@ describe('nvim.dir', function()
         'let g:nvim_dir_wiped = 0',
         '--cmd',
         [[autocmd OptionSet buftype let g:nvim_dir_wiped = 1 | bwipeout!]],
+        -- Defined by --cmd, so it fires before the nvim.dir BufEnter handler.
+        '--cmd',
+        [[autocmd BufEnter */subdir* let g:nvim_dir_wiped = 2 | bwipeout!]],
         root,
       },
     })
 
     eq(1, exec_lua('return vim.g.nvim_dir_wiped'))
+    edit(subdir)
+    eq(2, exec_lua('return vim.g.nvim_dir_wiped'))
     eq('', exec_capture('messages'))
   end)
 
