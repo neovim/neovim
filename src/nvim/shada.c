@@ -1395,9 +1395,8 @@ static ShaDaWriteResult shada_pack_entry(PackerBuffer *const packer, ShadaEntry 
     mpack_array(&sbuf.ptr, arr_size);
     const String varname = cstr_as_string(entry.data.global_var.name);
     mpack_bin(varname, &sbuf);
-    char vardesc[256] = "variable g:";
-    memcpy(&vardesc[sizeof("variable g:") - 1], varname.data,
-           varname.size + 1);
+    char vardesc[256];
+    snprintf(vardesc, sizeof(vardesc), "variable g:%s", varname.data);
     if (encode_vim_to_msgpack(&sbuf, &entry.data.global_var.value, vardesc)
         == FAIL) {
       ret = kSDWriteIgnError;
