@@ -35,6 +35,11 @@ end, { silent = true, desc = 'Reload directory' })
 ---@param path string
 ---@return boolean
 local function should_open(buf, path)
+  -- A nested autocmd (e.g. another BufEnter handler) may have wiped or unloaded
+  -- the buffer before this handler runs. #43176
+  if not api.nvim_buf_is_loaded(buf) then
+    return false
+  end
   if path == '' then
     return false
   end
