@@ -252,6 +252,17 @@ static int atom_origin_undoseq(CmdOrigin origin)
   return bufref_valid(&origin.buf) ? origin.buf.br_buf->b_u_seq_cur : 0;
 }
 
+/// Calculates the atom's effects, relative to its `origin`.
+static void atom_origin_diff(CmdAtom *atom)
+{
+  atom->changed = atom_origin_changed(atom->origin);
+  atom->moved = atom_origin_moved(atom->origin);
+  atom->undoseq = atom_origin_undoseq(atom->origin);
+  if (!bufref_valid(&atom->origin.buf)) {
+    atom->origin.pos = (pos_T){ 0 };  // Wiped its own buffer: `pos` is meaningless.
+  }
+}
+
 /// Cursor position from the pending atom's start, or else `w_cursor` (if `buf` is the current
 /// buffer), or else an empty position.
 pos_T atom_origin_pos(buf_T *buf)
@@ -450,6 +461,11 @@ static void atom_emit(const CmdAtom *atom)
   if (!has_event(EVENT_CMDATOM)) {
     return;
   }
+  CmdOrigin origin = atom->origin;
+  if (origin.buf.br_buf != NULL && !bufref_valid(&origin.buf)) {
+    return;  // Do not emit CmdAtom for wiped buffers (e.g. closed cmdwin, picker UI, …).
+  }
+
   Dict data = atom_dict(atom);
   if (kv_size(atom->atoms) > 0) {
     Array atoms = ARRAY_DICT_INIT;
@@ -458,8 +474,7 @@ static void atom_emit(const CmdAtom *atom)
     }
     PUT(data, "atoms", ARRAY_OBJ(atoms));
   }
-  bufref_T origbuf = atom->origin.buf;
-  buf_T *buf = origbuf.br_buf != NULL && bufref_valid(&origbuf) ? origbuf.br_buf : curbuf;
+  buf_T *buf = origin.buf.br_buf != NULL ? origin.buf.br_buf : curbuf;
   aucmd_defer(EVENT_CMDATOM, (char *)type_names[atom->type], NULL, AUGROUP_ALL, buf, NULL,
               &DICT_OBJ(data));
   api_free_dict(data);
@@ -475,10 +490,7 @@ void atom_push_raw(bool cascade, CmdAtom *atom)
 {
   assert(atom->keys != NULL);
   if (atom->origin.buf.br_buf != NULL) {
-    // Calculated here, from the atom's own baseline.
-    atom->changed = atom_origin_changed(atom->origin);
-    atom->moved = atom_origin_moved(atom->origin);
-    atom->undoseq = atom_origin_undoseq(atom->origin);
+    atom_origin_diff(atom);
   }
   // `composite.frame`: the command that was executing when a peek opened the composite is not part
   // of it.
@@ -653,10 +665,8 @@ static void atom_composite_end(void)
     // Zero subatoms (captured nothing (Ex/Lua, no-op); still a user action, identified by `lhs`),
     // or multiple subatoms.
     atom = (CmdAtom){ .type = kAComp, .keys = atoms_concat_keys(composite.atoms, 0).data,
-                      .lhs = lhs, .remap = remap, .origin = composite.origin,
-                      .changed = atom_origin_changed(composite.origin),
-                      .moved = atom_origin_moved(composite.origin),
-                      .undoseq = atom_origin_undoseq(composite.origin) };
+                      .lhs = lhs, .remap = remap, .origin = composite.origin };
+    atom_origin_diff(&atom);
     atom.atoms = composite.atoms;  // Subatoms.
     composite.atoms = (CmdAtomVec)KV_INITIAL_VALUE;  // Reset.
   }

@@ -442,6 +442,7 @@ CmdAtom							*CmdAtom*
 					"@q" fed by a script	no
 					|multicursor| cascade	no
 					Aborted operation	no
+					Wipes its own buffer	no
 					Terminal-mode keys	no
 					Mouse drag/release	no (TODO?)
 
