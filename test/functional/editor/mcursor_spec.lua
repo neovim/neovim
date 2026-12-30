@@ -3870,14 +3870,7 @@ describe('multicursor', function()
       feed(']CQ') -- "]CQ" removes the cursor it lands on.
       eq({ { 0, 0 } }, anchors())
       -- |mcursor-examples| mapping: ]C lays an egg before jumping.
-      n.exec_lua([[
-        local ns = vim.api.nvim_create_namespace('nvim.multicursor')
-        vim.keymap.set('n', ']C', function()
-          local row, col = vim.pos.cursor(0):to_extmark()
-          vim.api.nvim_buf_set_extmark(0, ns, row, col, {})
-          vim.cmd('normal! ]C')
-        end)
-      ]])
+      t_atom.doc_example('mcursor-examples', 1)
       feed(']C')
       eq({ 1, 0 }, cur())
       eq({ { 0, 0 }, { 2, 2 } }, anchors())
@@ -4185,20 +4178,7 @@ describe('multicursor', function()
 
   describe('workflows', function()
     it('follow-once mapping', function()
-      n.exec_lua([[
-        vim.keymap.set('n', 'q-', function()
-          vim.cmd('normal! 1q=')
-          vim.api.nvim_create_autocmd('CmdAtom', {
-            callback = function(ev)
-              if ev.data.lhs == 'q-' then
-                return
-              end
-              vim.cmd('normal! 2q=')
-              return true
-            end,
-          })
-        end)
-      ]])
+      t_atom.doc_example('mcursor-examples', 2)
       cursors({ '  aaa', '  bbb', '  ccc' })
       feed('q-')
       feed('^') -- Cascades: every cursor moves to the first non-blank.
