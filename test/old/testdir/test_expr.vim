@@ -770,6 +770,14 @@ func Test_eval_after_if()
   call assert_equal('b', s:val)
 endfunc
 
+func Test_ex_eval()
+  eval 0 | let x = 42
+  call assert_equal(42, x)
+
+  call assert_fails('eval', 'E471:')
+  call assert_fails('eval | echo', 'E15:')
+endfunc
+
 func Test_divide_by_zero()
   " only tests that this doesn't crash, the result is not important
   echo 0 / 0

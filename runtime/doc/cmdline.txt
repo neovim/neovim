@@ -617,7 +617,6 @@ followed by another Vim command:
     :change
     :command
     :debug
-    :eval
     :folddoopen
     :folddoclosed
     :function
