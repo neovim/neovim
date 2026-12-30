@@ -735,7 +735,6 @@ describe('multicursor', function()
       end)
 
       feed('x') -- Primary edit + cascade over ~5000 cursors...
-      n.poke_eventloop()
       eq(true, n.exec_lua('return _G.cascading_seen'))
       eq(false, api.nvim_get_vvar('cascading')) -- Reset by the interrupted cascade.
       local edited, unedited = 0, 0
@@ -3263,9 +3262,7 @@ describe('multicursor', function()
       end
       local marks = session_marks()
       feed('i')
-      n.poke_eventloop()
       feed('Z')
-      n.poke_eventloop()
       feed('<Esc>')
       eq(marks, session_marks())
       -- A Visual-entered session keeps its "visual" type: each nested span-replay bracket owns
@@ -4325,6 +4322,10 @@ describe('multicursor', function()
       -- A yank cascades (per-cursor registers) but does not edit.
       feed('yy')
       eq(false, atoms()[#atoms()].changed)
+      -- Executes after the cascade, not during a replay.
+      command('autocmd CmdAtom * let g:ctx = [mode(), v:cascading, getline(1, "$")]')
+      feed('3iX<Esc>')
+      eq({ 'n', false, { 'XXXaa', 'XXXbb' } }, n.eval('g:ctx'))
     end)
 
     it('non-edit operator (zfap) cascades; fold toggles (za) do not', function()
@@ -4385,7 +4386,6 @@ describe('multicursor', function()
         })
       ]])
       feed('x')
-      n.poke_eventloop()
       eq({ 'Xtop', 'aa', 'bb' }, get_lines())
       -- Once for the whole cascade + once for the autocmd's own API edit.
       -- Not once per cursor, and the autocmd edit did not cascade.

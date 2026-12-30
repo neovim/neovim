@@ -28,7 +28,6 @@ end
 
 --- Gets the collected CmdAtom event-data.
 function m.atoms()
-  n.poke_eventloop() -- CmdAtom is deferred, so drain the event loop first.
   return n.exec_lua('return _G.atoms')
 end
 
