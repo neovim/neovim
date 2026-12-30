@@ -735,7 +735,6 @@ describe('multicursor', function()
       end)
 
       feed('x') -- Primary edit + cascade over ~5000 cursors...
-      n.poke_eventloop()
       eq(true, n.exec_lua('return _G.cascading_seen'))
       eq(false, api.nvim_get_vvar('cascading')) -- Reset by the interrupted cascade.
       local edited, unedited = 0, 0
@@ -3268,9 +3267,7 @@ describe('multicursor', function()
       end
       local marks = session_marks()
       feed('i')
-      n.poke_eventloop()
       feed('Z')
-      n.poke_eventloop()
       feed('<Esc>')
       eq(marks, session_marks())
       -- A Visual-entered session keeps its "visual" type: each nested span-replay bracket owns
@@ -3878,14 +3875,7 @@ describe('multicursor', function()
       feed(']CQ') -- "]CQ" removes the cursor it lands on.
       eq({ { 0, 0 } }, anchors())
       -- |mcursor-examples| mapping: ]C lays an egg before jumping.
-      n.exec_lua([[
-        local ns = vim.api.nvim_create_namespace('nvim.multicursor')
-        vim.keymap.set('n', ']C', function()
-          local row, col = vim.pos.cursor(0):to_extmark()
-          vim.api.nvim_buf_set_extmark(0, ns, row, col, {})
-          vim.cmd('normal! ]C')
-        end)
-      ]])
+      t_atom.doc_example('mcursor-examples', 1)
       feed(']C')
       eq({ 1, 0 }, cur())
       eq({ { 0, 0 }, { 2, 2 } }, anchors())
@@ -4193,20 +4183,7 @@ describe('multicursor', function()
 
   describe('workflows', function()
     it('follow-once mapping', function()
-      n.exec_lua([[
-        vim.keymap.set('n', 'q-', function()
-          vim.cmd('normal! 1q=')
-          vim.api.nvim_create_autocmd('CmdAtom', {
-            callback = function(ev)
-              if ev.data.lhs == 'q-' then
-                return
-              end
-              vim.cmd('normal! 2q=')
-              return true
-            end,
-          })
-        end)
-      ]])
+      t_atom.doc_example('mcursor-examples', 2)
       cursors({ '  aaa', '  bbb', '  ccc' })
       feed('q-')
       feed('^') -- Cascades: every cursor moves to the first non-blank.
@@ -4330,6 +4307,10 @@ describe('multicursor', function()
       -- A yank cascades (per-cursor registers) but does not edit.
       feed('yy')
       eq(false, atoms()[#atoms()].changed)
+      -- Executes after the cascade, not during a replay.
+      command('autocmd CmdAtom * let g:ctx = [mode(), v:cascading, getline(1, "$")]')
+      feed('3iX<Esc>')
+      eq({ 'n', false, { 'XXXaa', 'XXXbb' } }, n.eval('g:ctx'))
     end)
 
     it('non-edit operator (zfap) cascades; fold toggles (za) do not', function()
@@ -4390,7 +4371,6 @@ describe('multicursor', function()
         })
       ]])
       feed('x')
-      n.poke_eventloop()
       eq({ 'Xtop', 'aa', 'bb' }, get_lines())
       -- Once for the whole cascade + once for the autocmd's own API edit.
       -- Not once per cursor, and the autocmd edit did not cascade.
