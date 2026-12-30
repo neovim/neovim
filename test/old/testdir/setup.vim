@@ -35,6 +35,7 @@ if exists('s:did_load')
   if has('win32')
     set isfname+=:
   endif
+  let [&shell, &shellcmdflag, &shellxquote, &shellredir, &shellpipe] = s:shell_opts
   if g:testname !~ 'test_mapping\.vim$'
     " Make "Q" behave like normal Ex mode.
     " This does not work for all tests as Nvim only supports Vim Ex mode.
@@ -96,6 +97,8 @@ if has('win32')
   set shellcmdflag=/s/c shellxquote=\" shellredir=>%s\ 2>&1
   let &shellpipe = &shellredir
 endif
+
+let s:shell_opts = [&shell, &shellcmdflag, &shellxquote, &shellredir, &shellpipe]
 
 " Detect user modules for language providers
 let $PYTHONUSERBASE = $HOME . '/.local'

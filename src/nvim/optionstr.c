@@ -114,6 +114,12 @@ void didset_string_options(void)
   check_str_opt(kOptTabclose, NULL, NULL);
   check_str_opt(kOptWildoptions, NULL, NULL);
   check_str_opt(kOptClipboard, NULL, NULL);
+
+  // Local flags of global-local options, zero when the local value is empty.
+  opt_strings_flags(curbuf->b_p_bkc, opt_bkc_values, &curbuf->b_bkc_flags, true, NULL);
+  opt_strings_flags(curbuf->b_p_cot, opt_cot_values, &curbuf->b_cot_flags, true, NULL);
+  opt_strings_flags(curbuf->b_p_tc, opt_tc_values, &curbuf->b_tc_flags, true, NULL);
+  opt_strings_flags(curwin->w_p_ve, opt_ve_values, &curwin->w_ve_flags, true, NULL);
 }
 
 static const char *illegal_char(const CharBuf *errbuf, int c)
@@ -1957,6 +1963,9 @@ const char *did_set_tagcase(optset_T *args)
     const char *errmsg = opt_strings_flags(p, opt_tc_values, flags, false, args->os_errbuf);
     if (errmsg != NULL) {
       return errmsg;
+    } else if (!(opt_flags & (OPT_LOCAL | OPT_GLOBAL))) {
+      // ":set" also makes the local value empty, clear its flags
+      buf->b_tc_flags = 0;
     }
   }
   return NULL;
@@ -2054,7 +2063,15 @@ const char *did_set_virtualedit(optset_T *args)
     const char *errmsg = opt_strings_flags(ve, opt_ve_values, flags, true, args->os_errbuf);
     if (errmsg != NULL) {
       return errmsg;
-    } else if (strcmp(ve, args->os_oldval.data.string.data) != 0) {
+    }
+
+    // ":set" also makes the local value empty, clear its flags
+    bool unset_local = !(args->os_flags & (OPT_LOCAL | OPT_GLOBAL)) && win->w_ve_flags != 0;
+    if (unset_local) {
+      win->w_ve_flags = 0;
+    }
+
+    if (unset_local || strcmp(ve, args->os_oldval.data.string.data) != 0) {
       // Recompute cursor position in case the new 've' setting
       // changes something.
       validate_virtcol(win);

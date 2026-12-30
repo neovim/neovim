@@ -68,6 +68,20 @@ func Test_set_tagcase()
   call assert_fails('setg tc=', 'E474:')
   call assert_fails('set tc=', 'E474:')
 
+  " :set drops the flags of the local value.
+  call writefile(["Foo\tXtext\t1"], 'Xtags', 'D')
+  set tags=Xtags
+  setl tc=ignore
+  set tc=match
+  call assert_equal([], taglist('^foo$'))
+  new
+  setl tc=ignore
+  setl all&
+  set tags=Xtags
+  call assert_equal([], taglist('^foo$'))
+  bwipe!
+
+  set tags&
   set ic&
   setg tc&
   setl tc&

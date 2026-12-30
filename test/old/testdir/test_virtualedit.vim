@@ -560,6 +560,35 @@ func Test_global_local_virtualedit()
   call assert_equal(s:result_ve_off, getline(1))
   bwipe!
 
+  " Verify that :set and :let drop the flags of the local value.
+  new
+  call setline(1, 'abc')
+  setlocal ve=block
+  set ve=onemore
+  call cursor(1, 4)
+  call assert_equal(4, col('.'))
+  setlocal ve=all
+  normal! 0$3l
+  let &ve = 'onemore'
+  call assert_equal([4, 0], [col('.'), getcurpos()[3]])
+
+  " Same when the local value is reset without the option callback.
+  set ve=
+  setlocal ve=all
+  setlocal all&
+  call cursor(1, 4)
+  call assert_equal(3, col('.'))
+
+  if has('popupwin')
+    setlocal ve=all
+    let id = popup_create('abc', {})
+    call win_execute(id, 'call cursor(1, 4) | let g:col = col(".")')
+    call assert_equal(3, g:col)
+    call popup_close(id)
+    unlet g:col
+  endif
+  bwipe!
+
   setlocal virtualedit&
   set virtualedit&
 endfunc
