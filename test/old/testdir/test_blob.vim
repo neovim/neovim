@@ -535,6 +535,12 @@ func Test_blob_read_write()
       VAR br6 = readblob('Xblob', -3, 2)
       call assert_equal(b[-3 : -2], br6)
 
+      #" an empty Blob writes an empty file (UBSan reported writing it)
+      call writefile(0z, 'XemptyBlob')
+      call assert_equal(0z, readblob('XemptyBlob'))
+      call assert_equal(0, getfsize('XemptyBlob'))
+      call delete('XemptyBlob')
+
       #" reading past end of file, empty result
       VAR br1e = readblob('Xblob', 10000)
       call assert_equal(0z, br1e)
