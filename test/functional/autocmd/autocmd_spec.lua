@@ -166,6 +166,37 @@ describe('autocmd', function()
     command('set nomodified | autocmd OptionSet modified let g:line = getline(".")')
     feed('0xx')
     eq({ 'abcdef', 'bcdef' }, { eval('g:line'), fn.getline('.') })
+
+    -- v:prevcount is the count of the previous cmd, not of the deferred event.
+    command('autocmd MarkSet c :')
+    feed('3mc:let g:prevcount = v:prevcount<CR>')
+    eq(3, eval('g:prevcount'))
+
+    -- Screen is updated before a (slow) handler executes.
+    local screen = Screen.new(20, 3)
+    local path = t.tmpname(false)
+    n.exec_lua(function(path_)
+      vim.api.nvim_create_autocmd('MarkSet', {
+        pattern = 'd',
+        callback = function()
+          for _ = 1, 3000 do -- Wait until `path` exists.
+            if vim.uv.fs_stat(path_) then
+              break
+            end
+            vim.uv.sleep(10)
+          end
+        end,
+      })
+    end, path)
+    feed('xmd')
+    screen:expect([[
+      ^cdef                |
+      {1:~                   }|
+                          |
+    ]])
+    t.write_file(path, '')
+    n.poke_eventloop()
+    os.remove(path)
   end)
 
   describe('BufLeave autocommand', function()
