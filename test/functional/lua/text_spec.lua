@@ -49,6 +49,11 @@ describe('vim.text', function()
       )
       -- Tabs expand when old indent matches new indent #40932.
       eq({ '  a', 2 }, { vim.text.indent(2, '\t a', { expandtab = 1 }) })
+      -- Tabs expand in whitespace-only lines #42847.
+      eq({ 'a\n\nb', 4 }, { vim.text.indent(0, '    a\n\t\n    b', { expandtab = 4 }) })
+      -- Empty CRLF lines are ignored. Lone CR is not an EOL. #42847
+      eq({ '\r\na\rb\r\n\r\nc\r\n', 2 }, { vim.text.indent(0, '\r\n  a\rb\r\n\r\n  c\r\n') })
+      eq({ '\r\n  a\rb\r\n\r\n  c\r\n', 0 }, { vim.text.indent(2, '\r\na\rb\r\n\r\nc\r\n') })
     end)
 
     it('real-world cases', function()
