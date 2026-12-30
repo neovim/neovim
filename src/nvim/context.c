@@ -62,9 +62,6 @@
 
 #include "context.c.generated.h"
 
-/// Nesting depth of ctx_switch() calls that changed curwin.
-static int _ctx_switch_depth = 0;
-
 /// curwin saved by the outermost curwin-changing ctx_switch() (0: none).
 static handle_T _ctx_saved_curwin = 0;
 
@@ -379,7 +376,7 @@ CtxStateFlags ctx_from_dict(Dict dict, Context *ctx, Error *err)
 
 /// Saves what ctx_dirs_restore() needs:
 /// - `cwd_win`
-/// - `cs_acd` ('autochdir')
+/// - `cs.acd` ('autochdir')
 /// - `globaldir`, if 'autochdir' may change it in another window (see do_autochdir()).
 /// - kCtxKeepDirs: copies of the dir scopes of the target context.
 ///
@@ -387,26 +384,26 @@ CtxStateFlags ctx_from_dict(Dict dict, Context *ctx, Error *err)
 static void ctx_dirs_save(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf)
   FUNC_ATTR_NONNULL_ARG(1, 3)
 {
-  cs->cs_cwd_win = cwd_win;
+  cs->cwd_win = cwd_win;
   // Restored `globaldir` undoes a raw chdir while switched, but not one before.
   char cwd[MAXPATHL];
-  bool known = (p_acd || (cs->cs_flags & kCtxKeepDirs)) && refresh_cwd(cwd) == OK;
-  if (known && globaldir != NULL && ((p_acd && wp != curwin) || (cs->cs_flags & kCtxKeepDirs))) {
-    cs->cs_globaldir = xstrdup(globaldir);
+  bool known = (p_acd || (cs->flags & kCtxKeepDirs)) && refresh_cwd(cwd) == OK;
+  if (known && globaldir != NULL && ((p_acd && wp != curwin) || (cs->flags & kCtxKeepDirs))) {
+    cs->globaldir = xstrdup(globaldir);
   }
   if (known && is_autochdir()) {
     char dir[MAXPATHL];
     xstrlcpy(dir, curbuf->b_ffname, MAXPATHL);
     *path_tail_with_sep(dir) = NUL;
-    cs->cs_acd = path_equal(dir, cwd, kPathCmpLiteral);
+    cs->acd = path_equal(dir, cwd, kPathCmpLiteral);
   }
-  cs->cs_fnames_gen = fnames_dir_gen(NULL);
-  if (cs->cs_flags & kCtxKeepDirs) {
+  cs->fnames_gen = fnames_dir_gen(NULL);
+  if (cs->flags & kCtxKeepDirs) {
     buf_T *target_buf = buf != NULL ? buf : wp->w_buffer;
-    cs->cs_dirs_tab = tp->handle;
-    cs->cs_w_localdir = wp == NULL || wp->w_localdir == NULL ? NULL : xstrdup(wp->w_localdir);
-    cs->cs_b_localdir = target_buf->b_localdir == NULL ? NULL : xstrdup(target_buf->b_localdir);
-    cs->cs_tp_localdir = tp->tp_localdir == NULL ? NULL : xstrdup(tp->tp_localdir);
+    cs->dirs_tab = tp->handle;
+    cs->w_localdir = wp == NULL || wp->w_localdir == NULL ? NULL : xstrdup(wp->w_localdir);
+    cs->b_localdir = target_buf->b_localdir == NULL ? NULL : xstrdup(target_buf->b_localdir);
+    cs->tp_localdir = tp->tp_localdir == NULL ? NULL : xstrdup(tp->tp_localdir);
   }
 }
 
@@ -415,48 +412,48 @@ static void ctx_dirs_save(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf)
 /// kCtxKeepDirs (and `globaldir` set by `:cd` with 'autochdir').
 static void ctx_dirs_restore(CtxSwitch *cs)
 {
-  cwd_win = cs->cs_cwd_win;
-  if (cs->cs_globaldir != NULL) {
+  cwd_win = cs->cwd_win;
+  if (cs->globaldir != NULL) {
     char cwd[MAXPATHL];
     refresh_cwd(cwd);  // A raw chdir sets `globaldir`: undo that too.
     xfree(globaldir);
-    globaldir = cs->cs_globaldir;
-    cs->cs_globaldir = NULL;
+    globaldir = cs->globaldir;
+    cs->globaldir = NULL;
   }
-  if (cs->cs_flags & kCtxKeepDirs) {
+  if (cs->flags & kCtxKeepDirs) {
     // Restore the saved scope-local dirs, unless their owner is gone.
-    win_T *wp = handle_get_window(cs->cs_new_curwin);
+    win_T *wp = handle_get_window(cs->new_curwin);
     if (wp != NULL) {
       xfree(wp->w_localdir);
-      wp->w_localdir = cs->cs_w_localdir;
+      wp->w_localdir = cs->w_localdir;
     } else {
-      xfree(cs->cs_w_localdir);
+      xfree(cs->w_localdir);
     }
-    buf_T *buf = bufref_valid(&cs->cs_new_curbuf) ? cs->cs_new_curbuf.br_buf : NULL;
+    buf_T *buf = bufref_valid(&cs->new_curbuf) ? cs->new_curbuf.br_buf : NULL;
     if (buf != NULL) {
       xfree(buf->b_localdir);
-      buf->b_localdir = cs->cs_b_localdir;
+      buf->b_localdir = cs->b_localdir;
     } else {
-      xfree(cs->cs_b_localdir);
+      xfree(cs->b_localdir);
     }
     tabpage_T *tp = NULL;
     FOR_ALL_TABS(tp2) {
-      if (tp2->handle == cs->cs_dirs_tab) {
+      if (tp2->handle == cs->dirs_tab) {
         tp = tp2;
       }
     }
     if (tp != NULL) {
       xfree(tp->tp_localdir);
-      tp->tp_localdir = cs->cs_tp_localdir;
+      tp->tp_localdir = cs->tp_localdir;
     } else {
-      xfree(cs->cs_tp_localdir);
+      xfree(cs->tp_localdir);
     }
-    cs->cs_w_localdir = cs->cs_b_localdir = cs->cs_tp_localdir = NULL;
+    cs->w_localdir = cs->b_localdir = cs->tp_localdir = NULL;
   }
-  if (!(cs->cs_flags & (kCtxKeepCwd | kCtxKeepDirs)) && cs->cs_fnames_gen == fnames_dir_gen(NULL)) {
+  if (!(cs->flags & (kCtxKeepCwd | kCtxKeepDirs)) && cs->fnames_gen == fnames_dir_gen(NULL)) {
     return;  // Nvim did not change CWD.
   }
-  if (!(cs->cs_acd && do_autochdir())) {
+  if (!(cs->acd && do_autochdir())) {
     update_cwd(kCdCauseOther);
   }
 }
@@ -465,7 +462,7 @@ static void ctx_dirs_restore(CtxSwitch *cs)
 /// filenames are "stale".
 bool ctx_cwd_changed(const CtxSwitch *cs)
 {
-  return cs->cs_fnames_gen != fnames_dir_gen(NULL);
+  return cs->fnames_gen != fnames_dir_gen(NULL);
 }
 
 /// Return true if `win` is an active entry in ctx_win[] (the pool of temporary scratch windows).
@@ -508,7 +505,7 @@ static win_T *ctx_win_prep(CtxSwitch *cs, buf_T *buf)
   }
   win_T *cw_win = ctx_win[idx].cw_win;
   ctx_win[idx].cw_used = true;
-  cs->cs_ctxwin_idx = idx;
+  cs->ctxwin_idx = idx;
 
   cw_win->w_buffer = buf;
   cw_win->w_s = &buf->b_s;
@@ -533,7 +530,7 @@ static win_T *ctx_win_prep(CtxSwitch *cs, buf_T *buf)
 /// @return  the removed autocmd window.
 static win_T *ctx_win_rest(CtxSwitch *cs)
 {
-  win_T *cwp = ctx_win[cs->cs_ctxwin_idx].cw_win;
+  win_T *cwp = ctx_win[cs->ctxwin_idx].cw_win;
 
   // Find `cwp`, it can't be closed, but it may be in another tab page.
   // Do not trigger autocommands here.
@@ -556,7 +553,7 @@ win_found:
   pmap_del(int)(&window_handles, curwin->handle, NULL);
 
   // Mark window as "not used", but don't free, it can be used again.
-  ctx_win[cs->cs_ctxwin_idx].cw_used = false;
+  ctx_win[cs->ctxwin_idx].cw_used = false;
 
   if (!valid_tabpage_win(curtab)) {
     // no valid window in current tabpage
@@ -602,10 +599,11 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
   assert(((wp == NULL) != (buf == NULL)) || (wp == NULL && (flags & kCtxKeepDirs)));
   assert(buf == NULL || tp == NULL);  // a buffer target never switches tabpage
   CLEAR_POINTER(cs);
-  cs->cs_flags = flags;
-  cs->cs_mode = buf != NULL ? kCtxSwitchBuf : wp != NULL ? kCtxSwitchWin : kCtxSwitchDirs;
-  cs->cs_ctxwin_idx = -1;
-  if (cs->cs_mode == kCtxSwitchDirs) {
+  cs->flags = flags;
+  cs->mode = buf != NULL ? kCtxSwitchBuf : wp != NULL ? kCtxSwitchWin : kCtxSwitchDirs;
+  cs->ctxwin_idx = -1;
+  cs->saved_curwin = _ctx_saved_curwin;
+  if (cs->mode == kCtxSwitchDirs) {
     wp = curwin;  // No target: "switch" to curwin, i.e. stay put.
   }
 
@@ -625,22 +623,22 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
   }
 
   if ((flags & kCtxValidate) && wp != NULL) {
-    cs->cs_target_win = wp->handle;
-    cs->cs_target_old_pos = wp->w_cursor;
+    cs->target_win = wp->handle;
+    cs->target_old_pos = wp->w_cursor;
   }
   ctx_dirs_save(cs, wp, tp == NULL ? curtab : tp, buf);
 
   // Save the current state.
-  cs->cs_curwin = curwin->handle;
-  cs->cs_curwin_xtab = !win_valid(curwin);
-  cs->cs_prevwin = prevwin == NULL ? 0 : prevwin->handle;
-  cs->cs_same_win = wp == curwin;
+  cs->curwin = curwin->handle;
+  cs->curwin_xtab = !win_valid(curwin);
+  cs->prevwin = prevwin == NULL ? 0 : prevwin->handle;
+  cs->same_win = wp == curwin;
   if (bt_prompt(curbuf)) {
-    cs->cs_prompt_insert = curbuf->b_prompt_insert;
+    cs->prompt_insert = curbuf->b_prompt_insert;
   }
-  if (!cs->cs_same_win) {
+  if (!cs->same_win) {
     // Disable Visual selection, because redrawing may fail.
-    cs->cs_visual_active = Visual.active;
+    cs->visual_active = Visual.active;
     Visual.active = false;
   }
 
@@ -648,7 +646,7 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
     block_autocmds();
   }
   if (tp != NULL) {
-    cs->cs_curtab = curtab;
+    cs->curtab = curtab;
     if (flags & kCtxNoDisplay) {
       unuse_tabpage(curtab);
       use_tabpage(tp);
@@ -674,18 +672,17 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
   }
   curwin = wp;
   curbuf = curwin->w_buffer;
-  cs->cs_new_curwin = curwin->handle;
-  set_bufref(&cs->cs_new_curbuf, curbuf);
+  cs->new_curwin = curwin->handle;
+  set_bufref(&cs->new_curbuf, curbuf);
   if (buf != NULL && curbuf->b_localdir != NULL && !is_autochdir()) {  // 'acd' overrides :bcd.
     cwd_win = 0;
     update_cwd(kCdCauseOther);
   } else if (cwd_win == 0) {
-    cwd_win = cs->cs_curwin;
+    cwd_win = cs->curwin;
   }
 
-  if (cs->cs_mode == kCtxSwitchBuf && cs->cs_new_curwin != cs->cs_curwin) {
-    _ctx_saved_curwin = _ctx_switch_depth == 0 ? cs->cs_curwin : _ctx_saved_curwin;
-    _ctx_switch_depth++;
+  if (cs->mode == kCtxSwitchBuf && cs->new_curwin != cs->curwin && _ctx_saved_curwin == 0) {
+    _ctx_saved_curwin = cs->curwin;
   }
   if (flags & kCtxValidate) {
     check_cursor(curwin);
@@ -696,8 +693,8 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
 /// Restores curwin/curbuf and prevwin. If the saved window no longer exists, enters `fallback`.
 static void ctx_restore_curwin(CtxSwitch *cs, win_T *fallback)
 {
-  win_T *save_curwin = cs->cs_curwin_xtab ? handle_get_window(cs->cs_curwin)
-                                          : win_find_by_handle(cs->cs_curwin);
+  win_T *save_curwin = cs->curwin_xtab ? handle_get_window(cs->curwin)
+                                       : win_find_by_handle(cs->curwin);
   if (save_curwin == NULL) {
     save_curwin = fallback;  // Hmm, original window disappeared.
   }
@@ -705,7 +702,7 @@ static void ctx_restore_curwin(CtxSwitch *cs, win_T *fallback)
     curwin = save_curwin;
     curbuf = curwin->w_buffer;
   }
-  prevwin = win_find_by_handle(cs->cs_prevwin);
+  prevwin = win_find_by_handle(cs->prevwin);
 }
 
 /// Undoes ctx_switch(): restores the previous location (if possible) and the kept state.
@@ -722,27 +719,27 @@ static void ctx_restore_curwin(CtxSwitch *cs, win_T *fallback)
 /// Legacy: restore_win()/restore_win_noblock(), aucmd_restbuf(), win_execute_after().
 void ctx_restore(CtxSwitch *cs)
 {
-  if (cs->cs_mode == kCtxSwitchNone) {
+  if (cs->mode == kCtxSwitchNone) {
     return;  // zero-initialized: ctx_switch() was never called on `cs`.
   }
 
-  if (cs->cs_mode == kCtxSwitchWin) {
+  if (cs->mode == kCtxSwitchWin) {
     // Window target: restore tabpage and curwin.
-    if (cs->cs_curtab != NULL && valid_tabpage(cs->cs_curtab)) {
-      if (cs->cs_flags & kCtxNoDisplay) {
+    if (cs->curtab != NULL && valid_tabpage(cs->curtab)) {
+      if (cs->flags & kCtxNoDisplay) {
         win_T *const old_tp_curwin = curtab->tp_curwin;
 
         unuse_tabpage(curtab);
         // Don't change the curwin of the tabpage we temporarily visited.
         curtab->tp_curwin = old_tp_curwin;
-        use_tabpage(cs->cs_curtab);
+        use_tabpage(cs->curtab);
       } else {
-        goto_tabpage_tp(cs->cs_curtab, false, false);
+        goto_tabpage_tp(cs->curtab, false, false);
       }
     }
 
     ctx_restore_curwin(cs, NULL);
-  } else if (cs->cs_ctxwin_idx >= 0) {
+  } else if (cs->ctxwin_idx >= 0) {
     win_T *cwp = ctx_win_rest(cs);
 
     ctx_restore_curwin(cs, firstwin);
@@ -750,7 +747,7 @@ void ctx_restore(CtxSwitch *cs)
     // Pairs with the leaving_window() in ctx_switch().
     entering_window(curwin);
     if (bt_prompt(curbuf)) {
-      curbuf->b_prompt_insert = cs->cs_prompt_insert;
+      curbuf->b_prompt_insert = cs->prompt_insert;
     }
 
     vars_clear(&cwp->w_vars->dv_hashtab);         // free all w: variables
@@ -761,17 +758,17 @@ void ctx_restore(CtxSwitch *cs)
       curwin->w_topline = curbuf->b_ml.ml_line_count;
       curwin->w_topfill = 0;
     }
-  } else if (cs->cs_mode == kCtxSwitchBuf) {
+  } else if (cs->mode == kCtxSwitchBuf) {
     // Restore the buffer previously edited by curwin.
-    if (curwin->handle == cs->cs_new_curwin
-        && curbuf != cs->cs_new_curbuf.br_buf
-        && bufref_valid(&cs->cs_new_curbuf)
-        && cs->cs_new_curbuf.br_buf->b_ml.ml_mfp != NULL) {
+    if (curwin->handle == cs->new_curwin
+        && curbuf != cs->new_curbuf.br_buf
+        && bufref_valid(&cs->new_curbuf)
+        && cs->new_curbuf.br_buf->b_ml.ml_mfp != NULL) {
       if (curwin->w_s == &curbuf->b_s) {
-        curwin->w_s = &cs->cs_new_curbuf.br_buf->b_s;
+        curwin->w_s = &cs->new_curbuf.br_buf->b_s;
       }
       curbuf->b_nwindows--;
-      curbuf = cs->cs_new_curbuf.br_buf;
+      curbuf = cs->new_curbuf.br_buf;
       curwin->w_buffer = curbuf;
       curbuf->b_nwindows++;
     }
@@ -779,10 +776,10 @@ void ctx_restore(CtxSwitch *cs)
     ctx_restore_curwin(cs, NULL);
   }  // Else: only save CWD state.
 
-  if (!cs->cs_same_win) {
-    Visual.active = cs->cs_visual_active;
+  if (!cs->same_win) {
+    Visual.active = cs->visual_active;
   }
-  if (cs->cs_mode == kCtxSwitchBuf) {
+  if (cs->mode == kCtxSwitchBuf) {
     check_cursor(curwin);  // just in case lines got deleted
     if (Visual.active) {
       check_pos(curbuf, &Visual.start);
@@ -790,14 +787,14 @@ void ctx_restore(CtxSwitch *cs)
   }
 
   // Release what ctx_switch() engaged (any target kind).
-  if (cs->cs_flags & kCtxNoEvents) {
+  if (cs->flags & kCtxNoEvents) {
     unblock_autocmds();
   }
   ctx_dirs_restore(cs);
-  if (cs->cs_flags & kCtxValidate) {
+  if (cs->flags & kCtxValidate) {
     // Update the status line if the cursor moved in the target window.
-    win_T *const wp = win_find_by_handle(cs->cs_target_win);
-    if (wp != NULL && !equalpos(cs->cs_target_old_pos, wp->w_cursor)) {
+    win_T *const wp = win_find_by_handle(cs->target_win);
+    if (wp != NULL && !equalpos(cs->target_old_pos, wp->w_cursor)) {
       wp->w_redr_status = true;
     }
     // In case the code moved the cursor or changed the Visual area, check it is valid.
@@ -806,9 +803,5 @@ void ctx_restore(CtxSwitch *cs)
       check_pos(curbuf, &Visual.start);
     }
   }
-  if (cs->cs_mode == kCtxSwitchBuf && cs->cs_new_curwin != cs->cs_curwin) {
-    assert(_ctx_switch_depth > 0);
-    _ctx_switch_depth--;
-    _ctx_saved_curwin = _ctx_switch_depth == 0 ? 0 : _ctx_saved_curwin;
-  }
+  _ctx_saved_curwin = cs->saved_curwin;
 }

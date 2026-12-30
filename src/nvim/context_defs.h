@@ -118,30 +118,31 @@ enum {
 
 /// Context before a temporary switch of current window/buffer. Undone by ctx_restore().
 typedef struct {
-  CtxSwitchFlags cs_flags;    ///< kCtx* flags of the switch
-  int cs_mode;                ///< kCtxSwitch* (what was switched)
+  CtxSwitchFlags flags;    ///< kCtx* flags of the switch
+  int mode;                ///< kCtxSwitch* (what was switched)
   // Saved location:
-  handle_T cs_curwin;         ///< saved curwin
-  bool cs_curwin_xtab;        ///< cs_curwin was outside curtab (e.g. for cross-tab 'statusline').
-  handle_T cs_prevwin;        ///< saved prevwin (ctx_switch())
-  tabpage_T *cs_curtab;       ///< saved curtab (NULL: tabpage unchanged)
-  bool cs_same_win;           ///< Visual.active was not reset
-  bool cs_visual_active;      ///< saved Visual.active
-  int cs_prompt_insert;       ///< saved b_prompt_insert
+  handle_T curwin;         ///< saved curwin
+  bool curwin_xtab;        ///< `cs.curwin` was outside curtab (e.g. for cross-tab 'statusline').
+  handle_T prevwin;        ///< saved prevwin (ctx_switch())
+  handle_T saved_curwin;   ///< saved `_ctx_saved_curwin`
+  tabpage_T *curtab;       ///< saved curtab (NULL: tabpage unchanged)
+  bool same_win;           ///< Visual.active was not reset
+  bool visual_active;      ///< saved Visual.active
+  int prompt_insert;       ///< saved b_prompt_insert
   // Temporary location (ctx_switch()):
-  handle_T cs_new_curwin;     ///< ID of new curwin
-  bufref_T cs_new_curbuf;     ///< new curbuf
-  int cs_ctxwin_idx;          ///< "autocmd" window in the ctx_win pool, or -1.
+  handle_T new_curwin;     ///< ID of new curwin
+  bufref_T new_curbuf;     ///< new curbuf
+  int ctxwin_idx;          ///< "autocmd" window in the ctx_win pool, or -1.
   // Target tracking (kCtxValidate):
-  handle_T cs_target_win;     ///< the window switched to
-  pos_T cs_target_old_pos;    ///< its cursor before the switch
+  handle_T target_win;     ///< the window switched to
+  pos_T target_old_pos;    ///< its cursor before the switch
   // State kept across the switch (see ctx_dirs_save()):
-  handle_T cs_cwd_win;        ///< Saved `cwd_win`.
-  unsigned cs_fnames_gen;     ///< fnames_dir_gen(): ctx_restore() updates CWD if it changed.
-  bool cs_acd;                ///< 'autochdir' decides CWD of the restored context.
-  char *cs_globaldir;         ///< Saved globaldir (kCtxKeepDirs or 'autochdir').
-  handle_T cs_dirs_tab;       ///< kCtxKeepDirs: tabpage that owns cs_tp_localdir.
-  char *cs_w_localdir;        ///< kCtxKeepDirs: saved w_localdir of the target window.
-  char *cs_b_localdir;        ///< kCtxKeepDirs: saved b_localdir of the target buffer.
-  char *cs_tp_localdir;       ///< kCtxKeepDirs: saved tp_localdir.
+  handle_T cwd_win;        ///< Saved `cwd_win`.
+  unsigned fnames_gen;     ///< fnames_dir_gen(): ctx_restore() updates CWD if it changed.
+  bool acd;                ///< 'autochdir' decides CWD of the restored context.
+  char *globaldir;         ///< Saved globaldir (kCtxKeepDirs or 'autochdir').
+  handle_T dirs_tab;       ///< kCtxKeepDirs: tabpage that owns `cs.tp_localdir`.
+  char *w_localdir;        ///< kCtxKeepDirs: saved w_localdir of the target window.
+  char *b_localdir;        ///< kCtxKeepDirs: saved b_localdir of the target buffer.
+  char *tp_localdir;       ///< kCtxKeepDirs: saved tp_localdir.
 } CtxSwitch;

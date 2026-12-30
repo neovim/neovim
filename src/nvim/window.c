@@ -803,14 +803,14 @@ void win_set_buf(win_T *win, buf_T *buf, Error *err)
     win_ok = ctx_switch(&switchwin, win, tab, NULL, kCtxNoDisplay | kCtxKeepCwd);
     if (win_ok) {
       const int save_acd = p_acd;
-      if (!switchwin.cs_same_win) {
+      if (!switchwin.same_win) {
         // Temporarily disable 'autochdir' when setting buffer in another window.
         p_acd = false;
       }
 
       do_buffer(DOBUF_GOTO, DOBUF_FIRST, FORWARD, buf->b_fnum, 0);
 
-      if (!switchwin.cs_same_win) {
+      if (!switchwin.same_win) {
         p_acd = save_acd;
       }
     }
