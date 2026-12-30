@@ -62,9 +62,6 @@
 
 #include "context.c.generated.h"
 
-/// Nesting depth of ctx_switch() calls that changed curwin.
-static int _ctx_switch_depth = 0;
-
 /// curwin saved by the outermost curwin-changing ctx_switch() (0: none).
 static handle_T _ctx_saved_curwin = 0;
 
@@ -605,6 +602,7 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
   cs->flags = flags;
   cs->mode = buf != NULL ? kCtxSwitchBuf : wp != NULL ? kCtxSwitchWin : kCtxSwitchDirs;
   cs->ctxwin_idx = -1;
+  cs->saved_curwin = _ctx_saved_curwin;
   if (cs->mode == kCtxSwitchDirs) {
     wp = curwin;  // No target: "switch" to curwin, i.e. stay put.
   }
@@ -683,9 +681,8 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
     cwd_win = cs->curwin;
   }
 
-  if (cs->mode == kCtxSwitchBuf && cs->new_curwin != cs->curwin) {
-    _ctx_saved_curwin = _ctx_switch_depth == 0 ? cs->curwin : _ctx_saved_curwin;
-    _ctx_switch_depth++;
+  if (cs->mode == kCtxSwitchBuf && cs->new_curwin != cs->curwin && _ctx_saved_curwin == 0) {
+    _ctx_saved_curwin = cs->curwin;
   }
   if (flags & kCtxValidate) {
     check_cursor(curwin);
@@ -806,9 +803,5 @@ void ctx_restore(CtxSwitch *cs)
       check_pos(curbuf, &Visual.start);
     }
   }
-  if (cs->mode == kCtxSwitchBuf && cs->new_curwin != cs->curwin) {
-    assert(_ctx_switch_depth > 0);
-    _ctx_switch_depth--;
-    _ctx_saved_curwin = _ctx_switch_depth == 0 ? 0 : _ctx_saved_curwin;
-  }
+  _ctx_saved_curwin = cs->saved_curwin;
 }
