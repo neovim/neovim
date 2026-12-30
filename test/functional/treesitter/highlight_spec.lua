@@ -1185,10 +1185,34 @@ describe('treesitter highlighting (C)', function()
             vim.treesitter.start(0, 'c')
             return vim.api.nvim_win_text_height(0, { start_row = 1, end_row = 1 }).all
           end
-          local h = height('')
+          -- An override unused by this query must not widen the search.
+          q.add_directive('trim!', function() end, { force = true })
+          local h = height('(#offset! @c 0 1 0 -1)')
           local before = calls
           vim.treesitter.stop()
           return { h, before, height('(#offset! @c -1 0 0 0)') }
+        end)
+      )
+    end)
+
+    it('uses the current #set! handler when checking conceal', function()
+      eq(
+        { 1, 0 },
+        exec_lua(function()
+          vim.wo.wrap = false
+          local q = vim.treesitter.query
+          vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'int a;', 'int b;', '// hidden' })
+          q.set('c', 'highlights', '((comment) @c (#set! conceal_lines ""))')
+          vim.treesitter.start(0, 'c')
+          local function height(row)
+            return vim.api.nvim_win_text_height(0, { start_row = row, end_row = row }).all
+          end
+          local before = height(0)
+          q.add_directive('set!', function(_, _, _, _, metadata)
+            metadata.conceal_lines = ''
+            metadata[1] = { offset = { -1, 0, 0, 0 } }
+          end, { force = true })
+          return { before, height(1) }
         end)
       )
     end)

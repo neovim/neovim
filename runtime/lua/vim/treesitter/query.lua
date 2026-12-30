@@ -21,7 +21,6 @@ local builtin_directive_handlers
 ---@field lang string parser language name
 ---@field captures string[] list of (unique) capture names defined in query
 ---@field info vim.treesitter.QueryInfo query context (e.g. captures, predicates, directives)
----@field private _can_shift_back boolean?
 ---@field has_conceal_line boolean whether the query sets conceal_lines metadata
 ---@field has_conceal boolean whether the query can conceal text or override conceal
 ---@field has_combined_injections boolean whether the query contains combined injections
@@ -75,12 +74,6 @@ function Query:_process_patterns()
         end
         if vim.deep_equal(pattern, { 'set!', 'conceal_lines', '' }) then
           self.has_conceal_line = true
-        end
-        if
-          (pred_name == 'offset!' and (tonumber(pattern[3]) or 0) < 0)
-          or not builtin_directive_handlers[pred_name]
-        then
-          self._can_shift_back = true
         end
         -- Custom directives can set conceal metadata at either level.
         if
@@ -822,12 +815,22 @@ function M.add_predicate(name, handler, opts)
   predicate_handlers[name] = handler
 end
 
-local builtin_overridden = false
-
---- A capture after the requested rows may still affect them via a directive.
----@return boolean?
+--- A later node can affect an earlier row if a directive moves its capture.
+---@return boolean
 function Query:_can_shift_capture_back()
-  return builtin_overridden or self._can_shift_back
+  for _, pattern in pairs(self._processed_patterns) do
+    for _, directive in ipairs(pattern.directives) do
+      local handler = directive_handlers[directive[1]]
+      if handler == builtin_directive_handlers['offset!'] then
+        if (tonumber(directive[3]) or 0) < 0 then
+          return true
+        end
+      elseif handler ~= builtin_directive_handlers['set!'] then
+        return true
+      end
+    end
+  end
+  return false
 end
 
 --- Adds a new directive to be used in queries
@@ -856,10 +859,6 @@ function M.add_directive(name, handler, opts)
     error(string.format('Overriding existing directive %s', name))
   end
 
-  -- Overriding a built-in also affects queries that have already been parsed.
-  if builtin_directive_handlers[name] then
-    builtin_overridden = true
-  end
   directive_handlers[name] = handler
 end
 
