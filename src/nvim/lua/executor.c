@@ -22,6 +22,7 @@
 #include "nvim/change.h"
 #include "nvim/channel.h"
 #include "nvim/cmdexpand_defs.h"
+#include "nvim/context.h"
 #include "nvim/cursor.h"
 #include "nvim/drawscreen.h"
 #include "nvim/errors.h"
@@ -598,7 +599,10 @@ static int nlua_loop_poll(lua_State *lstate)
   bool fast_only = lua_toboolean(lstate, 2);
 
   MultiQueue *loop_events = fast_only ? main_loop.fast_events : main_loop.events;
+  CtxSwitch cs = { 0 };
+  ctx_switch(&cs, NULL, NULL, NULL, kCtxKeepWin);
   LOOP_PROCESS_EVENTS(&main_loop, loop_events, timeout);
+  ctx_restore(&cs);
 
   return 0;
 }

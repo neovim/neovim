@@ -2670,6 +2670,41 @@ describe('api/buf', function()
       )
     end)
 
+    it('window-switch during vim.wait()/wait()/:sleep does not change the context', function()
+      local other_win = api.nvim_open_win(0, false, { split = 'right' })
+      exec_lua(function()
+        local function switch_during(wait)
+          vim.schedule(function()
+            vim.api.nvim_set_current_win(other_win)
+          end)
+          wait()
+          return vim.api.nvim_get_current_win()
+        end
+        for _, wait in ipairs({
+          function()
+            vim.wait(9)
+          end,
+          function()
+            vim.fn.wait(9, 0)
+          end,
+          function()
+            vim.cmd.sleep('9m')
+          end,
+        }) do
+          local function check()
+            local win = vim.api.nvim_get_current_win()
+            assert(win ~= other_win and win == switch_during(wait))
+          end
+          vim.api.nvim_buf_call(vim.api.nvim_create_buf(false, true), check)
+          vim.api.nvim_win_call(0, check)
+        end
+        -- Without a temporary context, the switch persists.
+        assert(other_win == switch_during(function()
+          vim.wait(9)
+        end))
+      end)
+    end)
+
     it('preserves visual-mode, unless the callback ended it', function()
       -- Same-buffer: Visual survives untouched.
       command('normal! v')

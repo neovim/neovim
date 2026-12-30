@@ -2416,11 +2416,15 @@ static void f_wait(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
   // Flush screen updates before blocking.
   ui_flush();
 
+  CtxSwitch cs = { 0 };
   LOOP_PROCESS_EVENTS_UNTIL(&main_loop, main_loop.events, timeout,
-                            (tv_clear(&exprval),
+                            (ctx_restore(&cs),  // Evaluate the condition in the caller's context.
+                             tv_clear(&exprval),
                              eval_expr_typval(&expr, false, &argv, 0, &exprval) != OK)
                             || tv_get_number_chk(&exprval, &error)
-                            || called_emsg > called_emsg_before || error || got_int);
+                            || called_emsg > called_emsg_before || error || got_int
+                            || (ctx_switch(&cs, NULL, NULL, NULL, kCtxKeepWin), false));
+  ctx_restore(&cs);
 
   if (called_emsg > called_emsg_before || error) {
     rettv->vval.v_number = -3;

@@ -702,6 +702,32 @@ describe('cd during temp context-switch', function()
     eq({ 0, startdir }, { lwd(-1, -1, wbuf), cwd() })
   end)
 
+  it('tab switch during vim.wait() does not change CWD', function()
+    local windir, tabdir = join(startdir, directories.window), join(startdir, directories.tab)
+    local results = exec_lua(function()
+      vim.cmd('autocmd DirChanged * let g:dirs += [getcwd()]')
+      vim.g.dirs = {}
+      vim.cmd(('edit %s/f | tabnew %s/f'):format(windir, tabdir))
+      local tab_win = vim.api.nvim_get_current_win()
+      return vim.tbl_map(function(cmd)
+        vim.cmd(cmd)
+        vim.g.dirs = {}
+        return vim.api.nvim_buf_call(vim.api.nvim_create_buf(false, true), function()
+          vim.schedule(function()
+            vim.api.nvim_set_current_win(tab_win)
+          end)
+          vim.wait(9)
+          return { vim.fn.getcwd(), vim.g.dirs }
+        end)
+      end, {
+        'tabfirst | set autochdir',
+        ('set noautochdir | tablast | tcd %s | tabfirst | lcd %s'):format(tabdir, windir),
+      })
+    end)
+    -- DirChanged is triggered by the switch, but not by restoring the tabpage.
+    eq({ { windir, { tabdir } }, { windir, { tabdir } } }, results)
+  end)
+
   it('buffer names/statusline updated after switch back #41424', function()
     local screen = Screen.new(40, 8)
     local bufdir = join(startdir, directories.buffer)

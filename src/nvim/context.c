@@ -62,7 +62,7 @@
 
 #include "context.c.generated.h"
 
-/// Nesting depth of ctx_switch() calls that changed curwin.
+/// Nesting depth of ctx_switch() calls targeting a win/buf (incl. curwin).
 static int _ctx_switch_depth = 0;
 
 /// curwin saved by the outermost curwin-changing ctx_switch() (0: none).
@@ -391,7 +391,8 @@ static void ctx_dirs_save(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf)
   // Restored `globaldir` undoes a raw chdir while switched, but not one before.
   char cwd[MAXPATHL];
   bool known = (p_acd || (cs->cs_flags & kCtxKeepDirs)) && refresh_cwd(cwd) == OK;
-  if (known && globaldir != NULL && ((p_acd && wp != curwin) || (cs->cs_flags & kCtxKeepDirs))) {
+  bool may_acd = p_acd && (wp != curwin || (cs->cs_flags & kCtxKeepWin));
+  if (known && globaldir != NULL && (may_acd || (cs->cs_flags & kCtxKeepDirs))) {
     cs->cs_globaldir = xstrdup(globaldir);
   }
   if (known && is_autochdir()) {
@@ -583,7 +584,7 @@ win_T *ctx_saved_curwin(void)
 ///   current tabpage, or prepares a temporary "autocmd window" (never switches tabpage).
 ///   - Enters the buf-local :bcd dir, unless 'autochdir' is set.
 ///   - (Legacy: aucmd_prepbuf().)
-/// - Passing neither: only CWD state is saved; flags must include `kCtxKeepDirs`.
+/// - Passing neither: stays in curwin; flags must include `kCtxKeepDirs` or `kCtxKeepWin`.
 ///
 /// Vim compat (see `cwd_win`): the caller's CWD is used, except when targeting a :bcd `buf`.
 ///
@@ -598,15 +599,26 @@ win_T *ctx_saved_curwin(void)
 /// @return  false if switching failed (only possible for a window target).
 bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFlags flags)
 {
-  // Exactly one target, or none with kCtxKeepDirs (which only saves the CWD state).
-  assert(((wp == NULL) != (buf == NULL)) || (wp == NULL && (flags & kCtxKeepDirs)));
+  // Exactly one target, or none with kCtxKeepDirs/kCtxKeepWin.
+  assert(((wp == NULL) != (buf == NULL))
+         || (wp == NULL && (flags & (kCtxKeepDirs | kCtxKeepWin))));
   assert(buf == NULL || tp == NULL);  // a buffer target never switches tabpage
   CLEAR_POINTER(cs);
+  if (flags & kCtxKeepWin) {
+    if (_ctx_switch_depth == 0) {  // kCtxKeepWin is no-op at top level.
+      return true;
+    }
+    wp = curwin;
+    tp = curtab;
+  }
   cs->cs_flags = flags;
   cs->cs_mode = buf != NULL ? kCtxSwitchBuf : wp != NULL ? kCtxSwitchWin : kCtxSwitchDirs;
   cs->cs_ctxwin_idx = -1;
+  cs->cs_saved_curwin = _ctx_saved_curwin;
   if (cs->cs_mode == kCtxSwitchDirs) {
     wp = curwin;  // No target: "switch" to curwin, i.e. stay put.
+  } else {
+    _ctx_switch_depth++;
   }
 
   // Resolve the target window.  A buffer target prefers curwin, then a window already showing it in
@@ -683,9 +695,9 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
     cwd_win = cs->cs_curwin;
   }
 
-  if (cs->cs_mode == kCtxSwitchBuf && cs->cs_new_curwin != cs->cs_curwin) {
-    _ctx_saved_curwin = _ctx_switch_depth == 0 ? cs->cs_curwin : _ctx_saved_curwin;
-    _ctx_switch_depth++;
+  if (cs->cs_mode == kCtxSwitchBuf && cs->cs_new_curwin != cs->cs_curwin
+      && _ctx_saved_curwin == 0) {
+    _ctx_saved_curwin = cs->cs_curwin;
   }
   if (flags & kCtxValidate) {
     check_cursor(curwin);
@@ -737,7 +749,9 @@ void ctx_restore(CtxSwitch *cs)
         curtab->tp_curwin = old_tp_curwin;
         use_tabpage(cs->cs_curtab);
       } else {
+        block_autocmds();  // Avoid spurious DirChanged, OptionSet.
         goto_tabpage_tp(cs->cs_curtab, false, false);
+        unblock_autocmds();
       }
     }
 
@@ -806,9 +820,10 @@ void ctx_restore(CtxSwitch *cs)
       check_pos(curbuf, &Visual.start);
     }
   }
-  if (cs->cs_mode == kCtxSwitchBuf && cs->cs_new_curwin != cs->cs_curwin) {
+  _ctx_saved_curwin = cs->cs_saved_curwin;
+  if (cs->cs_mode != kCtxSwitchDirs) {
     assert(_ctx_switch_depth > 0);
     _ctx_switch_depth--;
-    _ctx_saved_curwin = _ctx_switch_depth == 0 ? 0 : _ctx_saved_curwin;
   }
+  cs->cs_mode = kCtxSwitchNone;
 }

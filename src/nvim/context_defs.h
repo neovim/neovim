@@ -99,13 +99,16 @@ typedef enum {
   /// explicit :cd/:tcd/:bcd (which otherwise persist).
   /// - Note: :lcd targeting a hidden buffer (temp window) is always discarded.
   kCtxKeepDirs = 2,
+  /// Restore curwin/curtab. Protects a temp context around event-processing (vim.wait(), :sleep).
+  /// Example: nvim_buf_call(buf, function() vim.wait(9) … end) => "…" runs in `buf`.
+  kCtxKeepWin = 4,
   /// Don't affect the display (no redraw; limits access to another tabpage).
-  kCtxNoDisplay = 4,
+  kCtxNoDisplay = 8,
   /// Block autocommands until ctx_restore().
-  kCtxNoEvents = 8,
+  kCtxNoEvents = 16,
   /// Validate cursor/Visual around the switch; update display (statusline) if the target window's
   /// cursor moved.
-  kCtxValidate = 16,
+  kCtxValidate = 32,
 } CtxSwitchFlags;
 
 /// What ctx_switch() switched (set internally).
@@ -124,6 +127,7 @@ typedef struct {
   handle_T cs_curwin;         ///< saved curwin
   bool cs_curwin_xtab;        ///< cs_curwin was outside curtab (e.g. for cross-tab 'statusline').
   handle_T cs_prevwin;        ///< saved prevwin (ctx_switch())
+  handle_T cs_saved_curwin;   ///< saved ctx_saved_curwin()
   tabpage_T *cs_curtab;       ///< saved curtab (NULL: tabpage unchanged)
   bool cs_same_win;           ///< Visual.active was not reset
   bool cs_visual_active;      ///< saved Visual.active

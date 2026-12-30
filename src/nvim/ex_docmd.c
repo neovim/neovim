@@ -6620,7 +6620,10 @@ void do_sleep(int64_t msec, bool hide_cursor)
   }
 
   ui_flush();  // flush before waiting
+  CtxSwitch cs = { 0 };
+  ctx_switch(&cs, NULL, NULL, NULL, kCtxKeepWin);
   LOOP_PROCESS_EVENTS_UNTIL(&main_loop, main_loop.events, msec, got_int);
+  ctx_restore(&cs);
 
   if (hide_cursor) {
     ui_busy_stop();
