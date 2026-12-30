@@ -73,6 +73,12 @@ describe('multibyte rendering', function()
     end
   end)
 
+  it('escapes Unicode line and paragraph separators #42549', function()
+    insert('a' .. fn.nr2char(0x2028) .. 'b' .. fn.nr2char(0x2029) .. 'c')
+    eq('a<2028>b<2029>c', fn.strtrans(api.nvim_get_current_line()))
+    eq(15, fn.virtcol('.'))
+  end)
+
   it('works with doublewidth char at end of line', function()
     feed('58a <esc>a馬<esc>')
     screen:expect([[
