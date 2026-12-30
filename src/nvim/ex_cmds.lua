@@ -952,7 +952,7 @@ M.cmds = {
   },
   {
     command = 'eval',
-    flags = bit.bor(EXTRA, NOTRLCOM, SBOXOK, BUFLOCK_OK, LOCK_OK),
+    flags = bit.bor(NEEDARG, EXTRA, NOTRLCOM, SBOXOK, BUFLOCK_OK, LOCK_OK),
     addr_type = 'ADDR_NONE',
     func = 'ex_eval',
   },

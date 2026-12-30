@@ -2626,10 +2626,6 @@ text...
 			these are hard to recognize and therefore not to be
 			used.
 
-			The command cannot be followed by "|" and another
-			command, since "|" is seen as part of the expression.
-
-
 :exe[cute] {expr1} ...					*:exe* *:execute*
 			Executes the string that results from the evaluation
 			of {expr1} as an Ex command.
