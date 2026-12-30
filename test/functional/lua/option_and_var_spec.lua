@@ -713,6 +713,13 @@ describe('lua stdlib', function()
         end)
       end)
 
+      it('allows integer items in comma-separated lists', function()
+        eq_exec_lua('best,8', function()
+          vim.opt.spellsuggest = { 'best', 8 }
+          return vim.o.spellsuggest
+        end)
+      end)
+
       it('allows setting tables with shortnames', function()
         eq_exec_lua('hello,world', function()
           vim.opt.wig = { 'hello', 'world' }
