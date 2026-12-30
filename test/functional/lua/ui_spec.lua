@@ -136,6 +136,11 @@ describe('vim.ui', function()
           { 'cmd.exe', '/c', 'start', '', 'C:/a^&b.pdf' },
           -- Not escaped: libuv quotes it.
           { 'cmd.exe', '/c', 'start', '', 'C:/a b&c.pdf' },
+          -- Quotes cannot end the quoting done by libuv.
+          { 'cmd.exe', '/c', 'start', '', 'C:/a^%22^&b^&^%22' },
+          { 'cmd.exe', '/c', 'start', '', 'C:/a b%22&c&%22' },
+          -- libuv does not quote other whitespace.
+          { 'cmd.exe', '/c', 'start', '', 'C:/a\f^&b' },
         },
         exec_lua(function()
           vim.fn.has = function(feat)
@@ -151,7 +156,14 @@ describe('vim.ui', function()
             }
           end
           local cmds = {} --- @type string[][]
-          for _, path in ipairs({ 'https://example.com/?q=&|<>^%!', 'C:/a&b.pdf', 'C:/a b&c.pdf' }) do
+          for _, path in ipairs({
+            'https://example.com/?q=&|<>^%!',
+            'C:/a&b.pdf',
+            'C:/a b&c.pdf',
+            'C:/a"&b&"',
+            'C:/a b"&c&"',
+            'C:/a\f&b',
+          }) do
             vim.ui.open(path)
             cmds[#cmds + 1] = captured
           end
