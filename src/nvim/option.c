@@ -3762,6 +3762,11 @@ Object optval_from_obj(OptIndex opt_idx, Object o, set_op_T op, bool *error)
     ga_init(&ga, sizeof(char *), 4);
     for (size_t ai = 0; ai < o.data.array.size; ai++) {
       Object item = o.data.array.items[ai];
+      char buf[NUMBUFLEN];
+      if (item.type == kObjectTypeInteger && !is_flaglist && !is_map) {
+        snprintf(buf, sizeof(buf), "%" PRId64, item.data.integer);
+        item = CSTR_AS_OBJ(buf);
+      }
       if (item.type != kObjectTypeString) {
         *error = true;
         GA_DEEP_CLEAR_PTR(&ga);
