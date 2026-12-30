@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "klib/kvec.h"
 #include "nvim/api/private/defs.h"
@@ -15,6 +16,7 @@ typedef struct {
   pos_T pos;         ///< Current cursor position (cache, see `mark`).
   uint32_t mark;     ///< Extmark id tracking `pos` across buffer edits.
   colnr_T curswant;  ///< Preferred column ("curswant"); -1 if unset.
+  uint64_t mc_serial;  ///< Creation number of this multicursor (0: not a multicursor).
 
   int visual_mode_eval;   ///< `b_visual_mode_eval` (visualmode()).
   visualinfo_T visual;    ///< (Cache) Previous Visual area (`'<`, `'>`, "gv").
@@ -40,6 +42,7 @@ typedef kvec_t(Context) ContextVec;
   .pos = { 0 }, \
   .mark = 0, \
   .curswant = -1, \
+  .mc_serial = 0, \
   .visual = { .vi_start = { 0 } }, \
   .visual_mode_eval = 0, \
   .op_start = { 0 }, \

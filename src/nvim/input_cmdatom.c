@@ -227,7 +227,8 @@ CmdOrigin atom_origin(void)
 {
   CmdOrigin origin = { .win = curwin, .pos = curwin->w_cursor,
                        .tick = buf_get_changedtick(curbuf), .maptick = maptick,
-                       .mcursor = mc_mark_at(curbuf, curwin->w_cursor, 0) };
+                       .mcursor = mc_mark_at(curbuf, curwin->w_cursor, 0),
+                       .mc_serial = mc_last_serial() };
   set_bufref(&origin.buf, curbuf);
   return origin;
 }

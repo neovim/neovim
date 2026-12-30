@@ -63,6 +63,7 @@ static void extmark_push_savepos(buf_T *buf, uint64_t mark, int undo_row, colnr_
     .type = kExtmarkSavePos,
     .data.savepos = {
       .mark = mark,
+      .mc_serial = mc_last_serial(),
       .undo_row = undo_row,
       .undo_col = undo_col,
       .redo_row = redo_row,
@@ -99,7 +100,8 @@ void extmark_set(buf_T *buf, uint32_t ns_id, uint32_t *idp, int row, colnr_T col
                              col);
       }
       if (mt_paired(old_mark) || end_row > -1) {
-        extmark_del_id(buf, ns_id, id);
+        // Replacing the mark preserves the cursor attached to its id.
+        extmark_del(buf, itr, old_mark, false);
       } else {
         assert(marktree_itr_valid(itr));
         if (old_mark.pos.row == row && old_mark.pos.col == col) {
@@ -129,16 +131,6 @@ void extmark_set(buf_T *buf, uint32_t ns_id, uint32_t *idp, int row, colnr_T col
   marktree_put(buf->b_marktree, mark, end_row, end_col, end_right_gravity);
   decor_state_invalidate(buf);
 
-  // Created inside an open undo block: record the position for redo. Undo leaves the mark where the
-  // splice replay puts it (it did not exist before the edit), but redo must re-apply the explicit
-  // position, else a mark over text that undo deleted never comes back.
-  if (created && !no_undo && !buf->b_u_synced) {
-    extmark_push_savepos(buf, mt_lookup_id(ns_id, id, false), -1, 0, row, col);
-    if (end_row > -1) {
-      extmark_push_savepos(buf, mt_lookup_id(ns_id, id, true), -1, 0, end_row, end_col);
-    }
-  }
-
 revised:
   if (decor_flags || decor.ext) {
     buf_put_decor(buf, decor, row, end_row > -1 ? end_row : row);
@@ -150,23 +142,33 @@ revised:
   }
 
   if (created) {
-    // A new multicursor extmark is a new cursor.
+    // Register the new cursor before recording its position for redo.
     mc_on_extmark_set(buf, ns_id, id, (pos_T){ .lnum = row + 1, .col = col });
+
+    // Undo leaves a new mark where the splice replay puts it. Redo must re-apply its
+    // explicit position, else a mark over text that undo deleted never comes back.
+    if (!no_undo && !buf->b_u_synced) {
+      extmark_push_savepos(buf, mt_lookup_id(ns_id, id, false), -1, 0, row, col);
+      if (end_row > -1) {
+        extmark_push_savepos(buf, mt_lookup_id(ns_id, id, true), -1, 0, end_row, end_col);
+      }
+    }
   }
 }
 
 /// Moves a raw mark back to a recorded position.
 ///
 /// @param revive Clear MT_FLAG_INVALID, if set: the associated text exists again.
-static void extmark_setraw(buf_T *buf, uint64_t mark, int row, colnr_T col, bool revive)
+static void extmark_setraw(buf_T *buf, const ExtmarkSavePos *pos, int row, colnr_T col, bool revive)
 {
   MarkTreeIter itr[1] = { 0 };
-  MTKey key = marktree_lookup(buf->b_marktree, mark, itr);
+  MTKey key = marktree_lookup(buf->b_marktree, pos->mark, itr);
   bool move = key.pos.row != row || key.pos.col != col;
   // Only an invalidated mark is revived; reviving a valid one would double-count its decor.
   bool invalid = revive && mt_invalid(key);
-  if (key.pos.row < 0 || (!move && !invalid)) {
-    return;  // Mark was deleted or no change needed
+  if (key.pos.row < 0 || (!move && !invalid)
+      || !mc_mark_valid(buf, key.ns, key.id, pos->mc_serial)) {
+    return;  // Mark was deleted, its cursor ID was reused, or no change is needed.
   }
 
   // Only the position before undo needs to be redrawn here,
@@ -210,6 +212,7 @@ bool extmark_del_id(buf_T *buf, uint32_t ns_id, uint32_t id)
   MTKey key = marktree_lookup_ns(buf->b_marktree, ns_id, id, false, itr);
   if (key.id) {
     extmark_del(buf, itr, key, false);
+    mc_on_extmark_del(buf, ns_id, id);
   }
 
   return key.id > 0;
@@ -512,6 +515,7 @@ void extmark_splice_delete(buf_T *buf, int l_row, colnr_T l_col, int u_row, coln
     if (copy && (only_copy || (uvp != NULL && op == kExtmarkUndo && !mt_no_undo(mark)))) {
       ExtmarkSavePos pos = {
         .mark = mt_lookup_key(mark),
+        .mc_serial = mc_last_serial(),
         .invalidated = invalidated,
         .undo_row = mark.pos.row,
         .undo_col = mark.pos.col,
@@ -551,10 +555,10 @@ void extmark_apply_undo(ExtmarkUndoObject undo_info, bool undo)
   } else if (undo_info.type == kExtmarkSavePos) {
     ExtmarkSavePos pos = undo_info.data.savepos;
     if (undo && pos.undo_row >= 0) {
-      extmark_setraw(curbuf, pos.mark, pos.undo_row, pos.undo_col, pos.invalidated);
+      extmark_setraw(curbuf, &pos, pos.undo_row, pos.undo_col, pos.invalidated);
     } else if (!undo && pos.redo_row >= 0) {
       // Redo an explicit extmark_set. The mark was valid when set, revive if undo invalidated it.
-      extmark_setraw(curbuf, pos.mark, pos.redo_row, pos.redo_col, true);
+      extmark_setraw(curbuf, &pos, pos.redo_row, pos.redo_col, true);
     }
   } else if (undo_info.type == kExtmarkMove) {
     ExtmarkMove move = undo_info.data.move;

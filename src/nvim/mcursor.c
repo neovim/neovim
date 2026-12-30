@@ -40,6 +40,7 @@
 #include "nvim/log.h"
 #include "nvim/lua/executor.h"
 #include "nvim/macros_defs.h"
+#include "nvim/map_defs.h"
 #include "nvim/mark.h"
 #include "nvim/marktree.h"
 #include "nvim/mbyte.h"
@@ -117,6 +118,7 @@ typedef struct {
 static struct {
   CmdOrigin origin;  ///< State at session start: the session's atoms diff against it.
   kvec_t(McInsPreview) previews;  ///< Per-cursor previews.
+  uint64_t preview_serial;  ///< Latest cursor creation number at preview setup.
   bool active;      ///< Current insert-session is cascading.
   bool first;       ///< Entry-command not yet cascaded (no span pushed yet).
   bool restart;     ///< Restart the capture when completion ends.
@@ -140,8 +142,15 @@ static handle_T mc_vsel_buf;
 /// Primary cursor's current insert span deleted a line break (BS/CTRL-U at col 0).
 static bool mc_ins_joined;
 /// The mcursors, in creation order. Each is a Context snapshot: an extmark-tracked position
-/// plus editor state (registers) scoped to that cursor.
+/// plus editor state (registers) scoped to that cursor. Deleted slots have mark = buf = 0.
 static ContextVec mc_cursors = KV_INITIAL_VALUE;
+/// (buffer, mark) -> one-based slot in mc_cursors. Only live cursors are indexed.
+static Map(int64_t, int64_t) mc_slots = MAP_INIT;
+/// Cursor creation number, monotonic across sessions because extmark ids can be reused.
+static uint64_t mc_serial;
+/// The replay sandbox iterates mc_cursors. Preview edits also set v:cascading but only
+/// iterate mc_ins_span.previews.
+static bool mc_iterating;
 
 void mc_init(void)
 {
@@ -203,7 +212,35 @@ static uint32_t mc_session_ns(void)
 /// Number of mcursors, excluding the primary cursor. 0: no multicursor session.
 size_t mc_count(void)
 {
-  return kv_size(mc_cursors);
+  return map_size(&mc_slots);
+}
+
+static int64_t mc_key(handle_T buf, uint32_t mark)
+{
+  return ((int64_t)buf << 32) | mark;
+}
+
+static Context *mc_find(buf_T *buf, uint32_t mark)
+{
+  const int64_t slot = map_get(int64_t, int64_t)(&mc_slots, mc_key(buf->handle, mark));
+  return slot == 0 ? NULL : &kv_A(mc_cursors, slot - 1);
+}
+
+static void mc_index(size_t i)
+{
+  const Context *ctx = &kv_A(mc_cursors, i);
+  map_put(int64_t, int64_t)(&mc_slots, mc_key(ctx->buf, ctx->mark), (int64_t)i + 1);
+}
+
+/// Frees a cursor immediately. ctx_free() resets the slot for mc_compact().
+static bool mc_remove(handle_T buf, uint32_t mark)
+{
+  const int64_t slot = map_del(int64_t, int64_t)(&mc_slots, mc_key(buf, mark), NULL);
+  if (slot == 0) {
+    return false;
+  }
+  ctx_free(&kv_A(mc_cursors, slot - 1));
+  return true;
 }
 
 /// Formats the multicursor 'showcmd' indicator ("=3× ") into `buf`.
@@ -211,11 +248,11 @@ size_t mc_count(void)
 /// @return  Length in bytes; 0 (buf="") if there are no cursors.
 size_t mc_showcmd(char *buf, size_t size)
 {
-  if (kv_size(mc_cursors) == 0) {
+  if (mc_count() == 0) {
     buf[0] = NUL;
     return 0;
   }
-  return (size_t)snprintf(buf, size, "%s%zu× ", mc_following() ? "=" : "", kv_size(mc_cursors));
+  return (size_t)snprintf(buf, size, "%s%zu× ", mc_following() ? "=" : "", mc_count());
 }
 
 /// True during a replay (v:cascading): re-executing keys internally, not new user input.
@@ -245,6 +282,7 @@ static void mc_track_upd(buf_T *buf, uint32_t *mark, pos_T pos)
 static void mc_sandbox_enter(McSandbox *sb, bool save_regs)
 {
   assert(!mc_replaying());
+  mc_iterating = true;
   set_vim_var_bool(VV_CASCADING, kBoolVarTrue);  // Capture hooks ignore keys fed in the sandbox.
   sb->primary = (Context)CONTEXT_INIT;
   // Change/Visual marks and counts belong to the primary cursor's (already executed) operation.
@@ -297,6 +335,7 @@ static void mc_sandbox_leave(McSandbox *sb)
   }
   ctx_free(&sb->primary);
   set_vim_var_bool(VV_CASCADING, kBoolVarFalse);
+  mc_iterating = false;
 }
 
 /// Loads cursor `ctx` to replay (or dry-run) `atom` there. Drops a cursor that cannot replay (e.g.
@@ -379,6 +418,9 @@ static void mc_execute(size_t cursoridx, size_t atomidx, uint32_t overlap)
   const uint64_t beeps = did_beep;
   const varnumber_T tick = buf_get_changedtick(curbuf);
   nvim_feedkeys(cstr_as_string(atom.keys), cstr_as_string(atom.remap ? "ix" : "nix"), false);
+  if (ctx.buf != curbuf->handle) {
+    return;  // A replayed mapping switched buffers. Mark ids are local to the buffer.
+  }
 
   if (atom.type == kAInsertSpan && mc_ins_span.first && did_beep != beeps
       && buf_get_changedtick(curbuf) == tick) {
@@ -426,12 +468,14 @@ static void mc_execute(size_t cursoridx, size_t atomidx, uint32_t overlap)
   kv_A(mc_cursors, cursoridx) = ctx;  // Update the cursor info.
 }
 
-/// Runs the cascade: replays queued atoms (g_atoms) at every cursor, as one batch.
-static void mc_cascade(void)
+/// Replays queued atoms (g_atoms) at every cursor, as one batch.
+///
+/// @param edits  The batch contains at least one non-motion atom.
+static void mc_cascade(bool edits)
 {
   assert(kv_size(g_atoms) >= 1);
   const CmdOrigin *origin = &kv_A(g_atoms, 0).origin;
-  assert(kv_size(mc_cursors) > 0);
+  assert(mc_count() > 0);
   assert(!mc_replaying());
 
   // Consume a pending interrupt: CTRL-C already did its job, it should not also abort the replays.
@@ -440,21 +484,15 @@ static void mc_cascade(void)
 
   // Merge overlapping cursors before replaying an edit. Not for pure-motion cascades ("q=" follow):
   // an overlap with the primary is transient, that cursor is about to make the same move.
-  bool edits = false;
-  for (size_t i = 0; i < kv_size(g_atoms); i++) {
-    edits |= kv_A(g_atoms, i).type != kAMotion;
-  }
   if (edits) {
     mc_cleanup(true, NULL, 0);
-    if (kv_size(mc_cursors) == 0) {
-      atoms_free(&g_atoms);
+    if (mc_count() == 0) {
       return;
     }
   }
 
   // Primary-overlapping cursor (if any). Replay is skipped.
-  const uint32_t overlap = mc_cur_resolve(origin->buf.br_fnum, origin->mcursor, NULL)
-                           ? origin->mcursor : 0;
+  const uint32_t overlap = mc_overlap(origin);
   if (overlap != 0) {  // Sync to primary, edit may have displaced it. #42081
     uint32_t mark = overlap;
     mc_mark_upd(curbuf, &mark, curwin->w_cursor);
@@ -480,6 +518,9 @@ static void mc_cascade(void)
         goto done;
       }
       mc_execute(ci, ai, overlap);
+      if (sb.primary.buf != curbuf->handle) {
+        goto done;
+      }
     }
   }
 done:
@@ -487,9 +528,9 @@ done:
   const handle_T bufnr = sb.primary.buf;  // mc_sandbox_leave() frees `sb.primary`.
   mc_sandbox_leave(&sb);
 
-  mc_cleanup(true, &curwin->w_cursor, overlap);
-  if (handle_get_buffer(bufnr) == curbuf && !curbuf->b_u_synced
-      && curbuf->b_u_newhead != NULL) {
+  const bool same_buf = handle_get_buffer(bufnr) == curbuf;
+  mc_cleanup(true, same_buf ? &curwin->w_cursor : NULL, overlap);
+  if (same_buf && !curbuf->b_u_synced && curbuf->b_u_newhead != NULL) {
     // Store the primary's post-cascade position in the still-open undo block; redo restores it.
     curbuf->b_u_newhead->uh_cursor_after = curwin->w_cursor;
   }
@@ -503,28 +544,71 @@ done:
 /// @param follow  Follow-mode ("q=") when the queued motions ran.
 void mc_clock_edge(bool map_edit, bool map_moved, bool follow)
 {
-  if ((map_edit || (follow && map_moved && !Visual.active))
-      && !atom_composite_queued() && kv_size(g_atoms) == 0
-      && atom_composite_active() && mc_buf_has_cursors(curbuf)) {
-    // XXX: Fallback to LHS-replay if the mapping edited the buffer or moved the cursor (in
-    // follow-mode) via :norm/Lua/… (thus no atom was captured/queued).
+  if (kv_size(g_atoms) == 0 && (map_edit || (follow && map_moved && !Visual.active))
+      && !atom_composite_queued() && atom_composite_active() && mc_buf_has_cursors(curbuf)) {
+    // Replay the LHS if a mapping edited or moved via :normal or Lua without queuing an atom.
     atom_lhs_replay_queue();
-  }
-  if (mc_buf_has_cursors(curbuf) && kv_size(g_atoms) > 0) {
-    bool has_edit = map_edit;
-    for (size_t i = 0; !has_edit && i < kv_size(g_atoms); i++) {
-      has_edit = kv_A(g_atoms, i).type != kAMotion;
+    mc_cascade(true);  // kAComp
+  } else if (kv_size(g_atoms) > 0) {
+    // A mapping may have already applied its edits, leaving only motions to replay.
+    bool edits = false;
+    for (size_t i = 0; !edits && i < kv_size(g_atoms); i++) {
+      edits = kv_A(g_atoms, i).type != kAMotion;
     }
-    if (has_edit || follow
-        // Cascade if a mapping left a selection open ("nn x w<Cmd>norm! viw<CR>").
-        || Visual.active) {
-      mc_cascade();
+    if ((edits || map_edit || follow || Visual.active) && mc_buf_has_cursors(curbuf)) {
+      mc_cascade(edits);
     } else {
-      // A pure-motion mapping without "q=" follow-motion: do not cascade
-      // (the atoms are still emitted as one composite CmdAtom).
       atoms_free(&g_atoms);
     }
   }
+}
+
+/// A mapping can add a new cursor before it ends. Drop earlier edits only for the
+/// buffer that lost its last cursor, keeping other buffers' atoms in order.
+static void mc_drop_buf_atoms(buf_T *buf)
+{
+  if (kv_size(g_atoms) == 0 || mc_buf_has_cursors(buf)) {
+    return;
+  }
+  size_t n = 0;
+  for (size_t i = 0; i < kv_size(g_atoms); i++) {
+    CmdAtom *atom = &kv_A(g_atoms, i);
+    if (atom->origin.buf.br_fnum == buf->handle) {
+      atom_free(atom);
+    } else {
+      kv_A(g_atoms, n++) = *atom;
+    }
+  }
+  kv_size(g_atoms) = n;
+}
+
+/// Packs live cursors in creation order, or ends the session after the last removal.
+static void mc_compact(void)
+{
+  if (mc_count() == kv_size(mc_cursors)) {
+    return;
+  }
+  if (mc_count() == 0) {
+    kv_size(mc_cursors) = 0;
+    atoms_free(&g_atoms);
+    ctx_free(&mc_start.ctx);
+    mc_start.time = 0;
+    mc_lua_enable(false);
+    return;
+  }
+  size_t n = 0;
+  for (size_t i = 0; i < kv_size(mc_cursors); i++) {
+    Context *ctx = &kv_A(mc_cursors, i);
+    if (ctx->mark != 0) {
+      if (i != n) {
+        kv_A(mc_cursors, n) = *ctx;
+        mc_index(n);
+      }
+      n++;
+    }
+  }
+  assert(n == mc_count());
+  kv_size(mc_cursors) = n;
 }
 
 /// Prunes dead cursors, ends empty sessions, restores marks. Optionally dedupes.
@@ -534,38 +618,32 @@ void mc_clock_edge(bool map_edit, bool map_moved, bool follow)
 /// @param keep_mark  Primary-overlapping cursor-mark. 0: none.
 static void mc_cleanup(bool dedupe, const pos_T *primary, uint32_t keep_mark)
 {
-  const bool had_cursors = kv_size(mc_cursors) > 0;
-  size_t n = 0;
   for (size_t i = 0; i < kv_size(mc_cursors); i++) {
     Context *ctx = &kv_A(mc_cursors, i);
+    if (ctx->mark == 0) {
+      continue;
+    }
     buf_T *buf = handle_get_buffer(ctx->buf);
-    if (buf == NULL
-        || (ctx->mark != 0 && !extmark_get_pos(buf, mc_ns(), ctx->mark, &ctx->pos))) {
+    if (buf == NULL || !extmark_get_pos(buf, mc_ns(), ctx->mark, &ctx->pos)) {
       // Buffer was freed, or the cursor's extmark was deleted.
-      ctx_free(ctx);
+      mc_remove(ctx->buf, ctx->mark);
       continue;
     }
     // Deduplicate/merge: cursor is a duplicate if it coincides with the primary (which always
     // wins), or another cursor's mark is first at its position (first wins).
-    const bool dup = dedupe && ctx->mark != 0
+    const bool dup = dedupe
                      && ((curwin != NULL && buf == curbuf
                           && primary != NULL && equalpos(ctx->pos, *primary)
                           && ctx->mark != keep_mark)
                          || mc_mark_at(buf, ctx->pos, 0) != ctx->mark);
     if (dup) {
-      extmark_del_id(buf, mc_ns(), ctx->mark);
-      ctx_free(ctx);
-    } else {
-      kv_A(mc_cursors, n) = *ctx;
-      n++;
+      // Unlink first so the deletion hook cannot compact the vector during this loop.
+      const uint32_t mark = ctx->mark;
+      mc_remove(ctx->buf, mark);
+      extmark_del_id(buf, mc_ns(), mark);
     }
   }
-  kv_size(mc_cursors) = n;
-  if (n == 0 && had_cursors) {
-    ctx_free(&mc_start.ctx);
-    mc_start.time = 0;
-    mc_lua_enable(false);
-  }
+  mc_compact();
 }
 
 /// Called when insert-mode backspacing deletes a linebreak.
@@ -668,7 +746,7 @@ static void mc_ins_span_push(char *keys, char *text)
   if (cascade) {
     McInsSaved saved = mc_ins_save_state();
     block_autocmds();  // The span replay would fire InsertEnter/InsertLeave on every key.
-    mc_cascade();  // Still `first` during the entry span.
+    mc_cascade(true);  // kAInsertSpan, still `first` during the entry span.
     unblock_autocmds();
     mc_ins_restore_state(&saved);
     mc_ins_joined = false;  // The next span decides whether its replays may join.
@@ -689,8 +767,37 @@ static void mc_ins_previews_clear(void)
 /// @return  false if `buf` is another buffer, or `mark` disappeared.
 static bool mc_cur_resolve(handle_T buf, uint32_t mark, pos_T *pos)
 {
-  return handle_get_buffer(buf) == curbuf && mark != 0
+  return mark != 0 && handle_get_buffer(buf) == curbuf
          && extmark_get_pos(curbuf, mc_ns(), mark, pos);
+}
+
+/// Latest cursor creation number, for command origins and saved undo positions.
+uint64_t mc_last_serial(void)
+{
+  return mc_serial;
+}
+
+/// A cursor reusing an id cannot inherit a saved position, overlap or preview.
+/// The caller has already checked that the extmark exists.
+bool mc_mark_valid(buf_T *buf, uint32_t ns_id, uint32_t mark, uint64_t serial)
+{
+  if (serial == mc_serial || ns_id != mc_ns()) {
+    return true;
+  }
+  const Context *ctx = mc_find(buf, mark);
+  return ctx != NULL && ctx->mc_serial <= serial;
+}
+
+static bool mc_alive_since(handle_T buf, uint32_t mark, uint64_t serial)
+{
+  return mc_cur_resolve(buf, mark, NULL) && mc_mark_valid(curbuf, mc_ns(), mark, serial);
+}
+
+/// Returns the cursor that overlapped the primary at command start, if it still exists.
+static uint32_t mc_overlap(const CmdOrigin *origin)
+{
+  return mc_alive_since(origin->buf.br_fnum, origin->mcursor, origin->mc_serial)
+         ? origin->mcursor : 0;
 }
 
 /// Places a paired session mark at `pos` (left-gravity anchor .. right-gravity end): text
@@ -709,11 +816,13 @@ static void mc_ins_preview_rebase(void)
 {
   mc_region_mark_set(&mc_ins_span.region, curwin->w_cursor);
   mc_ins_previews_clear();
+  mc_ins_span.preview_serial = mc_serial;
+  const uint32_t overlap = mc_overlap(&mc_ins_span.origin);
   for (size_t i = 0; i < kv_size(mc_cursors); i++) {
     Context *ctx = &kv_A(mc_cursors, i);
     pos_T pos = { 0 };
     uint32_t mark = 0;
-    if (mc_cur_resolve(ctx->buf, ctx->mark, &pos) && ctx->mark != mc_ins_span.origin.mcursor) {
+    if (mc_cur_resolve(ctx->buf, ctx->mark, &pos) && ctx->mark != overlap) {
       mc_region_mark_set(&mark, pos);
       kv_push(mc_ins_span.previews, ((McInsPreview){ .region = mark, .cursor = ctx->mark }));
     }
@@ -737,7 +846,7 @@ static bool mc_region_mark_range(uint32_t mark, pos_T *start, pos_T *end)
 /// its text persists (a half-baked edit, requested by #42502).
 static bool mc_ins_preview_range(McInsPreview p, pos_T *start, pos_T *end)
 {
-  return extmark_get_pos(curbuf, mc_ns(), p.cursor, NULL)
+  return mc_alive_since(mc_ins_span.origin.buf.br_fnum, p.cursor, mc_ins_span.preview_serial)
          && mc_region_mark_range(p.region, start, end);
 }
 
@@ -1040,7 +1149,7 @@ static int mc_ctx_pos_cmp(const void *a, const void *b)
 /// and written to the primary-cursor registers.
 static void mc_reg_gather(void)
 {
-  if (kv_size(mc_cursors) == 0
+  if (mc_count() == 0
       // Exiting: windows were freed, shada was already written.
       || exiting) {
     return;
@@ -1149,8 +1258,7 @@ void mc_vsel_refresh(const CmdAtom *span)
   }
   mc_vsel_buf = curbuf->handle;
   // Primary-overlapping cursor: not replayed, follows primary.
-  const uint32_t overlap = mc_cur_resolve(span->origin.buf.br_fnum, span->origin.mcursor, NULL)
-                           ? span->origin.mcursor : 0;
+  const uint32_t overlap = mc_overlap(&span->origin);
   if (overlap != 0) {
     // Display it at primary's selection-end (else w/ no other sel-ends it displays at its anchor).
     uint32_t cmark = 0;
@@ -1260,12 +1368,13 @@ bool mc_ins_commit(void)
   curbuf->b_last_changedtick_i = buf_get_changedtick(curbuf);
   // The mcursors were anchored at their insertion points; now that the session ended,
   // shift them onto the last-inserted char, like <Esc> did for the primary cursor.
+  const uint32_t overlap = mc_overlap(&mc_ins_span.origin);
   for (size_t i = 0; i < kv_size(mc_cursors); i++) {
     Context *ctx = &kv_A(mc_cursors, i);
     if (!mc_cur_resolve(ctx->buf, ctx->mark, &ctx->pos)) {
       continue;
     }
-    if (ctx->mark == mc_ins_span.origin.mcursor) {
+    if (ctx->mark == overlap) {
       ctx->pos = curwin->w_cursor;  // ESC moved the primary; update primary-overlapping cursor.
     } else if (ctx->pos.col > 0) {
       dec(&ctx->pos);  // one char left, like <Esc> (but never crossing lines)
@@ -1308,7 +1417,7 @@ static void mc_lua_enable(bool enable)
 /// The first cursor extmark (except `skip`) at `pos` in `buf`, or 0 if none.
 uint32_t mc_mark_at(buf_T *buf, pos_T pos, uint32_t skip)
 {
-  if (kv_size(mc_cursors) == 0) {
+  if (mc_count() == 0) {
     return 0;
   }
   MarkTreeIter itr[1] = { 0 };
@@ -1642,7 +1751,6 @@ void mc_toggle(buf_T *buf, pos_T pos, bool end_follow, TriState on)
   uint32_t mark = mc_mark_at(buf, pos, 0);
   if (mark != 0 && on != kTrue) {
     extmark_del_id(buf, mc_ns(), mark);
-    mc_cleanup(false, NULL, 0);
   } else if (mark == 0 && on != kFalse) {
     mc_add(buf, pos);
   }
@@ -1651,18 +1759,13 @@ void mc_toggle(buf_T *buf, pos_T pos, bool end_follow, TriState on)
 /// Places an mcursor at position `pos` in `buf`.
 ///
 /// @return  The (new or existing) cursor at `pos`. NULL if not placed (cascade).
-Context *mc_add(buf_T *buf, pos_T pos)
+static Context *mc_add(buf_T *buf, pos_T pos)
 {
-  const uint32_t existing = mc_mark_at(buf, pos, 0);
-  for (size_t i = 0; existing != 0 && i < kv_size(mc_cursors); i++) {
-    if (kv_A(mc_cursors, i).buf == buf->handle && kv_A(mc_cursors, i).mark == existing) {
-      return &kv_A(mc_cursors, i);
-    }
+  uint32_t mark = mc_mark_at(buf, pos, 0);
+  if (mark == 0) {
+    mc_mark_upd(buf, &mark, pos);
   }
-  const size_t count = kv_size(mc_cursors);
-  uint32_t mark = 0;
-  mc_mark_upd(buf, &mark, pos);
-  return kv_size(mc_cursors) > count ? &kv_last(mc_cursors) : NULL;
+  return mc_find(buf, mark);
 }
 
 /// Called when an extmark is set. Extmarks added to the "nvim.multicursor" namespace are cursors.
@@ -1677,6 +1780,8 @@ void mc_on_extmark_set(buf_T *buf, uint32_t ns_id, uint32_t id, pos_T pos)
     extmark_del_id(buf, ns_id, id);  // Can't add cursors while the cascade iterates them.
     return;
   }
+  // An indirect deletion can leave the old cursor pending cleanup.
+  mc_on_extmark_del(buf, ns_id, id);
   // Discard the pending Visual atom, else it would cascade to the cursor created below.
   atom_visual_reset();
   atom_did_global_op();  // "Add cursor" must not cascade, even via a mapping.
@@ -1685,7 +1790,7 @@ void mc_on_extmark_set(buf_T *buf, uint32_t ns_id, uint32_t id, pos_T pos)
     return;
   }
   mc_mark_upd(buf, &id, pos);  // Ensure our extmark flags.
-  if (kv_size(mc_cursors) == 0) {
+  if (mc_count() == 0) {
     // Session start: snapshot primary regs; delegate display to mcursor.lua.
     mc_start.time = (Timestamp)os_realtime();
     ctx_save(&mc_start.ctx, kCtxRegs);
@@ -1696,6 +1801,24 @@ void mc_on_extmark_set(buf_T *buf, uint32_t ns_id, uint32_t id, pos_T pos)
   ctx->buf = buf->handle;
   ctx->pos = pos;
   ctx->mark = id;
+  ctx->mc_serial = ++mc_serial;
+  mc_index(kv_size(mc_cursors) - 1);
+}
+
+/// Drops the cursor for a deleted mark before its id can be reused.
+void mc_on_extmark_del(buf_T *buf, uint32_t ns_id, uint32_t id)
+{
+  if (ns_id != mc_ns() || mc_iterating) {
+    return;  // mc_cleanup() sweeps deleted cursors after replay.
+  }
+  if (!mc_remove(buf->handle, id)) {
+    return;
+  }
+  // Amortize moves across deletions while bounding the number of empty slots.
+  if (mc_count() <= kv_size(mc_cursors) / 2) {
+    mc_compact();
+  }
+  mc_drop_buf_atoms(buf);
 }
 
 /// A reload/wipe invalidated the tracked positions: deletes the mcursors + "gQ" snapshot.
@@ -1716,6 +1839,7 @@ void mc_buf_free(buf_T *buf)
     return;
   }
   mc_cleanup(false, NULL, 0);
+  mc_drop_buf_atoms(buf);
   if (mc_vsel_buf == buf->handle) {
     // The selection extmarks died with the buffer too.
     mc_vsel_buf = 0;
@@ -1749,8 +1873,8 @@ void mc_ns_cleared(buf_T *buf, uint32_t ns_id)
   bool others = false;
   for (size_t i = 0; i < kv_size(mc_cursors) && !others; i++) {
     Context *ctx = &kv_A(mc_cursors, i);
-    others = ctx->buf != buf->handle
-             || (ctx->mark != 0 && extmark_get_pos(buf, mc_ns(), ctx->mark, NULL));
+    others = ctx->mark != 0
+             && (ctx->buf != buf->handle || extmark_get_pos(buf, mc_ns(), ctx->mark, NULL));
   }
   if (!others) {
     // "DWIM yank": before the multicursor session ends, join per-cursor yanks to primary.
@@ -1774,10 +1898,7 @@ void mc_ns_cleared(buf_T *buf, uint32_t ns_id)
     }
   }
   mc_cleanup(false, NULL, 0);
-  if (kv_size(mc_cursors) == 0) {
-    // Session ended; drop the pending cascade.
-    atoms_free(&g_atoms);
-  }
+  mc_drop_buf_atoms(buf);
 }
 
 #ifdef EXITFREE
@@ -1789,6 +1910,7 @@ void mc_free_all(void)
     ctx_free(&ctx);
   }
   kv_destroy(mc_cursors);
+  map_destroy(int64_t, &mc_slots);
   kv_destroy(mc_ins_span.previews);
   ctx_free(&mc_start.ctx);
 }

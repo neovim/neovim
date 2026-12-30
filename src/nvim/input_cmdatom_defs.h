@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "klib/kvec.h"
 #include "nvim/buffer_defs.h"
@@ -36,6 +37,7 @@ typedef struct {
   const win_T *win;   ///< Window.
   pos_T pos;          ///< Primary cursor position at the start (`win.w_cursor` moves after).
   uint32_t mcursor;   ///< Mcursor overlapping primary at `pos` (mark id, 0: none). Not replayed.
+  uint64_t mc_serial;  ///< Latest cursor creation number at command start.
   varnumber_T tick;   ///< b:changedtick.
   int maptick;        ///< Advances on typed input (globals.h:maptick).
 } CmdOrigin;

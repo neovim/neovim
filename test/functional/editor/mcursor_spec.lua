@@ -998,6 +998,7 @@ describe('multicursor', function()
         feed('gg0QjQj')
         feed(lhs)
         eq({ 'aa', 'bb', 'cc' }, get_lines())
+        eq('c', fn.getreg('"')) -- LHS replay preserves the primary's register.
       end
 
       -- Op-pending payload mapping (vim-sneak :omap) cascades by `keys`.
@@ -1355,14 +1356,162 @@ describe('multicursor', function()
     end)
 
     it('deleting an extmark deletes its cursor', function()
+      local screen = Screen.new(30, 5)
+      command('set showcmd')
       cursors({ 'aaa', 'bbb', 'ccc' })
       local ns = api.nvim_create_namespace('nvim.multicursor')
       local marks = api.nvim_buf_get_extmarks(0, ns, 0, -1, {})
       eq(2, #marks)
       api.nvim_buf_del_extmark(0, ns, marks[1][1])
-      feed('x') -- the cursor without a mark is swept; the other cascades
+      feed('x') -- only the remaining cursor cascades
       eq({ 'aaa', 'bb', 'cc' }, get_lines())
       eq(1, ncursors())
+      screen:expect({ any = '1×' })
+      eq(true, api.nvim_buf_del_extmark(0, ns, marks[2][1]))
+      feed('<Esc>') -- Refresh showcmd without triggering a cascade.
+      screen:expect({ none = '×' })
+      eq('c', fn.getreg('"')) -- Removing the last mark does not join the cursors' registers.
+    end)
+
+    it('updating a cursor extmark with a range preserves its register', function()
+      cursors({ 'abc', 'def' }, 'Qj')
+      feed('"ayl')
+      local ns = api.nvim_create_namespace('nvim.multicursor')
+      local id = api.nvim_buf_get_extmarks(0, ns, 0, -1, {})[1][1]
+      api.nvim_buf_set_extmark(0, ns, 0, 0, { id = id, end_row = 1 })
+      feed('"ap')
+      eq({ 'aabc', 'ddef' }, get_lines())
+    end)
+
+    it('deleting the same ID in another buffer or namespace keeps the cursor #43518', function()
+      cursors({ 'aa', 'bb', 'cc' })
+      local ns = api.nvim_create_namespace('nvim.multicursor')
+      local marks = api.nvim_buf_get_extmarks(0, ns, 0, -1, {})
+      local other_buf = api.nvim_create_buf(true, false)
+      local other_ns = api.nvim_create_namespace('')
+      api.nvim_buf_set_extmark(other_buf, ns, 0, 0, { id = marks[1][1] })
+      api.nvim_buf_set_extmark(0, other_ns, 1, 0, { id = marks[2][1] })
+      feed('ix')
+      eq(true, api.nvim_buf_del_extmark(other_buf, ns, marks[1][1]))
+      eq(true, api.nvim_buf_del_extmark(0, other_ns, marks[2][1]))
+      feed('y<Esc>')
+      eq({ 'xyaa', 'xybb', 'xycc' }, get_lines())
+    end)
+
+    it('reusing a deleted extmark ID applies the edit only once #43518', function()
+      cursors({ 'a', 'b', 'c' })
+      local ns = api.nvim_create_namespace('nvim.multicursor')
+      for _, mark in ipairs(api.nvim_buf_get_extmarks(0, ns, 0, -1, {})) do
+        api.nvim_buf_del_extmark(0, ns, mark[1])
+        api.nvim_buf_set_extmark(0, ns, mark[2], mark[3], { id = mark[1] })
+      end
+      feed('i?<Esc>')
+      eq({ '?a', '?b', '?c' }, get_lines())
+    end)
+
+    local function delete_first_cursor_on_bytes(method)
+      local ns = api.nvim_create_namespace('nvim.multicursor')
+      local id = api.nvim_buf_get_extmarks(0, ns, 0, -1, {})[1][1]
+      n.exec_lua(function(namespace, mark, clear_ns)
+        vim.api.nvim_buf_attach(0, false, {
+          on_bytes = function(_, buf, _, row)
+            if vim.v.cascading and row == 0 then
+              if clear_ns then
+                vim.api.nvim_buf_clear_namespace(buf, namespace, 0, 1)
+              else
+                vim.api.nvim_buf_del_extmark(buf, namespace, mark)
+              end
+              return true
+            end
+          end,
+        })
+      end, ns, id, method == 'clear_namespace')
+      return ns, id
+    end
+
+    it('deleting a cursor during replay does not skip the next cursor #43518', function()
+      cursors({ 'abc', 'def', 'ghi' })
+      delete_first_cursor_on_bytes('del_extmark')
+      feed('x')
+      eq({ 'bc', 'ef', 'hi' }, get_lines())
+      eq({ { 1, 0 } }, anchors())
+    end)
+
+    it('reusing an extmark ID deleted by on_bytes leaves its preview behind #43518', function()
+      for _, method in ipairs({ 'del_extmark', 'clear_namespace' }) do
+        clear_cursors()
+        cursors({ 'a', 'b', 'c' }, 'jQkQj')
+        local ns, id = delete_first_cursor_on_bytes(method)
+        feed('ix')
+        eq(1, ncursors(), method)
+        api.nvim_buf_set_extmark(0, ns, 2, 0, { id = id })
+        feed('y<Esc>')
+        eq({ 'xa', 'xyb', 'xyc' }, get_lines(), method)
+      end
+    end)
+
+    it('reusing a deleted extmark ID forgets its overlap with the primary #43518', function()
+      local ns = api.nvim_create_namespace('nvim.multicursor')
+      for _, case in ipairs({
+        { 'ix', { 'xya', 'xyb', 'xyc' } },
+        { '2ix', { 'xyxya', 'xyxyb', 'xyxyc' } }, -- The count delays replay.
+      }) do
+        clear_cursors()
+        cursors({ 'a', 'b', 'c' }, 'QjQk')
+        feed(case[1])
+        local id = api.nvim_buf_get_extmarks(0, ns, 0, -1, {})[1][1]
+        api.nvim_buf_del_extmark(0, ns, id)
+        api.nvim_buf_set_extmark(0, ns, 2, 0, { id = id })
+        feed('y<Esc>')
+        eq(case[2], get_lines(), case[1])
+      end
+    end)
+
+    it('deleting the last cursor in a buffer discards pending edits #43518', function()
+      cursors({ 'aaa', 'bbb', 'ccc', 'ddd' }, 'Qj')
+      add_cursor(api.nvim_create_buf(true, false), { 1, 0 })
+      local ns = api.nvim_create_namespace('nvim.multicursor')
+      local id = api.nvim_buf_get_extmarks(0, ns, 0, -1, {})[1][1]
+      command(('nnoremap <F2> x<Cmd>call nvim_buf_del_extmark(0, %d, %d)<CR>'):format(ns, id))
+      feed('<F2>')
+      eq(0, ncursors())
+      feed('jQj') -- The new cursor must not replay the mapping's "x".
+      eq({ 'aaa', 'bb', 'ccc', 'ddd' }, get_lines())
+    end)
+
+    it('a replacement cursor does not replay earlier edits in the same mapping #43518', function()
+      local ns = api.nvim_create_namespace('nvim.multicursor')
+      add_cursor(api.nvim_create_buf(true, false), { 1, 0 }) -- Keep the session alive.
+      for _, remove in ipairs({ 'del_extmark', 'clear_namespace' }) do
+        clear_cursors()
+        cursors({ 'abc', 'def', 'ghi' }, 'Qj')
+        local id = api.nvim_buf_get_extmarks(0, ns, 0, -1, {})[1][1]
+        local del = remove == 'del_extmark' and ('nvim_buf_del_extmark(0, %d, %d)'):format(ns, id)
+          or ('nvim_buf_clear_namespace(0, %d, 0, -1)'):format(ns)
+        local add = ('nvim_buf_set_extmark(0, %d, 2, 0, {"id": %d})'):format(ns, id)
+        command(('nnoremap <F2> x<Cmd>call %s <Bar> call %s<CR>'):format(del, add))
+        feed('<F2>')
+        eq({ 'abc', 'ef', 'ghi' }, get_lines(), remove)
+        eq({ { 2, 0 } }, anchors())
+      end
+    end)
+
+    it('removing a cursor keeps pending edits for the remaining cursors #43518', function()
+      cursors({ 'abc', 'def', 'ghi' })
+      local ns = api.nvim_create_namespace('nvim.multicursor')
+      local id = api.nvim_buf_get_extmarks(0, ns, 0, -1, {})[1][1]
+      command('vsplit | enew')
+      local other = api.nvim_get_current_buf()
+      fn.setline(1, { 'one', 'two' })
+      api.nvim_buf_set_extmark(other, ns, 1, 0, { id = id })
+      -- Drop the other buffer's "x", but keep "lx" for the surviving cursor here.
+      local del = 'call nvim_buf_del_extmark(%d, %d, %d)'
+      local mapping = 'nnoremap <F2> x<C-w>plx<Cmd>%s <Bar> %s<CR>'
+      command(mapping:format(del:format(0, ns, id), del:format(other, ns, id)))
+      feed('<F2>')
+      eq({ 'abc', 'df', 'gi' }, get_lines())
+      eq({ 'ne', 'two' }, api.nvim_buf_get_lines(other, 0, -1, true))
+      eq({}, api.nvim_buf_get_extmarks(other, ns, 0, -1, {}))
     end)
 
     it('exit with cursors active in multiple buffers', function()
@@ -1461,6 +1610,33 @@ describe('multicursor', function()
       command('nnoremap Y :new<CR>ihello<Esc>:bwipe!<CR>x')
       feed('2G0Y')
       eq({ 'c', 'd' }, api.nvim_buf_get_lines(buf_b, 0, -1, true))
+    end)
+
+    it('switching buffers during replay keeps cursors with the same ID separate #43518', function()
+      command('set hidden')
+      cursors({ 'abc', 'def', 'ghi' }, 'Qj')
+      local original = api.nvim_get_current_buf()
+      local ns = api.nvim_create_namespace('nvim.multicursor')
+      local id = api.nvim_buf_get_extmarks(0, ns, 0, -1, {})[1][1]
+      local other = api.nvim_create_buf(true, false)
+      api.nvim_buf_set_lines(other, 0, -1, true, { 'xyz', 'klm', 'nop' })
+      api.nvim_buf_set_extmark(other, ns, 0, 0, { id = id })
+      n.exec_lua(function(buf)
+        vim.keymap.set('n', '<F2>', function()
+          if vim.v.cascading then
+            vim.api.nvim_set_current_buf(buf)
+          else
+            vim.cmd('normal! x')
+          end
+        end)
+      end, other)
+      feed('<F2>')
+      eq(other, api.nvim_get_current_buf())
+      api.nvim_set_current_buf(original)
+      feed('2G0x')
+      eq({ 'bc', 'f', 'ghi' }, get_lines())
+      eq({ 'xyz', 'klm', 'nop' }, api.nvim_buf_get_lines(other, 0, -1, true))
+      eq({ { id, 0, 0 } }, api.nvim_buf_get_extmarks(other, ns, 0, -1, {}))
     end)
 
     it('edits cascade from any window showing the buffer (:split)', function()
@@ -3239,6 +3415,26 @@ describe('multicursor', function()
       eq({ 'aaa', 'bbb', 'ccc', 'ddd', 'eee', 'fff' }, get_lines())
     end)
 
+    it('cascades a mapped motion followed by a yank without a buffer edit', function()
+      cursors({ 'abc', 'def', 'ghi' })
+      command('nnoremap <F2> l"ayl')
+      feed('<F2>')
+      eq('h', fn.getreg('a'))
+      feed('"ap')
+      eq({ 'abbc', 'deef', 'ghhi' }, get_lines())
+    end)
+
+    it('replays a mapped motion before merging cursors shifted together by an API edit', function()
+      cursors({ 'abcdefg' }, 'Q2lQ0')
+      command('nnoremap <F2> 3l<Cmd>call nvim_buf_set_text(0, 0, 0, 0, 2, [])<CR>')
+      feed('<F2>')
+      -- Deleting "ab" shifts both marks to "c". One follows the primary to "d", the
+      -- other still has to move three characters from "c" to "f".
+      eq({ { 0, 1 }, { 0, 3 } }, anchors())
+      feed('x')
+      eq({ 'ceg' }, get_lines())
+    end)
+
     it('live insert cascade emits one whole-session atom', function()
       cursors({ 'aaa', 'bbb' }, 'Qj')
       atoms_start()
@@ -3394,6 +3590,47 @@ describe('multicursor', function()
   end)
 
   describe('undo', function()
+    it('undo does not move a reused cursor ID back to deleted text #43518', function()
+      cursors({ 'abc', 'def', 'ghi', 'jkl' })
+      feed('x')
+      local ns = api.nvim_create_namespace('nvim.multicursor')
+      local id = api.nvim_buf_get_extmarks(0, ns, 0, -1, {})[1][1]
+      api.nvim_buf_del_extmark(0, ns, id)
+      api.nvim_buf_set_extmark(0, ns, 3, 0, { id = id })
+      feed('u')
+      eq({ { 1, 0 }, { 3, 0 } }, anchors())
+      feed('x')
+      eq({ 'abc', 'ef', 'hi', 'kl' }, get_lines())
+    end)
+
+    it('redo skips an ID reused after undo and restores the other cursor #43518', function()
+      cursors({ 'abc', 'def', 'ghi', 'jkl' })
+      feed('iXY<Esc>u')
+      local ns = api.nvim_create_namespace('nvim.multicursor')
+      local id = api.nvim_buf_get_extmarks(0, ns, 0, -1, {})[1][1]
+      api.nvim_buf_del_extmark(0, ns, id)
+      api.nvim_buf_set_extmark(0, ns, 3, 0, { id = id })
+      feed('<C-r>')
+      eq({ { 1, 1 }, { 3, 0 } }, anchors())
+      feed('x')
+      eq({ 'XYabc', 'Xdef', 'Xghi', 'kl' }, get_lines())
+    end)
+
+    it('redo distinguishes cursors created in the change from replacements #43518', function()
+      api.nvim_buf_set_lines(0, 0, -1, true, { '', 'ghi' })
+      local ns = api.nvim_create_namespace('nvim.multicursor')
+      local id = n.exec_lua(function(namespace)
+        vim.api.nvim_buf_set_text(0, 0, 0, 0, 0, { 'abcdef' })
+        vim.api.nvim_buf_set_extmark(0, namespace, 0, 2, {})
+        return vim.api.nvim_buf_set_extmark(0, namespace, 0, 4, {})
+      end, ns)
+      feed('u')
+      api.nvim_buf_del_extmark(0, ns, id)
+      api.nvim_buf_set_extmark(0, ns, 1, 0, { id = id })
+      feed('<C-r>')
+      eq({ { 0, 2 }, { 1, 0 } }, anchors())
+    end)
+
     it('redo (CTRL-R) restores the cursors to their post-edit positions', function()
       cursors({ 'aaa', 'bbb', 'ccc' }, 'QjQj$')
       feed('IX <Esc>')

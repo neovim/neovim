@@ -43,6 +43,7 @@ typedef struct {
 // extmark was updated
 typedef struct {
   uint64_t mark;  // raw mark id of the marktree
+  uint64_t mc_serial;  // Latest cursor creation number when this position was saved.
   int undo_row;
   colnr_T undo_col;
   int redo_row;   // -1: nothing to redo (the mark was not explicitly moved).
