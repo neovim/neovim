@@ -34,8 +34,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
-      NVIM_LOG_FILE: ${{ github.workspace }}/zig-out/nvim.log
-      OPTS: -Doptimize=ReleaseFast -Dci-build
+      CC: clang
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -43,23 +42,29 @@ jobs:
 
       - uses: $/.github/actions/setup
 
-      - run: sudo apt-get install -y inotify-tools
+      - name: Build third-party deps
+        run: |
+          cmake -S cmake.deps --preset ci
+          cmake --build .deps
+          cmake --preset ci
+
+      - uses: $/.github/actions/cache-save
 
       - name: nvim_bin
         id: nvim_bin
-        run: zig build nvim_bin $OPTS
+        run: cmake --build build --target nvim_bin
 
       - if: success() || failure() && steps.nvim_bin.outcome == 'success'
         name: clint.lua
-        run: zig build lintc-clint $OPTS
+        run: cmake --build build --target lintc-clint
 
       - if: success() || failure() && steps.nvim_bin.outcome == 'success'
         name: clang-tidy
-        run: zig build lintc-clang-tidy $OPTS
+        run: cmake --build build --target lintc-clang-tidy
 
       - if: success() || failure() && steps.nvim_bin.outcome == 'success'
         name: uncrustify
-        run: zig build lintc-uncrustify $OPTS
+        run: cmake --build build --target lintc-uncrustify
 
   lint:
     runs-on: ubuntu-24.04-arm
