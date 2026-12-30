@@ -117,7 +117,7 @@ vim-repeat or similar. >lua
       -- Multicursors: degrade to builtin "." (cascades).
       local mc = vim.api.nvim_create_namespace('nvim.multicursor')
       if #vim.api.nvim_buf_get_extmarks(0, mc, 0, -1, { limit = 1 }) > 0 then
-        vim.api.nvim_feedkeys('.', 'n', false)
+        vim.api.nvim_feedkeys(('%s.'):format(vim.v.count > 0 and vim.v.count or ''), 'ni', false)
         return
       end
       if last then
@@ -149,27 +149,25 @@ without a count replays the macro. >lua
     -- [count]<space> shows a cmdwin where the user can edit/save the last [count] atoms as a "macro".
     -- <space> (no count) replays it.
     vim.keymap.set('n', '<Space>', function()
-      local count = vim.v.count
-      -- CmdAtom is deferred; schedule it so pending events land in the ring first.
-      vim.schedule(function()
-        count = math.min(count, #atom_ring)
-        if count == 0 then -- Replay the saved macro.
-          for _, step in ipairs(vim.g.atom_macro or {}) do
-            vim.api.nvim_feedkeys(vim.keycode(step.keys or step.lhs), step.keys and 'n' or 'm', false)
-          end
-          return
+      local count = math.min(vim.v.count, #atom_ring)
+      if count == 0 then -- Replay the saved macro.
+        local macro = vim.g.atom_macro or {}
+        for i = #macro, 1, -1 do -- Feed in reverse ("i" = before typeahead).
+          local step = macro[i]
+          vim.api.nvim_feedkeys(vim.keycode(step.keys or step.lhs), step.keys and 'ni' or 'mi', false)
         end
-        local parts = {}
-        for i = #atom_ring - count + 1, #atom_ring do
-          local a = atom_ring[i]
-          local keys = a.keys or ('%s%s'):format(a.count or '', a.lhs)
-          local field = a.keys and 'keys' or 'lhs'
-          parts[#parts + 1] = ('{%s=%q},'):format(field, vim.fn.keytrans(keys))
-        end
-        local cmd = ('lua vim.g.atom_macro = { %s }'):format(table.concat(parts, ' '))
-        -- Draft it on the cmdline; CTRL-F opens the cmdwin to edit it.
-        vim.api.nvim_feedkeys((':%s%s'):format(cmd, vim.keycode('<C-f>')), 'n', false)
-      end)
+        return
+      end
+      local parts = {}
+      for i = #atom_ring - count + 1, #atom_ring do
+        local a = atom_ring[i]
+        local keys = a.keys or ('%s%s'):format(a.count or '', a.lhs)
+        local field = a.keys and 'keys' or 'lhs'
+        parts[#parts + 1] = ('{%s=%q},'):format(field, vim.fn.keytrans(keys))
+      end
+      local cmd = ('lua vim.g.atom_macro = { %s }'):format(table.concat(parts, ' '))
+      -- Draft it on the cmdline; CTRL-F opens the cmdwin to edit it.
+      vim.api.nvim_feedkeys((':%s%s'):format(cmd, vim.keycode('<C-f>')), 'ni', false)
     end)
 <
 							*restore-undo-cursor*

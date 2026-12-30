@@ -26,6 +26,23 @@ function m.atoms_start()
   ]])
 end
 
+--- Executes a Lua example from the help docs.
+---
+--- @param tag string Help tag preceding the example.
+--- @param nth? integer Which ">lua" block after the tag (default: 1).
+--- @param file? string Help file (default: "repeat.txt").
+function m.doc_example(tag, nth, file)
+  n.exec_lua(function(tag_, nth_, file_)
+    local doc = assert(io.open(('runtime/doc/%s'):format(file_))):read('*a')
+    local _, pos = assert(doc:find(('*%s*'):format(tag_), 1, true))
+    local code ---@type string?
+    for _ = 1, nth_ do
+      _, pos, code = doc:find('>lua\n(.-)\n<\n', pos)
+    end
+    assert(loadstring(assert(code)))()
+  end, tag, nth or 1, file or 'repeat.txt')
+end
+
 --- Gets the collected CmdAtom event-data.
 function m.atoms()
   return n.exec_lua('return _G.atoms')

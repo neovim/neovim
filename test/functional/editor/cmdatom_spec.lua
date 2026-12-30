@@ -1010,39 +1010,18 @@ describe('CmdAtom', function()
     end)
 
     it('|visual-fixed-size| example in visual.txt', function()
-      n.exec_lua([[
-        local vop ---@type string?
-        vim.api.nvim_create_autocmd('CmdAtom', {
-          callback = function(ev)
-            if ev.data.type == 'visual' then
-              local children = ev.data.atoms
-              vop = children and children[#children].keys or nil
-            elseif ev.data.changed then
-              vop = nil  -- the last change is no longer the Visual one
-            end
-          end,
-        })
-        vim.keymap.set('n', '.', function()
-          vim.schedule(function()
-            vim.api.nvim_feedkeys(vop and ('1v' .. vop) or '.', 'n', false)
-          end)
-        end)
-      ]])
+      t_atom.doc_example('visual-fixed-size', 1, 'visual.txt')
       fn.setline(1, { 'foo bar', 'longword bar' })
       feed('gg0viwd')
       eq({ ' bar', 'longword bar' }, get_lines())
       -- Equal-size repeat: a 3-char region at the cursor, NOT that line's word.
       feed('j0.')
-      retry(nil, 1000, function()
-        eq({ ' bar', 'gword bar' }, get_lines())
-      end)
+      eq({ ' bar', 'gword bar' }, get_lines())
       -- A non-visual change falls back to the builtin |.|.
       feed('gg0x')
       eq({ 'bar', 'gword bar' }, get_lines())
       feed('j0.')
-      retry(nil, 1000, function()
-        eq({ 'bar', 'word bar' }, get_lines())
-      end)
+      eq({ 'bar', 'word bar' }, get_lines())
     end)
   end)
 
@@ -1150,31 +1129,7 @@ describe('CmdAtom', function()
     end)
 
     it('|edit-repeat|', function()
-      n.exec_lua([[
-        local last ---@type vim.event.cmdatom.data?
-        vim.api.nvim_create_autocmd('CmdAtom', {
-          callback = function(ev)
-            local is_redo_or_undo = ev.data.changed
-              and (ev.data.undoseq or 0) <= (vim.b[ev.buf].maxseq or 0)
-            vim.b[ev.buf].maxseq = math.max(vim.b[ev.buf].maxseq or 0, ev.data.undoseq or 0)
-            if ev.data.changed and not is_redo_or_undo and ev.data.lhs ~= '.' then
-              last = ev.data
-            end
-          end,
-        })
-        vim.keymap.set('n', '.', function()
-          -- Multicursors: degrade to builtin ".", which repeats at each cursor.
-          local mc = vim.api.nvim_create_namespace('nvim.multicursor')
-          if #vim.api.nvim_buf_get_extmarks(0, mc, 0, -1, { limit = 1 }) > 0 then
-            vim.api.nvim_feedkeys('.', 'n', false)
-            return
-          end
-          if last then
-            local keys = (last.keys or last.lhs):rep(vim.v.count1)
-            vim.api.nvim_feedkeys(keys, last.keys and 'ni' or 'mi', false)
-          end
-        end)
-      ]])
+      t_atom.doc_example('edit-repeat')
       n.exec(t_atom.delsurround_vim)
       fn.setline(1, { 'aa bb', 'a (one)', 'b (two)' })
       -- "Builtin" edit.
@@ -1241,20 +1196,7 @@ describe('CmdAtom', function()
     end)
 
     it('|motion-repeat|', function()
-      n.exec_lua([[
-        local last ---@type string?
-        vim.api.nvim_create_autocmd('CmdAtom', {
-          pattern = 'motion',
-          callback = function(ev)
-            last = ev.data.keys
-          end,
-        })
-        vim.keymap.set('n', ',', function()
-          if last then
-            vim.api.nvim_feedkeys(last, 'ni', false)
-          end
-        end)
-      ]])
+      t_atom.doc_example('motion-repeat')
       local screen = Screen.new(30, 3)
       fn.setline(1, { 'aa bb cc dd ee' })
       feed('gg0')
@@ -1278,7 +1220,38 @@ describe('CmdAtom', function()
       ]])
     end)
 
-    it('|restore-undo-cursor|: `pos`, `undoseq` restore across undo', function()
+    it('|cmdatom-macro|', function()
+      t_atom.doc_example('cmdatom-macro')
+      fn.setline(1, { 'abc def ghi jkl' })
+      -- "2<Space>" drafts the last 2 atoms in the cmdwin, <CR> saves them.
+      feed('gg0xw')
+      feed('2<Space>')
+      n.poke_eventloop()
+      eq(':', fn.getcmdwintype())
+      feed('<CR>')
+      eq({ { keys = 'dl' }, { keys = 'w' } }, n.eval('g:atom_macro'))
+      -- "<Space>" replays the macro, in order, before pending typeahead.
+      feed('<Space><Space>iX<Esc>')
+      eq({ 'bc ef hi Xjkl' }, get_lines())
+    end)
+
+    it('|restore-undo-cursor|', function()
+      fn.setline(1, { 'a', 'b', 'c d' })
+      --- Undoes ":1delete" then "x" (on line 3), from the last line. Gets the cursor after each.
+      local function undo_pos()
+        feed('3G$x')
+        command('1delete')
+        feed('Gu')
+        local pos = api.nvim_win_get_cursor(0)
+        feed('u')
+        return { pos, api.nvim_win_get_cursor(0) }
+      end
+      eq({ { 3, 1 }, { 3, 2 } }, undo_pos()) -- Default: where the cursor was before the edit.
+      t_atom.doc_example('restore-undo-cursor')
+      eq({ { 1, 0 }, { 3, 0 } }, undo_pos()) -- Start of the changed text.
+    end)
+
+    it('`pos`, `undoseq` restore across undo', function()
       n.exec_lua([[
         local seen = {} -- buf -> { prev = <seq>, [seq] = <cursor before that edit> }
         vim.api.nvim_create_autocmd('CmdAtom', {
