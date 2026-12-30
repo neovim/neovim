@@ -77,25 +77,16 @@ endfunction
 
 packadd termdebug
 
-func s:GetTermdebugFunction(name)
-  for line in execute('scriptnames')->split("\n")
-    if line =~# 'termdebug/plugin/termdebug\.vim$'
-      let sid = matchstr(line, '^\s*\zs\d\+')
-      return function('<SNR>' .. sid .. '_' .. a:name)
-    endif
-  endfor
-  throw 'termdebug script not found'
-endfunc
-
 func Test_termdebug_break_command_builder()
   let bin_name = 'XTD_break_cmd'
   let src_name = bin_name .. '.c'
-  let BuildBreakpointCommand = s:GetTermdebugFunction('BuildBreakpointCommand')
+  let BuildBreakpointCommand =
+        \ {at, tbreak -> v:lua.require'termdebug'._breakpoint_command(at, tbreak)}
   call s:generate_files(bin_name)
 
   execute 'edit ' .. src_name
   call cursor(22, 1)
-  let here = '"' .. fnamemodify(src_name, ':p') .. ':22"'
+  let here = '--source "' .. fnamemodify(src_name, ':p') .. '" --line 22'
 
   call assert_equal('-break-insert ' .. here, BuildBreakpointCommand('', v:false))
   call assert_equal('-break-insert -t ' .. here, BuildBreakpointCommand('', v:true))

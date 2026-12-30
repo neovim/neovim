@@ -510,6 +510,8 @@ Four autocommands can be used: >vim
 - *TermdebugStartPre* Before starting debugging. Not triggered if the debugger
   is already running or the debugger command cannot be executed.
 - *TermdebugStartPost* After debugging has initialized.
+  If gdb needs longer than a second to start, `:Termdebug` continues in the
+  background, so use this event for commands which need the debugger.
   If a "!" bang is passed to `:Termdebug` or `:TermdebugCommand` the event is
   triggered before running the provided command in gdb.
 - *TermdebugStopPre* Before debugging ends, when gdb is terminated, most likely
