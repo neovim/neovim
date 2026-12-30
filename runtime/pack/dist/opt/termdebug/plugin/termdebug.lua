@@ -5,17 +5,8 @@ vim.g.loaded_termdebug = true
 vim.g.termdebug_is_running = false
 
 vim.api.nvim_create_user_command('Termdebug', function(ev)
-  require('termdebug').start({ gdb_args = ev.fargs, proc_args = {}, run = ev.bang })
+  require('termdebug').start({ args = ev.fargs, run = ev.bang, mods = ev.smods })
 end, { nargs = '*', complete = 'file', bang = true, desc = 'Start debugging with gdb' })
-
-vim.api.nvim_create_user_command('TermdebugCommand', function(ev)
-  local args = ev.fargs
-  require('termdebug').start({
-    gdb_args = { args[1] },
-    proc_args = vim.list_slice(args, 2),
-    run = ev.bang,
-  })
-end, { nargs = '+', complete = 'file', bang = true, desc = 'Start debugging a command with gdb' })
 
 -- This is global so that a user can create their mappings with this.
 vim.cmd([[
@@ -24,15 +15,6 @@ function! TermDebugSendCommand(cmd) abort
 endfunction
 ]])
 
-local function set_highlights()
-  local color = vim.o.background == 'light' and 'lightblue' or 'darkblue'
-  vim.cmd.highlight(('default debugPC term=reverse ctermbg=%s guibg=%s'):format(color, color))
-  vim.cmd.highlight('default debugBreakpoint term=reverse ctermbg=red guibg=red')
-  vim.cmd.highlight('default debugBreakpointDisabled term=reverse ctermbg=gray guibg=gray')
-end
-
-vim.api.nvim_create_autocmd('ColorScheme', {
-  group = vim.api.nvim_create_augroup('nvim.termdebug', {}),
-  callback = set_highlights,
-})
-set_highlights()
+vim.api.nvim_set_hl(0, 'debugPC', { default = true, link = 'Visual' })
+vim.api.nvim_set_hl(0, 'debugBreakpoint', { default = true, link = 'DiagnosticSignError' })
+vim.api.nvim_set_hl(0, 'debugBreakpointDisabled', { default = true, link = 'NonText' })

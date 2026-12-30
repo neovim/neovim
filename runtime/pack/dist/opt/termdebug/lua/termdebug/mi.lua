@@ -9,7 +9,7 @@ local M = {}
 --- @field kind string
 --- @field class? string For example "done", "stopped". Not for text.
 --- @field text? string
---- Strings or tables. Values with a name are stored with the name as key, others are list items.
+--- Strings or tables. The names in lists, as in stack=[frame={…},frame={…}], are ignored.
 --- @field results table<string|integer, any>
 
 local unescapes =
@@ -23,7 +23,8 @@ local grammar = vim.re.compile(
     result  <- {:kind: [*^+=] :} {:class: name :} {:results: ',' items / {| |} :}
     items   <- {| item (',' item)* |} -> to_table
     item    <- ({name} '=' / '' -> no_name) value
-    value   <- string / '{' (items / {| |}) '}' / '[' (items / {| |}) ']'
+    value   <- string / '{' (items / {| |}) '}' / '[' list ']'
+    list    <- {| ((name '=')? value ','?)* |}
     string  <- '"' {~ ([^"\]+ / '\' -> '' escape)* ~} '"'
     escape  <- ([0-3] [0-7] [0-7]) -> octal / . -> unescape
     name    <- [a-zA-Z0-9_-]+
@@ -44,9 +45,7 @@ local grammar = vim.re.compile(
     to_table = function(items)
       local ret = {} --- @type table<string|integer, any>
       for i = 1, #items, 2 do
-        local name, value = items[i], items[i + 1]
-        -- Names can be repeated, for example stack=[frame={…},frame={…}].
-        ret[name and ret[name] == nil and name or #ret + 1] = value
+        ret[items[i] or #ret + 1] = items[i + 1]
       end
       return ret
     end,

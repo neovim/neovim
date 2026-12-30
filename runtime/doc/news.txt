@@ -46,7 +46,14 @@ OPTIONS
 
 PLUGINS
 
-• todo
+• |package-termdebug|:
+  • The window layout is no longer configured with options. Use
+    |:command-modifiers| for |:Termdebug| and the commands for |termdebug-views|.
+  • There are no default mappings and menu entries, see |termdebug-mappings|.
+  • The only entries of |g:termdebug_config| are "command" and "use_prompt". The
+    older global variables such as "g:termdebugger" have no effect.
+  • `:TermdebugCommand` is removed. Use `:Termdebug --args` instead.
+  • `:Arguments` and `:RunOrContinue` are removed.
 
 TREESITTER
 
@@ -130,6 +137,8 @@ PLUGINS
   floats and of the smallest 64-bit integer.
 • |package-termdebug| is now written in Lua. Disabled breakpoints are highlighted,
   and |:ToggleBreak| no longer hangs if a breakpoint was deleted in gdb.
+• |:Stack| and |:Breakpoints| show the stack frames and breakpoints of
+  |package-termdebug|. |:Break| supports everything that gdb does.
 
 LIFECYCLE
 
