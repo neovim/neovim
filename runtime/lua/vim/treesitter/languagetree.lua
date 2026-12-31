@@ -832,6 +832,22 @@ local function normalize_region(region)
   return result
 end
 
+---@param ranges1 Range6[]
+---@param ranges2 Range6[]
+---@return boolean
+local function equal_ranges(ranges1, ranges2)
+  if #ranges1 ~= #ranges2 then
+    return false
+  end
+  for i, range in ipairs(ranges1) do
+    local other = assert(ranges2[i])
+    if range[3] ~= other[3] or range[6] ~= other[6] then
+      return false
+    end
+  end
+  return true
+end
+
 ---@private
 ---Iterate through all the regions. fn returns a boolean to indicate if the
 ---region is valid or not.
@@ -911,9 +927,20 @@ function LanguageTree:set_included_regions(new_regions)
     self._regions_from_tree_ranges = false
     self:invalidate()
   else
-    self:_iter_regions(function(i, region)
-      return vim.deep_equal(new_regions[i], region)
-    end)
+    for i, region in pairs(self:included_regions()) do
+      local tree, new_region = self._trees[i], new_regions[i]
+      if tree and not (new_region and equal_ranges(region, new_region)) then
+        -- Only reuse a tree for the same ranges. Otherwise tree-sitter may keep nodes that are wrong
+        -- in the new ranges.
+        self:_do_callback('changedtree', tree:included_ranges(true), tree)
+        self._trees[i] = nil
+        if self._valid_regions[i] then
+          self._valid_regions[i] = nil
+          self._num_valid_regions = self._num_valid_regions - 1
+          self._is_entirely_valid = false
+        end
+      end
+    end
   end
 
   self._regions = new_regions

@@ -1341,6 +1341,20 @@ describe('treesitter parser API', function()
         '',
       })
     end)
+
+    it('after random edits (combined)', function()
+      test_random_edits(
+        'lua',
+        { 'f("int x;")', 'f("{", 1)', 'f("}")', '-- c', 'f("if (x)")', 'f"//"' },
+        {
+          lua = [[
+          ((string content: (_) @injection.content)
+            (#set! injection.language "c")
+            (#set! injection.combined))
+        ]],
+        }
+      )
+    end)
   end)
 
   describe('when getting the language for a range', function()
