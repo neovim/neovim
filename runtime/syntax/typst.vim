@@ -1,7 +1,7 @@
 " Vim syntax file
 " Maintainer:  Maxim Kim <habamax@gmail.com>
 " Language:    Typst
-" Last Change: 2026 Sep 10
+" Last Change: 2026 Dec 16
 " Based on the syntax file from https://github.com/kaarmu/typst.vim
 
 if exists('b:current_syntax')
@@ -27,9 +27,12 @@ syntax cluster typstExpr
       \ ,typstExprVar
       \ ,typstExprOpSym
       \ ,typstExprOp
+      \ ,typstMarkupMath
       \ ,@typstComment
 
+" hash expr
 syntax match typstExprStart /#/ nextgroup=@typstExpr,typstExprBareVar
+
 syntax match typstExprDot /\./
       \ contained
       \ nextgroup=@typstExpr
@@ -47,7 +50,7 @@ syntax match typstExprVar /\k\+/
 syntax region typstExprBraces
       \ skipwhite
       \ contained
-      \ contains=@typstExpr,typstMarkupMath
+      \ contains=@typstExpr
       \ nextgroup=typstExprOp,typstExprOpSym,@typstExpr
       \ start=/(/
       \ end=/)/
@@ -246,7 +249,7 @@ syntax region typstMarkupMath
 
 " Math
 syntax cluster typstMath
-      \ contains=@typstHashtag
+      \ contains=typstExprStart
       \ ,typstMathIdentifier
       \ ,typstMathFunction
       \ ,typstMathNumber
