@@ -1180,6 +1180,66 @@ describe('treesitter parser API', function()
     )
   end)
 
+  it('sorts and merges the ranges of injections #32635', function()
+    eq(
+      { '(', '(', '(', ')', ')', ')' },
+      exec_lua(function()
+        local source = 'int a = (b + (c + (d)));'
+        local parser = vim.treesitter.get_string_parser(source, 'c', {
+          injections = {
+            c = [[
+              ((parenthesized_expression) @injection.content
+                (#set! injection.language "lua")
+                (#set! injection.combined))
+            ]],
+          },
+        })
+        parser:parse(true)
+        return vim.tbl_map(function(range)
+          return source:sub(range[3] + 1, range[6])
+        end, parser:children().lua:trees()[1]:included_ranges(true))
+      end)
+    )
+
+    eq(
+      { { { 0, 0, 0, 0, 6, 6 }, { 0, 8, 8, 0, 9, 9 } } },
+      exec_lua(function()
+        local parser = vim.treesitter.get_string_parser('int a = 1;', 'c')
+        parser:set_included_regions({ { { 0, 8, 0, 9 }, { 0, 4, 0, 6 }, { 0, 0, 0, 5 } } })
+        return parser:included_regions()
+      end)
+    )
+
+    eq(
+      { '(', '(', ')', ')' },
+      exec_lua(function()
+        local source = 'int a = ((d));'
+        local parser = vim.treesitter.get_string_parser(source, 'c', {
+          injections = {
+            c = [[
+              ((parenthesized_expression
+                (parenthesized_expression) @injection.content) @injection.content
+                (#set! injection.language "lua"))
+            ]],
+          },
+        })
+        parser:parse(true)
+        return vim.tbl_map(function(range)
+          return source:sub(range[3] + 1, range[6])
+        end, parser:children().lua:trees()[1]:included_ranges(true))
+      end)
+    )
+
+    matches(
+      'Ranges must be sorted',
+      pcall_err(exec_lua, function()
+        vim
+          ._create_ts_parser('c')
+          :set_included_ranges({ { 0, 5, 5, 0, 6, 6 }, { 0, 0, 0, 0, 1, 1 } })
+      end)
+    )
+  end)
+
   describe('when getting the language for a range', function()
     before_each(function()
       insert([[

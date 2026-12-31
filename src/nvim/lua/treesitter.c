@@ -717,8 +717,11 @@ static int parser_set_ranges(lua_State *L)
   }
 
   // This memcpies ranges, thus we can free it afterwards
-  ts_parser_set_included_ranges(p, ranges, (uint32_t)tbl_len);
+  bool ok = ts_parser_set_included_ranges(p, ranges, (uint32_t)tbl_len);
   xfree(ranges);
+  if (!ok) {
+    return luaL_error(L, "Ranges must be sorted and must not overlap.");
+  }
 
   return 0;
 }

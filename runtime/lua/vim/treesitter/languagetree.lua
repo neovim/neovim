@@ -803,6 +803,35 @@ local function region_tostr(region)
   return string.format('[%d:%d-%d:%d]', srow, scol, erow, ecol)
 end
 
+--- Sorts the ranges of {region} and merges overlapping ones, as required by
+--- `TSParser:set_included_ranges()`. A combined injection of nested nodes has neither.
+---@param region Range6[]
+---@return Range6[]
+local function normalize_region(region)
+  local sorted, prev_end = true, 0
+  for _, range in ipairs(region) do
+    sorted = sorted and prev_end <= range[3]
+    prev_end = range[6]
+  end
+  if sorted then
+    return region
+  end
+
+  table.sort(region, function(a, b)
+    return a[3] < b[3]
+  end)
+  local result = {} ---@type Range6[]
+  for _, range in ipairs(region) do
+    local prev = result[#result]
+    if not prev or prev[6] <= range[3] then
+      result[#result + 1] = range
+    elseif prev[6] < range[6] then
+      result[#result] = { prev[1], prev[2], prev[3], range[4], range[5], range[6] }
+    end
+  end
+  return result
+end
+
 ---@private
 ---Iterate through all the regions. fn returns a boolean to indicate if the
 ---region is valid or not.
@@ -857,7 +886,7 @@ end
 ---@param new_regions (Range4|Range6|TSNode)[][] List of regions this tree should manage and parse.
 function LanguageTree:set_included_regions(new_regions)
   -- Transform the tables from 4 element long to 6 element long (with byte offset)
-  for _, region in ipairs(new_regions) do
+  for region_i, region in ipairs(new_regions) do
     for i, range in ipairs(region) do
       if type(range) == 'table' and #range == 4 then
         region[i] = Range.add_bytes(self._source, range --[[@as Range4]])
@@ -866,6 +895,7 @@ function LanguageTree:set_included_regions(new_regions)
         region[i] = { range:range(true) }
       end
     end
+    new_regions[region_i] = normalize_region(region --[[@as Range6[] ]])
   end
 
   ---@cast new_regions Range6[][]
@@ -957,6 +987,7 @@ end
 ---@param parent_ranges Range6[]?
 ---@param result table<string,Range6[][]>
 local function add_injection(t, pattern, lang, combined, ranges, parent_ranges, result)
+  ranges = normalize_region(ranges)
   ranges = parent_ranges and Range.clip(ranges, parent_ranges) or ranges
   if #ranges == 0 then
     -- Make sure not to add an empty range set as this is interpreted to mean the whole buffer.
