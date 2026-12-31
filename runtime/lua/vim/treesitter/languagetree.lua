@@ -70,7 +70,7 @@ local entire_document_range = {
 ---| 'on_child_added'
 ---| 'on_child_removed'
 
----@alias ParserThreadState { timeout: integer? }
+---@alias ParserThreadState { yield_at: integer? } Time of `hrtime()`.
 
 --- @type table<TSCallbackNameOn,TSCallbackName>
 local TSCallbackNames = {
@@ -98,6 +98,8 @@ local TSCallbackNames = {
 ---@field private _processed_injection_region Range[]? Range for which injections have been processed
 ---@field private _opts table Options
 ---@field private _parser TSParser Parser for language
+---Region in which `_parser` was interrupted.
+---@field private _pending? vim.treesitter.LanguageTree.Region
 ---Callbacks of the running async parses, keyed by range
 ---@field private _cb_queues table<string, fun(err?: string, trees?: table<integer, TSTree>)[]>
 ---@field private _regions vim.treesitter.LanguageTree.Region[]
@@ -195,29 +197,13 @@ function LanguageTree:_set_logger()
   self._parser:_set_logger(log_lex, log_parse, self._logger)
 end
 
----Subtracts {time} from the timeout, and yields if it is used up.
+---Yields if the current time slice of an async parse is used up.
 ---@param thread_state ParserThreadState
----@param time number
 ---@async
-local function subtract_time(thread_state, time)
-  thread_state.timeout = thread_state.timeout and math.max(thread_state.timeout - time, 0)
-  if thread_state.timeout == 0 then
+local function check_time(thread_state)
+  if thread_state.yield_at and hrtime() >= thread_state.yield_at then
     coroutine.yield(false)
   end
-end
-
----Measure execution time of a function, in nanoseconds.
----@generic R1, R2, R3
----@param f fun(): R1, R2, R3
----@return number, R1, R2, R3
-local function tcall(f, ...)
-  local start = hrtime()
-  ---@diagnostic disable-next-line
-  local r = { f(...) }
-  --- @type number
-  local duration = hrtime() - start
-  --- @diagnostic disable-next-line: redundant-return-value
-  return duration, unpack(r)
 end
 
 ---@private
@@ -258,7 +244,7 @@ end
 --- tree in treesitter. Doesn't clear filesystem cache. Called often, so needs to be fast.
 ---@param reload boolean|nil
 function LanguageTree:invalidate(reload)
-  self._parser:reset()
+  self._pending = nil
 
   for _, region in ipairs(self._regions) do
     region.valid = false
@@ -399,61 +385,50 @@ function LanguageTree:source()
   return self._source
 end
 
+---@param region Range6[]
+local function region_tostr(region)
+  local first = region[1]
+  if not first then
+    return '[]'
+  end
+  local srow, scol = first[1], first[2]
+  local erow, ecol = region[#region][4], region[#region][5]
+  return string.format('[%d:%d-%d:%d]', srow, scol, erow, ecol)
+end
+
+--- Parses {region}, unless an overlapping parse does so first.
+---
 --- @private
---- @param range boolean|Range|Range[]?
+--- @param region vim.treesitter.LanguageTree.Region
 --- @param thread_state ParserThreadState
---- @return Range6[] changes
---- @return integer no_regions_parsed
---- @return number total_parse_time
 --- @async
-function LanguageTree:_parse_regions(range, thread_state)
-  local changes = {}
-  local no_regions_parsed = 0
-  local total_parse_time = 0 ---@type number
+function LanguageTree:_parse_region(region, thread_state)
+  while not region.valid do
+    -- An async parse first finishes the region in which another one was interrupted. Otherwise they
+    -- could restart each other forever.
+    local current = thread_state.yield_at and self._pending or region
+    if self._pending ~= current then
+      self._parser:reset()
+      self._parser:set_included_ranges(current.ranges)
+      self._pending = current
+    end
 
-  -- If there are no ranges, set to an empty list
-  -- so the included ranges in the parser are cleared.
-  for _, region in ipairs(self._regions) do
-    if not region.valid and intercepts_region(region.ranges, range) then
-      self._parser:set_included_ranges(region.ranges)
+    local start = hrtime()
+    local timeout = thread_state.yield_at and math.max(thread_state.yield_at - start, 1)
+    local tree, changes = self._parser:parse(current.tree, self._source, true, timeout)
 
-      local parse_time, tree, tree_changes = tcall(
-        self._parser.parse,
-        self._parser,
-        region.tree,
-        self._source,
-        true,
-        thread_state.timeout
-      )
-      while true do
-        if tree then
-          break
-        end
-        coroutine.yield(false)
-
-        parse_time, tree, tree_changes = tcall(
-          self._parser.parse,
-          self._parser,
-          region.tree,
-          self._source,
-          true,
-          thread_state.timeout
-        )
-      end
-
-      subtract_time(thread_state, parse_time)
-
-      self:_do_callback('changedtree', tree_changes, tree)
-      region.tree = tree
-      region.valid = true
-      vim.list_extend(changes, tree_changes)
-
-      total_parse_time = total_parse_time + parse_time
-      no_regions_parsed = no_regions_parsed + 1
+    if tree then
+      self._pending = nil
+      local time = hrtime() - start
+      self:_log({ region = region_tostr(current.ranges), changes = changes, time = time })
+      self:_do_callback('changedtree', changes, tree)
+      current.tree = tree
+      current.valid = true
+      check_time(thread_state)
+    else
+      coroutine.yield(false)
     end
   end
-
-  return changes, no_regions_parsed, total_parse_time
 end
 
 --- @private
@@ -502,20 +477,6 @@ local function range_to_string(range)
   return str
 end
 
---- @private
---- @param range boolean|Range|Range[]?
---- @param err? string
---- @param trees? table<integer, TSTree>
-function LanguageTree:_run_async_callbacks(range, err, trees)
-  local key = range_to_string(range)
-  local queue = self._cb_queues[key]
-  -- Clear the state first, so that a failing callback does not block later parses of this range.
-  self._cb_queues[key] = nil
-  for _, cb in ipairs(queue) do
-    cb(err, trees)
-  end
-end
-
 --- Run an asynchronous parse, calling {on_parse} when complete.
 ---
 --- @private
@@ -525,11 +486,24 @@ end
 function LanguageTree:_async_parse(range, on_parse)
   -- If we are already running an async parse, just queue the callback.
   local key = range_to_string(range)
-  if self._cb_queues[key] then
-    table.insert(self._cb_queues[key], on_parse)
+  local callbacks = self._cb_queues[key]
+  if callbacks then
+    table.insert(callbacks, on_parse)
     return
   end
-  self._cb_queues[key] = { on_parse }
+  callbacks = { on_parse }
+  self._cb_queues[key] = callbacks
+
+  ---@param err? string
+  ---@param trees? table<integer, TSTree>
+  local function finish(err, trees)
+    -- Clear the state first, so that a failing callback does not block later parses of this range.
+    self._cb_queues[key] = nil
+    for _, cb in ipairs(callbacks) do
+      cb(err, trees)
+    end
+    return trees
+  end
 
   local source = self._source
   local ct = type(source) == 'number' and vim.b[source].changedtick or nil
@@ -556,24 +530,22 @@ function LanguageTree:_async_parse(range, on_parse)
       end
     end
 
-    thread_state.timeout = not vim.g._ts_force_sync_parsing and default_parse_timeout_ns or nil
-    local ok, parse_time, finished = pcall(tcall, parse, self, range, thread_state)
+    local start = hrtime()
+    thread_state.yield_at = not vim.g._ts_force_sync_parsing and start + default_parse_timeout_ns
+      or nil
+    local ok, finished = pcall(parse, self, range, thread_state)
     if not ok then
-      self:_run_async_callbacks(range, tostring(parse_time))
-      error(parse_time, 0)
+      finish(tostring(finished))
+      error(finished, 0)
     end
-    total_parse_time = total_parse_time + parse_time
+    total_parse_time = total_parse_time + hrtime() - start
 
     if finished then
-      local trees = self:trees()
-      self:_run_async_callbacks(range, nil, trees)
-      return trees
+      return finish(nil, self:trees())
     elseif total_parse_time > redrawtime then
-      self:_run_async_callbacks(range, 'TIMEOUT', nil)
-      return nil
-    else
-      vim.schedule(step)
+      return finish('TIMEOUT')
     end
+    vim.schedule(step)
   end
 
   return step()
@@ -624,19 +596,10 @@ function LanguageTree:_parse(range, thread_state)
     return true
   end
 
-  local changes --- @type Range6[]?
-
-  -- Collect some stats
-  local no_regions_parsed = 0
-  local query_time = 0
-  local total_parse_time = 0 ---@type number
-
-  -- At least 1 region is invalid
-  if not self:is_valid(true, type(range) == 'table' and range or nil) then
-    changes, no_regions_parsed, total_parse_time = self:_parse_regions(range, thread_state)
-
-    -- Need to run injections when we parsed something
-    if no_regions_parsed > 0 then
+  for _, region in ipairs(self._regions) do
+    if not region.valid and intercepts_region(region.ranges, range) then
+      self:_parse_region(region, thread_state)
+      -- Need to run injections when we parsed something
       self._processed_injection_region = nil
     end
   end
@@ -654,19 +617,12 @@ function LanguageTree:_parse(range, thread_state)
     -- EmmyLua loses the truthiness narrowing in the compound condition above.
     ---@cast range -nil, -false
     local injections_by_lang = self:_get_injections(range, thread_state)
-    local time = tcall(self._add_injections, self, injections_by_lang)
-    subtract_time(thread_state, time)
+    self:_add_injections(injections_by_lang)
+    check_time(thread_state)
   end
 
-  self:_log({
-    changes = changes and #changes > 0 and changes or nil,
-    regions_parsed = no_regions_parsed,
-    parse_time = total_parse_time,
-    query_time = query_time,
-    range = range,
-  })
-
-  for _, child in pairs(self._children) do
+  -- An overlapping parse can change the children.
+  for _, child in ipairs(vim.tbl_values(self._children)) do
     child:_parse(range, thread_state)
   end
 
@@ -741,17 +697,6 @@ function LanguageTree:destroy()
   for _, child in pairs(self._children) do
     child:destroy()
   end
-end
-
----@param region Range6[]
-local function region_tostr(region)
-  local first = region[1]
-  if not first then
-    return '[]'
-  end
-  local srow, scol = first[1], first[2]
-  local erow, ecol = region[#region][4], region[#region][5]
-  return string.format('[%d:%d-%d:%d]', srow, scol, erow, ecol)
 end
 
 --- Sorts the ranges of {region} and merges overlapping ones, as required by
@@ -1061,8 +1006,6 @@ function LanguageTree:_get_injections(range, thread_state)
     return {}
   end
 
-  local start = hrtime()
-
   ---@type table<string,Range6[][]>
   local result = {}
 
@@ -1099,10 +1042,7 @@ function LanguageTree:_get_injections(range, thread_state)
             self:_log('match from injection query failed for pattern', pattern)
           end
 
-          -- Check the current function duration against the timeout, if it exists.
-          local current_time = hrtime()
-          subtract_time(thread_state, current_time - start)
-          start = hrtime()
+          check_time(thread_state)
         end
       end
     end
@@ -1160,7 +1100,7 @@ function LanguageTree:_edit(
   end_row_new,
   end_col_new
 )
-  self._parser:reset()
+  self._pending = nil
 
   for i, region in ipairs(self._regions) do
     if region.tree then

@@ -1287,6 +1287,43 @@ describe('treesitter parser API', function()
       end)
     end)
 
+    it('after overlapping parses', function()
+      local lines = { 'vim.cmd[[' }
+      for i = 1, 100 do
+        lines[#lines + 1] = ('let x%d = 1'):format(i)
+      end
+      vim.list_extend(lines, { ']]', 'vim.cmd("set nu")', 'vim.cmd("set rnu")' })
+      insert(table.concat(lines, '\n'))
+
+      exec_lua(function()
+        local parser = vim.treesitter.get_parser(0, 'lua')
+        parser:parse()
+
+        -- Interrupts a parse as often as possible.
+        local function start(range)
+          local parse, state = coroutine.wrap(parser._parse), {}
+          return function()
+            state.yield_at = 1
+            return parse(parser, range, state)
+          end
+        end
+
+        local step1, step2 = start(true), start({ 103, 104 })
+        repeat
+          assert(not step1())
+          local vim_tree = parser:children().vim
+        until vim_tree and vim_tree._pending
+        parser:parse({ 102, 103 })
+
+        local done1, done2 = false, false
+        repeat
+          done1 = done1 or step1()
+          done2 = done2 or step2()
+        until done1 and done2
+        _G.check_trees(parser)
+      end)
+    end)
+
     --- @param lang string
     --- @param choices string[] lines to insert
     --- @param injections? table<string, string>
