@@ -2365,7 +2365,7 @@ local patterns_text = {
   -- PDF
   ['^%%PDF%-'] = 'pdf',
   -- XXD output
-  ['^%x%x%x%x%x%x%x: %x%x ?%x%x ?%x%x ?%x%x '] = 'xxd',
+  ['^%x%x%x%x%x%x%x+: %x%x ?%x%x ?%x%x ?%x%x '] = 'xxd',
   -- RCS/CVS log output
   ['^RCS file:'] = { 'rcslog', { start_lnum = 1, end_lnum = 2 } },
   -- CVS commit
