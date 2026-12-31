@@ -58,6 +58,7 @@ end
 
 ---@class (private) vim.treesitter.highlighter.State
 ---@field tstree TSTree
+---@field ranges Range6[] included ranges of `tstree`
 ---@field root_range Range4
 ---@field next_row integer
 ---@field next_col integer
@@ -287,6 +288,7 @@ function TSHighlighter:prepare_highlight_states(srow, erow)
     -- for_each_tree traversal. This ensures that parents' highlight don't override children's.
     table.insert(self._highlight_states, {
       tstree = tstree,
+      ranges = tstree:included_ranges(true),
       root_range = { root_start_row, root_start_col, root_end_row, root_end_col },
       next_row = 0,
       next_col = 0,
@@ -446,8 +448,6 @@ local function on_range_impl(
       return
     end
 
-    local tree_region = state.tstree:included_ranges(true)
-
     local next_row = state.next_row
     local next_col = state.next_col
     local hl_query = assert(state.highlighter_query:query())
@@ -487,83 +487,79 @@ local function on_range_impl(
         break
       end
 
-      for _, range in ipairs(tree_region) do
-        ---@type Range4|Range6|nil
-        local intersection = Range.intersection(range, outer_range)
-        if intersection then
-          local start_row, start_col, end_row, end_col = Range.unpack4(intersection)
+      for _, range in ipairs(Range.clip({ outer_range }, state.ranges)) do
+        local start_row, start_col, end_row, end_col = Range.unpack4(range)
 
-          local hl = state.highlighter_query:get_hl_from_capture(capture)
+        local hl = state.highlighter_query:get_hl_from_capture(capture)
 
-          local capture_name = assert(captures[capture])
+        local capture_name = assert(captures[capture])
 
-          local spell, spell_pri_offset = get_spell(capture_name)
+        local spell, spell_pri_offset = get_spell(capture_name)
 
-          -- The "conceal" attribute can be set at the pattern level or on a particular capture
-          local conceal = metadata.conceal ---@type boolean|string?
-          if conceal == nil and metadata[capture] then
-            conceal = metadata[capture].conceal
-          end
-          if capture_name == 'noconceal' then
-            conceal = false
-          end
-          local conceal_pri_offset = conceal == false and 1 or 0
+        -- The "conceal" attribute can be set at the pattern level or on a particular capture
+        local conceal = metadata.conceal ---@type boolean|string?
+        if conceal == nil and metadata[capture] then
+          conceal = metadata[capture].conceal
+        end
+        if capture_name == 'noconceal' then
+          conceal = false
+        end
+        local conceal_pri_offset = conceal == false and 1 or 0
 
-          -- The "priority" attribute can be set at the pattern level or on a particular capture
-          local priority = (
-            vim._tointeger(metadata.priority or metadata[capture] and metadata[capture].priority)
-            or vim.hl.priorities.treesitter
-          )
-            + spell_pri_offset
-            + conceal_pri_offset
+        -- The "priority" attribute can be set at the pattern level or on a particular capture
+        local priority = (
+          vim._tointeger(metadata.priority or metadata[capture] and metadata[capture].priority)
+          or vim.hl.priorities.treesitter
+        )
+          + spell_pri_offset
+          + conceal_pri_offset
 
-          local url = get_url(match, buf, capture, metadata)
+        local url = get_url(match, buf, capture, metadata)
 
-          if hl and not on_conceal and (not on_spell or spell ~= nil) then
-            -- Workaround for #35814: ensure the range is within buffer bounds,
-            -- allowing the last line if end_col is 0.
-            -- TODO(skewb1k): investigate a proper concurrency-safe handling of extmarks.
-            if (end_row + (end_col > 0 and 1 or 0)) <= api.nvim_buf_line_count(buf) then
-              api.nvim_buf_set_extmark(buf, ns, start_row, start_col, {
-                end_row = end_row,
-                end_col = end_col,
-                hl_group = hl,
-                ephemeral = true,
-                priority = priority,
-                conceal = conceal,
-                spell = spell,
-                url = url,
-                _subpriority = subtree_counter,
-              })
-            end
-          end
-
-          if
-            (metadata.conceal_lines or metadata[capture] and metadata[capture].conceal_lines)
-            and #api.nvim_buf_get_extmarks(buf, ns, { start_row, 0 }, { start_row, 0 }) == 0
-          then
-            api.nvim_buf_set_extmark(buf, ns, start_row, 0, {
-              -- Inclusive, unlike the capture's end: a capture ending at column 0 excludes that row.
-              end_line = end_col == 0 and math.max(start_row, end_row - 1) or end_row,
-              conceal_lines = '',
+        if hl and not on_conceal and (not on_spell or spell ~= nil) then
+          -- Workaround for #35814: ensure the range is within buffer bounds,
+          -- allowing the last line if end_col is 0.
+          -- TODO(skewb1k): investigate a proper concurrency-safe handling of extmarks.
+          if (end_row + (end_col > 0 and 1 or 0)) <= api.nvim_buf_line_count(buf) then
+            api.nvim_buf_set_extmark(buf, ns, start_row, start_col, {
+              end_row = end_row,
+              end_col = end_col,
+              hl_group = hl,
+              ephemeral = true,
+              priority = priority,
+              conceal = conceal,
+              spell = spell,
+              url = url,
+              _subpriority = subtree_counter,
             })
           end
+        end
 
-          -- Clip only intra-line conceal; conceal_lines needs the full capture range.
-          if conceal_range and hl and conceal ~= nil then
-            local intra_range =
-              Range.intersection({ start_row, start_col, end_row, end_col }, conceal_range)
-            if intra_range then
-              local sr, sc, er, ec = Range.unpack4(intra_range)
-              api.nvim_buf_set_extmark(buf, conceal_ns, sr, sc, {
-                end_row = er,
-                end_col = ec,
-                conceal = conceal,
-                undo_restore = false,
-                _conceal_continuation = conceal ~= false and (sr ~= start_row or sc ~= start_col),
-                priority = priority,
-              })
-            end
+        if
+          (metadata.conceal_lines or metadata[capture] and metadata[capture].conceal_lines)
+          and #api.nvim_buf_get_extmarks(buf, ns, { start_row, 0 }, { start_row, 0 }) == 0
+        then
+          api.nvim_buf_set_extmark(buf, ns, start_row, 0, {
+            -- Inclusive, unlike the capture's end: a capture ending at column 0 excludes that row.
+            end_line = end_col == 0 and math.max(start_row, end_row - 1) or end_row,
+            conceal_lines = '',
+          })
+        end
+
+        -- Clip only intra-line conceal; conceal_lines needs the full capture range.
+        if conceal_range and hl and conceal ~= nil then
+          local intra_range =
+            Range.intersection({ start_row, start_col, end_row, end_col }, conceal_range)
+          if intra_range then
+            local sr, sc, er, ec = Range.unpack4(intra_range)
+            api.nvim_buf_set_extmark(buf, conceal_ns, sr, sc, {
+              end_row = er,
+              end_col = ec,
+              conceal = conceal,
+              undo_restore = false,
+              _conceal_continuation = conceal ~= false and (sr ~= start_row or sc ~= start_col),
+              priority = priority,
+            })
           end
         end
       end

@@ -942,39 +942,6 @@ local function get_node_ranges(node, source, metadata, include_children)
   return ranges
 end
 
----Finds the intersection between two regions, assuming they are sorted in ascending order by
----starting point.
----@param region1 Range6[]
----@param region2 Range6[]?
----@return Range6[]
-local function clip_regions(region1, region2)
-  if not region2 then
-    return region1
-  end
-
-  local result = {}
-  local i, j = 1, 1
-
-  while i <= #region1 and j <= #region2 do
-    local r1 = assert(region1[i])
-    local r2 = assert(region2[j])
-
-    local intersection = Range.intersection(r1, r2)
-    if intersection then
-      table.insert(result, intersection)
-    end
-
-    -- Advance the range that ends earlier
-    if Range.cmp_pos.le(r1[4], r1[5], r2[4], r2[5]) then
-      i = i + 1
-    else
-      j = j + 1
-    end
-  end
-
-  return result
-end
-
 ---@nodoc
 ---@class vim.treesitter.languagetree.InjectionElem
 ---@field combined boolean
@@ -990,7 +957,7 @@ end
 ---@param parent_ranges Range6[]?
 ---@param result table<string,Range6[][]>
 local function add_injection(t, pattern, lang, combined, ranges, parent_ranges, result)
-  ranges = clip_regions(ranges, parent_ranges)
+  ranges = parent_ranges and Range.clip(ranges, parent_ranges) or ranges
   if #ranges == 0 then
     -- Make sure not to add an empty range set as this is interpreted to mean the whole buffer.
     return
