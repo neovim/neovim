@@ -48,6 +48,7 @@ What you can use (see test_assert.vim for an example):
   - $TEST_FILTER=Test_channel    - only run test that match this pattern
   - $TEST_SKIP_PAT=Test_channel  - skip tests that match this pattern
   - $TEST_NO_RETRY=yes           - do not try to re-run failing tests
+  - $TEST_TIMEOUT=60             - increase test timeout to 60 seconds
   You can also set them in Vim:
     :let $TEST_MAY_FAIL = 'Test_channel_one'
     :let $TEST_FILTER = '_set_mode'
