@@ -305,7 +305,21 @@ func Test_history_crypt_key()
   call assert_fails("call feedkeys(':set bs=2 key-=abc ts=8\<CR>', 'xt')")
   call assert_equal('set bs=2 key-= ts=8', histget(':'))
 
-  set key& bs& ts&
+  " Removing the key must shorten this entry and not change the length of
+  " another one.  'noarabicshape' avoids a hang when recalling a wrong length.
+  call histdel(':')
+  for i in range(4)
+    call histadd(':', $'echo "history entry {i}"')
+  endfor
+  call feedkeys(":set key=abc\<CR>", 'xt')
+  call assert_equal('set key=', histget(':', -1))
+  call assert_equal('echo "history entry 3"', histget(':', -2))
+  set noarabicshape
+  call feedkeys(":\<Up>\<Cmd>let g:cmdpos = getcmdpos()\<CR>\<Esc>", 'xt')
+  call assert_equal(len('set key=') + 1, g:cmdpos)
+  unlet g:cmdpos
+
+  set key& bs& ts& arabicshape&
 endfunc
 
 " The following used to overflow and causing a use-after-free
