@@ -1286,6 +1286,61 @@ describe('treesitter parser API', function()
         _G.check_trees(parser)
       end)
     end)
+
+    --- @param lang string
+    --- @param choices string[] lines to insert
+    --- @param injections? table<string, string>
+    local function test_random_edits(lang, choices, injections)
+      exec_lua(function()
+        vim.g.__ts_debug = nil -- Every LanguageTree opens a log file.
+        -- Unlike `math.random()`, this gives the same edits on every platform.
+        local seed = 1
+        local function rand(m, n)
+          if not n then
+            m, n = 1, m
+          end
+          seed = seed * 16807 % 2147483647
+          return m + seed % (n - m + 1)
+        end
+
+        for _ = 1, 30 do
+          vim.api.nvim_buf_set_lines(0, 0, 0, true, { choices[rand(#choices)] })
+        end
+        local opts = { injections = injections }
+        local parser = vim.treesitter.get_parser(0, lang, opts)
+        parser:parse(true)
+
+        for _ = 1, 100 do
+          local row = rand(0, vim.api.nvim_buf_line_count(0) - 1)
+          local col = rand(0, #vim.api.nvim_buf_get_lines(0, row, row + 1, true)[1])
+          local op = rand(4)
+          if op == 1 then
+            vim.api.nvim_buf_set_lines(0, row, row, true, { choices[rand(#choices)] })
+          elseif op == 2 then
+            vim.api.nvim_buf_set_lines(0, row, row + 1, true, {})
+          elseif op == 3 and col > 0 then
+            vim.api.nvim_buf_set_text(0, row, col - 1, row, col, {})
+          else
+            local chars = { { 'x' }, { ' ' }, { '"' }, { ']' }, { '', '' } }
+            vim.api.nvim_buf_set_text(0, row, col, row, col, chars[rand(#chars)])
+          end
+          _G.check_trees(parser, opts)
+        end
+      end)
+    end
+
+    it('after random edits (vimdoc)', function()
+      test_random_edits('vimdoc', {
+        '>lua',
+        '>vim',
+        '<',
+        '  local a = 1',
+        '  vim.cmd("set nu")',
+        '  lua print("x")',
+        'text |tag|',
+        '',
+      })
+    end)
   end)
 
   describe('when getting the language for a range', function()
