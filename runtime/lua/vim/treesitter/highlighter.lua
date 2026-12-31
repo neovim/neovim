@@ -91,11 +91,29 @@ end
 ---@field private redraw_count integer
 --- Whether an async parse is running, or a parse failed.
 ---@field parsing boolean
+--- When the current window exceeds 'redrawtime'.
+---@field package _deadline number
+--- Whether 'redrawtime' was exceeded, which disables highlighting until CTRL-L.
+---@field package _timed_out boolean?
 local TSHighlighter = {
   active = {},
 }
 
 TSHighlighter.__index = TSHighlighter
+
+--- Gets the highlighter of {buf}, unless it timed out.
+---@param buf integer
+---@return vim.treesitter.highlighter?
+local function get_active(buf)
+  local self = TSHighlighter.active[buf]
+  return self and not self._timed_out and self or nil
+end
+
+---@return number # `hrtime()` at which 'redrawtime' is exceeded
+local function get_deadline()
+  local redrawtime = vim.o.redrawtime
+  return redrawtime > 0 and vim.uv.hrtime() + redrawtime * 1000000 or math.huge
+end
 
 ---@nodoc
 ---
@@ -115,6 +133,7 @@ function TSHighlighter.new(tree, opts)
   local existing = TSHighlighter.active[source]
   if existing then
     if existing.tree == tree then
+      existing:_reset_timeout()
       return existing
     end
     existing:destroy()
@@ -233,11 +252,30 @@ function TSHighlighter:destroy()
   end
 end
 
+---@package
+function TSHighlighter:_on_timeout()
+  self._timed_out = true
+  vim.schedule(function()
+    vim.notify("'redrawtime' exceeded, treesitter highlighting disabled", vim.log.levels.WARN)
+  end)
+end
+
+---@private
+function TSHighlighter:_reset_timeout()
+  if self._timed_out then
+    self._timed_out = nil
+    self.parsing = false
+    self._conceal_checked = {}
+    api.nvim__redraw({ buf = self.bufnr, valid = false, flush = false })
+  end
+end
+
 ---@param srow integer
 ---@param erow integer exclusive
 ---@private
 function TSHighlighter:prepare_highlight_states(srow, erow)
   self._highlight_states = {}
+  self._deadline = get_deadline()
 
   -- Only consider trees within the visible range
   self.tree:_for_each_tree_in({ { srow, erow + 1 } }, function(tstree, tree)
@@ -413,13 +451,11 @@ local function on_range_impl(
 
       -- TODO(lewis6991): Creating a new iterator loses the cached predicate results for query
       -- matches. Move this logic inside iter_captures() so we can maintain the cache.
-      state.iter = hl_query:iter_captures(
-        root_node,
-        self.bufnr,
-        range_start_row,
-        root_range[3],
-        { start_col = range_start_col, end_col = root_range[4] }
-      )
+      state.iter = hl_query:iter_captures(root_node, self.bufnr, range_start_row, root_range[3], {
+        start_col = range_start_col,
+        end_col = root_range[4],
+        _deadline = self._deadline,
+      })
     end
 
     local captures = hl_query.captures
@@ -486,6 +522,9 @@ local function on_range_impl(
       skip_until_col = next_col
     end
   end)
+  if vim.uv.hrtime() >= self._deadline then
+    self:_on_timeout()
+  end
   return skip_until_row, skip_until_col
 end
 
@@ -496,7 +535,7 @@ end
 ---@param er integer
 ---@param ec integer
 function TSHighlighter._on_range(_, _, buf, br, bc, er, ec, _)
-  local self = TSHighlighter.active[buf]
+  local self = get_active(buf)
   if not self then
     return
   end
@@ -509,7 +548,7 @@ end
 ---@param srow integer
 ---@param erow integer
 function TSHighlighter._on_spell_nav(_, _, buf, srow, _, erow, _)
-  local self = TSHighlighter.active[buf]
+  local self = get_active(buf)
   if not self then
     return
   end
@@ -542,6 +581,9 @@ function TSHighlighter:_parse(win, range)
     == self.tree:_async_parse(ranges, function(err, trees)
       -- Do not retry after an error: it skips highlighting in all windows.
       self.parsing = self.parsing or err ~= nil
+      if err == 'TIMEOUT' then
+        self:_on_timeout()
+      end
       if trees and self.parsing and TSHighlighter.active[buf] == self then
         self.parsing = false
         api.nvim__redraw({ buf = buf, valid = false, flush = false })
@@ -567,7 +609,7 @@ end
 ---@param buf integer
 ---@param row integer
 function TSHighlighter._on_conceal(_, win, buf, row)
-  local self = TSHighlighter.active[buf]
+  local self = get_active(buf)
   if not self or not self._has_conceal or self._conceal_checked[row] then
     return
   end
@@ -590,13 +632,17 @@ function TSHighlighter._on_conceal(_, win, buf, row)
   end
   api.nvim_buf_clear_namespace(buf, ns, srow, erow + 1)
 
+  local deadline = get_deadline()
   self.tree:_for_each_tree_in({ { srow, erow + 1 } }, function(tstree, ltree)
     local hl_query = self:get_query(ltree:lang())
     local ts_query = hl_query:query()
     if ts_query and ts_query.has_conceal then
-      self:_add_conceal(tstree, hl_query, srow, erow)
+      self:_add_conceal(tstree, hl_query, srow, erow, deadline)
     end
   end)
+  if vim.uv.hrtime() >= deadline then
+    self:_on_timeout()
+  end
 end
 
 ---@private
@@ -604,14 +650,17 @@ end
 ---@param hl_query vim.treesitter.highlighter.Query
 ---@param srow integer
 ---@param erow integer inclusive
-function TSHighlighter:_add_conceal(tstree, hl_query, srow, erow)
+---@param deadline number
+function TSHighlighter:_add_conceal(tstree, hl_query, srow, erow, deadline)
   local buf = self.bufnr
   local ranges = tstree:included_ranges(true)
   local ts_query = assert(hl_query:query())
 
   -- Also search the adjacent rows, since `#offset!` can move a capture.
   for capture, node, metadata in
-    ts_query:iter_captures(tstree:root(), buf, math.max(srow - 1, 0), erow + 2)
+    ts_query:iter_captures(tstree:root(), buf, math.max(srow - 1, 0), erow + 2, {
+      _deadline = deadline,
+    })
   do
     local capture_metadata = metadata[capture] or {}
     local conceal = metadata.conceal ---@type boolean|string?
@@ -656,7 +705,7 @@ end
 ---@param topline integer
 ---@param botline integer
 function TSHighlighter._on_win(_, _, buf, topline, botline)
-  local self = TSHighlighter.active[buf]
+  local self = get_active(buf)
   if not self then
     return false
   end
@@ -665,12 +714,22 @@ function TSHighlighter._on_win(_, _, buf, topline, botline)
   return next(self._highlight_states) ~= nil
 end
 
+---@private
+function TSHighlighter._on_clear()
+  for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
+    local self = TSHighlighter.active[api.nvim_win_get_buf(win)]
+    if self then
+      self:_reset_timeout()
+    end
+  end
+end
+
 function TSHighlighter._on_start()
   local wins = {} ---@type [integer, vim.treesitter.highlighter, Range2][]
   local visible = {} ---@type table<vim.treesitter.highlighter, Range2[]>
   for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
     local buf = api.nvim_win_get_buf(win)
-    local self = TSHighlighter.active[buf]
+    local self = get_active(buf)
     if self then
       local topline = vim.fn.line('w0', win) - 1
       -- +1 because w$ is the last completely displayed line (w_botline - 1), which may be -1 of the
@@ -699,6 +758,7 @@ api.nvim_set_decoration_provider(ns, {
   on_range = TSHighlighter._on_range,
   _on_spell_nav = TSHighlighter._on_spell_nav,
   _on_conceal = TSHighlighter._on_conceal,
+  _on_clear = TSHighlighter._on_clear,
 })
 
 return TSHighlighter

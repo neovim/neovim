@@ -145,6 +145,7 @@ TERMINAL
 TREESITTER
 
 • |Query:iter_matches()| supports specifying starting and ending columns.
+• |treesitter-highlight| respects 'redrawtime', also in a slow query.
 
 TUI
 

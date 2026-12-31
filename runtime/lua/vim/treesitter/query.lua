@@ -999,6 +999,7 @@ function Query:iter_captures(node, source, start_row, end_row, opts)
     end_col = opts.end_col or 0,
     max_start_depth = opts.max_start_depth,
     match_limit = opts.match_limit,
+    deadline = opts._deadline,
   })
 
   -- For faster checks that a match is not in the cache.
@@ -1122,6 +1123,7 @@ function Query:iter_matches(node, source, start, stop, opts)
     end_col = opts.end_col or 0,
     max_start_depth = opts.max_start_depth,
     match_limit = opts.match_limit,
+    deadline = opts._deadline,
   })
 
   local function iter()
