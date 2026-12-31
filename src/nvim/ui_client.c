@@ -426,9 +426,14 @@ void ui_client_attach_to_restarted_server(bool error_restart)
     if (error_restart && ui_client_error_exit == -1 && restart_args_after_crash_exit.size > 0) {
       start_server = true;
       args = restart_args_after_crash_exit;
+      restart_args_after_crash_exit = (Array)ARRAY_DICT_INIT;
     } else {
       return;
     }
+  } else {
+    // Take ownership: channel_connect() runs the event loop, which may handle another "restart"
+    // that would free these args (use-after-free).
+    restart_args = (Array)ARRAY_DICT_INIT;
   }
 
   restart_pending = false;
@@ -482,8 +487,7 @@ void ui_client_attach_to_restarted_server(bool error_restart)
 
   ILOG("restarted server address=%.100s id=%" PRId64, first_arg, chan_id);
 cleanup:
-  api_free_array(restart_args);
-  restart_args = (Array)ARRAY_DICT_INIT;
+  api_free_array(args);
   api_free_array(restart_args_after_crash_exit);
   restart_args_after_crash_exit = (Array)ARRAY_DICT_INIT;
 }
