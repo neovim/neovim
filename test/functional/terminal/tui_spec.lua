@@ -5448,6 +5448,10 @@ describe('TUI client', function()
       local events = {
         { 'grid_resize', { 1, 50, 6 } },
         { 'grid_resize', { 1, -1, 6 } },
+        { 'grid_resize', { 1, 10001, 1 } },
+        { 'grid_resize', { 1, 50, 1001 } },
+        { 'grid_resize', { 1, 0, 6 } },
+        { 'grid_resize', { 1, 50, 0 } },
         { 'grid_cursor_goto', { 1, 1000, 5 } },
         { 'flush', {} },
         { 'grid_cursor_goto', { 1, 1000, 1 } },

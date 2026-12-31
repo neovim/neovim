@@ -1,7 +1,6 @@
 /// Nvim's own UI client (the "builtin TUI"), which attaches to a child or remote Nvim server.
 
 #include <assert.h>
-#include <limits.h>
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -33,6 +32,7 @@
 #include "nvim/ui.h"
 #include "nvim/ui_client.h"
 #include "nvim/ui_defs.h"
+#include "nvim/window.h"
 
 #ifdef MSWIN
 # include "nvim/os/os_win_console.h"
@@ -278,7 +278,8 @@ void ui_client_event_grid_resize(Array args)
   Integer grid = args.items[0].data.integer;
   Integer width = args.items[1].data.integer;
   Integer height = args.items[2].data.integer;
-  if (width < 0 || width > INT_MAX || height < 0 || height > INT_MAX) {
+  // Same limits as screen_resize(), else a misbehaving server could exhaust memory.
+  if (width < MIN_COLUMNS || width > MAX_COLUMNS || height <= 0 || height > MAX_LINES) {
     ELOG("Invalid UI event: 'grid_resize' out of range");
     return;
   }
