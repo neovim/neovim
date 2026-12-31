@@ -98,9 +98,7 @@ local TSCallbackNames = {
 ---@field private _processed_injection_region Range[]? Range for which injections have been processed
 ---@field private _opts table Options
 ---@field private _parser TSParser Parser for language
----Table of regions for which the tree is currently running an async parse
----@field private _ranges_being_parsed table<string, boolean>
----Table of callback queues, keyed by each region for which the callbacks should be run
+---Callbacks of the running async parses, keyed by range
 ---@field private _cb_queues table<string, fun(err?: string, trees?: table<integer, TSTree>)[]>
 ---@field private _regions vim.treesitter.LanguageTree.Region[]
 ---@field private _lang string Language name
@@ -148,7 +146,6 @@ function LanguageTree.new(source, lang, opts)
       or query.get(lang, 'injections'),
     _processed_injection_region = nil,
     _parser = vim._create_ts_parser(lang),
-    _ranges_being_parsed = {},
     _cb_queues = {},
     _callbacks = {},
     _callbacks_rec = {},
@@ -507,23 +504,12 @@ end
 
 --- @private
 --- @param range boolean|Range|Range[]?
---- @param callback fun(err?: string, trees?: table<integer, TSTree>)
-function LanguageTree:_push_async_callback(range, callback)
-  local key = range_to_string(range)
-  self._cb_queues[key] = self._cb_queues[key] or {}
-  local queue = self._cb_queues[key]
-  queue[#queue + 1] = callback
-end
-
---- @private
---- @param range boolean|Range|Range[]?
 --- @param err? string
 --- @param trees? table<integer, TSTree>
 function LanguageTree:_run_async_callbacks(range, err, trees)
   local key = range_to_string(range)
   local queue = self._cb_queues[key]
   -- Clear the state first, so that a failing callback does not block later parses of this range.
-  self._ranges_being_parsed[key] = nil
   self._cb_queues[key] = nil
   for _, cb in ipairs(queue) do
     cb(err, trees)
@@ -537,15 +523,13 @@ end
 --- @param on_parse fun(err?: string, trees?: table<integer, TSTree>)
 --- @return table<integer, TSTree>? trees the list of parsed trees, if parsing completed synchronously
 function LanguageTree:_async_parse(range, on_parse)
-  self:_push_async_callback(range, on_parse)
-
   -- If we are already running an async parse, just queue the callback.
-  local range_string = range_to_string(range)
-  if not self._ranges_being_parsed[range_string] then
-    self._ranges_being_parsed[range_string] = true
-  else
+  local key = range_to_string(range)
+  if self._cb_queues[key] then
+    table.insert(self._cb_queues[key], on_parse)
     return
   end
+  self._cb_queues[key] = { on_parse }
 
   local source = self._source
   local ct = type(source) == 'number' and vim.b[source].changedtick or nil
@@ -708,16 +692,10 @@ end
 
 --- Adds a child language to this |LanguageTree|.
 ---
---- If the language already exists as a child, it will first be removed.
----
 ---@private
 ---@param lang string Language to add.
 ---@return vim.treesitter.LanguageTree injected
 function LanguageTree:add_child(lang)
-  if self._children[lang] then
-    self:remove_child(lang)
-  end
-
   local child = LanguageTree.new(self._source, lang, self._opts)
 
   -- Inherit recursive callbacks
@@ -1384,13 +1362,7 @@ end
 ---@param range Range4
 ---@return boolean
 function LanguageTree:contains(range)
-  for _, region in ipairs(self._regions) do
-    if region.tree and tree_contains(region.tree, range) then
-      return true
-    end
-  end
-
-  return false
+  return self:tree_for_range(range) ~= nil
 end
 
 --- @class vim.treesitter.LanguageTree.tree_for_range.Opts
