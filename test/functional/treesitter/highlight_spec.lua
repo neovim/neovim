@@ -1119,6 +1119,27 @@ describe('treesitter highlighting (C)', function()
       ]])
     end)
 
+    it('moves highlights along with an edit during a slow parse', function()
+      start_slow(60, { '/* a */', '/* b */' }, '(comment) @Comment')
+      eq(
+        { true, true, false },
+        exec_lua(function()
+          vim.wait(1000, function()
+            return not vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()].parsing
+          end)
+          vim.cmd('redraw')
+          local comment = vim.fn.screenattr(1, 1)
+          vim.api.nvim_buf_set_lines(0, 0, 0, false, { 'int x;' })
+          vim.cmd('redraw')
+          return {
+            vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()].parsing,
+            vim.fn.screenattr(2, 1) == comment,
+            vim.fn.screenattr(1, 1) == comment,
+          }
+        end)
+      )
+    end)
+
     it('is only waited for if it can change the layout', function()
       local lines = { '/* a */', '/* b */', '/* c */' }
       eq(3, (start_slow(10, lines, conceal_query)))

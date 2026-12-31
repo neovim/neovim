@@ -75,8 +75,7 @@ end
 ---@field active table<integer,vim.treesitter.highlighter>
 ---@field bufnr integer
 ---@field private orig_spelloptions string
---- A map from window ID to highlight states.
---- This state is kept during rendering across each line update.
+--- Trees in the current window, with the position up to which they are drawn.
 ---@field private _highlight_states vim.treesitter.highlighter.State[]
 ---@field private _queries table<string,vim.treesitter.highlighter.Query>
 --- Whether a query of the tree can conceal text. Never turns off, since injections come and go.
@@ -90,7 +89,7 @@ end
 --- Visible rows of all windows in the last redraw.
 ---@field private _visible Range2[]
 ---@field private redraw_count integer
---- A map from window ID to whether we are currently parsing that window asynchronously
+--- Whether an async parse is running, or a parse failed.
 ---@field parsing boolean
 local TSHighlighter = {
   active = {},
@@ -661,16 +660,8 @@ function TSHighlighter._on_win(_, _, buf, topline, botline)
   if not self then
     return false
   end
-  if not self.parsing then
-    self.redraw_count = self.redraw_count + 1
-    self:prepare_highlight_states(topline, botline)
-  else
-    self:for_each_highlight_state(function(state)
-      state.iter = nil
-      state.next_row = 0
-      state.next_col = 0
-    end)
-  end
+  self.redraw_count = self.redraw_count + 1
+  self:prepare_highlight_states(topline, botline)
   return next(self._highlight_states) ~= nil
 end
 
