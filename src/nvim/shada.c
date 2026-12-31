@@ -2010,7 +2010,9 @@ static inline ShaDaWriteResult shada_read_when_writing(FileDescriptor *const sd_
 static inline bool ignore_buf(const buf_T *const buf, Set(ptr_t) *const removable_bufs)
   FUNC_ATTR_PURE FUNC_ATTR_WARN_UNUSED_RESULT FUNC_ATTR_ALWAYS_INLINE
 {
-  return (buf == NULL || buf->b_ffname == NULL || (!buf->b_p_bl && buf->b_p_initialized)
+  return (buf == NULL || buf->b_ffname == NULL
+          // ":bdelete" clears `b_wininfo`, ":set nobuflisted" does not.
+          || (!buf->b_p_bl && kv_size(buf->b_wininfo) > 0)
           || bt_quickfix(buf) || bt_terminal(buf) || set_has(ptr_t, removable_bufs, (ptr_t)buf));
 }
 
