@@ -64,6 +64,9 @@ void state_enter(VimState *s)
 
 getkey:
     state_waiting = waiting;
+    // Execute deferred events before a pending key ("x." typeahead).
+    const bool deferred = key != K_EVENT && !ex_normal_busy && !multiqueue_empty(deferred_events);
+
     // Apply mappings first by calling vpeekc() directly.
     // - If vpeekc() returns non-NUL, there is a character already available for processing, so
     //   don't block for events. vgetc() may still block, in case of an incomplete UTF-8 sequence.
@@ -73,13 +76,12 @@ getkey:
     //   - There is an incomplete mapping.
     //   A blocking wait for a character should only be done in the third case, which is the only
     //   case of the three where typebuf.tb_len > 0 after vpeekc() returns NUL.
-    if (key != K_EVENT && !ex_normal_busy && !multiqueue_empty(deferred_events)) {
-      key = K_EVENT;  // Execute deferred events before a pending key ("x." typeahead).
-    } else if (vpeekc() != NUL || typebuf.tb_len > 0) {
+    if (!deferred && (vpeekc() != NUL || typebuf.tb_len > 0)) {
       key = safe_vgetc();
     } else if (!multiqueue_empty(main_loop.events)) {
-      // No input available and processing events may take time, flush now.
-      ui_flush();
+      if (typebuf.tb_len == 0 && stuff_empty() && !input_available()) {
+        ui_flush();  // No input pending and processing events may take time, flush now.
+      }
       // Event was made available after the last multiqueue_process_events call
       key = K_EVENT;
     } else {
