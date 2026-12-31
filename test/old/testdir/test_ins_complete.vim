@@ -7366,4 +7366,32 @@ func Test_autocomplete_longest_func_startcol()
   unlet g:lines g:start g:matches
 endfunc
 
+func Test_longest_accept_redo()
+  func Omni(findstart, base)
+    return a:findstart ? 0 : b:matches
+  endfunc
+  new
+  let b:matches = ['foobar']
+  setlocal omnifunc=Omni completeopt=menuone,longest complete=o
+  call feedkeys("Sf\<C-X>\<C-O>\<C-Y>\<Esc>", 'tx')
+  call assert_equal('foobar', getline(1))
+
+  " Thesaurus completion ignores "longest" and already recorded the 'o'.
+  setlocal thesaurusfunc=Omni
+  let b:matches = #{words: ['foobar'], refresh: 'always'}
+  call feedkeys("Sf\<C-X>\<C-T>o\<Esc>u.", 'tx')
+  call assert_equal('fo', getline(1))
+  call feedkeys("Sf\<C-X>\<C-O>\<C-N>\<C-P>\<Esc>u.", 'tx')
+  call assert_equal('f', getline(1))
+
+  let b:matches = ['foobar']
+  call Ntest_override("char_avail", 1)
+  setlocal autocomplete
+  call feedkeys("Sf\<C-Y>\<Esc>u.", 'tx')
+  call assert_equal('foobar', getline(1))
+  call Ntest_override("char_avail", 0)
+  bw!
+  delfunc Omni
+endfunc
+
 " vim: shiftwidth=2 sts=2 expandtab nofoldenable
