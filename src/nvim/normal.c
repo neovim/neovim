@@ -526,6 +526,7 @@ void normal_enter(void)
 
 static void normal_prepare(NormalState *s)
 {
+  const bool after_event = s->ca.cmdchar == K_EVENT;
   CLEAR_FIELD(s->ca);  // also resets s->ca.retval
   s->ca.oap = &s->oa;
 
@@ -548,7 +549,7 @@ static void normal_prepare(NormalState *s)
   // When not finishing an operator and no register name typed, reset the count.
   if (!finish_op && !s->oa.regname) {
     s->ca.opcount = 0;
-    s->set_prevcount = true;
+    s->set_prevcount = !after_event;  // K_EVENT is not a cmd, it keeps v:prevcount.
   }
 
   // Restore counts from before receiving K_EVENT.  This means after

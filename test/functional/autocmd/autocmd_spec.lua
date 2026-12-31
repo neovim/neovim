@@ -143,6 +143,62 @@ describe('autocmd', function()
     eq(1, eval('v:vim_did_enter'))
   end)
 
+  it('deferred events execute before the next (pending) key', function()
+    api.nvim_buf_set_lines(0, 0, -1, true, { 'abcdef' })
+
+    -- :startinsert takes effect before the pending "hi".
+    command('autocmd MarkSet a ++once startinsert')
+    feed('mahi<Esc>')
+    eq('hiabcdef', fn.getline('.'))
+
+    -- Mapping = one undo block, even if a deferred event executes between the mapping cmds.
+    command('nnoremap <F6> xmbx')
+    command('autocmd MarkSet b let g:line = getline(".")')
+    feed('<F6>u')
+    eq({ 'habcdef', 'hiabcdef' }, { eval('g:line'), fn.getline('.') })
+
+    -- Handler that queues its own event does not block input.
+    command('autocmd MarkSet z mark z')
+    feed('mz:autocmd! MarkSet<CR>x')
+    eq('habcdef', fn.getline('.'))
+
+    -- OptionSet 'modified'.
+    command('set nomodified | autocmd OptionSet modified let g:line = getline(".")')
+    feed('0xx')
+    eq({ 'abcdef', 'bcdef' }, { eval('g:line'), fn.getline('.') })
+
+    -- v:prevcount is the count of the previous cmd, not of the deferred event.
+    command('autocmd MarkSet c :')
+    feed('3mc:let g:prevcount = v:prevcount<CR>')
+    eq(3, eval('g:prevcount'))
+
+    -- Screen is updated before a (slow) handler executes.
+    local screen = Screen.new(20, 3)
+    local path = t.tmpname(false)
+    n.exec_lua(function(path_)
+      vim.api.nvim_create_autocmd('MarkSet', {
+        pattern = 'd',
+        callback = function()
+          for _ = 1, 3000 do -- Wait until `path` exists.
+            if vim.uv.fs_stat(path_) then
+              break
+            end
+            vim.uv.sleep(10)
+          end
+        end,
+      })
+    end, path)
+    feed('xmd')
+    screen:expect([[
+      ^cdef                |
+      {1:~                   }|
+                          |
+    ]])
+    t.write_file(path, '')
+    n.poke_eventloop()
+    os.remove(path)
+  end)
+
   describe('BufLeave autocommand', function()
     it('can wipe out the buffer created by :edit which triggered autocmd', function()
       api.nvim_set_option_value('hidden', true, {})

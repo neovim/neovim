@@ -400,9 +400,8 @@ operator: >lua
       end,
     })
     vim.keymap.set('n', '.', function()
-      vim.schedule(function()
-        vim.api.nvim_feedkeys(vop and ('1v' .. vop) or '.', 'n', false)
-      end)
+      -- "i": before pending typeahead.
+      vim.api.nvim_feedkeys(vop and ('1v' .. vop) or '.', 'ni', false)
     end)
 <
 
