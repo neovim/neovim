@@ -1240,6 +1240,54 @@ describe('treesitter parser API', function()
     )
   end)
 
+  describe('injections match a fresh parse', function()
+    before_each(function()
+      exec_lua(function()
+        --- Gets the injected trees, as sorted strings.
+        local function get_trees(parser)
+          local res = {} ---@type string[]
+          parser:for_each_tree(function(tree, ltree)
+            res[#res + 1] = vim.inspect({
+              ltree:lang(),
+              tree:included_ranges(true),
+              { tree:root():range(true) },
+              tree:root():sexpr(),
+            })
+          end)
+          table.sort(res)
+          return res
+        end
+
+        --- Compares the trees of `parser` with those of a new parser.
+        function _G.check_trees(parser, opts)
+          local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
+          local fresh =
+            vim.treesitter.get_string_parser(table.concat(lines, '\n') .. '\n', parser:lang(), opts)
+          parser:parse(true)
+          fresh:parse(true)
+          -- After a syntax error, the root tree may depend on the previous tree.
+          if parser:trees()[1]:root():sexpr() ~= fresh:trees()[1]:root():sexpr() then
+            return
+          end
+          local expected, actual = get_trees(fresh), get_trees(parser)
+          if not vim.deep_equal(expected, actual) then
+            error(vim.inspect({ text = lines, expected = expected, actual = actual }))
+          end
+        end
+      end)
+    end)
+
+    it('after deleting the end of a region', function()
+      insert([[vim.cmd("echo x")]])
+      exec_lua(function()
+        local parser = vim.treesitter.get_parser(0, 'lua')
+        parser:parse(true)
+        vim.api.nvim_buf_set_text(0, 0, 13, 0, 15, {})
+        _G.check_trees(parser)
+      end)
+    end)
+  end)
+
   describe('when getting the language for a range', function()
     before_each(function()
       insert([[

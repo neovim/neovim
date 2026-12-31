@@ -1241,15 +1241,6 @@ function LanguageTree:_edit(
     self._regions_from_tree_ranges = true
   end
 
-  local changed_range = {
-    start_row,
-    start_col,
-    start_byte,
-    end_row_old,
-    end_col_old,
-    end_byte_old,
-  }
-
   -- Validate regions after editing the tree
   self:_iter_regions(function(_, region)
     if #region == 0 then
@@ -1257,7 +1248,8 @@ function LanguageTree:_edit(
       return false
     end
     for _, r in ipairs(region) do
-      if Range.intercepts(r, changed_range) then
+      -- Include edits next to the region: text deleted from its end leaves no overlap.
+      if r[3] <= end_byte_new and r[6] >= start_byte then
         return false
       end
     end
