@@ -8196,6 +8196,88 @@ if (h->n_buckets < new_n_buckets) { // expand
                                                         |
     ]])
   end)
+
+  it('redraws cleanly after removing last virt_lines_above with topfill #42764', function()
+    screen:try_resize(30, 8)
+    exec_lua(function(nsid)
+      local function decorate()
+        vim.api.nvim_buf_clear_namespace(0, nsid, 0, -1)
+        if vim.api.nvim_get_current_line() ~= '' then
+          vim.api.nvim_buf_set_extmark(0, nsid, 0, 0, {
+            virt_lines = { { { 'FIRST HEADER', 'StatusLine' } } },
+            virt_lines_above = true,
+          })
+        end
+        vim.api.nvim_buf_set_extmark(0, nsid, 2, 0, {
+          virt_text = { { 'SECOND HEADER', 'StatusLine' } },
+        })
+      end
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'First', '', '', 'Second' })
+      vim.api.nvim_create_autocmd({ 'TextChangedI', 'InsertLeave' }, { callback = decorate })
+      decorate()
+      vim.fn.winrestview({ topfill = 1 })
+    end, ns)
+    screen:expect([[
+      {3:FIRST HEADER}                  |
+      ^First                         |
+                                    |
+       {3:SECOND HEADER}                |
+      Second                        |
+      {1:~                             }|*2
+                                    |
+    ]])
+    feed('C')
+    screen:expect([[
+      ^                              |
+                                    |
+       {3:SECOND HEADER}                |
+      Second                        |
+      {1:~                             }|*3
+      {5:-- INSERT --}                  |
+    ]])
+    feed('<Esc>')
+    screen:expect([[
+      ^                              |
+                                    |
+       {3:SECOND HEADER}                |
+      Second                        |
+      {1:~                             }|*3
+                                    |
+    ]])
+  end)
+
+  it('updates botline and winline after removing last virt_lines_above with topfill', function()
+    screen:try_resize(30, 5)
+    exec_lua(function(nsid)
+      local function decorate()
+        vim.api.nvim_buf_clear_namespace(0, nsid, 0, -1)
+        if vim.api.nvim_buf_get_lines(0, 1, 2, false)[1] ~= '' then
+          vim.api.nvim_buf_set_extmark(0, nsid, 0, 0, {
+            virt_lines = { { { 'HEADER', 'StatusLine' } } },
+            virt_lines_above = true,
+          })
+        end
+      end
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, { 'L1', 'L2', 'L3', 'L4', 'L5' })
+      vim.api.nvim_create_autocmd({ 'TextChangedI', 'InsertLeave' }, { callback = decorate })
+      decorate()
+      vim.fn.winrestview({ topline = 1, lnum = 2, topfill = 1 })
+      vim.cmd.redraw()
+    end, ns)
+    feed('C')
+    screen:expect([[
+      L1                            |
+      ^                              |
+      L3                            |
+      L4                            |
+      {5:-- INSERT --}                  |
+    ]])
+    eq(2, fn.winline())
+    eq(4, fn.line('w$'))
+    feed('<Esc>')
+    eq(2, fn.winline())
+    eq(4, fn.line('w$'))
+  end)
 end)
 
 describe('decorations: signs', function()

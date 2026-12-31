@@ -1131,7 +1131,9 @@ void getvcols(win_T *wp, pos_T *pos1, pos_T *pos2, colnr_T *left, colnr_T *right
 bool win_may_fill(win_T *wp)
 {
   return ((wp->w_p_diff && diffopt_filler())
-          || buf_meta_total(wp->w_buffer, kMTMetaLines));
+          || buf_meta_total(wp->w_buffer, kMTMetaLines)
+          || wp->w_topfill > 0
+          || wp->w_old_topfill > 0);
 }
 
 /// Return the number of filler lines above "lnum".
