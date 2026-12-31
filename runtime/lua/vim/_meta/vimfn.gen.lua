@@ -3269,7 +3269,7 @@ function vim.fn.getcompletion(pat, type, filtered) end
 --- @return string
 function vim.fn.getcompletiontype(pat) end
 
---- Lua: Prefer |nvim_win_get_cursor()|; return shape, 0-based column, and `curswant`/invalid-window semantics differ.
+--- Lua: Prefer |nvim_win_get_cursor()| (see also |vim.pos.cursor()|, experimental); return shape, indexing, and `off`/`curswant`/window semantics differ.
 ---
 --- Get the position of the cursor.  This is like getpos('.'), but
 --- includes an extra "curswant" item in the list: >
@@ -3643,7 +3643,7 @@ function vim.fn.getmousepos() end
 --- @return integer
 function vim.fn.getpid() end
 
---- Lua: Prefer |nvim_win_get_cursor()| for "." or |nvim_buf_get_mark()| for marks; return shape, `off`, and special-position semantics differ.
+--- Lua: Prefer |nvim_win_get_cursor()| for "." (see also |vim.pos.cursor()|, experimental) or |nvim_buf_get_mark()| for marks; return shape, indexing, `off`, and special-position semantics differ.
 ---
 --- Gets a position, where {expr} is one of:
 ---     .      Cursor position.
