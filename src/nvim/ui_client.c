@@ -280,10 +280,12 @@ static HlAttrs ui_client_dict2hlattrs(Dict d, bool rgb)
   Dict(highlight) dict = KEYDICT_INIT;
   if (!api_dict_to_keydict(&dict, DictHash(highlight), d, &err)) {
     // TODO(bfredl): log "err"
+    api_clear_error(&err);
     return HLATTRS_INIT;
   }
 
   HlAttrs attrs = dict2hlattrs(&dict, rgb, NULL, NULL, &err);
+  api_clear_error(&err);
 
   if (HAS_KEY(&dict, highlight, url)) {
     attrs.url = tui_add_url(tui, dict.url.data);

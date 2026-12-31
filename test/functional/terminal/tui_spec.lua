@@ -5540,8 +5540,10 @@ describe('TUI client', function()
         { 'hl_attr_define', { -2, vim.empty_dict(), vim.empty_dict(), {} } },
         { 'mode_info_set', { true, shapes } },
         { 'mode_change', { 'normal', 1000 } },
-        line(1, 0, { { 'o', 0 }, { 'k', 0 } }),
+        line(1, 0, { { 'o', 0 }, { 'k', 50 } }), -- Skipped attr: drawn with default attrs.
         { 'grid_cursor_goto', { 1, 1, 2 } },
+        { 'hl_attr_define', { 2 ^ 50, vim.empty_dict(), vim.empty_dict(), {} } },
+        { 'hl_attr_define', { 100, vim.empty_dict(), vim.empty_dict(), {} } },
         { 'screenshot', { dump } }, -- Untrusted server can't write local files.
         { 'flush', {} },
       }

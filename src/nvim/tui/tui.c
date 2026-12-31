@@ -1662,8 +1662,8 @@ int32_t tui_add_url(TUIData *tui, const char *url)
 
 void tui_hl_attr_define(TUIData *tui, Integer id, HlAttrs attrs, HlAttrs cterm_attrs, Array info)
 {
-  // Bound `id` so its allocation size can't overflow (kv_a() may double the capacity).
-  if (id < 0 || (uint64_t)id >= SIZE_MAX / sizeof(HlAttrs) / 2) {
+  // Same limit as get_attr_entry().
+  if (id < 0 || id > MAX_TYPENR) {
     ELOG("Invalid UI event: 'hl_attr_define' out of range");
     return;
   }
@@ -1671,7 +1671,11 @@ void tui_hl_attr_define(TUIData *tui, Integer id, HlAttrs attrs, HlAttrs cterm_a
   attrs.cterm_fg_color = cterm_attrs.cterm_fg_color;
   attrs.cterm_bg_color = cterm_attrs.cterm_bg_color;
 
-  kv_a(tui->attrs, (size_t)id) = attrs;
+  // Skipped ids are undefined: drawn with default attrs.
+  while (kv_size(tui->attrs) <= (size_t)id) {
+    kv_push(tui->attrs, HLATTRS_INIT);
+  }
+  kv_A(tui->attrs, (size_t)id) = attrs;
 }
 
 void tui_bell(TUIData *tui)
