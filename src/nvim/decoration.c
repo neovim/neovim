@@ -972,7 +972,7 @@ bool decor_row_has_conceal(win_T *wp, int row)
 }
 
 /// Called by draw, move and plines code to determine whether a line is concealed.
-/// Invokes any `_on_conceal_line` decoration provider callbacks, then scans the marktree for
+/// Invokes any `_on_conceal` decoration provider callbacks, then scans the marktree for
 /// `conceal_lines` marks on `row`.
 ///
 /// @param check_cursor If true, avoid an early return for an unconcealed cursorline.
@@ -988,7 +988,7 @@ bool decor_conceal_line(win_T *wp, int row, bool check_cursor)
     return false;
   }
 
-  decor_providers_invoke_conceal(wp, row, true);
+  decor_providers_invoke_conceal(wp, row);
   return decor_row_has_mark(wp, row, kMTMetaConcealLines, MT_FLAG_DECOR_CONCEAL_LINES);
 }
 
@@ -1294,7 +1294,7 @@ int decor_virt_lines(win_T *wp, int start_row, int end_row, int *num_below, Virt
       hidden_row = mark.pos.row;
       hidden = hasFolding(wp, hidden_row + 1, NULL, NULL)
                || decor_conceal_line(wp, hidden_row, false);
-      // `_on_conceal_line` may have changed the marktree: re-read the row's marks.
+      // `_on_conceal` may have changed the marktree: re-read the row's marks.
       if (!marktree_itr_get_filter(buf->b_marktree, hidden_row, 0, end_row, 0, lines_filter, itr)) {
         break;
       }

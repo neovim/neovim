@@ -2304,7 +2304,7 @@ static void win_update(win_T *wp)
         // Add provider conceal to the marktree before drawing, so win_line() reflows it the same
         // way the geometry functions do.
         if (display_buf_line) {
-          decor_providers_invoke_conceal(wp, lnum - 1, false);
+          decor_providers_invoke_conceal(wp, lnum - 1);
         }
 
         // Display one line
