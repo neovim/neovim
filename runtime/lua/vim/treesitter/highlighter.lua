@@ -5,6 +5,10 @@ local cmp_lt = Range.cmp_pos.lt
 local cmp_ge = Range.cmp_pos.ge
 
 local ns = api.nvim_create_namespace('nvim.treesitter.highlighter')
+-- If conceal changes the layout, wait for it, so that text does not move after it is drawn and
+-- floating windows get the right height. Loading the queries of a language can take about 50 ms, but
+-- a delay of more than 100 ms is noticeable.
+local conceal_timeout_ns = 100 * 1000000
 -- Number of rows for which conceal is added at once. Fewer rows are slower; more rows are hardly
 -- faster, and slow down small windows.
 local conceal_rows = 32
@@ -77,6 +81,7 @@ end
 ---@field private _queries table<string,vim.treesitter.highlighter.Query>
 --- Whether a query of the tree can conceal text. Never turns off, since injections come and go.
 ---@field private _has_conceal boolean
+---@field private _has_conceal_line boolean
 --- Rows whose conceal is in the marktree (see `TSHighlighter._on_conceal()`).
 ---@field private _conceal_checked table<integer, boolean>
 ---@field tree vim.treesitter.LanguageTree
@@ -124,6 +129,7 @@ function TSHighlighter.new(tree, opts)
   self.bufnr = source
   self.redraw_count = 0
   self._has_conceal = false
+  self._has_conceal_line = false
   self._conceal_checked = {}
   self._queries = {}
   self._highlight_states = {}
@@ -296,6 +302,7 @@ end
 function TSHighlighter:_set_query(hl_query)
   self._queries[hl_query.lang] = hl_query
   local ts_query = hl_query:query()
+  self._has_conceal_line = self._has_conceal_line or ts_query ~= nil and ts_query.has_conceal_line
   if ts_query and ts_query.has_conceal and not self._has_conceal then
     self._has_conceal = true
     api.nvim__buf_set_conceal_provider(self.bufnr, true)
@@ -518,12 +525,49 @@ function TSHighlighter._on_spell_nav(_, _, buf, srow, _, erow, _)
   self._highlight_states = highlight_states
 end
 
+--- Parses `range`. If this takes too long, it continues asynchronously, and the buffer is redrawn
+--- when it is done.
+---@private
+---@param win integer
+---@param range Range2
+---@return boolean # Whether the trees are up to date.
+function TSHighlighter:_parse(win, range)
+  if self.parsing then
+    return false
+  end
+  local buf = self.bufnr
+  local timeout = self:_conceal_sets_layout(win) and conceal_timeout_ns or nil
+  -- The first parse after an edit drops the injections in all other rows.
+  local ranges = vim.list_extend({ range }, self._visible)
+  self.parsing = nil
+    == self.tree:_async_parse(ranges, function(err, trees)
+      -- Do not retry after an error: it skips highlighting in all windows.
+      self.parsing = self.parsing or err ~= nil
+      if trees and self.parsing and TSHighlighter.active[buf] == self then
+        self.parsing = false
+        api.nvim__redraw({ buf = buf, valid = false, flush = false })
+      end
+    end, timeout)
+  return not self.parsing
+end
+
+---@private
+--- Whether conceal can change the layout of `win`, so that drawing should wait for it.
+---@param win integer
+---@return boolean
+function TSHighlighter:_conceal_sets_layout(win)
+  local level = vim.wo[win].conceallevel
+  return self._has_conceal and vim.wo[win].wrap and level > 0
+    or self._has_conceal_line and level > 1
+end
+
 ---@private
 --- Adds the conceal of row `row`, and of unchecked rows around it, to the marktree. Every mark
 --- conceals (a part of) a single row, so that each row can be updated on its own.
+---@param win integer
 ---@param buf integer
 ---@param row integer
-function TSHighlighter._on_conceal(_, _, buf, row)
+function TSHighlighter._on_conceal(_, win, buf, row)
   local self = TSHighlighter.active[buf]
   if not self or not self._has_conceal or self._conceal_checked[row] then
     return
@@ -539,8 +583,9 @@ function TSHighlighter._on_conceal(_, _, buf, row)
     erow = erow + 1
   end
 
-  -- The first parse after an edit drops the injections in all other rows.
-  self.tree:parse(vim.list_extend({ { srow, erow + 1 } }, self._visible))
+  if not self:_parse(win, { srow, erow + 1 }) then
+    return -- Keep the marks until the redraw after the parse.
+  end
   for r = srow, erow do
     self._conceal_checked[r] = true
   end
@@ -630,7 +675,7 @@ function TSHighlighter._on_win(_, _, buf, topline, botline)
 end
 
 function TSHighlighter._on_start()
-  local wins = {} ---@type [integer, vim.treesitter.highlighter][]
+  local wins = {} ---@type [integer, vim.treesitter.highlighter, Range2][]
   local visible = {} ---@type table<vim.treesitter.highlighter, Range2[]>
   for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
     local buf = api.nvim_win_get_buf(win)
@@ -640,27 +685,19 @@ function TSHighlighter._on_start()
       -- +1 because w$ is the last completely displayed line (w_botline - 1), which may be -1 of the
       -- last line that is at least partially visible.
       local botline = math.min(vim.fn.line('w$', win) + 1, api.nvim_buf_line_count(buf))
-      wins[#wins + 1] = { win, self }
+      wins[#wins + 1] = { win, self, { topline, botline } }
       visible[self] = visible[self] or {}
       table.insert(visible[self], { topline, botline })
     end
   end
   for _, item in ipairs(wins) do
-    local win, self = item[1], item[2]
+    local win, self, range = item[1], item[2], item[3]
     self._visible = visible[self]
-    if self._has_conceal and vim.wo[win].conceallevel > 0 then
-      -- Conceal sets the layout, which must not wait for an async parse.
-      self.tree:parse(self._visible)
-    elseif not self.parsing then
-      self.parsing = nil
-        == self.tree:parse(self._visible, function(err, trees)
-          -- Do not retry after an error: it skips highlighting in all windows.
-          self.parsing = self.parsing or err ~= nil
-          if trees and self.parsing and TSHighlighter.active[self.bufnr] == self then
-            self.parsing = false
-            api.nvim__redraw({ buf = self.bufnr, valid = false, flush = false })
-          end
-        end)
+    if self:_parse(win, range) and self:_conceal_sets_layout(win) then
+      -- Add the conceal before drawing, since it can bring more lines into view.
+      for row = range[1], range[2] - 1 do
+        TSHighlighter._on_conceal(nil, win, self.bufnr, row)
+      end
     end
   end
 end

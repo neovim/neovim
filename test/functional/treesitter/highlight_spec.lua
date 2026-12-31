@@ -917,6 +917,8 @@ describe('treesitter highlighting (C)', function()
     before_each(function()
       screen:try_resize(20, 4)
       command('set conceallevel=3 concealcursor=nvic')
+      -- The layout must not depend on the time that a parse takes.
+      command('let g:_ts_force_sync_parsing = v:true')
     end)
 
     --- Starts C highlighting of `lines`, with Lua injected in comments concealing its identifiers.
@@ -1068,6 +1070,64 @@ describe('treesitter highlighting (C)', function()
           return vim.api.nvim_win_text_height(0, {}).all
         end)
       )
+    end)
+
+    --- Starts C highlighting of `lines`, with Lua injected in comments. Only this takes time: `ms` per
+    --- comment, on a fake clock.
+    ---@return integer # Number of comments that are searched before the first redraw ends.
+    ---@return integer # Height of the first line after this redraw.
+    local function start_slow(ms, lines, query_text)
+      return unpack(exec_lua(function()
+        vim.g._ts_force_sync_parsing = false
+        vim.o.redrawtime = 60000
+        _G.now = _G.now or vim.uv.hrtime()
+        vim.uv.hrtime = function()
+          return _G.now
+        end
+        local count = 0
+        vim.cmd('enew!')
+        vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+        vim.treesitter.query.add_predicate('slow?', function()
+          _G.now = _G.now + ms * 1000000
+          count = count + 1
+          return true
+        end, { force = true })
+        vim.treesitter.query.set(
+          'c',
+          'injections',
+          '((comment) @injection.content (#slow?) (#set! injection.language "lua"))'
+        )
+        vim.treesitter.query.set('c', 'highlights', query_text)
+        vim.treesitter.start(0, 'c')
+        vim.cmd('redraw')
+        return { count, vim.api.nvim_win_text_height(0, { start_row = 0, end_row = 0 }).all }
+      end))
+    end
+
+    it('is updated after a slow parse, which does not block', function()
+      screen:try_resize(20, 6)
+      local lines = { text, text, text, '/* a */', '/* b */', '/* c */' }
+      local _, height = start_slow(60, lines, conceal_query .. '(comment) @Comment')
+      eq(2, height)
+      -- The comments are only visible because of the conceal, and must be highlighted.
+      screen:expect([[
+        ^int  = b;           |
+        int  = b;           |*2
+        {18:/* }{25:a}{18: */}             |
+        {18:/* }{25:b}{18: */}             |
+                            |
+      ]])
+    end)
+
+    it('is only waited for if it can change the layout', function()
+      local lines = { '/* a */', '/* b */', '/* c */' }
+      eq(3, (start_slow(10, lines, conceal_query)))
+      command('set nowrap')
+      eq(1, (start_slow(10, lines, conceal_query)))
+      local lines_query = '((string_literal) @x (#set! conceal_lines ""))'
+      eq(3, (start_slow(10, lines, conceal_query .. lines_query)))
+      command('set conceallevel=1')
+      eq(1, (start_slow(10, lines, conceal_query .. lines_query)))
     end)
 
     it('ignores callbacks from a stopped highlighter', function()
@@ -1516,6 +1576,8 @@ describe('treesitter highlighting (help)', function()
     })
 
     -- Concealed taglinks wrap at their concealed width, also on rows no window has drawn yet.
+    -- The scroll position must not depend on the time that a parse takes.
+    command('let g:_ts_force_sync_parsing = v:true')
     exec_lua(function()
       local lines = {}
       for i = 1, 100 do
@@ -1815,6 +1877,8 @@ printf('Hello World!');
                                                 |
       ]],
     })
+    -- The scroll position must not depend on the time that a parse takes.
+    command('let g:_ts_force_sync_parsing = v:true')
     -- Concealed lines highlight until changed botline
     screen:try_resize(screen._width, 16)
     feed('y3k30P:<Esc><C-F><C-B>')
@@ -1955,6 +2019,7 @@ end)
 it('conceals lines contributed by an injected tree', function()
   clear()
   command('set conceallevel=3')
+  command('let g:_ts_force_sync_parsing = v:true') -- Do not depend on the parse time.
 
   -- Measured without an intervening redraw, so that the _on_conceal callback
   -- is the thing that has to parse the injection. The outer ~~~ fences come
