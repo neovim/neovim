@@ -1864,6 +1864,8 @@ static void enter_buffer(buf_T *buf)
   if (curwin->w_cursor.lnum == 1 && inindent(0)) {
     buflist_getfpos();
   }
+  // Update `b_wininfo` now, so get_winopts() in another window can find it.
+  buflist_setfpos(curbuf, curwin, curwin->w_cursor.lnum, curwin->w_cursor.col, false);
 
   check_arg_idx(curwin);                // check for valid arg_idx
   maketitle();
