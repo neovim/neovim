@@ -943,6 +943,41 @@ func Test_mksession_scratch()
   call delete('Xtest_mks.out')
 endfunc
 
+" Test for mksession with a named "acwrite" buffer: it is restored with
+" ":edit", so that BufReadCmd autocommands can read it again.
+func Test_mksession_acwrite()
+  augroup MksessAcwrite
+    au!
+    au BufReadCmd Xacw://* call setline(1, 'acwrite content')
+  augroup END
+  set hidden
+  edit Xacw://buf
+  setlocal buftype=acwrite
+  mksession! Xtest_mks.out
+  let lines = readfile('Xtest_mks.out')
+  call assert_equal(0, count(lines, 'file Xacw://buf'))
+
+  " Sourcing the session with the buffer still loaded must not fail.
+  let bufnr = bufnr()
+  source Xtest_mks.out
+  call assert_equal(bufnr, bufnr())
+  call assert_equal('Xacw://buf', bufname(''))
+  call assert_equal(['acwrite content'], getline(1, '$'))
+
+  %bwipe!
+  source Xtest_mks.out
+  call assert_equal('Xacw://buf', bufname(''))
+  call assert_equal(['acwrite content'], getline(1, '$'))
+
+  %bwipe!
+  set hidden&
+  augroup MksessAcwrite
+    au!
+  augroup END
+  augroup! MksessAcwrite
+  call delete('Xtest_mks.out')
+endfunc
+
 " Test for mksession with fold options
 func Test_mksession_foldopt()
   set sessionoptions-=options

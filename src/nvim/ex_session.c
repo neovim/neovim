@@ -189,6 +189,14 @@ static bool ses_do_frame(const frame_T *fr)
   return false;
 }
 
+/// Return true if the contents of buffer "buf" can't be restored by editing its
+/// name.  An "acwrite" buffer is read with BufReadCmd autocommands, thus
+/// ":edit" can restore it.
+static bool ses_bt_nofilename(buf_T *buf)
+{
+  return bt_nofilename(buf) && buf->b_p_bt[0] != 'a';
+}
+
 /// @return  non-zero if window "wp" is to be stored in the Session.
 static int ses_do_win(win_T *wp)
 {
@@ -198,7 +206,7 @@ static int ses_do_win(win_T *wp)
   }
   if (wp->w_buffer->b_fname == NULL
       // When 'buftype' is "nofile" can't restore the window contents.
-      || (!wp->w_buffer->terminal && bt_nofilename(wp->w_buffer))) {
+      || (!wp->w_buffer->terminal && ses_bt_nofilename(wp->w_buffer))) {
     return ssop_flags & kOptSsopFlagBlank;
   }
   if (bt_help(wp->w_buffer)) {
@@ -375,7 +383,7 @@ static int put_view(FILE *fd, win_T *wp, tabpage_T *tp, bool add_edit, unsigned 
         return FAIL;
       }
     } else if (wp->w_buffer->b_ffname != NULL
-               && (!bt_nofilename(wp->w_buffer) || wp->w_buffer->terminal)) {
+               && (!ses_bt_nofilename(wp->w_buffer) || wp->w_buffer->terminal)) {
       // Load the file.
 
       // Editing a file in this buffer: use ":edit file".
@@ -786,7 +794,7 @@ static int makeopens(FILE *fd, char *dirnow)
       if (ses_do_win(wp)
           && wp->w_buffer->b_ffname != NULL
           && !bt_help(wp->w_buffer)
-          && !bt_nofilename(wp->w_buffer)) {
+          && !ses_bt_nofilename(wp->w_buffer)) {
         if (need_tabnext && put_line(fd, "tabnext") == FAIL) {
           return FAIL;
         }
