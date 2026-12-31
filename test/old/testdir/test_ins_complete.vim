@@ -4548,26 +4548,24 @@ func Test_completeopt_preinsert_multiline()
     endif
     return ["fooone\nootwo"]
   endfunc
-  func GetMultiLineState()
-    let g:multi_lines = getline(1, '$')
-    let g:multi_pos = [line('.'), col('.')]
-    let g:multi_preinserted = complete_info(['preinserted_text'])
-        \.preinserted_text
-  endfunc
 
   set omnifunc=OmniMultiLine
   set completeopt=preinsert,menuone
 
+  new
+  call setline(1, 'bar')
+  inoremap <buffer> <F5> <Cmd>let g:state = [getline(1, '$'),
+        \ [line('.'), col('.')],
+        \ complete_info(['preinserted_text']).preinserted_text]<CR>
+  call feedkeys("0if\<C-X>\<C-O>\<F5>\<C-E>", 'tx')
+  call assert_equal([['fooone', 'ootwobar'], [1, 2], "ooone\nootwo"],
+        \ g:state)
+  bwipe!
+
   for [keys, expected] in [["\<BS>", ['']], ['a', ['fa']],
         \ ["\<Esc>", ['f']], ["\<Del>", ['f']]]
     new
-    inoremap <buffer> <F5> <Cmd>call GetMultiLineState()<CR>
-    call feedkeys("if\<C-X>\<C-O>\<F5>" . keys, 'tx')
-    call assert_equal(['fooone', 'ootwo'], g:multi_lines,
-        \ 'keys: ' . string(keys))
-    call assert_equal([1, 2], g:multi_pos, 'keys: ' . string(keys))
-    call assert_equal("ooone\nootwo", g:multi_preinserted,
-        \ 'keys: ' . string(keys))
+    call feedkeys("if\<C-X>\<C-O>" . keys, 'tx')
     call assert_equal(expected, getline(1, '$'), 'keys: ' . string(keys))
     bwipe!
   endfor
@@ -4575,8 +4573,23 @@ func Test_completeopt_preinsert_multiline()
   set completeopt&
   set omnifunc&
   delfunc OmniMultiLine
-  delfunc GetMultiLineState
-  unlet! g:multi_lines g:multi_pos g:multi_preinserted
+  unlet g:state
+endfunc
+
+" Reading past the end of the line is only detected with valgrind or ASan.
+func Test_completeopt_preinsert_line_shortened()
+  func Omni(findstart, base)
+    return a:findstart ? 0 : ['foobar']
+  endfunc
+  new
+  setlocal omnifunc=Omni completeopt=preinsert,menuone
+  inoremap <buffer> <F5> <Cmd>call setline(1, 'fo') <Bar>
+        \ let g:text = complete_info(['preinserted_text']).preinserted_text<CR>
+  call feedkeys("if\<C-X>\<C-O>\<F5>\<Esc>", 'tx')
+  call assert_equal('o', g:text)
+  bwipe!
+  delfunc Omni
+  unlet g:text
 endfunc
 
 func Test_autocomplete_completeopt_preinsert()
