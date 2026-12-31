@@ -2034,4 +2034,45 @@ describe('treesitter parser API', function()
       )
     end)
   end)
+
+  it("async parse applies 'redrawtime'", function()
+    insert('*a* *b* *c* *d*\n>lua\n  local a = 1\n<\n')
+
+    local function parse(redrawtime)
+      return exec_lua(function()
+        vim.o.redrawtime = redrawtime
+        local calls = 0
+        vim.treesitter.query.add_predicate('slow-false?', function()
+          calls = calls + 1
+          vim.uv.sleep(30)
+          return false
+        end, { force = true })
+        local parser = require('vim.treesitter.languagetree').new(0, 'vimdoc', {
+          injections = {
+            vimdoc = [[
+              ((tag) @_tag (#slow-false? @_tag))
+              ((codeblock (language) @injection.language (code) @injection.content)
+                (#set! injection.include-children))
+            ]],
+          },
+        })
+        local done, err
+        parser:parse(true, function(e)
+          done, err = true, e
+        end)
+        vim.wait(5000, function()
+          return done
+        end)
+        return {
+          err = err,
+          all_called = calls == 4,
+          valid = parser:is_valid(),
+          injections = vim.tbl_keys(parser:children()),
+        }
+      end)
+    end
+
+    -- No time limit.
+    eq({ all_called = true, valid = true, injections = { 'lua' } }, parse(0))
+  end)
 end)

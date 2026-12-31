@@ -502,7 +502,7 @@ function LanguageTree:_async_parse(range, on_parse, first_timeout)
   local source = self._source
   local ct = type(source) == 'number' and vim.b[source].changedtick or nil
   local total_parse_time = 0 ---@type number
-  local redrawtime = vim.o.redrawtime * 1000000
+  local redrawtime = vim.o.redrawtime > 0 and vim.o.redrawtime * 1000000 or math.huge
 
   local thread_state = {} ---@type ParserThreadState
 
