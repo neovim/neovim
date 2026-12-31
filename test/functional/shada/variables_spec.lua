@@ -52,6 +52,7 @@ describe('ShaDa support code', function()
   autotest('ext', 'EXTVAR', '{"_TYPE": v:msgpack_types.ext, "_VAL": [2, ["", ""]]}', true)
   autotest('blob', 'BLOBVAR', '0z12ab34cd', true)
   autotest('blob (with NULs)', 'BLOBVARNULS', '0z004e554c7300', true)
+  autotest('long-named', ('V'):rep(300), 'foo')
 
   it('does not read back variables without `!` in &shada', function()
     api.nvim_set_var('STRVAR', 'foo')
