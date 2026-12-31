@@ -740,8 +740,7 @@ end
 ---@param region vim.treesitter.LanguageTree.Region?
 ---@return integer
 local function region_start(region)
-  local first = region and region.ranges[1]
-  return first and first[3] or 0
+  return assert(region and region.ranges[1])[3]
 end
 
 ---@param regions vim.treesitter.LanguageTree.Region[]
@@ -756,50 +755,12 @@ local function sort_regions(regions)
   end
 end
 
---- Sets the included regions that should be parsed by this |LanguageTree|.
---- A region is a set of nodes and/or ranges that will be parsed in the same context.
----
---- For example, `{ { node1 }, { node2} }` contains two separate regions.
---- They will be parsed by the parser in two different contexts, thus resulting
---- in two separate trees.
----
---- On the other hand, `{ { node1, node2 } }` is a single region consisting of
---- two nodes. This will be parsed by the parser in a single context, thus resulting
---- in a single tree.
----
---- This allows for embedded languages to be parsed together across different
---- nodes, which is useful for templating languages like ERB and EJS.
----
----@private
----@param new_regions (Range4|Range6|TSNode)[][] List of regions this tree should manage and parse.
-function LanguageTree:set_included_regions(new_regions)
-  -- Transform the tables from 4 element long to 6 element long (with byte offset)
-  for _, region in ipairs(new_regions) do
-    for i, range in ipairs(region) do
-      if type(range) == 'table' and #range == 4 then
-        region[i] = Range.add_bytes(self._source, range --[[@as Range4]])
-      elseif type(range) == 'userdata' then
-        --- @diagnostic disable-next-line: missing-fields LuaLS varargs bug
-        region[i] = { range:range(true) }
-      end
-    end
-  end
-
-  ---@cast new_regions Range6[][]
-
-  local regions = {} ---@type vim.treesitter.LanguageTree.Region[]
-  for i, ranges in ipairs(new_regions) do
-    regions[i] = new_region(normalize_region(ranges))
-  end
-  self:_update_regions(regions)
-end
-
 --- Adds regions, and drops the outdated ones that are not among them.
 ---
 ---@private
 ---@param new_regions vim.treesitter.LanguageTree.Region[]
----@param outdated? table<vim.treesitter.LanguageTree.Region, true> Regions of the parent language
----whose injections are outdated (default: all).
+---@param outdated table<vim.treesitter.LanguageTree.Region, true> Regions of the parent language
+---whose injections are outdated.
 function LanguageTree:_update_regions(new_regions, outdated)
   local new_by_start = {} ---@type table<integer, vim.treesitter.LanguageTree.Region[]>
   for _, region in ipairs(new_regions) do
@@ -826,7 +787,7 @@ function LanguageTree:_update_regions(new_regions, outdated)
   local dropped = {} ---@type table<vim.treesitter.LanguageTree.Region, true>
   for _, region in ipairs(self._regions) do
     local same = take_new(region)
-    if same or outdated and not outdated[region.parent] then
+    if same or not outdated[region.parent] then
       region.ranges = same and same.ranges or region.ranges
       regions[#regions + 1] = region
     else
