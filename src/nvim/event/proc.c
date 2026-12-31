@@ -411,6 +411,12 @@ static void proc_close_handles(void **argv)
   flush_stream(proc, &proc->err);
 
   proc_close_streams(proc);
+  if (proc->type == kProcTypePty && proc->in.pending_reqs > 0) {
+    // Writes queued on the PTY master may never complete after the process
+    // exited, keeping its stream (and the process) alive forever.
+    // Force-close the handle to cancel them. #43526
+    stream_close_handle(&proc->in);
+  }
   proc_close(proc);
   exit_need_delay--;
 }

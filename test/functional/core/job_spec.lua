@@ -1496,6 +1496,46 @@ describe('pty process teardown', function()
     assert_alive()
   end)
 
+  it('exits after jobstop with pending PTY writes #43526', function()
+    skip(is_os('win'), 'N/A: no PTY pending writes on Windows')
+    local script = fn.tempname() .. '.lua'
+    write_file(
+      script,
+      t.dedent([[
+      local job = vim.fn.jobstart({ 'sh', '-c', 'printf "ready\\n"; exec cat' }, { term = true })
+      assert(vim.wait(3000, function()
+        return vim.api.nvim_buf_get_lines(0, 0, 1, false)[1] == 'ready'
+      end))
+      for _ = 1, 200 do
+        vim.fn.chansend(job, ('x'):rep(500) .. '\n')
+      end
+      vim.fn.jobstop(job)
+      vim.cmd('qa!')
+    ]])
+    )
+    local proc
+    finally(function()
+      if proc then
+        pcall(fn.jobstop, proc)
+        pcall(vim.uv.kill, proc, 9)
+      end
+      os.remove(script)
+    end)
+    proc = fn.jobstart({
+      n.nvim_prog,
+      '--headless',
+      '-u',
+      'NONE',
+      '-i',
+      'NONE',
+      '--noplugin',
+      '-n',
+      '-l',
+      script,
+    })
+    eq({ 0 }, fn.jobwait({ proc }, 10000))
+  end)
+
   it('does not prevent/delay exit. #4798 #4900', function()
     skip(fn.executable('sleep') == 0, 'missing "sleep" command')
     -- Use a nested nvim (in :term) to test without --headless.
