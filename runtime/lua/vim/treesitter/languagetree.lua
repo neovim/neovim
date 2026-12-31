@@ -91,6 +91,10 @@ local TSCallbackNames = {
 ---@field package _callbacks_rec table<TSCallbackName,function[]> Callback handlers (recursive)
 ---@field private _children table<string,vim.treesitter.LanguageTree> Injected languages
 ---@field private _injection_query? vim.treesitter.Query Query defining injected languages
+---Patterns of the injection query that are combined, and thus have to search the whole tree.
+---@field private _combined_query? vim.treesitter.Query
+---The other patterns of the injection query, if there are combined ones.
+---@field private _separate_query? vim.treesitter.Query
 ---@field private _opts table Options
 ---@field private _parser TSParser Parser for language
 ---Region in which `_parser` was interrupted.
@@ -144,8 +148,11 @@ function LanguageTree.new(source, lang, opts)
   local injections = opts.injections or {}
   local injection_query = injections[lang] and query.parse(lang, injections[lang])
     or query.get(lang, 'injections')
+  local combined_query, separate_query ---@type vim.treesitter.Query?, vim.treesitter.Query?
   if injection_query and #injection_query.captures == 0 then
     injection_query = nil
+  elseif injection_query and injection_query.has_combined_injections then
+    combined_query, separate_query = injection_query:_split_combined()
   end
 
   --- @type vim.treesitter.LanguageTree
@@ -156,6 +163,8 @@ function LanguageTree.new(source, lang, opts)
     _regions = { new_region({}) },
     _opts = opts,
     _injection_query = injection_query,
+    _combined_query = combined_query,
+    _separate_query = separate_query,
     _parser = vim._create_ts_parser(lang),
     _cb_queues = {},
     _callbacks = {},
@@ -362,6 +371,13 @@ local function contains_ranges(rows, ranges)
     end
   end
   return true
+end
+
+---@param region vim.treesitter.LanguageTree.Region
+---@param rows Range2[]
+---@return boolean # Whether {rows} contain the entire region.
+local function is_complete(region, rows)
+  return rows == all_rows or #region.ranges > 0 and contains_ranges(rows, region.ranges)
 end
 
 --- Returns whether this LanguageTree is valid, i.e., |LanguageTree:trees()| reflects the latest
@@ -977,19 +993,17 @@ end
 ---
 --- @private
 --- @param region vim.treesitter.LanguageTree.Region
+--- @param root TSNode
+--- @param injection_query vim.treesitter.Query
 --- @param rows Range2[]
 --- @param thread_state ParserThreadState
 --- @param result table<string, vim.treesitter.LanguageTree.Region[]>
 --- @async
-function LanguageTree:_get_injections(region, rows, thread_state, result)
+function LanguageTree:_get_injections(region, root, injection_query, rows, thread_state, result)
   local combined_regions = {} ---@type table<string, vim.treesitter.LanguageTree.Region>
-  local root_node = assert(region.tree):root()
-  local injection_query = assert(self._injection_query)
 
   for _, r in ipairs(rows) do
-    for pattern, match, metadata in
-      injection_query:iter_matches(root_node, self._source, r[1], r[2])
-    do
+    for pattern, match, metadata in injection_query:iter_matches(root, self._source, r[1], r[2]) do
       local lang, combined, ranges = self:_get_injection(injection_query.captures, match, metadata)
       ranges = normalize_region(ranges)
       if #region.ranges > 0 then
@@ -1026,11 +1040,6 @@ end
 --- @param thread_state ParserThreadState
 --- @async
 function LanguageTree:_update_injections(rows, thread_state)
-  -- Combined injections have to be searched in the entire tree.
-  if self._injection_query and self._injection_query.has_combined_injections and #rows > 0 then
-    rows = all_rows
-  end
-
   local searched = {} ---@type vim.treesitter.LanguageTree.Region[]
   local found = {} ---@type table<string, vim.treesitter.LanguageTree.Region[]>
   for _, region in ipairs(self._regions) do
@@ -1039,7 +1048,17 @@ function LanguageTree:_update_injections(rows, thread_state)
       and not contains_ranges(region.scanned, rows)
       and intercepts_rows(region.ranges, rows)
     then
-      self:_get_injections(region, rows, thread_state, found)
+      -- An async parse can lose the tree while it is paused.
+      local root = assert(region.tree):root()
+      local injection_query = assert(self._injection_query)
+      local is_first = #region.scanned == 0
+      if self._combined_query and not (is_first and is_complete(region, rows)) then
+        if is_first then
+          self:_get_injections(region, root, self._combined_query, all_rows, thread_state, found)
+        end
+        injection_query = assert(self._separate_query)
+      end
+      self:_get_injections(region, root, injection_query, rows, thread_state, found)
       searched[#searched + 1] = region
     end
   end
@@ -1050,8 +1069,7 @@ function LanguageTree:_update_injections(rows, thread_state)
     if #region.scanned == 0 then
       outdated[region] = true
     end
-    local is_complete = #region.ranges > 0 and contains_ranges(rows, region.ranges)
-    region.scanned = is_complete and all_rows
+    region.scanned = is_complete(region, rows) and all_rows
       or to_rows(vim.list_extend(vim.list_slice(region.scanned), rows))
   end
   if next(outdated) or next(found) then

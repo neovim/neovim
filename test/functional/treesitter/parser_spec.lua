@@ -1807,6 +1807,39 @@ describe('treesitter parser API', function()
     )
   end)
 
+  it('can be invalidated during an async parse', function()
+    insert([[
+      -- a
+      -- b
+    ]])
+    local result = exec_lua(function()
+      -- Pause the parse in the middle of the search for combined injections.
+      vim.treesitter.query.add_directive('sleep!', function()
+        vim.uv.sleep(10)
+      end)
+      local parser = vim.treesitter.get_parser(0, 'lua', {
+        injections = {
+          lua = [[((comment) @injection.content
+            (#sleep!)
+            (#set! injection.combined)
+            (#set! injection.language "vimdoc"))]],
+        },
+      })
+      local calls = {}
+      parser:parse(true, function(err)
+        calls[#calls + 1] = err or 'done'
+      end)
+      calls[#calls + 1] = 'invalidate'
+      parser:invalidate(true)
+      vim.wait(10000, function()
+        return #calls == 2
+      end)
+      parser:parse(true)
+      return { calls, vim.tbl_count(parser:children().vimdoc:trees()) }
+    end)
+    eq({ { 'invalidate', 'done' }, 1 }, result)
+  end)
+
   it('async parse of a valid tree finishes at once', function()
     insert('vim.cmd("set nu")')
     eq(
@@ -1842,6 +1875,31 @@ describe('treesitter parser API', function()
     end))
     eq(true, full > 0)
     eq(full, rows)
+  end)
+
+  it('only searches combined injections outside of the range', function()
+    insert(('vim.cmd("set nu") --int x;\n'):rep(20))
+    eq(
+      { vim = 1, c = 20 },
+      exec_lua(function()
+        local parser = vim.treesitter.get_parser(0, 'lua', {
+          injections = {
+            lua = [[
+            ((string content: (_) @injection.content)
+              (#set! injection.language "vim"))
+            ((comment content: (_) @injection.content)
+              (#set! injection.language "c")
+              (#set! injection.combined))
+          ]],
+          },
+        })
+        parser:parse({ 0, 1 })
+        return {
+          vim = #parser:children().vim:included_regions(),
+          c = #parser:children().c:included_regions()[1],
+        }
+      end)
+    )
   end)
 
   it('parses injections incrementally', function()

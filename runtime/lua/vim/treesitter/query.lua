@@ -116,6 +116,23 @@ function Query.new(lang, ts_query)
   return self
 end
 
+--- Splits an injection query into the combined patterns, which must be searched in the whole tree, and
+--- all others.
+---@nodoc
+---@return vim.treesitter.Query combined
+---@return vim.treesitter.Query other
+function Query:_split_combined()
+  local combined, other = self.query:_copy(), self.query:_copy()
+  for i = 1, self.query:_pattern_count() do
+    local is_combined = vim.iter(self.info.patterns[i] or {}):any(function(predicate)
+      return predicate[1] == 'set!' and predicate[2] == 'injection.combined'
+    end)
+    local query_without_pattern = is_combined and other or combined
+    query_without_pattern:disable_pattern(i)
+  end
+  return Query.new(self.lang, combined), Query.new(self.lang, other)
+end
+
 ---@nodoc
 ---Information for Query, see |vim.treesitter.query.parse()|
 ---@class vim.treesitter.QueryInfo

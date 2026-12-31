@@ -43,3 +43,12 @@ function TSQuery:disable_capture(capture_name) end
 --- ```
 ---@param pattern_index integer
 function TSQuery:disable_pattern(pattern_index) end
+
+--- Copies the query. Disabling captures or patterns of the copy does not affect the original.
+---@nodoc
+---@return TSQuery
+function TSQuery:_copy() end
+
+---@nodoc
+---@return integer
+function TSQuery:_pattern_count() end
