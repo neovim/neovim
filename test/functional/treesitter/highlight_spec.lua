@@ -1079,8 +1079,8 @@ describe('treesitter highlighting (C)', function()
     local function start_slow(ms, lines, query_text)
       return unpack(exec_lua(function()
         vim.g._ts_force_sync_parsing = false
-        vim.o.redrawtime = 60000
-        _G.now = _G.now or vim.uv.hrtime()
+        -- Far in the future, so that no deadline is over on the real clock.
+        _G.now = _G.now or vim.uv.hrtime() + 1e12
         vim.uv.hrtime = function()
           return _G.now
         end

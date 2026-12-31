@@ -447,8 +447,8 @@ function LanguageTree:_parse_region(region, thread_state)
     end
 
     local start = hrtime()
-    local timeout = thread_state.yield_at and math.max(thread_state.yield_at - start, 1)
-    local tree, changes = self._parser:parse(current.tree, self._source, true, timeout)
+    local tree, changes =
+      self._parser:parse(current.tree, self._source, true, thread_state.yield_at)
 
     if tree then
       self._pending = nil

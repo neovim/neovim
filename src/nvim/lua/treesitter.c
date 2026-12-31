@@ -7,6 +7,7 @@
 #include <lauxlib.h>
 #include <limits.h>
 #include <lua.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -57,11 +58,6 @@ typedef struct {
   // We derive TSNode's, TSQueryCursor's, etc., from the TSTree, so it must not be mutated.
   const TSTree *tree;
 } TSLuaTree;
-
-typedef struct {
-  uint64_t parse_start_time;
-  uint64_t timeout_threshold_ns;
-} TSLuaParserCallbackPayload;
 
 #include "lua/treesitter.c.generated.h"
 
@@ -519,36 +515,7 @@ static void push_ranges(lua_State *L, const TSRange *ranges, const size_t length
 
 static bool on_parser_progress(TSParseState *state)
 {
-  TSLuaParserCallbackPayload *payload = state->payload;
-  uint64_t parse_time = os_hrtime() - payload->parse_start_time;
-  return parse_time >= payload->timeout_threshold_ns;
-}
-
-TSTree *nts_parser_parse_buf(TSParser *p, const TSTree *old_tree, int bufnr, uint64_t timeout_ns)
-{
-  buf_T *buf = handle_get_buffer(bufnr);
-
-  if (!buf) {
-    abort();
-  }
-
-  TSInput input = (TSInput){ (void *)buf, input_cb, TSInputEncodingUTF8, NULL };
-
-  if (timeout_ns == 0) {
-    return ts_parser_parse(p, old_tree, input);
-  }
-
-  TSLuaParserCallbackPayload payload = (TSLuaParserCallbackPayload){
-    .parse_start_time = os_hrtime(),
-    .timeout_threshold_ns = timeout_ns
-  };
-
-  TSParseOptions parse_options = {
-    .payload = &payload,
-    .progress_callback = on_parser_progress
-  };
-
-  return ts_parser_parse_with_options(p, old_tree, input, parse_options);
+  return (lua_Number)os_hrtime() >= *(lua_Number *)state->payload;
 }
 
 static int parser_parse(lua_State *L)
@@ -581,8 +548,10 @@ static int parser_parse(lua_State *L)
       return luaL_argerror(L, 3, ebuf);
     }
 
-    uint64_t timeout_ns = lua_isnil(L, 5) ? 0 : (uint64_t)lua_tointeger(L, 5);
-    new_tree = nts_parser_parse_buf(p, old_tree, bufnr, timeout_ns);
+    TSInput input = { buf, input_cb, TSInputEncodingUTF8, NULL };
+    lua_Number deadline = luaL_optnumber(L, 5, HUGE_VAL);
+    TSParseOptions options = { .payload = &deadline, .progress_callback = on_parser_progress };
+    new_tree = ts_parser_parse_with_options(p, old_tree, input, options);
     break;
   }
   default:
