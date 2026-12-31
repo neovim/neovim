@@ -45,6 +45,15 @@ static char *tui_term = "";
 static bool tui_rgb = false;
 static char exit_msg[IOSIZE];  /// Message printed after TUI stops (e.g. detach or fatal error).
 
+/// When a "restart" ui-event is received, its arguments are saved here when
+/// waiting for the server to exit.
+static Array restart_args = ARRAY_DICT_INIT;
+static bool restart_pending = false;
+
+// A server might indicate in advance how a new server should be restarted
+// in cases it crashes due to an unexpected error.
+static Array restart_args_after_crash_exit = ARRAY_DICT_INIT;
+
 // uncrustify:off
 #include "ui_client.c.generated.h"
 #include "ui_events_client.generated.h"
@@ -344,7 +353,8 @@ void ui_client_event_connect(Array args)
 
   String s = args.items[0].data.string;
   char *server_addr = xmemdupz(s.data, s.size);
-  multiqueue_put(main_loop.fast_events, channel_connect_event, server_addr);
+  multiqueue_put(main_loop.fast_events, channel_connect_event, server_addr,
+                 (void *)(uintptr_t)ui_client_channel_id);
   // Set a dummy channel ID to prevent client exit when server detaches.
   ui_client_channel_id = UINT64_MAX;
 }
@@ -352,6 +362,7 @@ void ui_client_event_connect(Array args)
 static void channel_connect_event(void **argv)
 {
   char *server_addr = argv[0];
+  uint64_t prev_chan = (uint64_t)(uintptr_t)argv[1];
 
   const char *err = "";
   bool is_tcp = socket_address_tcp_host_end(server_addr) != NULL;
@@ -366,23 +377,28 @@ static void channel_connect_event(void **argv)
     os_exit(1);
   }
 
-  exit_msg[0] = NUL;  // Attached to the new server instead.
+  ui_client_error_exit = -1;  // Attached to the new server instead.
+  exit_msg[0] = NUL;
+  clear_restart_args();  // SANITY: discard any stray "restart" from the previous server.
   ui_client_channel_id = chan;
   set_chan_addr(server_addr);
+  channel_close(prev_chan, kChannelPartRpc, NULL);  // SANITY: in case server end was not closed.
   ui_client_attach(tui_width, tui_height, tui_term, tui_rgb);
 
   ILOG("Connected to server %s on channel %" PRId64, server_addr, chan);
   xfree(server_addr);
 }
 
-/// When a "restart" ui-event is received, its arguments are saved here when
-/// waiting for the server to exit.
-static Array restart_args = ARRAY_DICT_INIT;
-static bool restart_pending = false;
+/// Clears saved "restart" and "_set_restart_on_crash_exit" args.
+static void clear_restart_args(void)
+{
+  api_free_array(restart_args);
+  restart_args = (Array)ARRAY_DICT_INIT;
+  restart_pending = false;
 
-// A server might indicate in advance how a new server should be restarted
-// in cases it crashes due to an unexpected error.
-static Array restart_args_after_crash_exit = ARRAY_DICT_INIT;
+  api_free_array(restart_args_after_crash_exit);
+  restart_args_after_crash_exit = (Array)ARRAY_DICT_INIT;
+}
 
 /// Handles the "restart" ui-event.
 void ui_client_event_restart(Array args)
@@ -474,8 +490,8 @@ void ui_client_attach_to_restarted_server(bool error_restart)
   ILOG("restarted server address=%s id=%" PRId64, first_arg, chan_id);
 cleanup:
   api_free_array(args);
-  api_free_array(restart_args_after_crash_exit);
-  restart_args_after_crash_exit = (Array)ARRAY_DICT_INIT;
+
+  clear_restart_args();  // SANITY: discard any stray "restart" that arrived while connecting.
 }
 
 /// The UI client will exit with `status` and print `msg`.
