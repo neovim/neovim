@@ -1610,6 +1610,17 @@ describe('CmdAtom', function()
     n.exec_lua([[vim.api.nvim_feedkeys('viwd', '', false)]]) -- Visual sequence
     eq(0, #take())
 
+    -- cf/ct read an extra char. #43619
+    api.nvim_buf_set_lines(0, 0, 1, true, { 'abx' })
+    command('normal! 0cfx')
+    eq({}, take())
+    api.nvim_buf_set_lines(0, 0, 1, true, { 'abx' })
+    command('normal! 0vfxc')
+    eq({}, take())
+    api.nvim_buf_set_lines(0, 0, 1, true, { 'abx' })
+    n.exec_lua([[vim.api.nvim_feedkeys('0ctx\27', '', false)]])
+    eq({}, take())
+
     -- A timer/scheduled API edit must NOT leak.
     n.exec_lua([[
       _G.done = false

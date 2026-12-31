@@ -1241,9 +1241,11 @@ ret_false:
   return retval;
 }
 
-/// Write typed characters to script file.
+/// Write characters to script file.
 /// If recording is on put the character in the record buffer.
-static void gotchars(const uint8_t *chars, size_t len)
+///
+/// @param typed Chars from typed (user) input.
+static void gotchars(bool typed, const uint8_t *chars, size_t len)
   FUNC_ATTR_NONNULL_ALL
 {
   const uint8_t *s = chars;
@@ -1285,9 +1287,11 @@ static void gotchars(const uint8_t *chars, size_t len)
   // output "debug mode" message next time in debug mode
   debug_did_msg = false;
 
-  // Since characters have been typed, consider the following to be in
-  // another mapping.  Search string will be kept in history.
-  maptick++;
+  if (typed) {
+    // Since characters have been typed, consider the following to be in
+    // another mapping.  Search string will be kept in history.
+    maptick++;
+  }
 }
 
 /// Record an <Ignore> key.
@@ -1295,7 +1299,7 @@ void gotchars_ignore(void)
 {
   uint8_t nop_buf[3] = { K_SPECIAL, KS_EXTRA, KE_IGNORE };
   on_key_ignore_len += 3;
-  gotchars(nop_buf, 3);
+  gotchars(false, nop_buf, 3);
 }
 
 /// Undo the last gotchars() for `len` bytes: a key that was read is being re-queued into typeahead,
@@ -2515,7 +2519,7 @@ static int handle_mapping(int *keylenp, const bool *timedout, int *mapdepth, boo
     // Write chars to script file(s).
     // Note: :lmap mappings are written *after* being applied. #5658
     if (keylen > typebuf.tb_maplen && (mp->m_mode & MODE_LANGMAP) == 0) {
-      gotchars(typebuf.tb_buf + typebuf.tb_off + typebuf.tb_maplen,
+      gotchars(true, typebuf.tb_buf + typebuf.tb_off + typebuf.tb_maplen,
                (size_t)(keylen - typebuf.tb_maplen));
       // A typed key sequence resolved this mapping (not a nested expansion:
       // those keys come from another mapping): open its composite.
@@ -2615,7 +2619,7 @@ static int handle_mapping(int *keylenp, const bool *timedout, int *mapdepth, boo
       // If this is a LANGMAP mapping, then we didn't record the keys
       // at the start of the function and have to record them now.
       if (keylen > typebuf.tb_maplen && (mp->m_mode & MODE_LANGMAP) != 0) {
-        gotchars((uint8_t *)map_str, strlen(map_str));
+        gotchars(true, (uint8_t *)map_str, strlen(map_str));
       }
 
       if (save_m_noremap != REMAP_YES) {
@@ -2790,7 +2794,7 @@ static int vgetorpeek(bool advance)
             // Also record this character, it might be needed to
             // get out of Insert mode.
             *typebuf.tb_buf = (uint8_t)c;
-            gotchars(typebuf.tb_buf, 1);
+            gotchars(true, typebuf.tb_buf, 1);
           }
           cmd_silent = false;
 
@@ -2822,7 +2826,7 @@ static int vgetorpeek(bool advance)
               } else {
                 KeyTyped = true;
                 // write char to script file(s)
-                gotchars(typebuf.tb_buf + typebuf.tb_off, 1);
+                gotchars(true, typebuf.tb_buf + typebuf.tb_off, 1);
               }
               KeyNoremap = (unsigned char)typebuf.tb_noremap[typebuf.tb_off];
               del_typebuf(1, 0);
