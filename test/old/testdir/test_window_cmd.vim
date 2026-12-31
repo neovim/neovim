@@ -1185,6 +1185,33 @@ func Test_window_only()
   call assert_fails('%close', 'E16:')
 endfunc
 
+" :only must keep closing windows when a WinClosed autocmd closes the window
+" that :only was going to close next (#43638).
+func Test_only_win_closed_autocmd()
+  new
+  new
+  new
+  " The newest window is first in the window list, so :only closes it first.
+  let s:only_trigger = win_getid(2)
+  let s:only_next = win_getid(3)
+
+  augroup OnlyWinClosed
+    au!
+    execute 'autocmd WinClosed' s:only_trigger 'call win_execute(s:only_next, "close")'
+  augroup END
+
+  try
+    only!
+  catch
+    call assert_report(v:exception)
+  endtry
+  call assert_equal(1, winnr('$'))
+
+  au! OnlyWinClosed
+  augroup! OnlyWinClosed
+  unlet! s:only_trigger s:only_next
+endfunc
+
 " Test for errors with :wincmd
 func Test_wincmd_errors()
   call assert_fails('wincmd g', 'E474:')

@@ -4265,8 +4265,11 @@ void close_others(int message, int forceit, bool ignore_pinned)
   }
 
   // Be very careful here: autocommands may change the window layout.
-  win_T *nextwp;
-  for (win_T *wp = firstwin; win_valid(wp); wp = nextwp) {
+  win_T *nextwp = NULL;
+  // An autocommand can close "nextwp" while "wp" is being closed (WinClosed):
+  // start over from "firstwin" rather than stopping at the invalid "nextwp".
+  for (win_T *wp = firstwin; win_valid(wp);
+       wp = (nextwp != NULL && !win_valid(nextwp)) ? firstwin : nextwp) {
     nextwp = wp->w_next;
 
     // autocommands messed this one up
