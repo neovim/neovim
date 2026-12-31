@@ -605,14 +605,22 @@ end
 ---
 ---@param fn fun(tree: TSTree, ltree: vim.treesitter.LanguageTree)
 function LanguageTree:for_each_tree(fn)
+  self:_for_each_tree_in(all_rows, fn)
+end
+
+--- Like |LanguageTree:for_each_tree()|, but skips trees without text in {rows}.
+---
+---@param rows Range2[]
+---@param fn fun(tree: TSTree, ltree: vim.treesitter.LanguageTree)
+function LanguageTree:_for_each_tree_in(rows, fn)
   for _, region in ipairs(self._regions) do
-    if region.tree then
+    if region.tree and intercepts_rows(region.ranges, rows) then
       fn(region.tree, self)
     end
   end
 
   for _, child in pairs(self._children) do
-    child:for_each_tree(fn)
+    child:_for_each_tree_in(rows, fn)
   end
 end
 

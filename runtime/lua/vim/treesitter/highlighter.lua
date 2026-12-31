@@ -257,18 +257,9 @@ end
 function TSHighlighter:prepare_highlight_states(srow, erow)
   self._highlight_states = {}
 
-  self.tree:for_each_tree(function(tstree, tree)
-    if not tstree then
-      return
-    end
-
-    local root_node = tstree:root()
-    local root_start_row, root_start_col, root_end_row, root_end_col = root_node:range()
-
-    -- Only consider trees within the visible range
-    if root_start_row > erow or root_end_row < srow then
-      return
-    end
+  -- Only consider trees within the visible range
+  self.tree:_for_each_tree_in({ { srow, erow + 1 } }, function(tstree, tree)
+    local root_start_row, root_start_col, root_end_row, root_end_col = tstree:root():range()
 
     local hl_query = self:get_query(tree:lang())
     -- Some injected languages may not have highlight queries.
