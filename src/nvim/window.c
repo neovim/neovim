@@ -4305,6 +4305,12 @@ void close_others(int message, int forceit, bool ignore_pinned)
       }
     }
     win_close(wp, !buf_hide(wp->w_buffer) && !bufIsChanged(wp->w_buffer), false);
+
+    // Autocommands may have closed the next window (e.g. a WinClosed handler);
+    // restart the walk so the remaining windows are still closed.
+    if (nextwp != NULL && !win_valid(nextwp)) {
+      nextwp = firstwin;
+    }
   }
 
   if (message && !ONE_WINDOW) {

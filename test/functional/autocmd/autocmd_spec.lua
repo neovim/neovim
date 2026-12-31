@@ -101,6 +101,26 @@ describe('autocmd', function()
     assert_visible(3, true)
   end)
 
+  it('WinClosed closing another window does not abort :only', function()
+    command('edit testfile1')
+    command('split')
+    local w1 = eval('win_getid()')
+    command('split')
+    local w2 = eval('win_getid()')
+    command('split')
+    exec_lua(function(w1_, w2_)
+      vim.api.nvim_create_autocmd('WinClosed', {
+        callback = function(ev)
+          if tonumber(ev.match) == w2_ and vim.api.nvim_win_is_valid(w1_) then
+            vim.api.nvim_win_close(w1_, true)
+          end
+        end,
+      })
+      vim.cmd('only!')
+    end, w1, w2)
+    eq(1, #api.nvim_list_wins())
+  end)
+
   it('WinClosed from a different tabpage', function()
     command('let g:evs = []')
     command('edit tesfile1')
