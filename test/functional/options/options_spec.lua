@@ -24,6 +24,12 @@ end)
 describe('options :set', function()
   before_each(clear)
 
+  it('window-local options are copied from another win showing a :badd buffer #43610', function()
+    command('set number | badd Xfoo | vsplit | buffer Xfoo | setlocal nonumber')
+    command('wincmd p | buffer Xfoo')
+    eq({ 2, 0 }, eval('[winnr("$"), &number]'))
+  end)
+
   it("should keep two comma when 'path' is changed", function()
     source([[
       set path=foo,,bar
