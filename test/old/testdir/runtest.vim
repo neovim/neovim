@@ -26,6 +26,9 @@
 " The failure report will then not be included in the test.log file and
 " "make test" will not fail.
 "
+" If the environment variable $TEST_TIMEOUT is set, it overrides the default
+" of 45 seconds a test script can run before being timed out.
+"
 " The test script may contain anything, only functions that start with
 " "Test_" are special.  These will be invoked and should contain assert
 " functions.  See test_assert.vim for an example.
@@ -304,8 +307,11 @@ func RunTheTest(test)
   if has('timers')
     " No test should take longer than 45 seconds.  If it takes longer we
     " assume we are stuck and need to break out.
-    let test_timeout_timer =
-          \ timer_start(RunningWithValgrind() ? 90000 : 45000, 'TestTimeout')
+    let test_timeout = str2nr(getenv('TEST_TIMEOUT')) ?? 45
+    if RunningWithValgrind()
+      let test_timeout *= 2
+    endif
+    let test_timeout_timer = timer_start(test_timeout * 1000, 'TestTimeout')
     let g:timeout_start = localtime()
   endif
 
