@@ -2074,5 +2074,6 @@ describe('treesitter parser API', function()
 
     -- No time limit.
     eq({ all_called = true, valid = true, injections = { 'lua' } }, parse(0))
+    eq({ err = 'TIMEOUT', all_called = false, valid = false, injections = {} }, parse(20))
   end)
 end)

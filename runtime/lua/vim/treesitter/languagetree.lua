@@ -62,7 +62,7 @@ local default_parse_timeout_ns = 3 * 1000000
 ---| 'on_child_added'
 ---| 'on_child_removed'
 
----@alias ParserThreadState { yield_at: integer? } Time of `hrtime()`.
+---@alias ParserThreadState { yield_at: number?, deadline: number? } Times of `hrtime()`.
 
 --- @type table<TSCallbackNameOn,TSCallbackName>
 local TSCallbackNames = {
@@ -500,43 +500,38 @@ function LanguageTree:_async_parse(range, on_parse, first_timeout)
   end
 
   local source = self._source
-  local ct = type(source) == 'number' and vim.b[source].changedtick or nil
-  local total_parse_time = 0 ---@type number
-  local redrawtime = vim.o.redrawtime > 0 and vim.o.redrawtime * 1000000 or math.huge
-
+  local parse ---@type async fun(...): true?
+  local changedtick ---@type integer?
+  local remaining ---@type number
   local thread_state = {} ---@type ParserThreadState
 
-  ---@type fun(): boolean
-  local parse = coroutine.wrap(self._parse)
-
-  ---@param timeout integer
+  ---@param timeout number
   local function step(timeout)
-    if type(source) == 'number' then
-      if not vim.api.nvim_buf_is_valid(source) then
-        return nil
-      end
-
-      -- If buffer was changed in the middle of parsing, reset parse state
-      local buf = vim.b[source]
-      if buf.changedtick ~= ct then
-        ct = buf.changedtick
-        total_parse_time = 0
-        parse = coroutine.wrap(self._parse)
-      end
+    if type(source) == 'number' and not vim.api.nvim_buf_is_valid(source) then
+      return nil
+    end
+    -- Start again if the buffer was changed in the middle of parsing.
+    local tick = type(source) == 'number' and vim.b[source].changedtick or 0
+    if tick ~= changedtick then
+      changedtick = tick
+      remaining = vim.o.redrawtime > 0 and vim.o.redrawtime * 1000000 or math.huge
+      parse = coroutine.wrap(self._parse)
     end
 
     local start = hrtime()
-    thread_state.yield_at = not vim.g._ts_force_sync_parsing and start + timeout or nil
+    timeout = vim.g._ts_force_sync_parsing and math.huge or timeout
+    thread_state.yield_at = start + math.min(timeout, remaining)
+    thread_state.deadline = start + remaining
     local ok, finished = pcall(parse, self, rows, thread_state)
     if not ok then
       finish(tostring(finished))
       error(finished, 0)
     end
-    total_parse_time = total_parse_time + hrtime() - start
+    remaining = thread_state.deadline - hrtime()
 
     if finished then
       return finish(nil, self:trees())
-    elseif total_parse_time > redrawtime then
+    elseif remaining <= 0 then
       return finish('TIMEOUT')
     end
     vim.schedule(function()
@@ -975,7 +970,11 @@ function LanguageTree:_get_injections(region, root, injection_query, rows, threa
   local combined_regions = {} ---@type table<string, vim.treesitter.LanguageTree.Region>
 
   for _, r in ipairs(rows) do
-    for pattern, match, metadata in injection_query:iter_matches(root, self._source, r[1], r[2]) do
+    for pattern, match, metadata in
+      injection_query:iter_matches(root, self._source, r[1], r[2], {
+        _deadline = thread_state.deadline,
+      })
+    do
       local lang, combined, ranges = self:_get_injection(injection_query.captures, match, metadata)
       ranges = normalize_region(ranges)
       if #region.ranges > 0 then
@@ -998,6 +997,8 @@ function LanguageTree:_get_injections(region, root, injection_query, rows, threa
 
       check_time(thread_state)
     end
+    -- If the query timed out, the async parse ends here, before the children match the injections.
+    check_time(thread_state)
   end
 
   for _, combined_region in pairs(combined_regions) do
