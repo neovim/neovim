@@ -312,7 +312,15 @@ stage_patch() {
       msg_err "'patch' command not found\n"
     else
       printf "\nApplying patch...\n"
-      patch -p1 --fuzz=1 --no-backup-if-mismatch < "${patch_file}" || ret=$?
+      # Nvim wraps and marks up help files differently, so merge them by words.
+      local rest
+      if ! rest="$(nvim --clean -l scripts/vimpatch_port.lua merge "${patch_file}" "${VIM_SOURCE_DIR}")"; then
+        msg_err "Could not merge help files by words."
+        rest="$(< "${patch_file}")"
+      fi
+      if [[ "${rest}" == *"diff --git "* ]]; then
+        patch -p1 --fuzz=1 --no-backup-if-mismatch <<< "${rest}" || ret=$?
+      fi
     fi
     printf "\nInstructions:\n  Proceed to port the patch.\n"
   else
@@ -378,6 +386,12 @@ submit_pr() {
 
   local nvim_remote
   nvim_remote="$(find_git_remote)"
+
+  if ! nvim --clean -l scripts/vimpatch_port.lua check "${nvim_remote}/master...HEAD"; then
+    msg_err "The layout of these lines is lost in the HTML docs, see ':help dev-vimpatch-docs'."
+    echo
+  fi
+
   local pr_body
   pr_body="$(_git log --grep=vim-patch --reverse --format='#### %s%n%n%b%n' "${nvim_remote}"/master..HEAD)"
   local patches
