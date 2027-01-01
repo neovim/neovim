@@ -282,6 +282,9 @@ function M.enable(opts)
   nvim_on({ 'VimResized', 'TabEnter' }, M.augroup, {
     desc = 'Set cmdline and message window dimensions after shell resize or tabpage change.',
   }, function(ev)
+    if M.cmdheight ~= vim.o.cmdheight then
+      check_cmdheight(vim.o.cmdheight)
+    end
     M.msg.on_option_changed() -- 'messagesopt':maxheight is relative to 'lines'.
     M.check_targets()
     -- After a tabpage was closed unhide the msg window on the current tabpage.

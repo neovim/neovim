@@ -368,6 +368,37 @@ describe('cmdline2', function()
       { n.fn.line('.'), n.fn.line('w0'), n.fn.getline('$'), #n.fn.getjumplist()[1] }
     )
   end)
+
+  it("clamps 'cmdheight' when screen shrinks below it #43657", function()
+    screen:try_resize(80, 24)
+    exec('set cmdheight=20')
+    screen:try_resize(80, 12)
+    t.eq(10, n.api.nvim_get_option_value('cmdheight', {}))
+    t.eq(
+      { 10, 10 },
+      exec_lua([[
+        local ui2 = require('vim._core.ui2')
+        return { ui2.cmdheight, vim.api.nvim_win_get_height(ui2.wins.cmd) }
+      ]])
+    )
+    exec('tabnew')
+    exec('redraw!')
+    n.assert_alive()
+
+    exec('tabonly')
+    screen:try_resize(80, 34)
+    exec('set laststatus=3 cmdheight=30')
+    screen:try_resize(80, 13)
+    t.eq(11, n.api.nvim_get_option_value('cmdheight', {}))
+    t.eq(
+      { 11, 11 },
+      exec_lua([[
+        local ui2 = require('vim._core.ui2')
+        return { ui2.cmdheight, vim.api.nvim_win_get_height(ui2.wins.cmd) }
+      ]])
+    )
+    n.assert_alive()
+  end)
 end)
 
 describe('cmdline2', function()
