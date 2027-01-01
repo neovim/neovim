@@ -91,6 +91,8 @@ EDITOR
 
 • Completion for |:find| and |:cd| now handles the "**N" depth limiter in
   'path' and 'cdpath'.
+• |gO| in help buffers also lists items with a tag (|help-tag-heading|), such
+  as options and functions.
 
 EVENTS
 

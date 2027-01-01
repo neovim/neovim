@@ -365,6 +365,36 @@ describe(':help', function()
     command('help …')
     eq('*…*', api.nvim_get_current_line())
   end)
+
+  it('gO lists items with a tag, ]] and [[ skip them', function()
+    local sep = ('='):rep(78)
+    api.nvim_buf_set_lines(0, 0, -1, true, {
+      sep,
+      'Title *title*',
+      '',
+      "'option'  *'option'*",
+      '    Description',
+      '',
+      'Column ~',
+      '    nested()  *nested()*',
+    })
+    command('filetype plugin on | setfiletype help')
+    cursor(0, { 1, 0 })
+    n.feed(']]]]')
+    eq(7, api.nvim_win_get_cursor(0)[1])
+    n.feed('[[')
+    eq(2, api.nvim_win_get_cursor(0)[1])
+    n.feed('gO')
+    eq(
+      { { 2, 'Title' }, { 4, "'option'" }, { 7, 'Column' } },
+      vim
+        .iter(fn.getloclist(0))
+        :map(function(v)
+          return { v.lnum, vim.trim((v.text:gsub('\194\160', ''))) }
+        end)
+        :totable()
+    )
+  end)
 end)
 
 describe(':helptags', function()
