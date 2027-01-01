@@ -815,6 +815,24 @@ function M.add_predicate(name, handler, opts)
   predicate_handlers[name] = handler
 end
 
+--- A later node can affect an earlier row if a directive moves its capture.
+---@return boolean
+function Query:_can_shift_capture_back()
+  for _, pattern in pairs(self._processed_patterns) do
+    for _, directive in ipairs(pattern.directives) do
+      local handler = directive_handlers[directive[1]]
+      if handler == builtin_directive_handlers['offset!'] then
+        if (tonumber(directive[3]) or 0) < 0 then
+          return true
+        end
+      elseif handler ~= builtin_directive_handlers['set!'] then
+        return true
+      end
+    end
+  end
+  return false
+end
+
 --- Adds a new directive to be used in queries
 ---
 --- Handlers can set match level data by setting directly on the
