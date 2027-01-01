@@ -143,7 +143,7 @@ DEBUGGING TESTS
     e.g. `:edit very...long...path`, will trigger the hit-enter prompt. Try
     using a shorter path, or `:silent edit`.
 - If you can't figure out what is going on, try to visualize the screen. Put
-  this at the beginning of your test: >
+  this at the beginning of your test: >lua
     local Screen = require('test.functional.ui.screen')
     local screen = Screen.new()
     screen:attach()
@@ -192,7 +192,7 @@ The setup roughly looks like this: >
             └─────┘
 
 
-With these installed you can use a configuration like this: >
+With these installed you can use a configuration like this: >lua
 
     local dap = require("dap")
 

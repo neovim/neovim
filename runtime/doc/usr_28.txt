@@ -422,8 +422,6 @@ be recognized.
 you want them, you could switch to the "manual" method.  This will not remove
 the defined folds.  Then you can delete or add folds manually.
 
-==============================================================================
-
 Next chapter: |usr_29.txt|  Moving through programs
 
 Copyright: see |manual-copyright|

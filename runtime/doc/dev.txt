@@ -537,12 +537,12 @@ Use the name `callback` only for a continuation. All other callbacks and event
 handlers should be named with the `on_…` convention. |dev-name-events|
 
                                                         *dev-namespace-name*
-Use namespace names like `nvim.foo.bar`: >
+Use namespace names like `nvim.foo.bar`: >lua
     vim.api.nvim_create_namespace('nvim.lsp.codelens')
 <
 
                                                         *dev-augroup-name*
-Use autocommand group names like `nvim.foo.bar`: >
+Use autocommand group names like `nvim.foo.bar`: >lua
     vim.api.nvim_create_augroup('nvim.treesitter.dev')
 <
                                                         *dev-name-events*

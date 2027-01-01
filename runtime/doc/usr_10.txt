@@ -827,7 +827,6 @@ has written.  To tell Vim to redraw the screen:
 >
 	CTRL-L
 <
-==============================================================================
 
 Next chapter: |usr_11.txt|  Recovering from a crash
 

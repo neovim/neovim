@@ -255,8 +255,6 @@ compressing it again when you write it.
 Vim uses the mentioned programs to do the actual compression and
 decompression.  You might need to install the programs first.
 
-==============================================================================
-
 Next chapter: |usr_24.txt|  Inserting quickly
 
 Copyright: see |manual-copyright|

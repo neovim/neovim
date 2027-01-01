@@ -255,8 +255,6 @@ do what you expect.  <S-End> and <S-Home> also work.
 
 You can tune the way Select mode works with the 'selectmode' option.
 
-==============================================================================
-
 Next chapter: |usr_10.txt|  Making big changes
 
 Copyright: see |manual-copyright|

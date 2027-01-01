@@ -206,8 +206,6 @@ can just continue and remember to edit the script later.
 want to record the script bit by bit.  If you want to start from scratch and
 start all over, use the "-W" argument.  It overwrites any existing file.
 
-==============================================================================
-
 Next chapter: |usr_27.txt|  Search commands and patterns
 
 Copyright: see |manual-copyright|

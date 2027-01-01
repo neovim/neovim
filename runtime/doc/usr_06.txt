@@ -198,8 +198,6 @@ buffer, set the 'syntax' option: >
 |usr_44.txt|  Your own syntax highlighted.
 |syntax|      All the details.
 
-==============================================================================
-
 Next chapter: |usr_07.txt|  Editing more than one file
 
 Copyright: see |manual-copyright|

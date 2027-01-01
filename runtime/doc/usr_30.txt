@@ -732,8 +732,6 @@ typing / will remove the extra space.
 
 For more details see |format-comments|.
 
-==============================================================================
-
 Next chapter: |usr_31.txt|  Exploiting the GUI
 
 Copyright: see |manual-copyright|

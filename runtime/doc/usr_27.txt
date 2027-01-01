@@ -560,8 +560,6 @@ and "\w" for "[0-9A-Za-z_]".
 	This checks if "\w" does not match before or after the identifier.
 	See |/\@<!| and |/\@!|.
 
-==============================================================================
-
 Next chapter: |usr_28.txt|  Folding
 
 Copyright: see |manual-copyright|

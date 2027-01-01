@@ -39,31 +39,31 @@ the user interface remains the standard Vi interface.
 ------------------------------------------------------------------------------
 Highlights
 
-o  Editing left-to-right files as in the original Vim hasn't changed.
+-  Editing left-to-right files as in the original Vim hasn't changed.
 
-o  Viewing and editing files in right-to-left windows.	 File
+-  Viewing and editing files in right-to-left windows.	 File
    orientation is per window, so it is possible to view the same
    file in right-to-left and left-to-right modes, simultaneously.
 
-o  No special terminal with right-to-left capabilities is required.
+-  No special terminal with right-to-left capabilities is required.
    The right-to-left changes are completely hardware independent.
    Only Arabic fonts are necessary.
 
-o  Compatible with the original Vim.   Almost all features work in
+-  Compatible with the original Vim.   Almost all features work in
    right-to-left mode (there are liable to be bugs).
 
-o  Changing keyboard mapping and reverse insert modes using a single
+-  Changing keyboard mapping and reverse insert modes using a single
    command.
 
-o  Toggling complete Arabic support via a single command.
+-  Toggling complete Arabic support via a single command.
 
-o  While in Arabic mode, numbers are entered from left to right.  Upon
+-  While in Arabic mode, numbers are entered from left to right.  Upon
    entering a none number character, that character will be inserted
    just into the left of the last number.
 
-o  Arabic keymapping on the command line in reverse insert mode.
+-  Arabic keymapping on the command line in reverse insert mode.
 
-o  Proper Bidirectional functionality is possible given Vim is
+-  Proper Bidirectional functionality is possible given Vim is
    started within a Bidi capable terminal emulator.
 
 
@@ -81,7 +81,7 @@ info on where to obtain the necessary Arabic fonts.
 ------------------------------------------------------------------------------
 Font Installation
 
-o  Installation of fonts for X Window systems (Unix/Linux)
+-  Installation of fonts for X Window systems (Unix/Linux)
 
    Depending on your system, copy your_ARABIC_FONT file into a
    directory of your choice.  Change to the directory containing
@@ -97,9 +97,9 @@ Usage
 Prior to the actual usage of Arabic within Vim, a number of settings
 need to be accounted for and invoked.
 
-o  Setting the Arabic fonts
+-  Setting the Arabic fonts
 
-   +  For Vim GUI set the 'guifont' to your_ARABIC_FONT.  This is done
+   -  For Vim GUI set the 'guifont' to your_ARABIC_FONT.  This is done
       by entering the following command in the Vim window.
 >
 		:set guifont=your_ARABIC_FONT
@@ -113,10 +113,10 @@ o  Setting the Arabic fonts
       you can include ':set guifont=your_ARABIC_FONT' to your vimrc
       file.
 
-   +  Under the X Window environment, you can also start Vim with
+   -  Under the X Window environment, you can also start Vim with
       '-fn your_ARABIC_FONT' option.
 
-o  Setting the appropriate character Encoding
+-  Setting the appropriate character Encoding
    To enable the correct Arabic encoding the following command needs
    to be appended,
 >
@@ -132,7 +132,7 @@ o  Setting the appropriate character Encoding
 								*W17*  >
      Arabic requires UTF-8, do ':set encoding=utf-8'
 
-o  Enable Arabic settings [short-cut]
+-  Enable Arabic settings [short-cut]
 
    In order to simplify and streamline things, you can either invoke
    Vim with the command-line option,
@@ -186,7 +186,7 @@ o  Enable Arabic settings [short-cut]
    are opting not to use the 'arabic' short-cut command, here's what
    is needed (i.e. if you use ':set arabic' you can skip this section) -
 
-   +  Arabic Keymapping Activation
+   -  Arabic Keymapping Activation
 
       To activate the Arabic keymap (i.e. to remap your English/Latin
       keyboard to look-n-feel like a standard Arabic one), set the
@@ -205,7 +205,7 @@ o  Enable Arabic settings [short-cut]
       next to your insertion mode (e.g. -- INSERT Arabic --) indicating
       your current keymap.
 
-   +  Arabic deletion of a combined pair character
+   -  Arabic deletion of a combined pair character
 
       By default Vim has the 'delcombine' option disabled.  This option
       allows the deletion of ALEF in a LAM_ALEF (LAA) combined character
@@ -220,7 +220,7 @@ o  Enable Arabic settings [short-cut]
       to your vimrc file.  In other words, you can include ':set delcombine'
       to your vimrc file.
 
-   +  Arabic right-to-left Mode
+   -  Arabic right-to-left Mode
 
       By default VIM starts in Left-to-right mode.  'rightleft' is the
       command that allows one to alter a window's orientation - that can
@@ -235,7 +235,7 @@ o  Enable Arabic settings [short-cut]
       - Put the ':set rl' line in your vimrc file to start Vim in
         right-to-left mode permanently.
 
-   +  Arabic right-to-left command-line Mode
+   -  Arabic right-to-left command-line Mode
 
       For certain commands the editing can be done in right-to-left mode.
       Currently this is only applicable to search commands.
@@ -250,7 +250,7 @@ o  Enable Arabic settings [short-cut]
 >
 		:set rightleftcmd&
 <
-   +  Arabic Shaping Mode
+   -  Arabic Shaping Mode
 
       To activate the required visual characters alterations (shaping,
       composing, combining) which the Arabic language requires, enable
@@ -275,11 +275,11 @@ Note: UTF-8 is an all encompassing encoding and as such is
       regard to Arabic (all other proprietary encodings
       should be discouraged and frowned upon).
 
-o  Keyboard
+-  Keyboard
 
-   +  CTRL-^ in insert/replace mode toggles between Arabic/Latin mode
+   -  CTRL-^ in insert/replace mode toggles between Arabic/Latin mode
 
-   +  Keyboard mapping is based on the Microsoft's Arabic keymap (the
+   -  Keyboard mapping is based on the Microsoft's Arabic keymap (the
       de facto standard in the Arab world): >
 
   +---------------------------------------------------------------------+
@@ -300,7 +300,7 @@ o  Keyboard
 ------------------------------------------------------------------------------
 Restrictions
 
-o  Vim in its GUI form does not currently support Bi-directionality
+-  Vim in its GUI form does not currently support Bi-directionality
    (i.e. the ability to see both Arabic and Latin intermixed within
    the same line).
 

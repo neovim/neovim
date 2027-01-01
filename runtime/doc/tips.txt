@@ -324,12 +324,12 @@ For those of you who are really short on disk space, you can compress the help
 files and still be able to view them with Vim.  This makes accessing the help
 files a bit slower and requires the "gzip" program.
 
-(1) Compress all the help files: "gzip doc/*.txt".
+1. Compress all the help files: "gzip doc/*.txt".
 
-(2) Edit "doc/tags" and change the ".txt" to ".txt.gz": >
+2. Edit "doc/tags" and change the ".txt" to ".txt.gz": >
 	:%s=\(\t.*\.txt\)\t=\1.gz\t=
 
-(3) Add this line to your vimrc: >
+3. Add this line to your vimrc: >
 	set helpfile={dirname}/help.txt.gz
 
 Where {dirname} is the directory where the help files are.  The |gzip| plugin

@@ -385,10 +385,10 @@ Now, when you type "ad", the whole word "advertisement" will be inserted into
 the text.  This is triggered by typing a character that can't be part of a
 word, for example a space:
 
-	What Is Entered		What You See
-	I saw the a		I saw the a ~
-	I saw the ad		I saw the ad ~
-	I saw the ad<Space>	I saw the advertisement<Space> ~
+	What Is Entered		What You See ~
+	I saw the a		I saw the a
+	I saw the ad		I saw the ad
+	I saw the ad<Space>	I saw the advertisement<Space>
 
 The expansion doesn't happen when typing just "ad".  That allows you to type a
 word like "add", which will not get expanded.  Only whole words are checked
@@ -601,8 +601,6 @@ register or a count.  A more complicated example: >
 	CTRL-O "g3dw
 
 This deletes up to the third word into register g.
-
-==============================================================================
 
 Next chapter: |usr_25.txt|  Editing formatted text
 

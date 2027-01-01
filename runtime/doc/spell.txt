@@ -777,7 +777,7 @@ A short example, with line numbers: >
 	13	bedel/S
 <
 The first line contains the number of words.  Vim ignores it, but you do get
-an error message if it's not there.  *E760*
+an error message if it's not there. *E760*
 
 What follows is one word per line.  White space at the end of the line is
 ignored, all other white space matters.  The encoding is specified in the

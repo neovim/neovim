@@ -342,8 +342,6 @@ matches and where they are.
    The ":grep" command uses the external commands grep (on Unix) or findstr
 (on Windows).  You can change this by setting the option 'grepprg'.
 
-==============================================================================
-
 Next chapter: |usr_20.txt|  Typing command-line commands quickly
 
 Copyright: see |manual-copyright|

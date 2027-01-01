@@ -4251,8 +4251,8 @@ table.concat({table} [, {sep} [, {i} [, {j}]]])                 *table.concat()*
 table.foreach({table}, {f})                                    *table.foreach()*
         Executes the given {f} over all elements of {table}. For each element,
         {f} is called with the index and respective value as arguments. If {f}
-        returns a non-`nil` value, then the loop is broken, and this value is
-        returned as the final value of `table.foreach`.
+        returns a value other than `nil`, then the loop is broken, and this
+        value is returned as the final value of `table.foreach`.
 
         See |next()| for extra information about table traversals.
 
@@ -4260,8 +4260,8 @@ table.foreachi({table}, {f})                                  *table.foreachi()*
         Executes the given {f} over the numerical indices of {table}. For each
         index, {f} is called with the index and respective value as arguments.
         Indices are visited in sequential order, from 1 to `n`, where `n` is
-        the length of the table. If {f} returns a non-`nil` value, then the
-        loop is broken and this value is returned as the result of
+        the length of the table. If {f} returns a value other than `nil`, then
+        the loop is broken and this value is returned as the result of
         `table.foreachi`.
 
 table.insert({table}, [{pos},] {value})                         *table.insert()*

@@ -475,8 +475,6 @@ can be placed there.
 
 For more details see |modeline|.
 
-==============================================================================
-
 Next chapter: |usr_22.txt|  Finding the file to edit
 
 Copyright: see |manual-copyright|

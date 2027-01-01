@@ -670,7 +670,7 @@ highlighting rules. >
     <C-C>T
 <       - Displays all SQL syntax items defined as 'sqlType'. >
     <C-C>s
-<       - Displays all SQL syntax items defined as 'sqlStatement'. >
+<       - Displays all SQL syntax items defined as 'sqlStatement'.
 
 Dynamic Maps ~
 

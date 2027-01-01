@@ -218,10 +218,10 @@ local options = {
         corrections that need to take place for displaying the Arabic language
         take effect.  Shaping, in essence, gets enabled; the term is a broad
         one which encompasses:
-          a) the changing/morphing of characters based on their location
-             within a word (initial, medial, final and stand-alone).
-          b) the enabling of the ability to compose characters
-          c) the enabling of the required combining of some characters
+          - the changing/morphing of characters based on their location
+            within a word (initial, medial, final and stand-alone).
+          - the enabling of the ability to compose characters
+          - the enabling of the required combining of some characters
         When disabled the display shows each character's true stand-alone
         form.
         Arabic is a complex language which requires other settings, for
@@ -512,17 +512,17 @@ local options = {
         "breakhardlink"	always break hardlinks when writing
 
         Making a copy and overwriting the original file:
-        - Takes extra time to copy the file.
-        + When the file has special attributes, is a (hard/symbolic) link or
-          has a resource fork, all this is preserved.
-        - When the file is a link the backup will have the name of the link,
-          not of the real file.
+        - Bad: Takes extra time to copy the file.
+        - Good: When the file has special attributes, is a (hard/symbolic) link
+          or has a resource fork, all this is preserved.
+        - Bad: When the file is a link the backup will have the name of the
+          link, not of the real file.
 
         Renaming the file and writing a new one:
-        + It's fast.
-        - Sometimes not all attributes of the file can be copied to the new
+        - Good: It's fast.
+        - Bad: Sometimes not all attributes of the file can be copied to the new
           file.
-        - When the file is a link the new file will not be a link.
+        - Bad: When the file is a link the new file will not be a link.
 
         The "auto" value is the middle way: When Vim sees that renaming the
         file is possible without side effects (the attributes can be passed on
@@ -2608,7 +2608,7 @@ local options = {
         				single highlight block.
 
         	internal	Use the internal diff library.  This is
-        			ignored when 'diffexpr' is set.  *E960*
+        			ignored when 'diffexpr' is set. *E960*
         			When running out of memory when writing a
         			buffer or the diff is larger than 1 GB this
         			item will be ignored for diffs involving that
@@ -3436,24 +3436,24 @@ local options = {
         The highlighting used for these items:
 
           item		highlight group ~
-          stl		StatusLine		|hl-StatusLine|
-          stlnc		StatusLineNC		|hl-StatusLineNC|
-          wbr		WinBar			|hl-WinBar| or |hl-WinBarNC|
-          horiz		WinSeparator		|hl-WinSeparator|
-          horizup	WinSeparator		|hl-WinSeparator|
-          horizdown	WinSeparator		|hl-WinSeparator|
-          vert		WinSeparator		|hl-WinSeparator|
-          vertleft	WinSeparator		|hl-WinSeparator|
-          vertright	WinSeparator		|hl-WinSeparator|
-          verthoriz	WinSeparator		|hl-WinSeparator|
-          fold		Folded			|hl-Folded|
-          foldopen	FoldColumn		|hl-FoldColumn|
-          foldclose	FoldColumn		|hl-FoldColumn|
-          foldsep	FoldColumn		|hl-FoldColumn|
-          diff		DiffDelete		|hl-DiffDelete|
-          msgsep	MsgSeparator		|hl-MsgSeparator|
-          eob		EndOfBuffer		|hl-EndOfBuffer|
-          lastline	NonText			|hl-NonText|
+          stl		StatusLine              |hl-StatusLine|
+          stlnc		StatusLineNC            |hl-StatusLineNC|
+          wbr		WinBar                  |hl-WinBar| or |hl-WinBarNC|
+          horiz		WinSeparator            |hl-WinSeparator|
+          horizup	WinSeparator            |hl-WinSeparator|
+          horizdown	WinSeparator            |hl-WinSeparator|
+          vert		WinSeparator            |hl-WinSeparator|
+          vertleft	WinSeparator            |hl-WinSeparator|
+          vertright	WinSeparator            |hl-WinSeparator|
+          verthoriz	WinSeparator            |hl-WinSeparator|
+          fold		Folded                  |hl-Folded|
+          foldopen	FoldColumn              |hl-FoldColumn|
+          foldclose	FoldColumn              |hl-FoldColumn|
+          foldsep	FoldColumn              |hl-FoldColumn|
+          diff		DiffDelete              |hl-DiffDelete|
+          msgsep	MsgSeparator            |hl-MsgSeparator|
+          eob		EndOfBuffer             |hl-EndOfBuffer|
+          lastline	NonText                 |hl-NonText|
           trunc		one of the many Popup menu highlighting groups like
         		|hl-PmenuSel|
           truncrl	same as "trunc"
@@ -3498,8 +3498,7 @@ local options = {
         executing the 'findfunc' |textlock|.
 
 
-        Examples:
-        >lua
+        Examples: >lua
             -- Use vim.fn.glob()
             vim.o.findfunc = function(cmdarg, cmdcomplete)
               local pat = cmdcomplete and (cmdarg .. '*') or cmdarg
@@ -5322,9 +5321,9 @@ local options = {
         back and forth between the languages.  Your language characters will
         be understood as normal vim English characters (according to the
         langmap mappings) in the following cases:
-         o Normal/Visual mode (commands, buffer/register names, user mappings)
-         o Insert/Replace Mode: Register names after CTRL-R
-         o Insert/Replace Mode: Mappings
+         - Normal/Visual mode (commands, buffer/register names, user mappings)
+         - Insert/Replace Mode: Register names after CTRL-R
+         - Insert/Replace Mode: Mappings
         Characters entered in Command-line mode will NOT be affected by
         this option.   Note that this option can be changed at any time
         allowing to switch between mappings for different languages/encodings.
@@ -6538,7 +6537,7 @@ local options = {
         respectively; see |CTRL-A| for more info on these commands.
         alpha	If included, single alphabetical characters will be
         	incremented or decremented.  This is useful for a list with a
-        	letter index a), b), etc.		*octal-nrformats*
+        	letter index a), b), etc. *octal-nrformats*
         octal	If included, numbers that start with a zero will be considered
         	to be octal.  Example: Using CTRL-A on "007" results in "010".
         hex	If included, numbers starting with "0x" or "0X" will be
@@ -6597,11 +6596,9 @@ local options = {
         					*number_relativenumber*
         The 'relativenumber' option changes the displayed number to be
         relative to the cursor.  Together with 'number' there are these
-        four combinations (cursor in line 3):
-
+        four combinations (cursor in line 3): >
         	'nonu'          'nu'            'nonu'          'nu'
         	'nornu'         'nornu'         'rnu'           'rnu'
-        >
             |apple          |  1 apple      |  2 apple      |  2 apple
             |pear           |  2 pear       |  1 pear       |  1 pear
             |nobody         |  3 nobody     |  0 nobody     |3   nobody

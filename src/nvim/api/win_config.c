@@ -137,8 +137,8 @@
 ///   - fixed: If true when anchor is NW or SW, the float window
 ///            would be kept fixed even if the window would be truncated.
 ///   - focusable: (default: true) Enable focus by user actions (wincmds, mouse events).
-///     Non-|focusable| windows can be entered by |nvim_set_current_win()|, or by mouse events if
-///     `mouse=true`.
+///     Windows that are not |focusable| can be entered by |nvim_set_current_win()|, or by mouse
+///     events if `mouse=true`.
 ///   - footer: (`string|string[]?`) Footer in window border: string or list of `[text, highlight]`
 ///     tuples. Default highlight group is `FloatFooter`.
 ///   - footer_pos: (default: "left") Footer position. One of: "left", "center", "right". The

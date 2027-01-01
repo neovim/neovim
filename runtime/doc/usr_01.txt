@@ -108,8 +108,6 @@ style.
 If you make money through selling the manuals, you are strongly encouraged to
 donate part of the profit to help AIDS victims in Uganda.  See |Kuwasha|.
 
-==============================================================================
-
 Next chapter: |usr_02.txt|  The first steps in Vim
 
 Copyright: see |manual-copyright|

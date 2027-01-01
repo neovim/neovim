@@ -168,7 +168,7 @@ Help commands						*online-help*
 			heuristics until a valid help tag is found.
 
 			For example, move the cursor anywhere in this code,
-			then run `:help!`: >
+			then run `:help!`: >lua
 
 				local v = vim.version.parse(vim.system({'foo'}):wait().stdout)
 <

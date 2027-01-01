@@ -2067,7 +2067,7 @@ M.funcs = {
     desc = [=[
       Add digraph {chars} to the list.  {chars} must be a string
       with two characters.  {digraph} is a string with one UTF-8
-      encoded character.  *E1215*
+      encoded character. *E1215*
       Be careful, composing characters are NOT ignored.  This
       function is similar to |:digraphs| command, but useful to add
       digraphs start with a white space.
@@ -2588,7 +2588,7 @@ M.funcs = {
       used to decide what to do:
       {expr3} = "keep": keep the value of {expr1}
       {expr3} = "force": use the value of {expr2}
-      {expr3} = "error": give an error message		*E737*
+      {expr3} = "error": give an error message *E737*
       When {expr3} is omitted then "force" is assumed.
 
       {expr1} is changed when {expr2} is not empty.  If necessary
@@ -6131,10 +6131,11 @@ M.funcs = {
     desc = [=[
       This function acts much like the |input()| function with but
       two exceptions:
-      a) the user's response will be displayed as a sequence of
-      asterisks ("*") thereby keeping the entry secret, and
-      b) the user's response will not be recorded on the input
-      |history| stack.
+      - the user's response will be displayed as a sequence of
+        asterisks ("*") thereby keeping the entry secret, and
+      - the user's response will not be recorded on the input
+        |history| stack.
+
       The result is a String, which is whatever the user actually
       typed on the command-line in response to the issued prompt.
       NOTE: Command-line completion is not supported.
@@ -7019,7 +7020,7 @@ M.funcs = {
       instead of mappings.
 
       When {dict} is |TRUE|, return a dictionary describing the
-      mapping, with these items:		*mapping-dict*
+      mapping, with these items: *mapping-dict*
         "lhs"	     The {lhs} of the mapping as it would be typed
         "lhsraw"   The {lhs} of the mapping as raw bytes
         "lhsrawalt" The {lhs} of the mapping as raw bytes, alternate
@@ -10224,16 +10225,16 @@ M.funcs = {
       		\ ])
 
       <The {list} argument is a List of Lists with each three
-      numbers: [{low}, {high}, {width}].	*E1109* *E1110*
+      numbers: [{low}, {high}, {width}]. *E1109* *E1110*
       {low} and {high} can be the same, in which case this refers to
       one character.  Otherwise it is the range of characters from
-      {low} to {high} (inclusive).		*E1111* *E1114*
+      {low} to {high} (inclusive). *E1111* *E1114*
       Only characters with value 0x80 and higher can be used.
 
       {width} must be either 1 or 2, indicating the character width
-      in screen cells.			*E1112*
+      in screen cells. *E1112*
       An error is given if the argument is invalid, also when a
-      range overlaps with another.		*E1113*
+      range overlaps with another. *E1113*
 
       If the new value causes 'fillchars' or 'listchars' to become
       invalid it is rejected and an error is given.
@@ -12730,6 +12731,7 @@ M.funcs = {
          with the same replacement character.  For an example, if
          the text is "123456" and both "23" and "45" are concealed
          and replaced by the character "X", then:
+
       	call			returns ~
       	synconcealed(lnum, 1)   [0, '', 0]
       	synconcealed(lnum, 2)   [1, 'X', 1]
@@ -13078,7 +13080,7 @@ M.funcs = {
       Like |garbagecollect()|, but executed right away.  This must
       only be called directly to avoid any structure to exist
       internally, and |v:testing| must have been set before calling
-      any function.   *E1142*
+      any function. *E1142*
     ]=],
     params = {},
     signature = 'test_garbagecollect_now()',

@@ -309,8 +309,6 @@ For programmatic access to the swap file, see |swapinfo()|.
 'updatetime'	Timeout after which the swap file is flushed to disk.
 'directory'	List of directory names where to store the swap file.
 
-==============================================================================
-
 Next chapter: |usr_12.txt|  Clever tricks
 
 Copyright: see |manual-copyright|

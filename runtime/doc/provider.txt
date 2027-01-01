@@ -310,7 +310,7 @@ implications), so using OSC 52 for pasting may not be possible (and not
 necessary, because you can |paste| instead using your system paste function).
 Users may need to configure their terminal emulator to allow reading from the
 clipboard.
-<
+
 ==============================================================================
 Paste							*provider-paste* *paste*
 

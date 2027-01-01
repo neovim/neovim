@@ -588,8 +588,6 @@ for this.  You can now write the file.
 a string constant.  Therefore it's a good habit to use "\t" instead of a
 real tab.
 
-==============================================================================
-
 Next chapter: |usr_26.txt|  Repeating
 
 Copyright: see |manual-copyright|

@@ -584,8 +584,6 @@ messages.  Example: >
 
 This does mean there is less room to edit text, thus it's a compromise.
 
-==============================================================================
-
 Next chapter: |usr_06.txt|  Using syntax highlighting
 
 Copyright: see |manual-copyright|

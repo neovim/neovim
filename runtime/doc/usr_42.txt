@@ -355,8 +355,6 @@ Douglas Adams, the only person who knew what this question really was about is
 now dead, unfortunately.  So now you might wonder what the meaning of death
 is...
 
-==============================================================================
-
 Next chapter: |usr_43.txt|  Using filetypes
 
 Copyright: see |manual-copyright|

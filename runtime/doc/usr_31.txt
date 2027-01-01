@@ -203,8 +203,6 @@ using the terminal for something else.  The "-f" argument is used here to run
 the GUI in the foreground.  You can also use ":gui -f".
 
 
-==============================================================================
-
 Next chapter: |usr_32.txt|  The undo tree
 
 Copyright: see |manual-copyright|

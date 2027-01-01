@@ -663,7 +663,6 @@ To set it back to the normal behavior, make 'eventignore' empty:
 >
 	:set eventignore=
 <
-==============================================================================
 
 Next chapter: |usr_41.txt|  Write a Vim script
 

@@ -456,27 +456,27 @@ or not by putting "\m" or "\M" at the start of the pattern.
 						*E865* *E866* *E867* *E869*
 
 Overview of multi items.				*/multi* *E61* *E62*
-More explanation and examples below, follow the links.		*E64* *E871*
+More explanation and examples below, follow the links. *E64* *E871*
 
  	magic	nomagic	matches of the preceding atom ~
-|/star|	*	\*	0 or more	as many as possible
-|/\+|	\+	\+	1 or more	as many as possible
-|/\=|	\=	\=	0 or 1		as many as possible
-|/\?|	\?	\?	0 or 1		as many as possible
+|/star|	*	\*	0 or more       as many as possible
+|/\+|	\+	\+	1 or more       as many as possible
+|/\=|	\=	\=	0 or 1          as many as possible
+|/\?|	\?	\?	0 or 1          as many as possible
 ------------------------------------------------------------------------------
-|/\{|	\{n,m}	\{n,m}	n to m		as many as possible
- 	\{n}	\{n}	n		exactly
- 	\{n,}	\{n,}	at least n	as many as possible
- 	\{,m}	\{,m}	0 to m		as many as possible
- 	\{}	\{}	0 or more	as many as possible (same as "*")
+|/\{|	\{n,m}	\{n,m}	n to m          as many as possible
+ 	\{n}	\{n}	n               exactly
+ 	\{n,}	\{n,}	at least n      as many as possible
+ 	\{,m}	\{,m}	0 to m          as many as possible
+ 	\{}	\{}	0 or more       as many as possible (same as "*")
 ------------------------------------------------------------------------------
-|/\{-|	\{-n,m}	\{-n,m}	n to m		as few as possible
- 	\{-n}	\{-n}	n		exactly
- 	\{-n,}	\{-n,}	at least n	as few as possible
- 	\{-,m}	\{-,m}	0 to m		as few as possible
- 	\{-}	\{-}	0 or more	as few as possible
+|/\{-|	\{-n,m}	\{-n,m}	n to m          as few as possible
+ 	\{-n}	\{-n}	n               exactly
+ 	\{-n,}	\{-n,}	at least n      as few as possible
+ 	\{-,m}	\{-,m}	0 to m          as few as possible
+ 	\{-}	\{-}	0 or more       as few as possible
 ------------------------------------------------------------------------------
-|/\@>|	\@>	\@>	1, like matching a whole pattern	*E59*
+|/\@>|	\@>	\@>	1, like matching a whole pattern        *E59*
 |/\@=|	\@=	\@=	nothing, requires a match |/zero-width|
 |/\@!|	\@!	\@!	nothing, requires NO match |/zero-width|
 |/\@<=|	\@<=	\@<=	nothing, requires a match behind |/zero-width|
@@ -499,7 +499,7 @@ More explanation and examples below, follow the links.
 |/\>|	\>	\>	end of a word |/zero-width|
 |/\zs|	\zs	\zs	anything, sets start of match
 |/\ze|	\ze	\ze	anything, sets end of match
-|/\%^|	\%^	\%^	beginning of file |/zero-width|		*E71*
+|/\%^|	\%^	\%^	beginning of file |/zero-width|         *E71*
 |/\%$|	\%$	\%$	end of file |/zero-width|
 |/\%V|	\%V	\%V	inside Visual area |/zero-width|
 |/\%#|	\%#	\%#	cursor position |/zero-width|
@@ -521,22 +521,22 @@ Character classes:					*/character-classes*
 |/\P|	\P	\P	like "\p", but excluding digits
 |/\s|	\s	\s	whitespace character: <Space> and <Tab>
 |/\S|	\S	\S	non-whitespace character; opposite of \s
-|/\d|	\d	\d	digit:				[0-9]
-|/\D|	\D	\D	non-digit:			[^0-9]
-|/\x|	\x	\x	hex digit:			[0-9A-Fa-f]
-|/\X|	\X	\X	non-hex digit:			[^0-9A-Fa-f]
-|/\o|	\o	\o	octal digit:			[0-7]
-|/\O|	\O	\O	non-octal digit:		[^0-7]
-|/\w|	\w	\w	word character:			[0-9A-Za-z_]
-|/\W|	\W	\W	non-word character:		[^0-9A-Za-z_]
-|/\h|	\h	\h	head of word character:		[A-Za-z_]
-|/\H|	\H	\H	non-head of word character:	[^A-Za-z_]
-|/\a|	\a	\a	alphabetic character:		[A-Za-z]
-|/\A|	\A	\A	non-alphabetic character:	[^A-Za-z]
-|/\l|	\l	\l	lowercase character:		[a-z]
-|/\L|	\L	\L	non-lowercase character:	[^a-z]
-|/\u|	\u	\u	uppercase character:		[A-Z]
-|/\U|	\U	\U	non-uppercase character		[^A-Z]
+|/\d|	\d	\d	digit:                          [0-9]
+|/\D|	\D	\D	non-digit:                      [^0-9]
+|/\x|	\x	\x	hex digit:                      [0-9A-Fa-f]
+|/\X|	\X	\X	non-hex digit:                  [^0-9A-Fa-f]
+|/\o|	\o	\o	octal digit:                    [0-7]
+|/\O|	\O	\O	non-octal digit:                [^0-7]
+|/\w|	\w	\w	word character:                 [0-9A-Za-z_]
+|/\W|	\W	\W	non-word character:             [^0-9A-Za-z_]
+|/\h|	\h	\h	head of word character:         [A-Za-z_]
+|/\H|	\H	\H	non-head of word character:     [^A-Za-z_]
+|/\a|	\a	\a	alphabetic character:           [A-Za-z]
+|/\A|	\A	\A	non-alphabetic character:       [^A-Za-z]
+|/\l|	\l	\l	lowercase character:            [a-z]
+|/\L|	\L	\L	non-lowercase character:        [^a-z]
+|/\u|	\u	\u	uppercase character:            [A-Z]
+|/\U|	\U	\U	non-uppercase character         [^A-Z]
 |/\_|	\_x	\_x	where x is any of the characters above: character
 			class with end-of-line included
 
@@ -553,7 +553,7 @@ Character classes:					*/character-classes*
 |/\2|	\2	\2	Like "\1", but uses second \(\)
  	...
 |/\9|	\9	\9	Like "\1", but uses ninth \(\)
-|/\z1|	\z1	\z1	only for syntax highlighting, see |:syn-ext-match|	*E68*
+|/\z1|	\z1	\z1	only for syntax highlighting, see |:syn-ext-match|      *E68*
  	...
 |/\z1|	\z9	\z9	only for syntax highlighting, see |:syn-ext-match|
 ------------------------------------------------------------------------------
@@ -1071,7 +1071,7 @@ match ASCII characters, as indicated by the range.
 	NOTE: 'ignorecase', "\c" and "\C" are not used by character classes.
 
 			*/\_* *E63* */\_i* */\_I* */\_k* */\_K* */\_f* */\_F*
-			*/\_p* */\_P* */\_s* */\_S* */\_d* */\_D* **/\_X*
+			*/\_p* */\_P* */\_s* */\_S* */\_d* */\_D* */\_X*
 			*/\_o* */\_O* */\_w* */\_W* */\_h* */\_H* */\_a* */\_A*
 			*/\_l* */\_L* */\_u* */\_U*
 \_x							*/\_x*
@@ -1155,32 +1155,34 @@ x	A single character, with no special meaning, matches itself
 	- A character class expression is evaluated to the set of characters
 	  belonging to that character class.  The following character classes
 	  are supported:
-		  Name	      Func	Contents ~
-*[:alnum:]*	  [:alnum:]   isalnum	ASCII letters and digits
-*[:alpha:]*	  [:alpha:]   isalpha	ASCII letters
-*[:blank:]*	  [:blank:]		space and tab
-*[:cntrl:]*	  [:cntrl:]   iscntrl	ASCII control characters
-*[:digit:]*	  [:digit:]		decimal digits '0' to '9'
-*[:graph:]*	  [:graph:]   isgraph	ASCII printable characters excluding
-					space
-*[:lower:]*	  [:lower:]   (1)	lowercase letters (all letters when
-					'ignorecase' is used and the old
-					engine is in use |two-engines|)
-*[:print:]*	  [:print:]   (2)	printable characters including space
-*[:punct:]*	  [:punct:]   ispunct	ASCII punctuation characters
-*[:space:]*	  [:space:]		whitespace characters: space, tab, CR,
-					NL, vertical tab, form feed
-*[:upper:]*	  [:upper:]   (3)	uppercase letters (all letters when
-					'ignorecase' is used and the old
-					engine is in use |two-engines|)
-*[:xdigit:]*	  [:xdigit:]		hexadecimal digits: 0-9, a-f, A-F
-*[:return:]*	  [:return:]		the <CR> character
-*[:tab:]*	  [:tab:]		the <Tab> character
-*[:escape:]*	  [:escape:]		the <Esc> character
-*[:backspace:]*	  [:backspace:]		the <BS> character
-*[:ident:]*	  [:ident:]		identifier character (same as "\i")
-*[:keyword:]*	  [:keyword:]		keyword character (same as "\k")
-*[:fname:]*	  [:fname:]		file name character (same as "\f")
+
+Name		Func	Contents ~
+*[:alnum:]*	isalnum	ASCII letters and digits
+*[:alpha:]*	isalpha	ASCII letters
+*[:blank:]*	 	space and tab
+*[:cntrl:]*	iscntrl	ASCII control characters
+*[:digit:]*	 	decimal digits '0' to '9'
+*[:graph:]*	isgraph	ASCII printable characters excluding
+			space
+*[:lower:]*	(1)	lowercase letters (all letters when
+			'ignorecase' is used and the old
+			engine is in use |two-engines|)
+*[:print:]*	(2)	printable characters including space
+*[:punct:]*	ispunct	ASCII punctuation characters
+*[:space:]*	 	whitespace characters: space, tab, CR,
+			NL, vertical tab, form feed
+*[:upper:]*	(3)	uppercase letters (all letters when
+			'ignorecase' is used and the old
+			engine is in use |two-engines|)
+*[:xdigit:]*	 	hexadecimal digits: 0-9, a-f, A-F
+*[:return:]*	 	the <CR> character
+*[:tab:]*	 	the <Tab> character
+*[:escape:]*	 	the <Esc> character
+*[:backspace:]*	 	the <BS> character
+*[:ident:]*	 	identifier character (same as "\i")
+*[:keyword:]*	 	keyword character (same as "\k")
+*[:fname:]*	 	file name character (same as "\f")
+
 	  The square brackets in character class expressions are additional to
 	  the square brackets delimiting a collection.  For example, the
 	  following is a plausible pattern for a UNIX filename:

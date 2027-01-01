@@ -1526,8 +1526,8 @@ other versions of HTML.  Features:
   tag switch to |ft-javascript-omni| completion
 - when used after "</" CTRL-X CTRL-O will close the last opened tag
 
-Note: When used first time completion menu will be shown with little delay
-- this is time needed for loading of data file.
+Note: When used first time completion menu will be shown with little
+delay - this is time needed for loading of data file.
 Note: Completion may fail in badly formatted documents.  In such case try to
 run |:make| command to detect formatting problems.
 

@@ -502,9 +502,9 @@ for the "+cmd" argument and once for the ":set" command.
 The 'fileformat' option sets the <EOL> style for a file:
 
 'fileformat'	characters		name ~
-  "dos"		<CR><NL> or <NL>	DOS format		*DOS-format*
-  "unix"	<NL>			Unix format		*Unix-format*
-  "mac"		<CR>			Mac format		*Mac-format*
+  "dos"		<CR><NL> or <NL>	DOS format              *DOS-format*
+  "unix"	<NL>			Unix format             *Unix-format*
+  "mac"		<CR>			Mac format              *Mac-format*
 
 When reading a file, the mentioned characters are interpreted as the <EOL>.
 In DOS format (default for Windows), <CR><NL> and <NL> are both interpreted as
@@ -1652,7 +1652,7 @@ which is slightly different.
 
 There are three different types of searching:
 
-1) Downward search:					*starstar*
+1. Downward search:					*starstar*
    Downward search uses the wildcards "*", "**" and possibly others
    supported by your operating system.  "*" and "**" are handled inside Vim,
    so they work on all operating systems.  Note that "**" only acts as a
@@ -1690,7 +1690,7 @@ There are three different types of searching:
 	/usr/*tory/sys/**
 	/usr/**2/sys/*
 
-2) Upward search:
+2. Upward search:
    Here you can give a directory and then search the directory tree upward for
    a file.  You could give stop-directories to limit the upward search.  The
    stop-directories are appended to the path (for the 'path' option) or to
@@ -1718,7 +1718,7 @@ There are three different types of searching:
    skip the non-existing directory, and also does not search in the parent of
    the non-existing directory if upwards searching is used.
 
-3) Combined up/downward search:
+3. Combined up/downward search:
    If Vim's current path is /u/user_x/work/release and you do >
 	set path=**;/u/user_x
 <   and then search for a file with |gf| the file is searched in: >
