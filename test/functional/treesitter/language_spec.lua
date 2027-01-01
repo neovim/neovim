@@ -52,7 +52,7 @@ describe('treesitter language API', function()
   end)
 
   it('inspects language', function()
-    local keys, fields, symbols = unpack(exec_lua(function()
+    local keys, fields, symbols, supertypes = unpack(exec_lua(function()
       local lang = vim.treesitter.language.inspect('c')
       local keys = {}
       for k, v in pairs(lang) do
@@ -63,7 +63,7 @@ describe('treesitter language API', function()
         end
       end
 
-      return { keys, lang.fields, lang.symbols }
+      return { keys, lang.fields, lang.symbols, lang.supertypes }
     end))
 
     eq({
@@ -100,6 +100,13 @@ describe('treesitter language API', function()
       { has_named = true, has_anonymous = true, has_supertype = true },
       { has_named = has_named, has_anonymous = has_anonymous, has_supertype = has_supertype }
     )
+
+    eq({
+      'abstract_array_declarator',
+      'abstract_function_declarator',
+      'abstract_parenthesized_declarator',
+      'abstract_pointer_declarator',
+    }, supertypes._abstract_declarator)
   end)
 
   it(
