@@ -194,8 +194,8 @@ Only `false` and `nil` evaluate to "false" in Lua. All other values are "true".
 IMPORTING LUA MODULES                                        *lua-module-load*
 
 Modules are searched for under the directories specified in 'runtimepath' and
-|packages-runtimepath|, in the order they appear in the output of this command
->vim
+|packages-runtimepath|, in the order they appear in the output of this
+command >vim
     :echo nvim_list_runtime_paths()
 <
 Any "." in the module name is treated as a directory separator when searching.
@@ -252,8 +252,7 @@ command calls. The |lua-stdlib| modules, user modules, and anything else on
 The Lua print() function redirects its output to the Nvim message area, with
 arguments separated by " " (space) instead of "\t" (tab).
 
-                                                                  *:lua=* *:lua*
-:lua {chunk}
+:lua {chunk}                                                      *:lua=* *:lua*
     Executes Lua chunk {chunk}. If {chunk} starts with "=" the rest of the
     chunk is evaluated as an expression and printed. `:lua =expr` and `:=expr`
     are equivalent to `:lua print(vim.inspect(expr))`. |E5107| |E5108|
@@ -273,9 +272,12 @@ arguments separated by " " (space) instead of "\t" (tab).
         print(string.format(
             'unix time: %s', os.time()))
 <
-:lua << [trim] [{endmarker}]                                    *:lua-heredoc*
-{script}
-{endmarker}
+                                                                *:lua-heredoc*
+>
+    :lua << [trim] [{endmarker}]
+    {script}
+    {endmarker}
+<
     Executes Lua script {script} from within Vimscript. You can omit
     [endmarker] after the "<<" and use a dot "." after {script} (similar to
     |:append|, |:insert|). Refer to |:let-heredoc| for more information.
@@ -292,8 +294,7 @@ arguments separated by " " (space) instead of "\t" (tab).
     Note that the `local` variables will disappear when the block finishes.
     But not globals.
 
-                                                                      *:luado*
-:[range]luado {body}
+:[range]luado {body}                                                  *:luado*
     Executes Lua chunk "function(line, linenr) {body} end" for each buffer
     line in [range], where `line` is the current line text (without <EOL>),
     and `linenr` is the current line number. If the function returns a string
@@ -308,8 +309,7 @@ arguments separated by " " (space) instead of "\t" (tab).
         :lua bp = lpeg.P{ "(" * ((1 - lpeg.S"()") + lpeg.V(1))^0 * ")" }
         :luado if bp:match(line) then return "=>\t" .. line end
 <
-                                                                    *:luafile*
-:luafile {file}
+:luafile {file}                                                     *:luafile*
     Execute Lua script in {file}.
     The whole argument is used as the filename (like |:edit|), spaces do not
     need to be escaped. Alternatively you can |:source| Lua files.
@@ -631,7 +631,7 @@ vim.types                                                          *vim.types*
     key-value pairs: first maps possible values for |vim.type_idx| to
     human-readable strings, second maps human-readable type names to values
     for |vim.type_idx|. Currently contains pairs for `float`, `array` and
-        `dictionary` types.
+    `dictionary` types.
 
     Note: One must expect that values corresponding to `vim.types.float`,
     `vim.types.array` and `vim.types.dictionary` fall under only two following
@@ -640,6 +640,7 @@ vim.types                                                          *vim.types*
        properties of Lua tables this basically means “value is not `nil`”.
     2. For each value in `vim.types` table `vim.types[vim.types[value]]` is the
        same as `value`.
+
     No other restrictions are put on types, and it is not guaranteed that
     values corresponding to `vim.types.float`, `vim.types.array` and
     `vim.types.dictionary` will not change or that `vim.types` table will only
@@ -648,12 +649,12 @@ vim.types                                                          *vim.types*
                                                    *log_levels* *vim.log.levels*
 Log levels are one of the values defined in `vim.log.levels`:
 
-    vim.log.levels.DEBUG
-    vim.log.levels.ERROR
-    vim.log.levels.INFO
-    vim.log.levels.TRACE
-    vim.log.levels.WARN
-    vim.log.levels.OFF
+    - vim.log.levels.DEBUG
+    - vim.log.levels.ERROR
+    - vim.log.levels.INFO
+    - vim.log.levels.TRACE
+    - vim.log.levels.WARN
+    - vim.log.levels.OFF
 
 
 
@@ -882,8 +883,7 @@ vim.call({func}, {...})                                           *vim.call()*
     Equivalent to: >lua
         vim.fn[func]({...})
 <
-vim.cmd({command})
-    See |vim.cmd()|.
+- `vim.cmd({command})`: See |vim.cmd()|.
 
 vim.fn.{func}({...})                                                  *vim.fn*
     Invokes |vim-function| or |user-function| {func} with arguments {...}.
@@ -965,18 +965,18 @@ Vim options can be accessed through |vim.o|, which behaves like Vimscript
     Examples: ~
 
     To set a boolean toggle:
-        Vimscript: `set number`
-        Lua:       `vim.o.number = true`
+    - Vimscript: `set number`
+    - Lua:       `vim.o.number = true`
 
     To set a string value:
-        Vimscript: `set wildignore=*.o,*.a,__pycache__`
-        Lua:       `vim.o.wildignore = '*.o,*.a,__pycache__'`
-        Lua (alt): `vim.o.wildignore = { '*.o', '*.a', '__pycache__' }`
+    - Vimscript: `set wildignore=*.o,*.a,__pycache__`
+    - Lua:       `vim.o.wildignore = '*.o,*.a,__pycache__'`
+    - Lua (alt): `vim.o.wildignore = { '*.o', '*.a', '__pycache__' }`
 
     To set a key:value type option:
-        Vimscript: `set listchars=eol:~,space:-`
-        Lua:       `vim.o.listchars = 'eol:~,space:-'`
-        Lua (alt): `vim.o.listchars = { eol = '~', space = '-' }`
+    - Vimscript: `set listchars=eol:~,space:-`
+    - Lua:       `vim.o.listchars = 'eol:~,space:-'`
+    - Lua (alt): `vim.o.listchars = { eol = '~', space = '-' }`
 
 Similarly, there is |vim.bo| and |vim.wo| for setting buffer-scoped and
 window-scoped options. Note that this must NOT be confused with
@@ -995,15 +995,16 @@ offers object-oriented method for adding and removing entries.
     Examples: ~
 
     The following methods of setting a list-style option are equivalent:
-        In Vimscript: >vim
+    - In Vimscript: >vim
             set wildignore=*.o,*.a,__pycache__
 <
-        In Lua using `vim.o`: >lua
+    - In Lua using `vim.o`: >lua
             vim.o.wildignore = '*.o,*.a,__pycache__'
 <
-        In Lua using `vim.opt`: >lua
+    - In Lua using `vim.opt`: >lua
             vim.opt.wildignore = { '*.o', '*.a', '__pycache__' }
 <
+
     To replicate the behavior of |:set+=|, use: >lua
 
         vim.opt.wildignore:append { "*.pyc", "node_modules" }
@@ -1016,14 +1017,15 @@ offers object-oriented method for adding and removing entries.
 
         vim.opt.wildignore:remove { "node_modules" }
 <
+
     The following methods of setting a map-style option are equivalent:
-        In Vimscript: >vim
+    - In Vimscript: >vim
             set listchars=space:_,tab:>~
 <
-        In Lua using `vim.o`: >lua
+    - In Lua using `vim.o`: >lua
             vim.o.listchars = 'space:_,tab:>~'
 <
-        In Lua using `vim.opt`: >lua
+    - In Lua using `vim.opt`: >lua
             vim.opt.listchars = { space = '_', tab = '>~' }
 <
 
@@ -1033,13 +1035,13 @@ which is accessed through |vim.opt:get()|:
     Examples: ~
 
     The following methods of getting a list-style option are equivalent:
-        In Vimscript: >vim
+    - In Vimscript: >vim
             echo wildignore
 <
-        In Lua using `vim.o`: >lua
+    - In Lua using `vim.o`: >lua
             print(vim.o.wildignore)
 <
-        In Lua using `vim.opt`: >lua
+    - In Lua using `vim.opt`: >lua
             vim.print(vim.opt.wildignore:get())
 <
 

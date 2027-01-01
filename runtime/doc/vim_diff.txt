@@ -532,9 +532,8 @@ TUI:
 
 UI/Display:
 - messages: When showing messages longer than 'cmdheight', only
-  scroll the message lines, not the entire screen. The
-  separator line is decorated by |hl-MsgSeparator| and
-  the "msgsep" flag of 'fillchars'. *msgsep*
+  scroll the message lines, not the entire screen. The separator line is
+  decorated by |hl-MsgSeparator| and the "msgsep" flag of 'fillchars'. *msgsep*
 
 Variables:
 - |v:progpath| is always absolute ("full")

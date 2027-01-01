@@ -1125,9 +1125,10 @@ Buffer nvim_create_buf(Boolean listed, Boolean scratch, Error *err)
 /// 4. Then calling |nvim_chan_send()| will process sequences in a virtual terminal with the
 ///    intended size (defined by the window width/height).
 ///
+/// [ansi-colorize]() [terminal-scrollback-pager]()
+///
 /// Example: this `TermHl` command can be used to display and highlight raw ANSI termcodes, so you
-/// can use Nvim as a "scrollback pager" (for terminals like kitty): [ansi-colorize]()
-/// [terminal-scrollback-pager]()
+/// can use Nvim as a "scrollback pager" (for terminals like kitty):
 ///
 /// ```lua
 /// vim.api.nvim_create_user_command('TermHl', function()

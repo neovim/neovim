@@ -17,17 +17,21 @@ VIMSCRIPT
 
 • msgpack.vim (all msgpack#… functions).		*msgpack.vim-deprecated*
   Use these instead:
-  • msgpack#strftime()		|strftime()|
-  • msgpack#strptime()		|strptime()|
-  • msgpack#int_dict_to_str()	|printf()| with "0x%016x"
-  • msgpack#string()		|msgpackdump()| or `v:lua.vim.mpack.encode()`
+
+  Deprecated			Replacement ~
+  msgpack#strftime()		|strftime()|
+  msgpack#strptime()		|strptime()|
+  msgpack#int_dict_to_str()	|printf()| with "0x%016x"
+  msgpack#string()		|msgpackdump()| or `v:lua.vim.mpack.encode()`
 				to save a value, |string()| to show it
-  • msgpack#eval()		|msgpackparse()| or `v:lua.vim.mpack.decode()`,
+  msgpack#eval()		|msgpackparse()| or `v:lua.vim.mpack.decode()`,
 				|eval()|
-  • msgpack#deepcopy()		|deepcopy()|
-  • msgpack#equal()		|expr-==#|
-  • msgpack#type(), msgpack#special_type(), msgpack#is_int(),
-    msgpack#is_uint()		|type()|
+  msgpack#deepcopy()		|deepcopy()|
+  msgpack#equal()		|expr-==#|
+  msgpack#type()		|type()|
+  msgpack#special_type()	|type()|
+  msgpack#is_int()		|type()|
+  msgpack#is_uint()		|type()|
 
   Only msgpackdump() supports |msgpack-special-dict| values. To get their
   type, compare "_TYPE" with the values of |v:msgpack_types|, using |expr-is|.
@@ -132,8 +136,8 @@ LUA
 
 UI
 
-• *hit-enter* *hit-enter-prompt*	With |ui2|, the legacy "Press ENTER"
-  *press-enter*				prompt is never triggered.
+• *hit-enter* *hit-enter-prompt* *press-enter*
+  With |ui2|, the legacy "Press ENTER" prompt is never triggered.
 
 ------------------------------------------------------------------------------
 DEPRECATED IN 0.11					*deprecated-0.11*
@@ -405,21 +409,19 @@ OPTIONS
 			search |pattern|s.
 			WARNING: Disabling this breaks plugins, because most
 			patterns assume it's on. See also |/\M|.
-• *'paste'* *'nopaste'*	Just Paste It.™  The 'paste' option is obsolete:
-			|paste| is handled automatically when you paste text
-			using your terminal's or GUI's paste feature
-			(CTRL-SHIFT-v, CMD-v (macOS), middle-click, …).
-			Enables "paste mode":
-			  • Disables mappings in Insert, Cmdline mode.
-			  • Disables abbreviations.
-			  • Resets 'autoindent' 'expandtab' 'revins' 'ruler'
-			    'showmatch' 'smartindent' 'smarttab' 'softtabstop'
-			    'textwidth' 'wrapmargin'.
-			  • Treats 'formatoptions' as empty.
-			  • Disables the effect of these options:
-			    • 'cindent'
-			    • 'indentexpr'
-			    • 'lisp'
+• *'paste'* *'nopaste'* Just Paste It.™  The 'paste' option is obsolete:
+  |paste| is handled automatically when you paste text using your terminal's
+  or GUI's paste feature (CTRL-SHIFT-v, CMD-v (macOS), middle-click, …).
+  Enables "paste mode":
+    • Disables mappings in Insert, Cmdline mode.
+    • Disables abbreviations.
+    • Resets 'autoindent' 'expandtab' 'revins' 'ruler' 'showmatch'
+      'smartindent' 'smarttab' 'softtabstop' 'textwidth' 'wrapmargin'.
+    • Treats 'formatoptions' as empty.
+    • Disables the effect of these options:
+      • 'cindent'
+      • 'indentexpr'
+      • 'lisp'
 • 'sessionoptions'	Flags "unix", "slash" are ignored and always enabled.
 • *'vi'*
 • 'viewoptions'		Flags "unix", "slash" are ignored and always enabled.

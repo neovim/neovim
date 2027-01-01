@@ -254,8 +254,7 @@ Example: set to a dict which uses g:foo as a fake clipboard: >vim
       \ }
 <
 							      *clipboard-wsl*
-For Windows WSL, try this g:clipboard definition:
->vim
+For Windows WSL, try this g:clipboard definition: >vim
     let g:clipboard = {
       \   'name': 'WslClipboard',
       \   'copy': {

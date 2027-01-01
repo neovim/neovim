@@ -36,7 +36,7 @@ error('Cannot require a meta file')
 ---     key-value pairs: first maps possible values for |vim.type_idx| to
 ---     human-readable strings, second maps human-readable type names to values
 ---     for |vim.type_idx|. Currently contains pairs for `float`, `array` and
----         `dictionary` types.
+---     `dictionary` types.
 ---
 ---     Note: One must expect that values corresponding to `vim.types.float`,
 ---     `vim.types.array` and `vim.types.dictionary` fall under only two following
@@ -45,6 +45,7 @@ error('Cannot require a meta file')
 ---        properties of Lua tables this basically means “value is not `nil`”.
 ---     2. For each value in `vim.types` table `vim.types[vim.types[value]]` is the
 ---        same as `value`.
+---
 ---     No other restrictions are put on types, and it is not guaranteed that
 ---     values corresponding to `vim.types.float`, `vim.types.array` and
 ---     `vim.types.dictionary` will not change or that `vim.types` table will only
@@ -53,12 +54,12 @@ error('Cannot require a meta file')
 ---                                                    *log_levels* *vim.log.levels*
 --- Log levels are one of the values defined in `vim.log.levels`:
 ---
----     vim.log.levels.DEBUG
----     vim.log.levels.ERROR
----     vim.log.levels.INFO
----     vim.log.levels.TRACE
----     vim.log.levels.WARN
----     vim.log.levels.OFF
+---     - vim.log.levels.DEBUG
+---     - vim.log.levels.ERROR
+---     - vim.log.levels.INFO
+---     - vim.log.levels.TRACE
+---     - vim.log.levels.WARN
+---     - vim.log.levels.OFF
 ---
 --- </pre>
 

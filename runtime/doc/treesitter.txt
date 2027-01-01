@@ -114,7 +114,7 @@ The following predicates are built in:
             ((identifier) @constant (#match? @constant "^[A-Z_]+$"))
 <
          Note: The `^` and `$` anchors will match the start and end of the
-               node's text.
+         node's text.
 
     `any-match?`                              *treesitter-predicate-any-match?*
     `any-vim-match?`                      *treesitter-predicate-any-vim-match?*
@@ -177,14 +177,12 @@ As an example, consider the following Lua code: >lua
   -- very long
   -- comment (just imagine it)
 <
-using the following predicated query:
->query
+using the following predicated query: >query
     (((comment)+ @comment)
      (#match? @comment "TODO"))
 <
 This query will not match because not all of the nodes captured by @comment
-match the predicate. Instead, use:
->query
+match the predicate. Instead, use: >query
     (((comment)+ @comment)
      (#any-match? @comment "TODO"))
 <
@@ -208,9 +206,9 @@ The following directives are built in:
         `metadata[capture_id][key]` (capture specific).
 
         Parameters: ~
-            {capture_id} (optional)
-            {key}
-            {value}
+            • {capture_id} (optional)
+            • {key}
+            • {value}
 
         Examples: >query
             ((identifier) @foo (#set! @foo kind "parameter"))
@@ -226,11 +224,11 @@ The following directives are built in:
         |treesitter-language-injections|.
 
         Parameters: ~
-            {capture_id}
-            {start_row}
-            {start_col}
-            {end_row}
-            {end_col}
+            • {capture_id}
+            • {start_row}
+            • {start_col}
+            • {end_row}
+            • {end_col}
 
         Example: >query
             ((identifier) @constant (#offset! @constant 0 1 0 -1))
@@ -240,9 +238,9 @@ The following directives are built in:
         a new `metadata[capture_id].text`.
 
         Parameters: ~
-            {capture_id}
-            {pattern}
-            {replacement}
+            • {capture_id}
+            • {pattern}
+            • {replacement}
 
         Example: >query
             (#gsub! @_node ".*%.(.*)" "%1")
@@ -268,11 +266,11 @@ The following directives are built in:
             (#trim! @fold 1 1 1 1)
 <
         Parameters: ~
-            {capture_id}
-            {trim_start_linewise}
-            {trim_start_charwise}
-            {trim_end_linewise} (default `1` if only given {capture_id})
-            {trim_end_charwise}
+            • {capture_id}
+            • {trim_start_linewise}
+            • {trim_start_charwise}
+            • {trim_end_linewise} (default `1` if only given {capture_id})
+            • {trim_end_charwise}
 
 Further directives can be added via |vim.treesitter.query.add_directive()|.
 Use |vim.treesitter.query.list_directives()| to list all available directives.
@@ -299,8 +297,8 @@ currently supported modeline alternatives:
         a base depends on your 'runtimepath' value.
 
 Note: These modeline comments must be at the top of the query, but can be
-repeated, for example, the following two modeline blocks are both valid:
->query
+repeated, for example, the following two modeline blocks are both
+valid: >query
     ;; inherits: typescript,jsx
     ;; extends
 <
@@ -334,8 +332,7 @@ which will be parsed as (see |:InspectTree|): >query
 the above query will highlight `foo` and `bar` as `@variable.parameter`.
 
 It is also possible to match literal expressions (provided the parser returns
-them):
->query
+them): >query
     [
       "if"
       "else"
@@ -598,13 +595,13 @@ The language injection behavior can also be configured by some properties
 associated with patterns:
 
     • `injection.language` - can be used to hard-code the name of a specific
-    language.
+      language.
     • `injection.combined` - indicates that all of the matching nodes in the
-    tree should have their content parsed as one nested document.
+      tree should have their content parsed as one nested document.
     • `injection.include-children` - indicates that the `@injection.content`
-    node's entire text should be re-parsed, including the text of its child
-    nodes. By default, child nodes' text will be excluded from the injected
-    document.
+      node's entire text should be re-parsed, including the text of its
+      child nodes. By default, child nodes' text will be excluded from the
+      injected document.
     • `injection.self` - indicates that the node's text should be parsed with
       the same language as the node's LanguageTree.
     • `injection.parent` - indicates that the captured node’s text should
@@ -618,29 +615,29 @@ empty `queries/c/injections.scm` file in your 'runtimepath'.
 DEFAULTS                                                 *treesitter-defaults*
 
                                             *treesitter-incremental-selection*
-                                                                        *v_an*
-an                      Selects [count]th parent node.
+an                                                                      *v_an*
+                        Selects [count]th parent node.
 
                         If buffer has no treesitter parser,
                         falls back to |vim.lsp.buf.selection_range()|.
 
-                                                                        *v_in*
-in                      Selects [count]th previous (or first) child node.
+in                                                                      *v_in*
+                        Selects [count]th previous (or first) child node.
 
                         If buffer has no treesitter parser,
                         falls back to |vim.lsp.buf.selection_range()|.
 
-                                                                        *v_]n*
-]n                      Selects [count]th next node.
+]n                                                                      *v_]n*
+                        Selects [count]th next node.
 
-                                                                        *v_[n*
-[n                      Selects [count]th previous node.
+[n                                                                      *v_[n*
+                        Selects [count]th previous node.
 
-                                                                        *v_]N*
-]N                      Expands selection to [count]th next node.
+]N                                                                      *v_]N*
+                        Expands selection to [count]th next node.
 
-                                                                        *v_[N*
-[N                      Expands selection to [count]th previous node.
+[N                                                                      *v_[N*
+                        Expands selection to [count]th previous node.
 
 ==============================================================================
 VIM.TREESITTER                              *lua-treesitter* *vim.treesitter*

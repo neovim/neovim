@@ -12,7 +12,7 @@ Nvim applications or Nvim itself. See |dev-arch| for discussion of Nvim's
 architecture and internal concepts.
 
 Nvim is free and open source.  Everybody is encouraged to contribute.
-    https://github.com/neovim/neovim/blob/master/CONTRIBUTING.md
+https://github.com/neovim/neovim/blob/master/CONTRIBUTING.md
 
                                       Type |gO| to see the table of contents.
 
@@ -665,7 +665,7 @@ respective platforms (see |jargon|). You can build a new API client for your
 favorite platform or programming language.
 
 List of API clients:
-    https://github.com/neovim/neovim/wiki/Related-projects#api-clients
+https://github.com/neovim/neovim/wiki/Related-projects#api-clients
 
                                                         *node-client* *pynvim*
 These clients can be considered the "reference implementation" for API clients:
@@ -714,11 +714,11 @@ API CLIENT IMPLEMENTATION
 - Clients should expect notifications, but these can be handled "ASAP" (rather
   than immediately) because they won't block Nvim.
 - For C/C++ projects, consider libmpack instead of the msgpack.org library.
-    https://github.com/libmpack/libmpack/
+  https://github.com/libmpack/libmpack/
   libmpack is small (no dependencies, can inline into your C/C++ project) and
   efficient (no allocations). It also implements msgpack-RPC, the protocol
   required by Nvim.
-    https://github.com/msgpack-rpc/msgpack-rpc
+  https://github.com/msgpack-rpc/msgpack-rpc
 
 
 ------------------------------------------------------------------------------
@@ -770,16 +770,18 @@ MULTIGRID UI                                                *dev-ui-multigrid*
   can be selected for each window as needed.
 
   1. Let Nvim determine the position and z-order of the windows. This can be
-  achieved by using the `compindex`, `screen_row`, and `screen_col` information from
-  the `win_float_pos` UI event. To allow Nvim to automatically determine the grid,
-  the UI should call `nvim_input_mouse` with 0 as the `grid` parameter.
+     achieved by using the `compindex`, `screen_row`, and `screen_col`
+     information from the `win_float_pos` UI event. To allow Nvim to
+     automatically determine the grid, the UI should call `nvim_input_mouse`
+     with 0 as the `grid` parameter.
   2. Use the `anchor`, `anchor_grid`, `anchor_row`, `anchor_col`, and `zindex` as
-  references for positioning the windows. If windows are outside the screen,
-  it is the UI's responsibility to reposition and/or resize them. Since Nvim
-  lacks information about actual window placement in this case, the UI must
-  call `nvim_input_mouse` with the actual grid id, factoring in `mouse_enabled`.
-  Note: Some API functions may return unexpected results for these windows due
-  to the missing information.
+     references for positioning the windows. If windows are outside the
+     screen, it is the UI's responsibility to reposition and/or resize them.
+     Since Nvim lacks information about actual window placement in this case,
+     the UI must call `nvim_input_mouse` with the actual grid id, factoring in
+     `mouse_enabled`.
+     Note: Some API functions may return unexpected results for these windows
+     due to the missing information.
 - For external windows, the grid id should also be passed to `nvim_input_mouse`.
 
  vim:tw=78:ts=8:sw=4:et:ft=help:norl:

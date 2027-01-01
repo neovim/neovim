@@ -73,7 +73,7 @@ directory is used.
 Loading packages automatically will not happen if loading plugins is disabled,
 see |load-plugins|.
 
-To load packages earlier, so that plugin/ files are sourced:
+To load packages earlier, so that plugin/ files are sourced: >vim
     :packloadall
 This also works when loading plugins is disabled.  The automatic loading will
 only happen once.
@@ -339,8 +339,8 @@ Synchronize config across machines ~
   • `:packupdate ++lockfile`. Read and confirm.
   • Manually delete outdated plugins (present locally, but were not present in
     the lockfile prior to restart) with `:packdel plugin`. They can be located
-    by examining the VCS difference of the lockfile
-    (`git diff -- nvim-pack-lock.json` for Git).
+    by examining the VCS difference of the lockfile (for Git:
+    `git diff -- nvim-pack-lock.json`).
 
 Remove plugins from disk ~
 • Remove plugin specs from |vim.pack.add()| calls in 'init.lua' or they will

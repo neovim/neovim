@@ -13,8 +13,8 @@
 ---<pre>help
 --- COMMANDS                                *health-commands*
 ---
----                                                              *:che* *:checkhealth*
---- :che[ckhealth]  Run all healthchecks.
+--- :che[ckhealth]                                               *:che* *:checkhealth*
+---                 Run all healthchecks.
 ---                                         *E5009*
 ---                 Nvim depends on |$VIMRUNTIME|, 'runtimepath' and 'packpath' to
 ---                 find the standard "runtime files" for syntax highlighting,
@@ -43,13 +43,14 @@
 ---
 --- Local mappings in the healthcheck buffer:
 ---
---- q               Closes the window.
+--- - `q`: Closes the window.
 ---
 --- Global configuration:
----                                                              *g:health*
---- g:health  Dictionary with the following optional keys:
+---
+--- g:health                                                     *g:health*
+---           Dictionary with the following optional keys:
 ---           - `style` (`'float'|nil`) Set to "float" to display :checkhealth in
----           a floating window instead of the default behavior.
+---             a floating window instead of the default behavior.
 ---
 ---           Example: >lua
 ---             vim.g.health = { style = 'float' }

@@ -5,20 +5,17 @@
 Lua reference manual                                            *luaref*
 
 
-                                 Version 0.3.0
-                                August 7th, 2022
+Version 0.3.0, August 7th, 2022
 
+Vimdoc version (c) 2006 by Luis Carvalho <lexcarvalho at gmail dot com>
 
-                    Vimdoc version (c) 2006 by Luis Carvalho
-                         <lexcarvalho at gmail dot com>
+Adapted from "Lua: 5.1 reference manual", R. Ierusalimschy, L. H. de
+Figueiredo, W. Celes.
 
-                    Adapted from "Lua: 5.1 reference manual"
-                 R. Ierusalimschy, L. H. de Figueiredo, W. Celes
-                      Copyright (c) 2006 Lua.org, PUC-Rio.
+Copyright (c) 2006 Lua.org, PUC-Rio.
 
-
-                 See |lua-ref-doc| for information on this manual.
-                 See |lua-ref-copyright| for copyright and licenses.
+See |lua-ref-doc| for information on this manual.
+See |lua-ref-copyright| for copyright and licenses.
 
 
 Type |gO| to see the table of contents.
@@ -74,8 +71,7 @@ on the current locale: any character considered alphabetic by the current
 locale can be used in an identifier.) Identifiers are used to name variables
 and table fields.
 
-The following keywords are reserved and cannot be used as names:
->
+The following keywords are reserved and cannot be used as names: >
        and       break     do        else      elseif
        end       false     for       function  if
        in        local     nil       not       or
@@ -86,8 +82,7 @@ two different, valid names. As a convention, names starting with an underscore
 followed by uppercase letters (such as `_VERSION`) are reserved for internal
 global variables used by Lua.
 
-The following strings denote other tokens:
->
+The following strings denote other tokens: >
        +     -     *     /     %     ^     #
        ==    ~=    <=    >=    <     >     =
        (     )     {     }     [     ]
@@ -97,16 +92,16 @@ The following strings denote other tokens:
 Literal strings can be delimited by matching single or double quotes, and can
 contain the following C-like escape sequences:
 
-    - `\a`  bell
-    - `\b`  backspace
-    - `\f`  form feed
-    - `\n`  newline
-    - `\r`  carriage return
-    - `\t`  horizontal tab
-    - `\v`  vertical tab
-    - `\\`  backslash
-    - `\"`  quotation mark (double quote)
-    - `\'`  apostrophe (single quote)
+    - `\a`: bell
+    - `\b`: backspace
+    - `\f`: form feed
+    - `\n`: newline
+    - `\r`: carriage return
+    - `\t`: horizontal tab
+    - `\v`: vertical tab
+    - `\\`: backslash
+    - `\"`: quotation mark (double quote)
+    - `\'`: apostrophe (single quote)
 
 Moreover, a backslash followed by a real newline results in a newline in the
 string. A character in a string may also be specified by its numerical value
@@ -136,8 +131,7 @@ level. They may contain anything except a closing bracket of the proper level.
 For convenience, when the opening long bracket is immediately followed by a
 newline, the newline is not included in the string. As an example, in a system
 using ASCII (in which `a` is coded as 97, newline is coded as 10, and `1` is
-coded as 49), the five literals below denote the same string:
->lua
+coded as 49), the five literals below denote the same string: >lua
        a = 'alo\n123"'
        a = "alo\n123\""
        a = '\97lo\10\04923"'
@@ -150,8 +144,7 @@ coded as 49), the five literals below denote the same string:
                                                             *lua-numconstant*
 A numerical constant may be written with an optional decimal part and an
 optional decimal exponent. Lua also accepts integer hexadecimal constants, by
-prefixing them with `0x`. Examples of valid numerical constants are
->
+prefixing them with `0x`. Examples of valid numerical constants are >
      3     3.0     3.1416  314.16e-2   0.31416E1   0xff   0x56
 <
                                                                 *lua-comment*
@@ -246,8 +239,7 @@ Variables are places that store values. There are three kinds of variables in
 Lua: global variables, local variables, and table fields.
 
 A single name can denote a global variable or a local variable (or a
-function's formal parameter, which is a particular form of local variable):
->
+function's formal parameter, which is a particular form of local variable): >
        var ::= Name
 <
 Name denotes identifiers, as defined in |lua-lexical|.
@@ -259,8 +251,7 @@ variables can be freely accessed by functions defined inside their scope (see
 
 Before the first assignment to a variable, its value is `nil`.
 
-Square brackets are used to index a table:
->
+Square brackets are used to index a table: >
        var ::= prefixexp [ exp ]
 <
 The first expression (`prefixexp`) should result in a table value; the second
@@ -268,8 +259,7 @@ expression (`exp`) identifies a specific entry inside that table. The
 expression denoting the table to be indexed has a restricted syntax; see
 |lua-expressions| for details.
 
-The syntax `var.NAME` is just syntactic sugar for `var["NAME"]` :
->
+The syntax `var.NAME` is just syntactic sugar for `var["NAME"]` : >
        var ::= prefixexp . Name
 <
 All global variables live as fields in ordinary Lua tables, called environment
@@ -283,8 +273,7 @@ environment table of a Lua function, you call `getfenv` (see
 library; see |lua-lib-debug|.)
 
 An access to a global variable `x` is equivalent to `_env.x`, which in turn is
-equivalent to
->lua
+equivalent to >lua
        gettable_event(_env, "x")
 <
 where `_env` is the environment of the running function. (The `_env` variable is
@@ -308,8 +297,7 @@ calls, and variable declarations.
 
 The unit of execution of Lua is called a chunk. A chunk is simply a sequence
 of statements, which are executed sequentially. Each statement can be
-optionally followed by a semicolon:
->
+optionally followed by a semicolon: >
        chunk ::= {stat [ ; ]}
 <
 There are no empty statements and thus `;;` is not legal.
@@ -331,13 +319,11 @@ automatically detects the file type and acts accordingly.
 2.4.2  Blocks                                   *lua-block*
 
 A block is a list of statements; syntactically, a block is the same as a
-chunk:
->
+chunk: >
        block ::= chunk
 <
                                                 *lua-do* *lua-end*
-A block may be explicitly delimited to produce a single statement:
->
+A block may be explicitly delimited to produce a single statement: >
        stat ::= do block end
 <
 Explicit blocks are useful to control the scope of variable declarations.
@@ -349,8 +335,7 @@ in the middle of another block (see |lua-control|).
 
 Lua allows multiple assignment. Therefore, the syntax for assignment defines a
 list of variables on the left side and a list of expressions on the right
-side. The elements in both lists are separated by commas:
->
+side. The elements in both lists are separated by commas: >
        stat ::= varlist1 = explist1
        varlist1 ::= var { , var }
        explist1 ::= exp { , exp }
@@ -366,14 +351,12 @@ before the adjustment (except when the call is enclosed in parentheses; see
 |lua-expressions|).
 
 The assignment statement first evaluates all its expressions and only then are
-the assignments performed. Thus the code
->lua
+the assignments performed. Thus the code >lua
        i = 3
        i, a[i] = i+1, 20
 <
 sets `a[3]` to 20, without affecting `a[4]` because the `i` in `a[i]` is evaluated (to
-3) before it is assigned 4. Similarly, the line
->lua
+3) before it is assigned 4. Similarly, the line >lua
        x, y = y, x
 <
 exchanges the values of `x` and `y`.
@@ -385,8 +368,7 @@ description of the `settable_event` function. This function is not defined or
 callable in Lua. We use it here only for explanatory purposes.)
 
 An assignment to a global variable `x = val` is equivalent to the
-assignment `_env.x = val`, which in turn is equivalent to
->lua
+assignment `_env.x = val`, which in turn is equivalent to >lua
        settable_event(_env, "x", val)
 <
 where `_env` is the environment of the running function. (The `_env` variable is
@@ -398,8 +380,7 @@ not defined in Lua. We use it here only for explanatory purposes.)
                                    *lua-if* *lua-then* *lua-else* *lua-elseif*
                                    *lua-while* *lua-repeat* *lua-until*
 The control structures `if`, `while`, and `repeat` have the usual meaning and
-familiar syntax:
->
+familiar syntax: >
        stat ::=  while  exp do block end
        stat ::=  repeat  block until exp
        stat ::=  if  exp then block { elseif exp then block }
@@ -443,8 +424,7 @@ the last statements in their (inner) blocks.
 The `for` statement has two forms: one numeric and one generic.
 
 The numeric `for` loop repeats a block of code while a control variable runs
-through an arithmetic progression. It has the following syntax:
->
+through an arithmetic progression. It has the following syntax: >
        stat ::=  for  Name = exp , exp [ , exp ] do block end
 <
 The `block` is repeated for `name` starting at the value of the first `exp`, until
@@ -481,8 +461,7 @@ Note the following:
                                                                       *for-in*
 The generic `for` statement works over functions, called |iterator|s. On each
 iteration, the iterator function is called to produce a new value, stopping
-when this new value is `nil`. The generic `for` loop has the following syntax:
->
+when this new value is `nil`. The generic `for` loop has the following syntax: >
        stat ::=  for  namelist in explist1 do block end
        namelist ::= Name { , Name }
 <
@@ -516,8 +495,8 @@ Note the following:
 ------------------------------------------------------------------------------
 2.4.6  Function Calls as Statements           *lua-funcstatement*
 
-To allow possible side-effects, function calls can be executed as statements:
->
+To allow possible side-effects, function calls can be executed as
+statements: >
        stat ::= functioncall
 <
 In this case, all returned values are thrown away. Function calls are
@@ -527,8 +506,7 @@ explained in |lua-function|.
 2.4.7  Local Declarations                     *lua-local*
 
 Local variables may be declared anywhere inside a block. The declaration may
-include an initial assignment:
->
+include an initial assignment: >
        stat ::=  local  namelist [ = explist1 ]
        namelist ::= Name { , Name }
 <
@@ -545,8 +523,7 @@ The visibility rules for local variables are explained in |lua-visibility|.
 ==============================================================================
 2.5  Expressions                                        *lua-expressions*
 
-The basic expressions in Lua are the following:
->
+The basic expressions in Lua are the following: >
        exp ::= prefixexp
        exp ::=  nil  |  false  |  true
        exp ::= Number
@@ -580,8 +557,7 @@ made (unless the call is enclosed in parentheses). In all other contexts, Lua
 adjusts the result list to one element, discarding all values except the first
 one.
 
-Here are some examples:
->lua
+Here are some examples: >lua
        f()                -- adjusted to 0 results
        g(f(), x)          -- f() is adjusted to 1 result
        g(x, f())          -- g gets x plus all results from f()
@@ -613,8 +589,7 @@ and `^` (exponentiation); and unary `-` (negation). If the operands are numbers,
 or strings that can be converted to numbers (see |lua-coercion|), then all
 operations have the usual meaning. Exponentiation works for any exponent. For
 instance, `x^(-0.5)` computes the inverse of the square root of `x`. Modulo is
-defined as
->lua
+defined as >lua
        a % b == a - math.floor(a/b)*b
 <
 That is, it is the remainder of a division that rounds the quotient towards
@@ -623,8 +598,7 @@ minus infinity.
 ------------------------------------------------------------------------------
 2.5.2  Relational Operators                                   *lua-relational*
 
-The relational operators in Lua are
->
+The relational operators in Lua are >
                     ==    ~=    <     >     <=    >=
 <
 These operators always result in `false` or `true`.
@@ -654,8 +628,7 @@ call the "lt" or the "le" metamethod (see |lua-metatable|).
 ------------------------------------------------------------------------------
 2.5.3  Logical Operators                                      *lua-logicalop*
 
-The logical operators in Lua are
->
+The logical operators in Lua are >
        and    or    not
 <
 Like the control structures (see |lua-control|), all logical operators
@@ -668,8 +641,7 @@ otherwise, `and` returns its second argument. The disjunction
 operator `or` returns its first argument if this value is different
 from `nil` and `false`; otherwise, `or` returns its second argument.
 Both `and` and `or` use short-cut evaluation, that is, the second operand is
-evaluated only if necessary. Here are some examples:
->
+evaluated only if necessary. Here are some examples: >
        10 or 20            --> 10
        10 or error()       --> 10
        nil or "a"          --> "a"
@@ -708,8 +680,7 @@ such `nil` value as the end of the array).
 2.5.6  Precedence                                              *lua-precedence*
 
 Operator precedence in Lua follows the table below, from lower to higher
-priority:
->
+priority: >
        or
        and
        <     >     <=    >=    ~=    ==
@@ -729,8 +700,7 @@ associative. All other binary operators are left associative.
 Table constructors are expressions that create tables. Every time a
 constructor is evaluated, a new table is created. Constructors can be used to
 create empty tables, or to create a table and initialize some of its fields.
-The general syntax for constructors is
->
+The general syntax for constructors is >
        tableconstructor ::= { [ fieldlist ] }
        fieldlist ::= field { fieldsep field } [ fieldsep ]
        field ::= [ exp ]  = exp | Name = exp | exp
@@ -740,12 +710,10 @@ Each field of the form `[exp1] = exp2` adds to the new table an entry with
 key `exp1` and value `exp2`. A field of the form `name = exp` is equivalent to
 `["name"] = exp`. Finally, fields of the form `exp` are equivalent to
 `[i] = exp`, where `i` are consecutive numerical integers, starting with 1.
-Fields in the other formats do not affect this counting. For example,
->lua
+Fields in the other formats do not affect this counting. For example, >lua
        a = { [f(1)] = g; "x", "y"; x = 1, f(x), [30] = 23; 45 }
 <
-is equivalent to
->lua
+is equivalent to >lua
        do
          local t = {}
          t[f(1)] = g
@@ -769,8 +737,7 @@ machine-generated code.
 ------------------------------------------------------------------------------
 2.5.8  Function Calls                     *lua-function*
 
-A function call in Lua has the following syntax:
->
+A function call in Lua has the following syntax: >
        functioncall ::= prefixexp args
 <
 In a function call, first `prefixexp` and `args` are evaluated. If the value
@@ -779,15 +746,13 @@ arguments. Otherwise, the `prefixexp` "call" metamethod is called, having as
 first parameter the value of `prefixexp`, followed by the original call
 arguments (see |lua-metatable|).
 
-The form
->
+The form >
        functioncall ::= prefixexp : Name args
 <
 can be used to call "methods". A call `v:name(` `args` `)` is syntactic sugar
 for `v.name(v,` `args` `)`, except that `v` is evaluated only once.
 
-Arguments have the following syntax:
->
+Arguments have the following syntax: >
        args ::=  ( [ explist1 ] )
        args ::= tableconstructor
        args ::= String
@@ -800,8 +765,7 @@ argument list is a single new table. A call of the form `f'` `string` `'`
 
 As an exception to the free-format syntax of Lua, you cannot put a line break
 before the `(` in a function call. This restriction avoids some ambiguities
-in the language. If you write
->lua
+in the language. If you write >lua
        a = f
        (g).x(a)
 <
@@ -818,8 +782,7 @@ execute. However, a tail call erases any debug information about the calling
 function. Note that a tail call only happens with a particular syntax, where
 the `return` has one single function call as argument; this syntax makes the
 calling function return exactly the returns of the called function. So, none
-of the following examples are tail calls:
->lua
+of the following examples are tail calls: >lua
        return (f(x))        -- results adjusted to 1
        return 2 * f(x)
        return x, f(x)       -- additional results
@@ -830,13 +793,11 @@ of the following examples are tail calls:
 ------------------------------------------------------------------------------
 2.5.9  Function Definitions                     *lua-function-define*
 
-The syntax for function definition is
->
+The syntax for function definition is >
        function ::= function funcbody
        funcbody ::= ( [ parlist1 ] ) block end
 <
-The following syntactic sugar simplifies function definitions:
->
+The following syntactic sugar simplifies function definitions: >
        stat ::= function funcname funcbody
        stat ::= local function Name funcbody
        funcname ::= Name { . Name } [ : Name ]
@@ -882,8 +843,7 @@ may refer to different external local variables and may have different
 environment tables.
 
 Parameters act as local variables that are initialized with the argument
-values:
->
+values: >
        parlist1 ::= namelist [ , ... ] | ...
 <
                                                                  *lua-vararg*
@@ -899,15 +859,13 @@ of expressions, then its return list is adjusted to one element. If the
 expression is used as the last element of a list of expressions, then no
 adjustment is made (unless the call is enclosed in parentheses).
 
-As an example, consider the following definitions:
->lua
+As an example, consider the following definitions: >lua
        function f(a, b) end
        function g(a, b, ...) end
        function r() return 1,2,3 end
 <
 Then, we have the following mapping from arguments to parameters and to the
-vararg expression:
->
+vararg expression: >
        CALL            PARAMETERS
 
        f(3)             a=3, b=nil
@@ -940,8 +898,7 @@ is syntactic sugar for
 
 Lua is a lexically scoped language. The scope of variables begins at the first
 statement after their declaration and lasts until the end of the innermost
-block that includes the declaration. Consider the following example:
->lua
+block that includes the declaration. Consider the following example: >lua
        x = 10                -- global variable
        do                    -- new block
          local x = x         -- new `x`, with value 10
@@ -965,8 +922,7 @@ function is called an upvalue, or external local variable, inside the inner
 function.
 
 Notice that each execution of a local statement defines new local variables.
-Consider the following example:
->lua
+Consider the following example: >lua
        a = {}
        local x = 20
        for i=1,10 do
@@ -1037,12 +993,10 @@ The code shown here in Lua is only illustrative; the real behavior is hard
 coded in the interpreter and it is much more efficient than this simulation.
 All functions used in these descriptions (`rawget`, `tonumber`, etc.) are
 described in |lua-lib-core|. In particular, to retrieve the metamethod of a
-given object, we use the expression
->
+given object, we use the expression >
        metatable(obj)[event]
 <
-This should be read as
->lua
+This should be read as >lua
        rawget(metatable(obj) or {}, event)
 <
 That is, the access to a metamethod does not invoke other metamethods, and the
@@ -1054,14 +1008,12 @@ the `+` operation.
 
 The function `getbinhandler` below defines how Lua chooses a handler for a
 binary operation. First, Lua tries the first operand. If its type does not
-define a handler for the operation, then Lua tries the second operand.
->lua
+define a handler for the operation, then Lua tries the second operand. >lua
        function getbinhandler (op1, op2, event)
          return metatable(op1)[event] or metatable(op2)[event]
        end
 <
-By using this function, the behavior of the `op1 + op2` is
->lua
+By using this function, the behavior of the `op1 + op2` is >lua
        function add_event (op1, op2)
          local o1, o2 = tonumber(op1), tonumber(op2)
          if o1 and o2 then  -- both operands are numeric?
@@ -1095,8 +1047,7 @@ the `^` (exponentiation) operation. Behavior similar to the "add" operation,
 with the function `pow` (from the C math library) as the primitive operation.
 
 "unm":                                                                 *__unm()*
-the unary `-` operation.
->lua
+the unary `-` operation. >lua
        function unm_event (op)
          local o = tonumber(op)
          if o then  -- operand is numeric?
@@ -1114,8 +1065,7 @@ the unary `-` operation.
        end
 <
 "concat":                                                           *__concat()*
-the `..` (concatenation) operation.
->lua
+the `..` (concatenation) operation. >lua
        function concat_event (op1, op2)
          if (type(op1) == "string" or type(op1) == "number") and
             (type(op2) == "string" or type(op2) == "number") then
@@ -1131,8 +1081,7 @@ the `..` (concatenation) operation.
        end
 <
 "len":                                                                 *__len()*
-the `#` operation.
->lua
+the `#` operation. >lua
        function len_event (op)
          if type(op) == "string" then
            return strlen(op)         -- primitive string length
@@ -1155,8 +1104,7 @@ the `==` operation.
 The function `getcomphandler` defines how Lua chooses a metamethod for
 comparison operators. A metamethod only is selected when both objects being
 compared have the same type and the same metamethod for the selected
-operation.
->lua
+operation. >lua
        function getcomphandler (op1, op2, event)
          if type(op1) ~= type(op2) then return nil end
          local mm1 = metatable(op1)[event]
@@ -1164,8 +1112,7 @@ operation.
          if mm1 == mm2 then return mm1 else return nil end
        end
 <
-The "eq" event is defined as follows:
->lua
+The "eq" event is defined as follows: >lua
        function eq_event (op1, op2)
          if type(op1) ~= type(op2) then  -- different types?
            return false   -- different objects
@@ -1185,8 +1132,7 @@ The "eq" event is defined as follows:
 `a ~= b` is equivalent to `not (a == b)`.
 
 "lt":                                                                   *__lt()*
-the `<` operation.
->lua
+the `<` operation. >lua
        function lt_event (op1, op2)
          if type(op1) == "number" and type(op2) == "number" then
            return op1 < op2   -- numeric comparison
@@ -1205,8 +1151,7 @@ the `<` operation.
 `a > b` is equivalent to `b < a`.
 
 "le":                                                                   *__le()*
-the `<=` operation.
->lua
+the `<=` operation. >lua
        function le_event (op1, op2)
          if type(op1) == "number" and type(op2) == "number" then
            return op1 <= op2   -- numeric comparison
@@ -1232,8 +1177,7 @@ metamethod, Lua tries the "lt", assuming that `a <= b` is equivalent
 to `not (b < a)`.
 
 "index":                                                             *__index()*
-The indexing access `table[key]`.
->lua
+The indexing access `table[key]`. >lua
        function gettable_event (table, key)
          local h
          if type(table) == "table" then
@@ -1253,8 +1197,7 @@ The indexing access `table[key]`.
        end
 <
 "newindex":                                                       *__newindex()*
-The indexing assignment `table[key] = value`.
->lua
+The indexing assignment `table[key] = value`. >lua
        function settable_event (table, key, value)
          local h
          if type(table) == "table" then
@@ -1274,8 +1217,7 @@ The indexing assignment `table[key] = value`.
        end
 <
 "call":                                                               *__call()*
-called when Lua calls a value.
->lua
+called when Lua calls a value. >lua
        function function_event (func, ...)
          if type(func) == "function" then
            return func(...)   -- primitive call
@@ -1368,8 +1310,7 @@ or freeing your own memory).
 Garbage userdata with a field `__gc` in their metatables are not collected
 immediately by the garbage collector. Instead, Lua puts them in a list. After
 the collection, Lua does the equivalent of the following function for each
-userdata in that list:
->lua
+userdata in that list: >lua
        function gc_event (udata)
          local h = metatable(udata).__gc
          if h then
@@ -1451,8 +1392,7 @@ coroutine. Any arguments passed to this function go as extra arguments to
 `coroutine.resume`, `coroutine.wrap` does not catch errors; any error is
 propagated to the caller.
 
-As an example, consider the next code:
->lua
+As an example, consider the next code: >lua
        function foo1 (a)
          print("foo", a)
          return coroutine.yield(2*a)
@@ -1472,8 +1412,7 @@ As an example, consider the next code:
        print("main", coroutine.resume(co, "x", "y"))
        print("main", coroutine.resume(co, "x", "y"))
 <
-When you run it, it produces the following output:
->
+When you run it, it produces the following output: >
        co-body 1       10
        foo     2
        main    true    4
@@ -1541,8 +1480,7 @@ onto the stack.
 Most query functions accept as indices any value inside the available stack
 space, that is, indices up to the maximum stack size you have set through
 `lua_checkstack`. Such indices are called acceptable indices. More formally,
-we define an acceptable index as follows:
->lua
+we define an acceptable index as follows: >lua
     (index < 0 && abs(index) <= top) || (index > 0 && index <= stackspace)
 <
 Note that 0 is never an acceptable index.
@@ -1562,8 +1500,7 @@ pseudo-index `LUA_ENVIRONINDEX`.
 
 To access and change the value of global variables, you can use regular table
 operations over an environment table. For instance, to access the value of a
-global variable, do
->c
+global variable, do >c
        lua_getfield(L, LUA_GLOBALSINDEX, varname);
 <
 
@@ -1645,8 +1582,7 @@ lua_Alloc                                                            *lua_Alloc*
 
         Here is a simple implementation for the allocator function. It is used
         in the auxiliary library by `luaL_newstate` (see
-        |luaL_newstate()|).
->c
+        |luaL_newstate()|). >c
             static void *l_alloc (void *ud, void *ptr, size_t osize,
                                                        size_t nsize) {
               (void)ud;  (void)osize;  /* not used */
@@ -1700,12 +1636,10 @@ lua_call                                                            *lua_call()*
         `longjmp`).
 
         The following example shows how the host program may do the equivalent
-        to this Lua code:
->lua
+        to this Lua code: >lua
             a = f("how", t.x, 14)
 <
-        Here it is in C:
->c
+        Here it is in C: >c
             lua_getfield(L, LUA_GLOBALSINDEX, "f"); // function to be called
             lua_pushstring(L, "how");                        // 1st argument
             lua_getfield(L, LUA_GLOBALSINDEX, "t");   // table to be indexed
@@ -1740,8 +1674,7 @@ lua_CFunction                                   *lua-cfunction* *lua_CFunction*
 
                                                        *lua-cfunctionexample*
         As an example, the following function receives a variable number of
-        numerical arguments and returns their average and sum:
->c
+        numerical arguments and returns their average and sum: >c
             static int foo (lua_State *L) {
               int n = lua_gettop(L);    /* number of arguments */
               lua_Number sum = 0;
@@ -1852,25 +1785,25 @@ lua_gc                                                                *lua_gc()*
         This function performs several tasks, according to the value of the
         parameter `what`:
 
-        - `LUA_GCSTOP`      stops the garbage collector.
-        - `LUA_GCRESTART`   restarts the garbage collector.
-        - `LUA_GCCOLLECT`   performs a full garbage-collection cycle.
-        - `LUA_GCCOUNT`     returns the current amount of memory (in Kbytes) in
+        - `LUA_GCSTOP`:     stops the garbage collector.
+        - `LUA_GCRESTART`:  restarts the garbage collector.
+        - `LUA_GCCOLLECT`:  performs a full garbage-collection cycle.
+        - `LUA_GCCOUNT`:    returns the current amount of memory (in Kbytes) in
                           use by Lua.
-        - `LUA_GCCOUNTB`    returns the remainder of dividing the current
+        - `LUA_GCCOUNTB`:   returns the remainder of dividing the current
                           amount of bytes of memory in use by Lua by 1024.
-        - `LUA_GCSTEP`      performs an incremental step of garbage collection.
+        - `LUA_GCSTEP`:     performs an incremental step of garbage collection.
                           The step "size" is controlled by `data` (larger
                           values mean more steps) in a non-specified way. If
                           you want to control the step size you must
                           experimentally tune the value of `data`. The
                           function returns 1 if the step finished a
                           garbage-collection cycle.
-        - `LUA_GCSETPAUSE`  sets `data` /100 as the new value for the
+        - `LUA_GCSETPAUSE`: sets `data` /100 as the new value for the
                           `pause` of the collector (see |lua-gc|).
                           The function returns the previous value of the
                           pause.
-        - `LUA_GCSETSTEPMUL`sets `data` /100 as the new value for the
+        - `LUA_GCSETSTEPMUL`: sets `data` /100 as the new value for the
                           `step` `multiplier`  of the collector (see
                           |lua-gc|). The function returns the
                           previous value of the step multiplier.
@@ -1903,8 +1836,7 @@ lua_getglobal                                                  *lua_getglobal()*
     void lua_getglobal (lua_State *L, const char *name);
 <
         Pushes onto the stack the value of the global `name`. It is defined as
-        a macro:
->c
+        a macro: >c
             #define lua_getglobal(L,s)  lua_getfield(L, LUA_GLOBALSINDEX, s)
 <
 
@@ -1935,8 +1867,7 @@ lua_gettop                                                        *lua_gettop()*
 <
         Returns the index of the top element in the stack. Because indices
         start at 1, this result is equal to the number of elements in the
-        stack (and so
-        0 means an empty stack).
+        stack (and so 0 means an empty stack).
 
 lua_insert                                                        *lua_insert()*
 >c
@@ -2120,8 +2051,7 @@ lua_next                                                            *lua_next()*
         nothing).
 
                                                          *lua-tabletraversal*
-        A typical traversal looks like this:
->c
+        A typical traversal looks like this: >c
                /* table is in the stack at index 't' */
                lua_pushnil(L);  /* first key */
                while (lua_next(L, t) != 0) {
@@ -2187,10 +2117,10 @@ lua_pcall                                                          *lua_pcall()*
         The `lua_pcall` function returns 0 in case of success or one of the
         following error codes (defined in `lua.h`):
 
-        - `LUA_ERRRUN`  a runtime error.
-        - `LUA_ERRMEM`  memory allocation error. For such errors, Lua does
+        - `LUA_ERRRUN`: a runtime error.
+        - `LUA_ERRMEM`: memory allocation error. For such errors, Lua does
                       not call the error handler function.
-        - `LUA_ERRERR`  error while running the error handler function.
+        - `LUA_ERRERR`: error while running the error handler function.
 
 lua_pop                                                              *lua_pop()*
 >c
@@ -2232,8 +2162,7 @@ lua_pushcfunction                                          *lua_pushcfunction()*
         to receive its parameters and return its results (see
         |lua_CFunction|).
 
-        `lua_pushcfunction` is defined as a macro:
->c
+        `lua_pushcfunction` is defined as a macro: >c
             #define lua_pushcfunction(L,f)  lua_pushcclosure(L,f,0)
 <
 
@@ -2391,8 +2320,7 @@ lua_register                                                    *lua_register()*
                        lua_CFunction f);
 <
         Sets the C function `f` as the new value of global `name`. It is
-        defined as a macro:
->c
+        defined as a macro: >c
             #define lua_register(L,n,f) \
                    (lua_pushcfunction(L, f), lua_setglobal(L, n))
 <
@@ -2466,8 +2394,7 @@ lua_setglobal                                                  *lua_setglobal()*
     void lua_setglobal (lua_State *L, const char *name);
 <
         Pops a value from the stack and sets it as the new value of global
-        `name`. It is defined as a macro:
->c
+        `name`. It is defined as a macro: >c
             #define lua_setglobal(L,s)   lua_setfield(L, LUA_GLOBALSINDEX, s)
 <
 
@@ -2663,8 +2590,7 @@ lua_yield                                                          *lua_yield()*
         Yields a coroutine.
 
         This function should only be called as the return expression of a C
-        function, as follows:
->c
+        function, as follows: >c
                return lua_yield (L, nresults);
 <
         When a C function calls `lua_yield` in that way, the running coroutine
@@ -2675,8 +2601,7 @@ lua_yield                                                          *lua_yield()*
 
                                                            *lua-stackexample*
         As an example of stack manipulation, if the stack starts as
-        `10 20 30 40 50*` (from bottom to top; the `*` marks the top), then
->
+        `10 20 30 40 50*` (from bottom to top; the `*` marks the top), then >
                lua_pushvalue(L, 3)    --> 10 20 30 40 50 30*
                lua_pushvalue(L, -1)   --> 10 20 30 40 50 30 30*
                lua_remove(L, -3)      --> 10 20 30 40 30 30*
@@ -2722,28 +2647,28 @@ useful information, call `lua_getinfo` (see |lua_getinfo()|).
 
 The fields of `lua_Debug` have the following meaning:
 
-- `source`             If the function was defined in a string, then `source` is
+- `source`:            If the function was defined in a string, then `source` is
                      that string. If the function was defined in a file, then
                      `source` starts with a `@` followed by the file name.
-- `short_src`          a "printable" version of `source`, to be used in error messages.
-- `linedefined`        the line number where the definition of the function starts.
-- `lastlinedefined`    the line number where the definition of the function ends.
-- `what`               the string `"Lua"` if the function is a Lua function,
+- `short_src`:         a "printable" version of `source`, to be used in error messages.
+- `linedefined`:       the line number where the definition of the function starts.
+- `lastlinedefined`:   the line number where the definition of the function ends.
+- `what`:              the string `"Lua"` if the function is a Lua function,
                      `"C"` if it is a C function, `"main"` if it is the main
                      part of a chunk, and `"tail"` if it was a function that
                      did a tail call. In the latter case, Lua has no other
                      information about the function.
-- `currentline`        the current line where the given function is executing.
+- `currentline`:       the current line where the given function is executing.
                      When no line information is available, `currentline` is
                      set to -1.
-- `name`               a reasonable name for the given function. Because
+- `name`:              a reasonable name for the given function. Because
                      functions in Lua are first-class values, they do not have
                      a fixed name: some functions may be the value of multiple
                      global variables, while others may be stored only in a
                      table field. The `lua_getinfo` function checks how the
                      function was called to find a suitable name. If it cannot
                      find a name, then `name` is set to `NULL`.
-- `namewhat`           explains the `name` field. The value of `namewhat` can be
+- `namewhat`:          explains the `name` field. The value of `namewhat` can be
                      `"global"`, `"local"`, `"method"`, `"field"`,
                      `"upvalue"`, or `""` (the empty string), according to how
                      the function was called. (Lua uses the empty string when
@@ -2783,8 +2708,7 @@ lua_getinfo                                                      *lua_getinfo()*
         start the `what` string with the character `>`. (In that case,
         `lua_getinfo` pops the function in the top of the stack.) For
         instance, to know in which line a function `f` was defined, you can
-        write the following code:
->c
+        write the following code: >c
                lua_Debug ar;
                lua_getfield(L, LUA_GLOBALSINDEX, "f");  /* get global 'f' */
                lua_getinfo(L, ">S", &ar);
@@ -2793,17 +2717,17 @@ lua_getinfo                                                      *lua_getinfo()*
         Each character in the string `what` selects some fields of the
         structure `ar` to be filled or a value to be pushed on the stack:
 
-        `'n'`  fills in the field `name` and `namewhat`
-        `'S'`  fills in the fields `source`, `short_src`, `linedefined`,
-             `lastlinedefined`, and `what`
-        `'l'`  fills in the field `currentline`
-        `'u'`  fills in the field `nups`
-        `'f'`  pushes onto the stack the function that is running at the
-             given level
-        `'L'`  pushes onto the stack a table whose indices are the numbers
-             of the lines that are valid on the function. (A `valid line` is a
-             line with some associated code, that is, a line where you can put
-             a break point. Non-valid lines include empty lines and comments.)
+        - `'n'`: fills in the field `name` and `namewhat`
+        - `'S'`: fills in the fields `source`, `short_src`, `linedefined`,
+          `lastlinedefined`, and `what`
+        - `'l'`: fills in the field `currentline`
+        - `'u'`: fills in the field `nups`
+        - `'f'`: pushes onto the stack the function that is running at the
+          given level
+        - `'L'`: pushes onto the stack a table whose indices are the numbers
+          of the lines that are valid on the function. (A `valid line` is a
+          line with some associated code, that is, a line where you can put a
+          break point. Non-valid lines include empty lines and comments.)
 
         This function returns 0 on error (for instance, an invalid option in
         `what`).
@@ -2935,8 +2859,8 @@ lua_setupvalue                                                *lua_setupvalue()*
 
                                                            *lua-debugexample*
         As an example, the following function lists the names of all local
-        variables and upvalues for a function at a given level of the stack:
->c
+        variables and upvalues for a function at a given level of the
+        stack: >c
                int listvars (lua_State *L, int level) {
                  lua_Debug ar;
                  int i;
@@ -3031,8 +2955,7 @@ luaL_argcheck                                                  *luaL_argcheck()*
                         const char *extramsg);
 <
         Checks whether `cond` is true. If not, raises an error with the
-        following message, where `func` is retrieved from the call stack:
->
+        following message, where `func` is retrieved from the call stack: >
                bad argument #<narg> to <func> (<extramsg>)
 <
 
@@ -3041,8 +2964,7 @@ luaL_argerror                                                  *luaL_argerror()*
     int luaL_argerror (lua_State *L, int narg, const char *extramsg);
 <
         Raises an error with the following message, where `func` is retrieved
-        from the call stack:
->
+        from the call stack: >
                bad argument #<narg> to <func> (<extramsg>)
 <
         This function never returns, but it is an idiom to use it in C
@@ -3094,8 +3016,8 @@ luaL_callmeta                                                  *luaL_callmeta()*
         field `e`, this function calls this field and passes the object as its
         only argument. In this case this function returns 1 and pushes onto
         the stack the value returned by the call. If there is no metatable or
-        no metamethod, this function returns
-        0 (without pushing any value on the stack).
+        no metamethod, this function returns 0 (without pushing any value on
+        the stack).
 
 luaL_checkany                                                  *luaL_checkany()*
 >c
@@ -3192,8 +3114,8 @@ luaL_dofile                                                      *luaL_dofile()*
 >c
     int luaL_dofile (lua_State *L, const char *filename);
 <
-        Loads and runs the given file. It is defined as the following macro:
->c
+        Loads and runs the given file. It is defined as the following
+        macro: >c
                (luaL_loadfile(L, filename) || lua_pcall(L, 0, LUA_MULTRET, 0))
 <
         It returns 0 if there are no errors or 1 in case of errors.
@@ -3202,8 +3124,8 @@ luaL_dostring                                                  *luaL_dostring()*
 >c
     int luaL_dostring (lua_State *L, const char *str);
 <
-        Loads and runs the given string. It is defined as the following macro:
->c
+        Loads and runs the given string. It is defined as the following
+        macro: >c
                (luaL_loadstring(L, str) || lua_pcall(L, 0, LUA_MULTRET, 0))
 <
         It returns 0 if there are no errors or 1 in case of errors.
@@ -3542,19 +3464,19 @@ collectgarbage({opt} [, {arg}])                         *collectgarbage()*
         This function is a generic interface to the garbage collector. It
         performs different functions according to its first argument, {opt}:
 
-        `"stop"`       stops the garbage collector.
-        `"restart"`    restarts the garbage collector.
-        `"collect"`    performs a full garbage-collection cycle.
-        `"count"`      returns the total memory in use by Lua (in Kbytes).
-        `"step"`       performs a garbage-collection step. The step "size" is
-                     controlled by {arg} (larger values mean more steps) in a
-                     non-specified way. If you want to control the step size
-                     you must experimentally tune the value of {arg}. Returns
-                     `true` if the step finished a collection cycle.
-        `"setpause"`   sets {arg} /100 as the new value for the `pause` of
-                     the collector (see |lua-gc|).
-        `"setstepmul"` sets {arg} /100 as the new value for the
-                     `step multiplier` of the collector (see |lua-gc|).
+        - `"stop"`: stops the garbage collector.
+        - `"restart"`: restarts the garbage collector.
+        - `"collect"`: performs a full garbage-collection cycle.
+        - `"count"`: returns the total memory in use by Lua (in Kbytes).
+        - `"step"`: performs a garbage-collection step. The step "size" is
+          controlled by {arg} (larger values mean more steps) in a
+          non-specified way. If you want to control the step size you must
+          experimentally tune the value of {arg}. Returns `true` if the step
+          finished a collection cycle.
+        - `"setpause"`: sets {arg} /100 as the new value for the `pause` of
+          the collector (see |lua-gc|).
+        - `"setstepmul"`: sets {arg} /100 as the new value for the
+          `step multiplier` of the collector (see |lua-gc|).
 
 dofile({filename})                                      *dofile()*
         Opens the named file and executes its contents as a Lua chunk. When
@@ -3623,8 +3545,7 @@ loadstring({string} [, {chunkname}])                    *loadstring()*
         Similar to `load` (see |load()|), but gets the chunk from the
         given {string}.
 
-        To load and run a given string, use the idiom
->lua
+        To load and run a given string, use the idiom >lua
                assert(loadstring(s))()
 <
 
@@ -3738,8 +3659,7 @@ type({v})                                               *lua-type()*
 
 unpack({list} [, {i} [, {j}]])                          *unpack()*
         Returns the elements from the given table. This function is equivalent
-        to
->lua
+        to >lua
           return list[i], list[i+1], ..., list[j]
 <
         except that the above code can be written only for a fixed number of
@@ -3925,8 +3845,7 @@ package.path                                                      *package.path*
         template, `require` will change each interrogation mark in the
         template by `filename`, which is `modname` with each dot replaced by a
         "directory separator" (such as `"/"`  in Unix); then it will try to
-        load the resulting file name. So, for instance, if the Lua path is
->
+        load the resulting file name. So, for instance, if the Lua path is >
                "./?.lua;./?.lc;/usr/local/?/init.lua"
 <
         the search for a Lua loader for module `foo` will try to load the
@@ -4002,12 +3921,10 @@ string.format({formatstring}, {...})                           *string.format()*
         string in a form suitable to be safely read back by the Lua
         interpreter: the string is written between double quotes, and all
         double quotes, newlines, embedded zeros, and backslashes in the string
-        are correctly escaped when written. For instance, the call
->lua
+        are correctly escaped when written. For instance, the call >lua
                string.format('%q', 'a string with "quotes" and \n new line')
 <
-        will produce the string:
->lua
+        will produce the string: >lua
                "a string with \"quotes\" and \
                 new line"
 <
@@ -4024,8 +3941,7 @@ string.gmatch({s}, {pattern})                                  *string.gmatch()*
         If {pattern} specifies no captures, then the whole match is produced
         in each call.
 
-        As an example, the following loop
->lua
+        As an example, the following loop >lua
                s = "hello world from Lua"
                for w in string.gmatch(s, "%a+") do
                  print(w)
@@ -4033,8 +3949,7 @@ string.gmatch({s}, {pattern})                                  *string.gmatch()*
 <
         will iterate over all the words from string {s}, printing one per
         line. The next example collects all pairs `key=value` from the given
-        string into a table:
->lua
+        string into a table: >lua
                t = {}
                s = "from=world, to=Lua"
                for k, v in string.gmatch(s, "(%w+)=(%w+)") do
@@ -4072,8 +3987,7 @@ string.gsub({s}, {pattern}, {repl} [, {n}])                      *string.gsub()*
         substitutions to occur. For instance, when {n} is 1 only the first
         occurrence of `pattern` is replaced.
 
-        Here are some examples:
->lua
+        Here are some examples: >lua
            x = string.gsub("hello world", "(%w+)", "%1 %1")
            --> x="hello hello world world"
 
@@ -4141,9 +4055,9 @@ string.upper({s})                                               *string.upper()*
 A character class is used to represent a set of characters. The following
 combinations are allowed in describing a character class:
 
-    - `x`   (where `x` is not one of the magic characters `^$()%.[]*+-?`)
+    - `x`:  (where `x` is not one of the magic characters `^$()%.[]*+-?`)
           represents the character `x` itself.
-    - `.`   (a dot) represents all characters.
+    - `.`:  (a dot) represents all characters.
     - `%a`  represents all letters.
     - `%c`  represents all control characters.
     - `%d`  represents all digits.
@@ -4468,12 +4382,12 @@ io.open({filename} [, {mode}])                                       *io.open()*
 
         The {mode} string can be any of the following:
 
-         - `"r"`   read mode (the default);
-         - `"w"`   write mode;
-         - `"a"`   append mode;
-         - `"r+"`  update mode, all previous data is preserved;
-         - `"w+"`  update mode, all previous data is erased;
-         - `"a+"`  append update mode, previous data is preserved, writing is
+         - `"r"`:  read mode (the default);
+         - `"w"`:  write mode;
+         - `"a"`:  append mode;
+         - `"r+"`: update mode, all previous data is preserved;
+         - `"w+"`: update mode, all previous data is erased;
+         - `"a+"`: append update mode, previous data is preserved, writing is
                  only allowed at the end of file.
 
         The {mode} string may also have a `b` at the end, which is needed in
@@ -4532,15 +4446,15 @@ file:read({...})                                            *file:read()*
 
         The available formats are
 
-         `"*n"`    reads a number; this is the only format that returns a
-                 number instead of a string.
-         `"*a"`    reads the whole file, starting at the current position. On
-                 end of file, it returns the empty string.
-         `"*l"`    reads the next line (skipping the end of line), returning
-                 `nil` on end of file. This is the default format.
-         `number`  reads a string with up to that number of characters,
-                 returning `nil` on end of file. If number is zero, it reads
-                 nothing and returns an empty string, or `nil` on end of file.
+         - `"*n"`: reads a number; this is the only format that returns a
+           number instead of a string.
+         - `"*a"`: reads the whole file, starting at the current position. On
+           end of file, it returns the empty string.
+         - `"*l"`: reads the next line (skipping the end of line), returning
+           `nil` on end of file. This is the default format.
+         - `number`: reads a string with up to that number of characters,
+           returning `nil` on end of file. If number is zero, it reads
+           nothing and returns an empty string, or `nil` on end of file.
 
 file:seek([{whence}] [, {offset}])                          *file:seek()*
         Sets and gets the file position, measured from the beginning of the
@@ -4566,14 +4480,14 @@ file:setvbuf({mode} [, {size}])                          *file:setvbuf()*
         Sets the buffering mode for an output file. There are three available
         modes:
 
-         `"no"`    no buffering; the result of any output operation appears
-                 immediately.
-         `"full"`  full buffering; output operation is performed only when
-                 the buffer is full (or when you explicitly `flush` the file
-                 (see |io.flush()|).
-         `"line"`  line buffering; output is buffered until a newline is
-                 output or there is any input from some special files (such as
-                 a terminal device).
+         - `"no"`: no buffering; the result of any output operation appears
+           immediately.
+         - `"full"`: full buffering; output operation is performed only when
+           the buffer is full (or when you explicitly `flush` the file (see
+           |io.flush()|).
+         - `"line"`: line buffering; output is buffered until a newline is
+           output or there is any input from some special files (such as a
+           terminal device).
 
         For the last two cases, {size} specifies the size of the buffer, in
         bytes. The default is an appropriate size.
@@ -4834,7 +4748,7 @@ Lua is discussed in these references:
 B  COPYRIGHT AND LICENSES                               *lua-ref-copyright*
 
 This help file has the same copyright and license as Lua 5.1 and the Lua 5.1
- manual:
+manual:
 
 Copyright (c) 1994-2006 Lua.org, PUC-Rio.
 

@@ -61,7 +61,7 @@ Avoid creating excessive keymaps automatically. Doing so can conflict with
 user |mapping|s.
 
 NOTE: An example for uncontroversial keymaps are buffer-local |mapping|s for
-      specific file types or floating windows, or <Plug> mappings.
+specific file types or floating windows, or <Plug> mappings.
 
 A common approach to allow keymap configuration is to define a declarative DSL
 https://en.wikipedia.org/wiki/Domain-specific_language via a `setup` function.
@@ -99,12 +99,11 @@ Some benefits of exposing a Lua function are:
   of options would result in a lot of |<Plug>| mappings.
 
 NOTE: If your function takes an options table, users may still benefit
-      from |<Plug>| mappings for the most common combinations.
+from |<Plug>| mappings for the most common combinations.
 
 KEYMAP EXAMPLE
 
-In your plugin:
->lua
+In your plugin: >lua
     vim.keymap.set('n', '<Plug>(SayHello)', function()
         print('Hello from normal mode')
     end)
@@ -113,8 +112,7 @@ In your plugin:
         print('Hello from visual mode')
     end)
 <
-In the user's config:
->lua
+In the user's config: >lua
     vim.keymap.set({'n', 'v'}, '<leader>h', '<Plug>(SayHello)')
 <
 ==============================================================================
@@ -179,8 +177,7 @@ intentional, so that plugins can setup the (minimal) commands and keymappings
 that users will use to invoke the plugin. This also means these "plugin/"
 files should NOT eagerly `require` Lua modules.
 
-For example, instead of:
->lua
+For example, instead of: >lua
     local foo = require('foo')
     vim.api.nvim_create_user_command('MyCommand', function()
         foo.do_something()
@@ -189,8 +186,7 @@ For example, instead of:
     })
 <
 which calls `require('foo')` as soon as the module is loaded, you can
-lazy-load it by moving the `require` into the command's implementation:
->lua
+lazy-load it by moving the `require` into the command's implementation: >lua
     vim.api.nvim_create_user_command('MyCommand', function()
         local foo = require('foo')
         foo.do_something()
@@ -227,8 +223,7 @@ buffer-local settings after your plugin has (re)initialized the buffer.
 FILETYPE EXAMPLE
 
 A plugin tailored to Rust development might have initialization in
-`ftplugin/rust.lua`:
->lua
+`ftplugin/rust.lua`: >lua
     if not vim.g.loaded_my_rust_plugin then
         -- Initialize
     end
