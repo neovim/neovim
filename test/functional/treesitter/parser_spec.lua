@@ -1501,17 +1501,13 @@ describe('treesitter parser API', function()
   end)
 
   it('does not produce empty injection ranges (#23409)', function()
-    insert [[
-      Examples: >lua
-        local a = {}
-<
-    ]]
+    insert('foo')
 
-    -- This is not a valid injection since (code) has children and include-children is not set
+    -- This is not a valid injection since (line) has children and include-children is not set
     exec_lua(function()
       _G.parser1 = require('vim.treesitter.languagetree').new(0, 'vimdoc', {
         injections = {
-          vimdoc = '((codeblock (language) @injection.language (code) @injection.content))',
+          vimdoc = '((line) @injection.content (#set! injection.language "lua"))',
         },
       })
       _G.parser1:parse(true)
@@ -1522,14 +1518,14 @@ describe('treesitter parser API', function()
     exec_lua(function()
       _G.parser2 = require('vim.treesitter.languagetree').new(0, 'vimdoc', {
         injections = {
-          vimdoc = '((codeblock (language) @injection.language (code) @injection.content) (#set! injection.include-children))',
+          vimdoc = '((line) @injection.content (#set! injection.language "lua") (#set! injection.include-children))',
         },
       })
       _G.parser2:parse(true)
     end)
 
     eq(1, exec_lua('return #vim.tbl_keys(parser2:children())'))
-    eq({ { { 1, 0, 21, 2, 0, 42 } } }, exec_lua('return parser2:children().lua:included_regions()'))
+    eq({ { { 0, 0, 0, 0, 3, 3 } } }, exec_lua('return parser2:children().lua:included_regions()'))
   end)
 
   it('parses injections incrementally', function()

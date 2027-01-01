@@ -70,7 +70,6 @@ local spell_punc = {
   ['.'] = true,
   ['/'] = true,
 }
-local language = nil
 
 local M = {}
 
@@ -228,26 +227,6 @@ local function trim(s, dir)
   return vim.fn.trim(s, '\r\t\n ', dir or 0)
 end
 
---- Removes common punctuation from URLs.
----
---- NOTE: this is currently a no-op, since known issues were fixed in the parser:
---- https://github.com/neovim/tree-sitter-vimdoc/pull/157
----
---- @param url string
---- @return string, string (fixed_url, removed_chars) where `removed_chars` is in the order found in the input.
-local function fix_url(url)
-  local removed_chars = ''
-  local fixed_url = url
-  -- Remove up to one of each char from end of the URL, in this order.
-  -- for _, c in ipairs({ '.', ')', ',' }) do
-  --   if fixed_url:sub(-1) == c then
-  --     removed_chars = c .. removed_chars
-  --     fixed_url = fixed_url:sub(1, -2)
-  --   end
-  -- end
-  return fixed_url, removed_chars
-end
-
 --- Checks if a given line is a "noise" line that doesn't look good in non-vimdoc formats.
 local function is_noise(line, noise_lines)
   if
@@ -355,16 +334,20 @@ end
 local function get_table_cells(node, bufnr)
   local cells = { {} } ---@type TSNode[][]
   local prev ---@type TSNode?
-  for child in node:iter_children() do
-    if child:named() then
-      local sr, sc = child:range()
-      local _, _, pr, pc = (prev or child):range()
-      if prev and table.concat(vim.api.nvim_buf_get_text(bufnr, pr, pc, sr, sc, {})):find('\t') then
-        cells[#cells + 1] = {}
-      end
-      table.insert(cells[#cells], child)
-      prev = child
+  local children = node:named_children()
+  if children[1] and children[1]:type() == 'h4' then -- Row ending with tags.
+    children = children[1]:named_children()
+    local heading = table.remove(children, 1) ---@type TSNode
+    children = vim.list_extend(heading:named_children(), children)
+  end
+  for _, child in ipairs(children) do
+    local sr, sc = child:range()
+    local _, _, pr, pc = (prev or child):range()
+    if prev and table.concat(vim.api.nvim_buf_get_text(bufnr, pr, pc, sr, sc, {})):find('\t') then
+      cells[#cells + 1] = {}
     end
+    table.insert(cells[#cells], child)
+    prev = child
   end
   return cells
 end
@@ -452,23 +435,6 @@ local function get_tagname(node, bufnr)
   return helppage, tag
 end
 
---- Returns true if the given invalid tagname is a false positive.
-local function ignore_invalid(s)
-  -- Strings like |~/====| appear in various places and the parser thinks they are links, but they
-  -- are just table borders.
-  return not not (s:find('===') or s:find('%-%-%-'))
-end
-
-local function ignore_parse_error(fname, s)
-  if ignore_errors[vim.fs.basename(fname)] then
-    return true
-  end
-  -- Ignore parse errors for unclosed tag.
-  -- This is common in vimdocs and is treated as plaintext by :help.
-  return s:find("^[`'|*]")
-end
-
----@param node TSNode
 local function has_ancestor(node, ancestor_name)
   local p = node ---@type TSNode?
   while p do
@@ -493,11 +459,41 @@ local function first(node, name)
   return nil
 end
 
---- Gets the last child of `node`, or nil.
+--- Gets the last named child of `node`, or nil.
 ---@param node TSNode
 local function last(node)
-  local n = node:child_count()
-  return n > 0 and node:child(n - 1) or nil
+  local n = node:named_child_count()
+  return n > 0 and node:named_child(n - 1) or nil
+end
+
+--- Gets the margin of listitem `node`. Must be called in document order.
+---
+--- A nested listitem is indented by its parent. But a blank line ends all listitems, so the first
+--- listitem of a block may continue (or be nested in) the list of the previous block.
+---@param node TSNode
+---@param opt table
+---@return string
+local function get_li_margin(node, opt)
+  local this_w = get_col(assert(first(node, 'prefix')), opt.buf)
+  local parent = assert(node:parent())
+  local nested = parent:type() == 'line_li'
+  local prev = node:prev_named_sibling()
+  if not prev then
+    local prev_block = parent:prev_sibling()
+    prev = prev_block and prev_block:type() == 'block' and last(prev_block) or nil
+  end
+
+  local widths = opt.indent_w ---@type integer[] Column of the last listitem at each level.
+  if this_w == 0 or not (nested or (prev and prev:type() == 'line_li')) then
+    widths = { this_w }
+  else
+    while #widths > 1 and widths[#widths] > this_w do
+      widths[#widths] = nil
+    end
+    widths[this_w > widths[#widths] and #widths + 1 or #widths] = this_w
+  end
+  opt.indent_w = widths
+  return (nested or #widths == 1) and '' or ('margin-left: %grem;'):format(1.5 * #widths)
 end
 
 --- Gets the text of heading `node` (h1/h2/h3), without tags.
@@ -519,40 +515,23 @@ end
 ---@param bufnr integer
 ---@return TSNode?
 local function get_title(root, bufnr)
-  for block in root:iter_children() do
-    for line in block:iter_children() do
-      local h1 = line:named_child(0)
-      local text = vim.treesitter.get_node_text(line, bufnr)
-      if h1 and h1:type() == 'h1' then
-        return h1
-      elseif line:start() > 1 and not is_blank(text) and not is_noise(text) then
-        return nil
-      end
+  local query = vim.treesitter.query.parse('vimdoc', '(block [(line) (line_li)] @line)')
+  for _, line in query:iter_captures(root, bufnr) do
+    local h1 = line:named_child(0)
+    local text = vim.treesitter.get_node_text(line, bufnr)
+    if h1 and h1:type() == 'h1' then
+      return h1
+    elseif line:start() > 1 and not is_blank(text) and not is_noise(text) then
+      return nil
     end
   end
-end
-
---- Gets the kind and node text of the previous and next siblings of node `n`.
---- @param n any node
-local function get_prev_next(n)
-  -- Previous sibling kind (string).
-  local prev = n:prev_sibling()
-      and (n:prev_sibling().named and n:prev_sibling():named())
-      and n:prev_sibling():type()
-    or nil
-  -- Next sibling kind (string).
-  local next_ = n:next_sibling()
-      and (n:next_sibling().named and n:next_sibling():named())
-      and n:next_sibling():type()
-    or nil
-  return prev, next_
 end
 
 local function validate_link(node, bufnr, fname)
   local helppage, tagname = get_tagname(node:child(1), bufnr)
   local ignored = false
   if not tagmap[tagname] then
-    ignored = has_ancestor(node, 'column_heading') or node:has_error() or ignore_invalid(tagname)
+    ignored = has_ancestor(node, 'column_heading')
     if not ignored then
       invalid_links[tagname] = vim.fs.basename(fname)
     end
@@ -600,7 +579,6 @@ local function visit_validate(root, level, lang_tree, opt, stats)
   -- Parent kind (string).
   local parent = root:parent() and root:parent():type() or nil
   local toplevel = level < 1
-  -- local prev, next_ = get_prev_next(root)
   local prev_text = root:prev_sibling() and node_text(root:prev_sibling()) or nil
   local next_text = root:next_sibling() and node_text(root:next_sibling()) or nil
 
@@ -613,17 +591,13 @@ local function visit_validate(root, level, lang_tree, opt, stats)
   end
 
   if node_name == 'ERROR' then
-    if ignore_parse_error(opt.fname, text) then
-      return
-    end
     -- Store the raw text to give context to the error report.
     local sample_text = not toplevel and getbuflinestr(root, opt.buf, 0) or '[top level!]'
     -- Flatten the sample text to a single, truncated line.
     sample_text = vim.trim(sample_text):gsub('[\t\n]', ' '):sub(1, 80)
     table.insert(stats.parse_errors, sample_text)
   elseif
-    (node_name == 'word' or node_name == 'uppercase_name')
-    and (not vim.tbl_contains({ 'codespan', 'taglink', 'tag' }, parent))
+    node_name == 'word' and (not vim.tbl_contains({ 'codespan', 'taglink', 'tag' }, parent))
   then
     local text_nopunct = vim.fn.trim(text, '.,', 0) -- Ignore some punctuation.
     local fname_basename = assert(vim.fs.basename(opt.fname --[[ @as string ]]))
@@ -642,8 +616,7 @@ local function visit_validate(root, level, lang_tree, opt, stats)
       end
     end
   elseif node_name == 'url' then
-    local fixed_url, _ = fix_url(trim(text))
-    validate_url(fixed_url, opt.fname, opt.request_urls)
+    validate_url(text, opt.fname, opt.request_urls)
   elseif node_name == 'taglink' or node_name == 'optionlink' then
     local _, _, _ = validate_link(root, opt.buf, opt.fname)
   end
@@ -672,18 +645,19 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
 
   -- Gets leading whitespace of `node`.
   local function ws(node)
-    node = node or root
-    local ws_ = getws(node, opt.buf, opt.old)
-    -- XXX: first node of a (line) includes whitespace, even after
-    -- https://github.com/neovim/tree-sitter-vimdoc/pull/31 ?
-    if ws_ == '' then
-      ws_ = vim.treesitter.get_node_text(node, opt.buf):match('^%s+') or ''
+    return getws(node or root, opt.buf, opt.old)
+  end
+
+  -- Renders right-aligned tags in their own div. |help-tag-heading|
+  local function tag_heading(before, tags)
+    local tagspan = ('<span class="help-tag-right">%s</span>'):format(trim(tags))
+    if opt.old then
+      return before .. tags:match('^%s*') .. tagspan -- Preformatted.
     end
-    return ws_
+    return ('<div class="help-tag-heading">%s%s</div>'):format(before, tagspan)
   end
 
   local node_name = (root.named and root:named()) and root:type() or nil
-  local prev, next_ = get_prev_next(root)
   -- Parent kind (string).
   local parent = root:parent() and root:parent():type() or nil
 
@@ -713,6 +687,7 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
     )
   end
 
+  local li_margin = node_name == 'line_li' and get_li_margin(root, opt)
   local text = ''
   local parts = {} ---@type string[] HTML of each named child.
   local trimmed ---@type string
@@ -731,12 +706,11 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
     trimmed = trim(text)
   end
 
-  if node_name == 'help_file' then -- root node
+  if node_name == 'help_file' or node_name == 'section' then
     return text
   elseif node_name == 'url' then
-    local fixed_url, removed_chars = fix_url(trimmed)
-    return ('%s<a href="%s">%s</a>%s'):format(ws(), fixed_url, fixed_url, removed_chars)
-  elseif node_name == 'word' or node_name == 'uppercase_name' then
+    return ('%s<a href="%s">%s</a>'):format(ws(), trimmed, trimmed)
+  elseif node_name == 'word' then
     return text
   elseif node_name == 'note' then
     return ('<b>%s</b>'):format(text)
@@ -747,7 +721,17 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
     local hname = get_heading_name(root, opt.buf)
     if hname == '' then
       return '' -- Spurious "===" or "---" in the help doc.
-    elseif opt.title and root:equal(opt.title) then
+    end
+
+    -- This makes "justify-content:space-between" right-align the tags:
+    --    <h2>foo bar<span>tag1 tag2</span></h2>
+    local n = node_name == 'h3' and 1 or 2 -- Skip (delimiter).
+    local tags = trim(table.concat(parts, '', n + 1))
+    if tags ~= '' then
+      trimmed = ('%s <span class="help-heading-tags">%s</span>'):format(parts[n], tags)
+    end
+
+    if opt.title and root:equal(opt.title) then
       stats.title_html = trimmed -- Rendered by `gen_one_html`, outside of any block.
       return ''
     end
@@ -766,12 +750,11 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
     end
     local el = node_name == 'h1' and 'h2' or 'h3'
     return ('<%s id="%s" class="help-heading">%s</%s>\n'):format(el, tagname, trimmed, el)
+  elseif node_name == 'h4' then
+    return tag_heading(ws() .. parts[1], table.concat(parts, '', 2))
   elseif node_name == 'heading' then
     return trimmed
-  elseif node_name == 'column_heading' or node_name == 'column_name' then
-    if root:has_error() then
-      return text
-    end
+  elseif node_name == 'column_heading' then
     return ('<div class="help-column_heading">%s</div>'):format(text)
   elseif node_name == 'block' then
     if is_blank(text) then
@@ -814,30 +797,18 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
     end
     return string.format('<div class="help-para">\n%s\n</div>\n', text)
   elseif node_name == 'line' then
-    if
-      (parent ~= 'codeblock' and parent ~= 'code')
-      and (is_blank(text) or is_noise(text, stats.noise_lines))
-    then
+    if is_blank(text) or is_noise(text, stats.noise_lines) then
       return '' -- Discard common "noise" lines.
     end
-    if parent == 'codeblock' or parent == 'code' then
-      return text -- Includes its newline.
-    end
 
-    -- Tags at EOL (not listitem) after Tab/2+ spaces are right-aligned, own div. |help-tag-heading|
-    local t = #parts + 1 -- First trailing tag.
-    while t > 1 and assert(root:named_child(t - 2)):type() == 'tag' do
-      t = t - 1
+    -- Line with only tags, after Tab/2+ spaces. (Tags after text are an `h4`.)
+    local gap = text:match('^%s*')
+    local only_tags = parent == 'block' and (#gap >= 2 or gap:find('\t'))
+    for node in root:iter_children() do
+      only_tags = only_tags and node:type() == 'tag'
     end
-    local tags = table.concat(parts, '', t)
-    local gap = tags:match('^%s*')
-    local before = table.concat(parts, '', 1, t - 1)
-    local tagspan = ('<span class="help-tag-right">%s</span>'):format(trim(tags))
-    local is_heading = parent == 'block' and trim(tags) ~= '' and (#gap >= 2 or gap:find('\t'))
-    if is_heading and opt.old then
-      return ('%s%s%s\n'):format(before, gap, tagspan) -- Preformatted: the newline ends the line.
-    elseif is_heading then
-      return ('<div class="help-tag-heading">%s%s</div>\n'):format(before, tagspan)
+    if only_tags then
+      return tag_heading('', text) .. '\n'
     end
 
     -- XXX: Avoid newlines (too much whitespace) after block elements in old (preformatted) layout.
@@ -845,59 +816,11 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
       and root:child(0)
       and vim.list_contains({ 'column_heading', 'h1', 'h2', 'h3' }, root:child(0):type())
     return string.format('%s%s', div and trim(text) or text, div and '' or '\n')
-  elseif parent == 'line_li' and node_name == 'prefix' then
-    return ''
   elseif node_name == 'line_li' then
-    local prefix = first(root, 'prefix')
-    local numli = prefix and trim(node_text(prefix)):match('%d') -- Numbered listitem?
-    local sib = root:prev_sibling()
-    local prev_li = sib and sib:type() == 'line_li'
+    local numli = node_text(assert(first(root, 'prefix'))):match('%d') -- Numbered listitem?
     local cssclass = numli and 'help-li-num' or 'help-li'
 
-    -- Conjoin list items separated by blank lines (wrapped in separate blocks), unless the block
-    -- starts with something else (then it's a new list).
-    if not sib then
-      local parent_block = root:parent()
-      local prev_block = parent_block and parent_block:prev_sibling()
-      local prev_last = prev_block and prev_block:type() == 'block' and last(prev_block)
-      if prev_last and prev_last:type() == 'line_li' then
-        prev_li = true
-        sib = prev_last
-      end
-    end
-
-    -- Column of the prefix, not `root`: it may start at a codeblock-terminating "<".
-    local this_w = get_col(assert(prefix), opt.buf)
-    if not prev_li then
-      opt.indent = 1
-      -- Track the indent width for each indent level so that we can dedent
-      -- to the correct level later.
-      opt.indent_w = { this_w }
-    else
-      opt.indent_w = opt.indent_w or { this_w }
-      local sib_w = get_col(assert(first(sib, 'prefix')), opt.buf)
-      -- Unindented listitem is top-level. Check only its first line: other lines in the captured
-      -- listitem may be at column 0 (e.g. codeblock ">" or "<").
-      if this_w == 0 then
-        opt.indent = 1
-        opt.indent_w = { this_w }
-      elseif this_w > sib_w then
-        -- Previous sibling is logically the _parent_ if it is indented less.
-        opt.indent = opt.indent + 1
-        opt.indent_w[opt.indent] = this_w
-      elseif this_w < sib_w then
-        -- Dedent: pop indent levels deeper than the current item, so we return to the correct
-        -- ancestor level.
-        while opt.indent > 1 and (opt.indent_w[opt.indent] or 0) > this_w do
-          opt.indent_w[opt.indent] = nil
-          opt.indent = opt.indent - 1
-        end
-        opt.indent_w[opt.indent] = this_w
-      end
-    end
-    local margin = opt.indent == 1 and '' or ('margin-left: %drem;'):format((1.5 * opt.indent))
-
-    return string.format('<div class="%s" style="%s">%s</div>', cssclass, margin, text)
+    return ('<div class="%s" style="%s">%s</div>'):format(cssclass, li_margin, text)
   elseif node_name == 'taglink' or node_name == 'optionlink' then
     local helppage, tagname, ignored = validate_link(root, opt.buf, opt.fname)
     if ignored or not helppage then
@@ -910,66 +833,33 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
       html_esc(tagname)
     )
   elseif vim.list_contains({ 'codespan', 'keycode' }, node_name) then
-    if root:has_error() then
-      return text
-    end
     return ('%s<code>%s</code>'):format(ws(), trimmed)
+  elseif node_name == 'optional' then
+    return html_esc(node_text())
   elseif node_name == 'argument' then
     return ('%s<code>%s</code>'):format(ws(), trim(node_text(root)))
   elseif node_name == 'codeblock' then
     return text
-  elseif node_name == 'language' then
-    language = trim(node_text(root))
-    return ''
-  elseif node_name == 'code' then -- Highlighted codeblock (child).
+  elseif node_name == 'code' then
     if is_blank(text) then
       return ''
     end
-    local code ---@type string
-    if language then
-      code = ('<pre><code class="language-%s">%s</code></pre>'):format(
-        language,
-        trim(trim_indent(text), 2)
-      )
-      language = nil
-    else
-      code = ('<pre>%s</pre>'):format(trim(trim_indent(text), 2))
-    end
-    return code
+    local code = trim(trim_indent(text), 2)
+    local lang = root:prev_named_sibling() -- (language)
+    return lang
+        and ('<pre><code class="language-%s">%s</code></pre>'):format(node_text(lang, false), code)
+      or ('<pre>%s</pre>'):format(code)
   elseif node_name == 'tag' then -- anchor
-    if root:has_error() then
-      return text
-    end
-    local in_heading = vim.list_contains({ 'h1', 'h2', 'h3' }, parent)
-    local tagname = node_text(root:child(1), false)
-    local el = 'span'
-    local encoded_tagname = url_encode(tagname)
-    local s = ('%s<%s id="%s" class="help-tag"><a href="#%s">%s</a></%s>'):format(
+    local encoded_tagname = url_encode(node_text(root:child(1), false))
+    return ('%s<span id="%s" class="help-tag"><a href="#%s">%s</a></span>'):format(
       ws(),
-      el,
       encoded_tagname,
       encoded_tagname,
-      trimmed,
-      el
+      trimmed
     )
-
-    if in_heading and prev ~= 'tag' then
-      -- Start the <span> container for tags in a heading.
-      -- This makes "justify-content:space-between" right-align the tags.
-      --    <h2>foo bar<span>tag1 tag2</span></h2>
-      return string.format('<span class="help-heading-tags">%s', s)
-    elseif in_heading and next_ == nil then
-      -- End the <span> container for tags in a heading.
-      return string.format('%s</span>', s)
-    end
-    return s
-  elseif node_name == 'delimiter' or node_name == 'modeline' then
+  elseif vim.list_contains({ 'delimiter', 'language', 'modeline', 'prefix' }, node_name) then
     return ''
   elseif node_name == 'ERROR' then
-    if ignore_parse_error(opt.fname, trimmed) then
-      return text
-    end
-
     -- Store the raw text to give context to the bug report.
     local sample_text = level > 0 and getbuflinestr(root, opt.buf, 3) or '[top level!]'
     table.insert(stats.parse_errors, sample_text)
@@ -1125,7 +1015,7 @@ local function gen_one_html(fname, text, to_fname, old, commit)
           0,
           tree,
           headings,
-          { buf = buf, old = old, fname = fname, to_fname = to_fname, indent = 1, title = title },
+          { buf = buf, old = old, fname = fname, to_fname = to_fname, title = title },
           stats
         )
       )
@@ -1234,22 +1124,6 @@ function M._test()
     'a\n        \n   b\n c\n d\n e\n',
     trim_indent('     a\n             \n        b\n      c\n      d\n      e\n')
   )
-
-  local fixed_url, removed_chars = fix_url('https://example.com).')
-  eq('https://example.com', fixed_url)
-  eq(').', removed_chars)
-  fixed_url, removed_chars = fix_url('https://example.com.)')
-  eq('https://example.com.', fixed_url)
-  eq(')', removed_chars)
-  fixed_url, removed_chars = fix_url('https://example.com.')
-  eq('https://example.com', fixed_url)
-  eq('.', removed_chars)
-  fixed_url, removed_chars = fix_url('https://example.com)')
-  eq('https://example.com', fixed_url)
-  eq(')', removed_chars)
-  fixed_url, removed_chars = fix_url('https://example.com')
-  eq('https://example.com', fixed_url)
-  eq('', removed_chars)
 
   print('all tests passed.\n')
 end

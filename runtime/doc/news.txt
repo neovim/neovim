@@ -53,6 +53,9 @@ TREESITTER
 • The bundled Vimscript parser was rewritten (v1.0.0), custom queries for `vim`
   must be adapted. Most commands are `(command)` nodes: for example,
   `(lua_statement)` is now a `(command)` with a `name: (command_name)`.
+• The bundled vimdoc parser was rewritten (v5.0.0), custom queries for `vimdoc`
+  must be adapted. Headings start a `(section)`, listitems are nested, `(code)`
+  has no children, and whitespace is not part of any other node.
 
 UI
 
