@@ -201,160 +201,6 @@ assign_commit_details() {
   patch_file="vim-${vim_version}.patch"
 }
 
-# Patch surgery
-preprocess_patch() {
-  local file="$1"
-  local nvim="nvim -u NONE -n -i NONE --headless"
-
-  # Remove Filelist, README
-  local na_files='Filelist\|README.*'
-  2>/dev/null $nvim --cmd 'set dir=/tmp' +'g@^diff --git [ab]/\<\%('"${na_files}"'\)\>@exe "norm! d/\\v(^diff)|%$\r"' +w +q "$file"
-
-  # Remove *.proto, Make*, INSTALL*, gui_*, beval.*, some if_*, gvim, libvterm, tee, VisVim, xpm, xxd
-  local na_src='auto\|configure.*\|GvimExt\|hardcopy.*\|libvterm\|proto\|tee\|VisVim\|xpm\|xxd\|Make.*\|INSTALL.*\|beval.*\|gui.*\|if_cscop\|if_lua\|if_mzsch\|if_olepp\|if_ole\|if_perl\|if_py\|if_ruby\|if_tcl\|if_xcmdsrv'
-  2>/dev/null $nvim --cmd 'set dir=/tmp' +'g@^diff --git [ab]/src/\S*\<\%(testdir/\)\@<!\%('"${na_src}"'\)\>@exe "norm! d/\\v(^diff)|%$\r"' +w +q "$file"
-
-  # Remove runtime/print/
-  local na_rt='print\/.*'
-  2>/dev/null $nvim --cmd 'set dir=/tmp' +'g@^diff --git [ab]/runtime/\<\%('"${na_rt}"'\)\>@exe "norm! d/\\v(^diff)|%$\r"' +w +q "$file"
-
-  # Remove unwanted Vim doc files.
-  local na_doc='channel\.txt\|if_cscop\.txt\|netbeans\.txt\|os_\w\+\.txt\|print\.txt\|term\.txt\|testing\.txt\|todo\.txt\|vim9\.txt\|tags\|test_urls\.vim'
-  2>/dev/null $nvim --cmd 'set dir=/tmp' +'g@^diff --git [ab]/runtime/doc/\<\%('"${na_doc}"'\)\>@exe "norm! d/\\v(^diff)|%$\r"' +w +q "$file"
-
-  # Remove "Last change ..." changes in doc files.
-  2>/dev/null $nvim --cmd 'set dir=/tmp' +'%s/^@@.*\n.*For Vim version.*Last change.*\n.*For Vim version.*Last change.*//' +w +q "$file"
-
-  # Remove gui, setup, screen dumps, testdir/Make_*.mak files
-  local na_src_testdir='gui_.*\|Make_amiga\.mak\|Make_dos\.mak\|Make_ming\.mak\|Make_vms\.mms\|dumps/.*\.dump\|setup_gui\.vim'
-  2>/dev/null $nvim --cmd 'set dir=/tmp' +'g@^diff --git [ab]/src/testdir/\<\%('"${na_src_testdir}"'\)\>@exe "norm! d/\\v(^diff)|%$\r"' +w +q "$file"
-
-  # Remove testdir/test_*.vim files
-  local na_src_testdir='balloon.*\|behave\.vim\|channel.*\|crypt\.vim\|cscope\.vim\|hardcopy\.vim\|job_fails\.vim\|json\.vim\|listener\.vim\|mzscheme\.vim\|netbeans.*\|paste\.vim\|popupwin.*\|python2\.vim\|pyx2\.vim\|restricted\.vim\|shortpathname\.vim\|sound\.vim\|tcl\.vim\|terminal.*\|xxd\.vim'
-  2>/dev/null $nvim --cmd 'set dir=/tmp' +'g@^diff --git [ab]/src/testdir/\<test_\%('"${na_src_testdir}"'\)\>@exe "norm! d/\\v(^diff)|%$\r"' +w +q "$file"
-
-  # Remove runtime/*/testdir/ files
-  local na_runtime_testdir='.\+'
-  2>/dev/null $nvim --cmd 'set dir=/tmp' +'g@^diff --git [ab]/runtime/\f\+/testdir/\%('${na_runtime_testdir}'\)\>@exe "norm! d/\\v(^diff)|%$\r"' +w +q "$file"
-
-  # Remove N/A src/*.[ch] files: sound.c, version.c
-  local na_src_c='sound\|version'
-  2>/dev/null $nvim --cmd 'set dir=/tmp' +'g@^diff --git [ab]/src/\<\%('"${na_src_c}"'\)\.[ch]\>@exe "norm! d/\\v(^diff)|%$\r"' +w +q "$file"
-
-  # Remove some *.po files. #5622
-  # Also remove vim.pot which is updated on almost every source change.
-  local na_po='sjiscorr\.c\|ja\.sjis\.po\|ko\.po\|pl\.cp1250\.po\|pl\.po\|ru\.cp1251\.po\|uk\.cp1251\.po\|zh_CN\.cp936\.po\|zh_CN\.po\|zh_TW\.po\|vim\.pot'
-  2>/dev/null $nvim --cmd 'set dir=/tmp' +'g@^diff --git [ab]/src/po/\<\%('${na_po}'\)\>@exe "norm! d/\\v(^diff)|%$\r"' +w +q "$file"
-
-  # Remove vimrc_example.vim
-  local na_vimrcexample='vimrc_example\.vim'
-  2>/dev/null $nvim --cmd 'set dir=/tmp' +'g@^diff --git [ab]/runtime/\<\%('${na_vimrcexample}'\)\>@exe "norm! d/\\v(^diff)|%$\r"' +w +q "$file"
-
-  # Rename src/testdir/ paths to test/old/testdir/
-  LC_ALL=C sed -Ee 's/( [ab])\/src\/testdir/\1\/test\/old\/testdir/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename src/ paths to src/nvim/
-  LC_ALL=C sed -Ee 's/( [ab]\/src)/\1\/nvim/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename evalfunc.c to eval/funcs.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/evalfunc\.c/\1\/eval\/funcs.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename list.c to eval/list.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/list\.c/\1\/eval\/list.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename evalvars.c to eval/vars.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/evalvars\.c/\1\/eval\/vars.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename userfunc.c to eval/userfunc.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/userfunc\.c/\1\/eval\/userfunc.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename evalbuffer.c to eval/buffer.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/evalbuffer\.c/\1\/eval\/buffer.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename evalwindow.c to eval/window.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/evalwindow\.c/\1\/eval\/window.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename cindent.c to indent_c.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/cindent\.c/\1\/indent_c.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename map.c to mapping.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/map\.c/\1\/mapping.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename getchar.c to input.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/getchar\.c/\1\/input.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename edit.c to insert.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/edit\.c/\1\/insert.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename profiler.c to profile.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/profiler\.c/\1\/profile.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename regexp_(bt|nfa).c to regexp.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/regexp_(bt|nfa)\.c/\1\/regexp.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename scriptfile.c to runtime.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/scriptfile\.c/\1\/runtime.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename session.c to ex_session.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/session\.c/\1\/ex_session.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename highlight.c to highlight_group.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/highlight\.c/\1\/highlight_group.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename locale.c to os/lang.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/locale\.c/\1\/os\/lang.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename keymap.h to keycodes.h
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/keymap\.h/\1\/keycodes.h/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename term.c to keycodes.c
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/term\.c/\1\/keycodes.c/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename option.h to option_vars.h
-  LC_ALL=C sed -Ee 's/( [ab]\/src\/nvim)\/option\.h/\1\/option_vars.h/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename runtime/doc/eval.txt to runtime/doc/vimeval.txt
-  LC_ALL=C sed -Ee 's/( [ab]\/runtime\/doc)\/eval\.txt/\1\/vimeval.txt/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename <lang>.txt to l10n-<lang>.txt
-  LC_ALL=C sed -Ee 's/( [ab]\/runtime\/doc)\/(arabic|hebrew|russian|vietnamese)\.txt/\1\/l10n-\2.txt/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename version*.txt to news.txt
-  LC_ALL=C sed -Ee 's/( [ab]\/runtime\/doc)\/version[0-9]+\.txt/\1\/news.txt/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename sponsor.txt to intro.txt
-  LC_ALL=C sed -Ee 's/( [ab]\/runtime\/doc)\/sponsor\.txt/\1\/intro.txt/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-
-  # Rename path to check_colors.vim
-  LC_ALL=C sed -Ee 's/( [ab]\/runtime)\/colors\/(tools\/check_colors\.vim)/\1\/\2/g' \
-    "$file" > "$file".tmp && mv "$file".tmp "$file"
-}
-
 uncrustify_patch() {
   git diff --quiet || {
     >&2 echo 'Vim source working tree dirty, aborting.'
@@ -366,10 +212,11 @@ uncrustify_patch() {
   mkdir -p "$patch_path"/{a,b}
 
   local commit="$1"
-  for file in $(git diff-tree --name-only --no-commit-id -r --diff-filter=a "$commit"); do
+  shift
+  for file in $(git diff-tree --name-only --no-commit-id -r --diff-filter=a "$commit" "$@"); do
     git --work-tree="$patch_path"/a checkout --quiet "$commit"~ -- "$file"
   done
-  for file in $(git diff-tree --name-only --no-commit-id -r --diff-filter=d "$commit"); do
+  for file in $(git diff-tree --name-only --no-commit-id -r --diff-filter=d "$commit" "$@"); do
     git --work-tree="$patch_path"/b checkout --quiet "$commit" -- "$file"
   done
   git reset --quiet --hard HEAD
@@ -378,10 +225,11 @@ uncrustify_patch() {
   # than once. This is obviously a bug that needs to be fixed on uncrustify's
   # end, but in the meantime this workaround is sufficient.
   for _ in {1..2}; do
-    "$NVIM_SOURCE_DIR"/build/usr/bin/uncrustify -c "$NVIM_SOURCE_DIR"/src/uncrustify.cfg -q --replace --no-backup "$patch_path"/{a,b}/src/*.[ch]
+    find "$patch_path" -mindepth 3 -maxdepth 3 -name '*.[ch]' -exec \
+      "$NVIM_SOURCE_DIR"/build/usr/bin/uncrustify -c "$NVIM_SOURCE_DIR"/src/uncrustify.cfg -q --replace --no-backup {} +
   done
 
-  (cd "$patch_path" && (git --no-pager diff --no-index --no-prefix --patch --unified=5 --color=never a/ b/ || true))
+  (cd "$patch_path" && (git --no-pager diff --no-index --no-prefix --patch "${DIFF_ARGS[@]}" a/ b/ || true))
 }
 
 get_vimpatch() {
@@ -391,11 +239,18 @@ get_vimpatch() {
 
   msg_ok "Found Vim revision '${vim_commit}'."
 
+  # Leave out what does not apply to Nvim.
+  local -a DIFF_ARGS=(--full-index --unified=5 --color=never '-IFor Vim version .*Last change: ')
+  local -a NA_PATHSPECS
+  readarray -t NA_PATHSPECS < "${NVIM_SOURCE_DIR}/scripts/vim_na_pathspec.txt"
+  NA_PATHSPECS+=(':^/src/version.c')
+
   local patch_content
   if check_executable "$NVIM_SOURCE_DIR"/build/usr/bin/uncrustify; then
-    patch_content="$(uncrustify_patch "${vim_commit}")"
+    patch_content="$(uncrustify_patch "${vim_commit}" -- "${NA_PATHSPECS[@]}")"
   else
-    patch_content="$(git --no-pager show --unified=5 --color=never -1 --pretty=medium "${vim_commit}")"
+    # "--sparse" shows the commit message even if all files are left out.
+    patch_content="$(git --no-pager show --sparse --pretty=medium "${DIFF_ARGS[@]}" "${vim_commit}" -- "${NA_PATHSPECS[@]}")"
   fi
 
   cd "${NVIM_SOURCE_DIR}"
@@ -404,7 +259,7 @@ get_vimpatch() {
   echo "$patch_content" > "${NVIM_SOURCE_DIR}/${patch_file}"
 
   printf "Pre-processing patch...\n"
-  preprocess_patch "${NVIM_SOURCE_DIR}/${patch_file}"
+  nvim --clean -l scripts/vimpatch_port.lua rename "${patch_file}"
 
   msg_ok "Saved patch to '${NVIM_SOURCE_DIR}/${patch_file}'."
 }
