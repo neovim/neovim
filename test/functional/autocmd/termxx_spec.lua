@@ -396,15 +396,23 @@ describe('no crash if :bwipe from TermClose is processed by', function()
   --- @param event string Event name.
   --- @param trigger_cmd string The Ex command to trigger the event.
   local function test_case(event, trigger_cmd)
-    api.nvim_create_autocmd(
-      event,
-      { nested = true, once = true, command = 'sleep 40m | let g:done = 1' }
-    )
     exec_lua(function()
+      vim.api.nvim_create_autocmd(event, {
+        nested = true,
+        once = true,
+        callback = function()
+          -- Close the channel while this handler is processing events.
+          local closed = false
+          vim.schedule(function()
+            vim.fn.chanclose(chan)
+            closed = true
+          end)
+          vim.g.done = vim.wait(1000, function()
+            return closed
+          end) and 1 or 0
+        end,
+      })
       vim.cmd(trigger_cmd)
-      vim.defer_fn(function()
-        vim.fn.chanclose(chan)
-      end, 25)
     end)
     retry(nil, 1000, function()
       eq(1, api.nvim_get_var('done'))
