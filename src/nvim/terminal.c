@@ -42,6 +42,7 @@
 #include <string.h>
 
 #include "klib/kvec.h"
+#include "nvim/api/extmark.h"
 #include "nvim/api/private/helpers.h"
 #include "nvim/ascii_defs.h"
 #include "nvim/autocmd.h"
@@ -65,6 +66,7 @@
 #include "nvim/event/multiqueue.h"
 #include "nvim/event/time.h"
 #include "nvim/ex_docmd.h"
+#include "nvim/extmark.h"
 #include "nvim/globals.h"
 #include "nvim/grid.h"
 #include "nvim/highlight.h"
@@ -580,6 +582,9 @@ Terminal *terminal_alloc(buf_T *buf, TerminalOptions opts)
   }
   term->old_height = 1;
 
+  // Clear "[Process exited]" of previous terminal, if buffer is reused.
+  uint32_t ns = (uint32_t)nvim_create_namespace(STATIC_CSTR_AS_STRING("nvim.terminal.exitmsg"));
+  extmark_clear(buf, ns, 0, 0, MAXLNUM, MAXCOL);
   return term;
 }
 
