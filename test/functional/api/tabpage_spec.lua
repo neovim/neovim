@@ -17,6 +17,10 @@ describe('api/tabpage', function()
   before_each(clear)
 
   describe('list_wins and get_win', function()
+    it('validation', function()
+      eq('Invalid tabpage id: 23', pcall_err(api.nvim_tabpage_list_wins, 23))
+    end)
+
     it('works', function()
       command('tabnew')
       command('vsplit')
@@ -33,8 +37,37 @@ describe('api/tabpage', function()
       eq(win3, api.nvim_tabpage_get_win(tab2))
     end)
 
-    it('validates args', function()
-      eq('Invalid tabpage id: 23', pcall_err(api.nvim_tabpage_list_wins, 23))
+    it('context-switch (nvim_buf_call, nvim_win_call)', function()
+      command('tabnew | vsplit | vsplit')
+      local tab2 = api.nvim_get_current_tabpage()
+      local win1, win2, win3, win4 = unpack(api.nvim_list_wins())
+      api.nvim_set_current_win(win3)
+      command('tabprev')
+      eq(
+        { win3, win4, win2 },
+        n.exec_lua(function()
+          local hidden = vim.api.nvim_create_buf(false, true)
+          -- Visits tab2, then tab1. Returns curwin of tab2.
+          local function nested_call(fn)
+            vim.api.nvim_win_call(win2, function()
+              vim.api.nvim_buf_call(hidden, function()
+                vim.api.nvim_win_call(win1, fn)
+              end)
+            end)
+            return vim.api.nvim_tabpage_get_win(tab2)
+          end
+          return {
+            nested_call(function() end), -- Preserves curwin of tab2. #43432
+            nested_call(function()
+              vim.api.nvim_tabpage_set_win(tab2, win4)
+            end),
+            nested_call(function()
+              vim.api.nvim_win_close(win4, true)
+              vim.api.nvim_open_win(0, false, { win = win3, split = 'below' }) -- May reuse memory.
+            end),
+          }
+        end)
+      )
     end)
   end)
 

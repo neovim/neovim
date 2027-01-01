@@ -120,28 +120,33 @@ enum {
 typedef struct {
   CtxSwitchFlags flags;    ///< kCtx* flags of the switch
   int mode;                ///< kCtxSwitch* (what was switched)
+
   // Saved location:
-  handle_T curwin;         ///< saved curwin
+  handle_T curwin;         ///< Saved curwin.
   bool curwin_xtab;        ///< `cs.curwin` was outside curtab (e.g. for cross-tab 'statusline').
-  handle_T prevwin;        ///< saved prevwin (ctx_switch())
-  handle_T saved_curwin;   ///< saved `_ctx_saved_curwin`
-  tabpage_T *curtab;       ///< saved curtab (NULL: tabpage unchanged)
+  handle_T prevwin;        ///< Saved prevwin (ctx_switch()).
+  handle_T saved_curwin;   ///< Saved `_ctx_saved_curwin`.
+  tabpage_T *curtab;       ///< Saved curtab (NULL: tabpage unchanged).
+  handle_T tp_curwin;      ///< Saved `curtab->tp_curwin`.
   bool same_win;           ///< Visual.active was not reset
   bool visual_active;      ///< saved Visual.active
   int prompt_insert;       ///< saved b_prompt_insert
+
   // Temporary location (ctx_switch()):
   handle_T new_curwin;     ///< ID of new curwin
-  bufref_T new_curbuf;     ///< new curbuf
+  bufref_T new_curbuf;     ///< New curbuf.
   int ctxwin_idx;          ///< "autocmd" window in the ctx_win pool, or -1.
-  // Target tracking (kCtxValidate):
-  handle_T target_win;     ///< the window switched to
-  pos_T target_old_pos;    ///< its cursor before the switch
+
+  // Target tracking:
+  handle_T target_tab;     ///< Target tabpage: owns `tp_localdir`.
+  handle_T target_win;     ///< kCtxValidate: target window being switched-to.
+  pos_T target_old_pos;    ///< kCtxValidate: its cursor before the switch.
+
   // State kept across the switch (see ctx_dirs_save()):
   handle_T cwd_win;        ///< Saved `cwd_win`.
   unsigned fnames_gen;     ///< fnames_dir_gen(): ctx_restore() updates CWD if it changed.
   bool acd;                ///< 'autochdir' decides CWD of the restored context.
   char *globaldir;         ///< Saved globaldir (kCtxKeepDirs or 'autochdir').
-  handle_T dirs_tab;       ///< kCtxKeepDirs: tabpage that owns `cs.tp_localdir`.
   char *w_localdir;        ///< kCtxKeepDirs: saved w_localdir of the target window.
   char *b_localdir;        ///< kCtxKeepDirs: saved b_localdir of the target buffer.
   char *tp_localdir;       ///< kCtxKeepDirs: saved tp_localdir.

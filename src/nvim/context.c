@@ -400,7 +400,6 @@ static void ctx_dirs_save(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf)
   cs->fnames_gen = fnames_dir_gen(NULL);
   if (cs->flags & kCtxKeepDirs) {
     buf_T *target_buf = buf != NULL ? buf : wp->w_buffer;
-    cs->dirs_tab = tp->handle;
     cs->w_localdir = wp == NULL || wp->w_localdir == NULL ? NULL : xstrdup(wp->w_localdir);
     cs->b_localdir = target_buf->b_localdir == NULL ? NULL : xstrdup(target_buf->b_localdir);
     cs->tp_localdir = tp->tp_localdir == NULL ? NULL : xstrdup(tp->tp_localdir);
@@ -436,12 +435,7 @@ static void ctx_dirs_restore(CtxSwitch *cs)
     } else {
       xfree(cs->b_localdir);
     }
-    tabpage_T *tp = NULL;
-    FOR_ALL_TABS(tp2) {
-      if (tp2->handle == cs->dirs_tab) {
-        tp = tp2;
-      }
-    }
+    tabpage_T *tp = handle_get_tabpage(cs->target_tab);
     if (tp != NULL) {
       xfree(tp->tp_localdir);
       tp->tp_localdir = cs->tp_localdir;
@@ -560,6 +554,12 @@ win_found:
     // no valid window in current tabpage
     close_tabpage(curtab);
   }
+  // When a temp window is removed, drop it from `tp_curwin` of all tabpages.
+  FOR_ALL_TABS(tp) {
+    if (tp->tp_curwin == cwp) {
+      tp->tp_curwin = tp == curtab ? firstwin : tp->tp_firstwin;
+    }
+  }
 
   unblock_autocmds();
   return cwp;
@@ -604,6 +604,7 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
   cs->mode = buf != NULL ? kCtxSwitchBuf : wp != NULL ? kCtxSwitchWin : kCtxSwitchDirs;
   cs->ctxwin_idx = -1;
   cs->saved_curwin = _ctx_saved_curwin;
+  cs->target_tab = (tp == NULL ? curtab : tp)->handle;
   if (cs->mode == kCtxSwitchDirs) {
     wp = curwin;  // No target: "switch" to curwin, i.e. stay put.
   }
@@ -649,6 +650,8 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
   if (tp != NULL) {
     cs->curtab = curtab;
     if (flags & kCtxNoDisplay) {
+      win_T *const tp_curwin = curtab->tp_curwin;
+      cs->tp_curwin = tabpage_win_valid(curtab, tp_curwin) ? tp_curwin->handle : 0;
       unuse_tabpage(curtab);
       use_tabpage(tp);
     } else {
@@ -734,6 +737,11 @@ void ctx_restore(CtxSwitch *cs)
         // Don't change the curwin of the tabpage we temporarily visited.
         curtab->tp_curwin = old_tp_curwin;
         use_tabpage(cs->curtab);
+        // Undo the unuse_tabpage() of ctx_switch(), unless tp_curwin was changed (or closed) since.
+        win_T *const tp_curwin = handle_get_window(cs->tp_curwin);
+        if (curwin == handle_get_window(cs->curwin) && tabpage_win_valid(curtab, tp_curwin)) {
+          curtab->tp_curwin = tp_curwin;
+        }
       } else {
         goto_tabpage_tp(cs->curtab, false, false);
       }
