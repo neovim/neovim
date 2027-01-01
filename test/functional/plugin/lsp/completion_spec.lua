@@ -1765,6 +1765,7 @@ describe('vim.lsp.completion: integration', function()
       }
       exec_lua(function()
         vim.o.completeopt = 'menuone,popup'
+        vim.g._ts_force_sync_parsing = true -- The height must not depend on the parse time.
       end)
       create_server('dummy', completion_list, {
         resolve_result = opts.resolved_items,

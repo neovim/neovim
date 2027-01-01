@@ -147,7 +147,7 @@ CSType init_charsize_arg_extconceal(CharsizeArg *csarg, win_T *wp, linenr_T lnum
 {
   *spans = (ConcealSpans)KV_INITIAL_VALUE;
   if (line_has_extconceal(wp, lnum)) {
-    decor_providers_invoke_conceal(wp, lnum - 1, false);
+    decor_providers_invoke_conceal(wp, lnum - 1);
     conceal_spans_collect(wp, lnum - 1, spans);
   }
   CSType const cstype = init_charsize_arg(csarg, wp, lnum, ml_get_buf(wp->w_buffer, lnum));

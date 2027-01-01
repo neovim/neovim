@@ -468,11 +468,12 @@ end
 
 --- Run an asynchronous parse, calling {on_parse} when complete.
 ---
---- @private
+--- @nodoc
 --- @param range boolean|Range|Range[]?
 --- @param on_parse fun(err?: string, trees?: table<integer, TSTree>)
+--- @param first_timeout integer? Time in ns before it yields for the first time.
 --- @return table<integer, TSTree>? trees the list of parsed trees, if parsing completed synchronously
-function LanguageTree:_async_parse(range, on_parse)
+function LanguageTree:_async_parse(range, on_parse, first_timeout)
   -- If we are already running an async parse, just queue the callback.
   local rows = to_rows(range)
   local key = ''
@@ -508,7 +509,8 @@ function LanguageTree:_async_parse(range, on_parse)
   ---@type fun(): boolean
   local parse = coroutine.wrap(self._parse)
 
-  local function step()
+  ---@param timeout integer
+  local function step(timeout)
     if type(source) == 'number' then
       if not vim.api.nvim_buf_is_valid(source) then
         return nil
@@ -524,8 +526,7 @@ function LanguageTree:_async_parse(range, on_parse)
     end
 
     local start = hrtime()
-    thread_state.yield_at = not vim.g._ts_force_sync_parsing and start + default_parse_timeout_ns
-      or nil
+    thread_state.yield_at = not vim.g._ts_force_sync_parsing and start + timeout or nil
     local ok, finished = pcall(parse, self, rows, thread_state)
     if not ok then
       finish(tostring(finished))
@@ -538,10 +539,12 @@ function LanguageTree:_async_parse(range, on_parse)
     elseif total_parse_time > redrawtime then
       return finish('TIMEOUT')
     end
-    vim.schedule(step)
+    vim.schedule(function()
+      step(default_parse_timeout_ns)
+    end)
   end
 
-  return step()
+  return step(first_timeout or default_parse_timeout_ns)
 end
 
 --- Recursively parse all regions in the language tree using |treesitter-parsers|

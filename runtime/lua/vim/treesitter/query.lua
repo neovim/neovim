@@ -76,8 +76,9 @@ function Query:_process_patterns()
           self.has_conceal_line = true
         end
         -- Custom directives can set conceal metadata at either level.
+        local key = type(pattern[2]) == 'number' and pattern[3] or pattern[2]
         if
-          (pred_name == 'set!' and (pattern[2] == 'conceal' or pattern[3] == 'conceal'))
+          (pred_name == 'set!' and (key == 'conceal' or key == 'conceal_lines'))
           or not builtin_directive_handlers[pred_name]
         then
           self.has_conceal = true

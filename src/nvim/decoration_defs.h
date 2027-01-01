@@ -164,7 +164,6 @@ typedef struct {
   LuaRef redraw_end;
   LuaRef hl_def;
   LuaRef spell_nav;
-  LuaRef conceal_line;
   LuaRef conceal;
   int hl_valid;
   bool hl_cached;
@@ -177,5 +176,5 @@ typedef struct {
     .redraw_start = LUA_NOREF, .redraw_buf = LUA_NOREF, \
     .redraw_win = LUA_NOREF, .redraw_line = LUA_NOREF, \
     .redraw_range = LUA_NOREF, .redraw_end = LUA_NOREF, \
-    .hl_def = LUA_NOREF, .spell_nav = LUA_NOREF, .conceal_line = LUA_NOREF, \
+    .hl_def = LUA_NOREF, .spell_nav = LUA_NOREF, \
     .conceal = LUA_NOREF, .hl_valid = -1 }

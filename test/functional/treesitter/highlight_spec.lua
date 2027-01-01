@@ -917,6 +917,8 @@ describe('treesitter highlighting (C)', function()
     before_each(function()
       screen:try_resize(20, 4)
       command('set conceallevel=3 concealcursor=nvic')
+      -- The layout must not depend on the time that a parse takes.
+      command('let g:_ts_force_sync_parsing = v:true')
     end)
 
     --- Starts C highlighting of `lines`, with Lua injected in comments concealing its identifiers.
@@ -1023,6 +1025,35 @@ describe('treesitter highlighting (C)', function()
       eq(1, api.nvim__buf_stats(0).uhp_extmark_size)
     end)
 
+    it('keeps the injected trees of other windows after an edit', function()
+      screen:try_resize(40, 20)
+      local lines = { text }
+      for i = 2, 100 do
+        lines[i] = 'int x;'
+      end
+      lines[100] = '/* local x = 1 */'
+      start_injected(lines)
+      eq(
+        0,
+        exec_lua(function()
+          vim.cmd('split')
+          vim.api.nvim_win_set_cursor(0, { 100, 0 })
+          vim.cmd('wincmd p | redraw')
+          local count = 0
+          vim.treesitter.get_parser():children().lua:register_cbs({
+            on_changedtree = function()
+              count = count + 1
+            end,
+          })
+          vim.api.nvim_buf_set_text(0, 0, 0, 0, 0, { 'x' })
+          -- Parses the first rows for their conceal, before the redraw.
+          vim.api.nvim_win_text_height(0, { end_row = 0 })
+          vim.cmd('redraw')
+          return count
+        end)
+      )
+    end)
+
     it('tree-sitter conceals an injected tree through edits outside it', function()
       start_injected({ 'int x;', '', '/* HIDDENIDENTIFIER = 1 */' })
       screen:expect([[
@@ -1031,7 +1062,7 @@ describe('treesitter highlighting (C)', function()
         /*  = 1 */          |
                             |
       ]])
-      -- Measured before a redraw: parsing the edited row drops the injected tree.
+      -- Measured before a redraw.
       eq(
         3,
         exec_lua(function()
@@ -1039,6 +1070,85 @@ describe('treesitter highlighting (C)', function()
           return vim.api.nvim_win_text_height(0, {}).all
         end)
       )
+    end)
+
+    --- Starts C highlighting of `lines`, with Lua injected in comments. Only this takes time: `ms` per
+    --- comment, on a fake clock.
+    ---@return integer # Number of comments that are searched before the first redraw ends.
+    ---@return integer # Height of the first line after this redraw.
+    local function start_slow(ms, lines, query_text)
+      return unpack(exec_lua(function()
+        vim.g._ts_force_sync_parsing = false
+        vim.o.redrawtime = 60000
+        _G.now = _G.now or vim.uv.hrtime()
+        vim.uv.hrtime = function()
+          return _G.now
+        end
+        local count = 0
+        vim.cmd('enew!')
+        vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+        vim.treesitter.query.add_predicate('slow?', function()
+          _G.now = _G.now + ms * 1000000
+          count = count + 1
+          return true
+        end, { force = true })
+        vim.treesitter.query.set(
+          'c',
+          'injections',
+          '((comment) @injection.content (#slow?) (#set! injection.language "lua"))'
+        )
+        vim.treesitter.query.set('c', 'highlights', query_text)
+        vim.treesitter.start(0, 'c')
+        vim.cmd('redraw')
+        return { count, vim.api.nvim_win_text_height(0, { start_row = 0, end_row = 0 }).all }
+      end))
+    end
+
+    it('is updated after a slow parse, which does not block', function()
+      screen:try_resize(20, 6)
+      local lines = { text, text, text, '/* a */', '/* b */', '/* c */' }
+      local _, height = start_slow(60, lines, conceal_query .. '(comment) @Comment')
+      eq(2, height)
+      -- The comments are only visible because of the conceal, and must be highlighted.
+      screen:expect([[
+        ^int  = b;           |
+        int  = b;           |*2
+        {18:/* }{25:a}{18: */}             |
+        {18:/* }{25:b}{18: */}             |
+                            |
+      ]])
+    end)
+
+    it('moves highlights along with an edit during a slow parse', function()
+      start_slow(60, { '/* a */', '/* b */' }, '(comment) @Comment')
+      eq(
+        { true, true, false },
+        exec_lua(function()
+          vim.wait(1000, function()
+            return not vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()].parsing
+          end)
+          vim.cmd('redraw')
+          local comment = vim.fn.screenattr(1, 1)
+          vim.api.nvim_buf_set_lines(0, 0, 0, false, { 'int x;' })
+          vim.cmd('redraw')
+          return {
+            vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()].parsing,
+            vim.fn.screenattr(2, 1) == comment,
+            vim.fn.screenattr(1, 1) == comment,
+          }
+        end)
+      )
+    end)
+
+    it('is only waited for if it can change the layout', function()
+      local lines = { '/* a */', '/* b */', '/* c */' }
+      eq(3, (start_slow(10, lines, conceal_query)))
+      command('set nowrap')
+      eq(1, (start_slow(10, lines, conceal_query)))
+      local lines_query = '((string_literal) @x (#set! conceal_lines ""))'
+      eq(3, (start_slow(10, lines, conceal_query .. lines_query)))
+      command('set conceallevel=1')
+      eq(1, (start_slow(10, lines, conceal_query .. lines_query)))
     end)
 
     it('ignores callbacks from a stopped highlighter', function()
@@ -1100,7 +1210,7 @@ describe('treesitter highlighting (C)', function()
       end)
     end
 
-    it('checks conceal_lines and intra-line conceal once per row', function()
+    it('checks all conceal of adjacent rows at once', function()
       local c_query = [[
         ((comment) @comment (#set! conceal_lines ""))
         ((identifier) @conceal (#set! conceal ""))
@@ -1145,41 +1255,32 @@ describe('treesitter highlighting (C)', function()
                             |
       ]])
 
-      -- Under 'nowrap', checking `conceal_lines` adds no intra-line conceal, which 'wrap' adds.
-      command('set nowrap')
-      eq(
-        0,
-        exec_lua(function(lines, query_text)
-          vim.treesitter.stop()
-          vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
-          vim.treesitter.query.set('c', 'highlights', query_text)
-          vim.treesitter.start(0, 'c')
-          vim.cmd('redraw')
-          local conceal_ns = vim.api.nvim_create_namespace('nvim.treesitter.highlighter.conceal')
-          return #vim.api.nvim_buf_get_extmarks(0, conceal_ns, 0, -1, {})
-        end, { '/* one */', ('int %s;'):format(('x'):rep(20)) }, c_query)
-      )
+      -- Adjacent rows are checked at once, with or without 'wrap'.
+      for _, wrap in ipairs({ true, false }) do
+        eq(
+          { '0-1' },
+          exec_lua(function(lines, query_text)
+            vim.wo.wrap = wrap
+            vim.treesitter.stop()
+            vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+            vim.treesitter.query.set('c', 'highlights', query_text)
+            local hl = require('vim.treesitter.highlighter')
+            local add_conceal = hl._add_conceal
+            local checks = {}
+            hl._add_conceal = function(self, tstree, hl_query, srow, erow)
+              checks[#checks + 1] = srow .. '-' .. erow
+              return add_conceal(self, tstree, hl_query, srow, erow)
+            end
+            vim.treesitter.start(0, 'c')
+            vim.cmd('redraw')
+            vim.api.nvim_win_text_height(0, {})
+            hl._add_conceal = add_conceal
+            return checks
+          end, { '/* one */', ('int %s;'):format(('x'):rep(20)) }, c_query)
+        )
+      end
       command('set wrap')
       eq(1, api.nvim_win_text_height(0, { start_row = 1, end_row = 1 }).all)
-
-      -- Under 'wrap', each row is checked once, though `conceal_lines` asks first.
-      eq(
-        { 1, 1 },
-        exec_lua(function()
-          local hl = require('vim.treesitter.highlighter')
-          local prepare = hl.prepare_highlight_states
-          local checks = {}
-          hl.prepare_highlight_states = function(self, srow, erow)
-            checks[srow + 1] = (checks[srow + 1] or 0) + (srow == erow and 1 or 0)
-            return prepare(self, srow, erow)
-          end
-          vim.treesitter.stop()
-          vim.treesitter.start(0, 'c')
-          vim.api.nvim_win_text_height(0, {})
-          hl.prepare_highlight_states = prepare
-          return checks
-        end)
-      )
 
       -- Rechecking the last row of a `conceal_lines` mark keeps its capture's rows concealed, also
       -- when that row's query does not return the capture: moved by `#offset!`, or shrunk by an edit.
@@ -1496,6 +1597,8 @@ describe('treesitter highlighting (help)', function()
     })
 
     -- Concealed taglinks wrap at their concealed width, also on rows no window has drawn yet.
+    -- The scroll position must not depend on the time that a parse takes.
+    command('let g:_ts_force_sync_parsing = v:true')
     exec_lua(function()
       local lines = {}
       for i = 1, 100 do
@@ -1795,6 +1898,8 @@ printf('Hello World!');
                                                 |
       ]],
     })
+    -- The scroll position must not depend on the time that a parse takes.
+    command('let g:_ts_force_sync_parsing = v:true')
     -- Concealed lines highlight until changed botline
     screen:try_resize(screen._width, 16)
     feed('y3k30P:<Esc><C-F><C-B>')
@@ -1935,8 +2040,9 @@ end)
 it('conceals lines contributed by an injected tree', function()
   clear()
   command('set conceallevel=3')
+  command('let g:_ts_force_sync_parsing = v:true') -- Do not depend on the parse time.
 
-  -- Measured without an intervening redraw, so that the conceal_line callback
+  -- Measured without an intervening redraw, so that the _on_conceal callback
   -- is the thing that has to parse the injection. The outer ~~~ fences come
   -- from the root tree, the inner ``` fences from the markdown tree injected
   -- into it; all four carry conceal_lines, leaving "filler", "print(1)" and
