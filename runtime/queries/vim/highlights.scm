@@ -1,42 +1,57 @@
+; Variables
 (identifier) @variable
 
 ((identifier) @constant
-  (#lua-match? @constant "^[A-Z][A-Z_0-9]*$"))
+  (#lua-match? @constant "^_*[A-Z][A-Z%d_]+$"))
 
-; Keywords
+(scope) @module
+
+((scoped_identifier
+  (scope) @module
+  (identifier) @boolean)
+  (#eq? @module "v:")
+  (#any-of? @boolean "true" "false"))
+
+((scoped_identifier
+  (scope) @module
+  (identifier) @constant.builtin)
+  (#eq? @module "v:")
+  (#any-of? @constant.builtin "null" "none"))
+
+(parameters
+  (identifier) @variable.parameter)
+
+(default_parameter
+  name: (identifier) @variable.parameter)
+
+(lambda_expression
+  (identifier) @variable.parameter
+  .
+  [
+    ","
+    "->"
+  ])
+
 [
-  "if"
-  "else"
-  "elseif"
-  "endif"
-] @keyword.conditional
+  (option)
+  (env_variable)
+  (register)
+] @variable.builtin
 
-[
-  "try"
-  "catch"
-  "finally"
-  "endtry"
-  "throw"
-] @keyword.exception
+(field_expression
+  field: (identifier) @variable.member)
 
-[
-  "for"
-  "endfor"
-  "in"
-  "while"
-  "endwhile"
-  "break"
-  "continue"
-] @keyword.repeat
-
-[
-  "function"
-  "endfunction"
-] @keyword.function
-
-; Function related
+; Functions
 (function_declaration
-  name: (_) @function)
+  name: (identifier) @function)
+
+(function_declaration
+  name: (scoped_identifier
+    (identifier) @function))
+
+(function_declaration
+  name: (field_expression
+    field: (identifier) @function.method))
 
 (call_expression
   function: (identifier) @function.call)
@@ -45,254 +60,273 @@
   function: (scoped_identifier
     (identifier) @function.call))
 
-(parameters
-  (identifier) @variable.parameter)
+(call_expression
+  function: (field_expression
+    field: (identifier) @function.method.call))
 
-(default_parameter
-  (identifier) @variable.parameter)
+(method_expression
+  function: (identifier) @function.method.call)
+
+(method_expression
+  function: (scoped_identifier
+    (identifier) @function.method.call))
+
+; Commands
+(command_name) @keyword
+
+; Arguments of some commands
+((command
+  name: (command_name) @keyword
+  arguments: (arguments) @constant)
+  (#any-of? @keyword "norm" "norma" "normal"))
+
+((command
+  name: (command_name) @keyword
+  arguments: (arguments) @string)
+  (#any-of? @keyword
+    "colo" "color" "colors" "colorsc" "colorsch" "colorsche" "colorschem" "colorscheme"))
+
+((command
+  name: (command_name) @keyword
+  arguments: (arguments) @string.special)
+  (#any-of? @keyword
+    "scripte" "scripten" "scriptenc" "scriptenco" "scriptencod" "scriptencodi" "scriptencodin"
+    "scriptencoding"))
+
+((command
+  name: (command_name) @keyword
+  arguments: (arguments) @type)
+  (#any-of? @keyword "echoh" "echohl"))
+
+((command
+  name: (command_name) @keyword
+  arguments: (arguments) @string.special.path)
+  (#any-of? @keyword
+    "e" "ed" "edi" "edit" "ex" "fin" "find" "vi" "vis" "visu" "visua" "visual" "vie" "view" "so"
+    "sou" "sour" "sourc" "source" "ru" "run" "runt" "runti" "runtim" "runtime"))
+
+; `:filetype plugin on`, and `:augroup END` outside of a block. The argument has a
+; capture of its own, since tools disagree on whether `#any-of?` checks all nodes.
+((command
+  name: (command_name) @keyword
+  arguments: (arguments) @keyword.modifier)
+  (#any-of? @keyword "filet" "filety" "filetyp" "filetype" "aug" "augr" "augro" "augrou" "augroup")
+  (#any-of? @keyword.modifier
+    "on" "off" "detect" "plugin on" "plugin off" "indent on" "indent off" "plugin indent on"
+    "plugin indent off" "indent plugin on" "indent plugin off" "END" "End" "end"))
+
+; Commands that are keywords in other languages, with their abbreviations
+((command
+  name: (command_name) @keyword.return)
+  (#any-of? @keyword.return "retu" "retur" "return" "fini" "finis" "finish"))
+
+((command
+  name: (command_name) @keyword.exception)
+  (#any-of? @keyword.exception "th" "thr" "thro" "throw"))
+
+((command
+  name: (command_name) @keyword.repeat)
+  (#any-of? @keyword.repeat "brea" "break" "con" "cont" "conti" "contin" "continu" "continue"))
+
+(command_statement
+  defined: (command_name) @function.macro)
+
+(command_statement
+  replacement: (arguments) @string)
+
+(command_attribute
+  name: (attribute_name) @property)
+
+(command_modifier
+  name: (command_name) @keyword.modifier)
+
+(user_command
+  name: (command_name) @function.macro)
+
+; Blocks
+[
+  "if"
+  "elseif"
+  "else"
+  "endif"
+] @keyword.conditional
 
 [
-  (bang)
-  (spread)
-] @punctuation.special
+  "while"
+  "endwhile"
+  "for"
+  "endfor"
+  "in"
+] @keyword.repeat
 
 [
-  (no_option)
-  (inv_option)
-  (default_option)
-  (option_name)
-] @variable.builtin
+  "try"
+  "catch"
+  "finally"
+  "endtry"
+] @keyword.exception
 
 [
-  (scope)
-  "a:"
-  "$"
-] @module
+  "function"
+  "endfunction"
+] @keyword.function
 
-; Commands and user defined commands
 [
-  "let"
-  "unlet"
-  "const"
-  "call"
-  "execute"
-  "normal"
-  "set"
-  "setfiletype"
-  "setlocal"
-  "silent"
-  "echo"
-  "echon"
-  "echohl"
-  "echomsg"
-  "echoerr"
-  "autocmd"
   "augroup"
-  "return"
-  "syntax"
-  "filetype"
-  "source"
-  "lua"
-  "ruby"
-  "perl"
-  "python"
-  "highlight"
-  "command"
-  "delcommand"
-  "comclear"
-  "colorscheme"
-  "scriptencoding"
-  "startinsert"
-  "stopinsert"
-  "global"
-  "runtime"
-  "wincmd"
-  "cnext"
-  "cprevious"
-  "cNext"
-  "tab"
-  "vertical"
-  "leftabove"
-  "aboveleft"
-  "rightbelow"
-  "belowright"
-  "topleft"
-  "botright"
-  (unknown_command_name)
-  "edit"
-  "enew"
-  "find"
-  "ex"
-  "visual"
-  "view"
-  "eval"
-  "sign"
-  "abort"
-  "substitute"
+  "END"
 ] @keyword
-
-(map_statement
-  cmd: _ @keyword)
-
-(keycode) @character.special
-
-(command_name) @function.macro
-
-; Filetype command
-(filetype_statement
-  [
-    "detect"
-    "plugin"
-    "indent"
-    "on"
-    "off"
-  ] @keyword)
-
-; Syntax command
-(syntax_statement
-  (keyword) @string)
-
-(syntax_statement
-  [
-    "enable"
-    "on"
-    "off"
-    "reset"
-    "case"
-    "spell"
-    "foldlevel"
-    "iskeyword"
-    "keyword"
-    "match"
-    "cluster"
-    "region"
-    "clear"
-    "include"
-  ] @keyword)
-
-(syntax_argument
-  name: _ @keyword)
-
-[
-  "<buffer>"
-  "<nowait>"
-  "<silent>"
-  "<script>"
-  "<expr>"
-  "<unique>"
-] @constant.builtin
 
 (augroup_name) @module
 
-(au_event) @constant
+[
+  "range"
+  "abort"
+  "dict"
+  "closure"
+] @keyword
 
-(normal_statement
-  (commands) @constant)
+(heredoc
+  (parameter) @keyword)
 
-; Highlight command
-(hl_attribute
-  key: _ @property
-  val: _ @constant)
+; Highlight groups
+[
+  "clear"
+  "default"
+  "link"
+] @keyword
 
 (hl_group) @type
 
-(highlight_statement
-  [
-    "default"
-    "link"
-    "clear"
-  ] @keyword)
+(hl_key) @property
 
-; Command command
-(command) @string
+(hl_value) @constant
 
-(command_attribute
-  name: _ @property
-  val: (behavior
-    name: _ @constant
-    val: (identifier)? @function)?)
+"NONE" @constant.builtin
 
-; Edit command
-(plus_plus_opt
-  val: _? @constant) @property
+; Syntax
+[
+  "keyword"
+  "match"
+  "region"
+  "cluster"
+  "sync"
+  "list"
+  "include"
+  "case"
+  "spell"
+  "conceal"
+  "foldlevel"
+  "iskeyword"
+  "on"
+  "off"
+  "enable"
+  "manual"
+  "reset"
+  "fromstart"
+  "ccomment"
+  "linecont"
+  "grouphere"
+  "groupthere"
+] @keyword
 
-(plus_cmd
-  "+" @property) @property
+[
+  "minlines"
+  "maxlines"
+  "lines"
+  "linebreaks"
+] @property
 
-; Runtime command
-(runtime_statement
-  (where) @keyword.operator)
+(syntax_argument
+  name: _ @property)
 
-; Colorscheme command
-(colorscheme_statement
-  (name) @string)
+(syntax_region_pattern
+  name: _ @property)
 
-; Scriptencoding command
-(scriptencoding_statement
-  (encoding) @string.special)
+(keyword) @string
 
-; Literals
-(string_literal) @string
-
-(integer_literal) @number
-
-(float_literal) @number.float
-
-(comment) @comment @spell
-
-(line_continuation_comment) @comment @spell
-
-(pattern) @string.special
-
-(pattern_multi) @string.regexp
+(pattern_offset) @string.special
 
 (filename) @string.special.path
 
-(heredoc
-  (body) @string)
+(value) @constant
 
-(heredoc
-  (parameter) @keyword)
+; Mappings
+(map_argument) @constant.builtin
 
-(script
-  (parameter) @keyword)
+(keycode) @character.special
+
+(menu_priority) @number
+
+; Autocommands
+(au_event) @constant
+
+(au_pattern) @string.special
+
+(au_option) @keyword.modifier
+
+; Options
+(option_name) @variable.builtin
+
+(set_value) @string
+
+((set_value) @number
+  (#lua-match? @number "^%d+$"))
+
+((set_item
+  option: (option_name) @variable.builtin
+  value: [
+    (identifier) @function
+    (scoped_identifier
+      (identifier) @function)
+    (field_expression
+      field: (identifier) @function)
+  ])
+  (#any-of? @variable.builtin
+    "tagfunc" "tfu" "completefunc" "cfu" "omnifunc" "ofu" "operatorfunc" "opfunc" "findfunc" "ffu"
+    "thesaurusfunc" "tsrfu" "quickfixtextfunc" "qftf"))
 
 [
   (marker_definition)
   (endmarker)
 ] @label
 
-(literal_dictionary
-  (literal_key) @property)
+[
+  (bang)
+  "%!"
+] @punctuation.special
 
-((scoped_identifier
-  (scope) @_scope
-  .
-  (identifier) @boolean)
-  (#eq? @_scope "v:")
-  (#any-of? @boolean "true" "false"))
+(range) @constant
+
+(pattern) @string.regexp
+
+(replacement) @string
+
+(flags) @character.special
+
+; Literals
+[
+  (string_literal)
+  (interpolated_string)
+] @string
+
+(heredoc
+  (body) @string)
+
+(integer_literal) @number
+
+(float_literal) @number.float
+
+(blob_literal) @number
+
+(literal_key) @property
+
+(spread) @punctuation.special
 
 ; Operators
+; Without their parents: chains like `a .. b .. c` nest deeply, which makes
+; patterns for `binary_operation` slow.
 [
-  "||"
-  "&&"
-  "&"
-  "+"
-  "-"
-  "*"
-  "/"
-  "%"
-  ".."
-  "=="
-  "!="
-  ">"
-  ">="
-  "<"
-  "<="
-  "=~"
-  "!~"
   "="
-  "^="
   "+="
   "-="
   "*="
@@ -300,45 +334,61 @@
   "%="
   ".="
   "..="
-  "<<"
-  "=<<"
-  "->"
-  (match_case)
+  "^="
+  "+"
+  "-"
+  "*"
+  "/"
+  "%"
+  "."
+  ".."
+  "&&"
+  "||"
+  "??"
+  "!"
+  "?"
+  "&"
+  "&vi"
+  "&vim"
+  "=="
+  "==#"
+  "==?"
+  "!="
+  "!=#"
+  "!=?"
+  ">"
+  ">#"
+  ">?"
+  ">="
+  ">=#"
+  ">=?"
+  "<"
+  "<#"
+  "<?"
+  "<="
+  "<=#"
+  "<=?"
+  "=~"
+  "=~#"
+  "=~?"
+  "!~"
+  "!~#"
+  "!~?"
 ] @operator
+
+":" @punctuation.delimiter
+
+(set_item
+  ":" @operator)
 
 [
   "is"
+  "is#"
+  "is?"
   "isnot"
+  "isnot#"
+  "isnot?"
 ] @keyword.operator
-
-; Some characters have different meanings based on the context
-(unary_operation
-  "!" @operator)
-
-(binary_operation
-  "." @operator)
-
-(lua_statement
-  "=" @keyword)
-
-; Punctuation
-[
-  "("
-  ")"
-  "{"
-  "}"
-  "["
-  "]"
-  "#{"
-] @punctuation.bracket
-
-(field_expression
-  "." @punctuation.delimiter)
-
-[
-  ","
-  ":"
-] @punctuation.delimiter
 
 (ternary_expression
   [
@@ -346,17 +396,41 @@
     ":"
   ] @keyword.conditional.ternary)
 
-; Options
-((set_value) @number
-  (#lua-match? @number "^[%d]+(%.[%d]+)?$"))
+; Punctuation
+[
+  "("
+  ")"
+  "["
+  "]"
+  "{"
+  "}"
+  "#{"
+] @punctuation.bracket
 
-(inv_option
-  "!" @operator)
+(interpolation
+  [
+    "{"
+    "%{"
+    "}"
+    "%}"
+  ] @punctuation.special)
 
-(set_item
-  "?" @operator)
+[
+  ","
+  ";"
+  "|"
+] @punctuation.delimiter
 
-((set_item
-  option: (option_name) @_option
-  value: (set_value) @function)
-  (#any-of? @_option "tagfunc" "tfu" "completefunc" "cfu" "omnifunc" "ofu" "operatorfunc" "opfunc"))
+(field_expression
+  "." @punctuation.delimiter)
+
+; The arrows of a method call and of a lambda separate parts of a construct
+"->" @punctuation.delimiter
+
+; Comments
+[
+  (comment)
+  (line_continuation_comment)
+] @spell @comment
+
+(shebang) @keyword.directive
