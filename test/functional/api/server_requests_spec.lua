@@ -39,6 +39,23 @@ describe('server -> client', function()
     assert_alive()
   end)
 
+  it('no crash if peer sends data after invalid msgpack', function()
+    n.exec_lua(function()
+      local pipe = assert(vim.uv.new_pipe())
+      pipe:connect(vim.v.servername)
+      -- Response is never read by the peer, so the pending write keeps the closed stream alive.
+      local req = { 0, 1, 'nvim_eval', { "repeat('x', 10000000)" } }
+      pipe:write(vim.mpack.encode(req))
+      for _ = 1, 2 do
+        vim.wait(100)
+        pipe:write('\xc1')
+      end
+      vim.wait(100)
+      pipe:close()
+    end)
+    assert_alive()
+  end)
+
   describe('simple call', function()
     it('works', function()
       local function on_setup()
