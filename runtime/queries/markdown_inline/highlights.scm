@@ -104,7 +104,7 @@
 
 ; Replace common HTML entities.
 ((entity_reference) @character.special
-  (#eq? @character.special "&nbsp;")
+  (#any-of? @character.special "&nbsp;" "&ensp;" "&emsp;")
   (#set! conceal " "))
 
 ((entity_reference) @character.special
@@ -122,7 +122,3 @@
 ((entity_reference) @character.special
   (#eq? @character.special "&quot;")
   (#set! conceal "\""))
-
-((entity_reference) @character.special
-  (#any-of? @character.special "&ensp;" "&emsp;")
-  (#set! conceal " "))

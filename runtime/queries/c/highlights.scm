@@ -6,7 +6,6 @@
   (preproc_arg) @variable)
 
 [
-  "default"
   "goto"
   "asm"
   "__asm__"
@@ -43,6 +42,7 @@
   "else"
   "case"
   "switch"
+  "default"
 ] @keyword.conditional
 
 [
@@ -67,6 +67,7 @@
   ","
   "."
   "::"
+  "->"
 ] @punctuation.delimiter
 
 "..." @punctuation.special
@@ -93,7 +94,6 @@
   "^"
   "<<"
   ">>"
-  "->"
   "<"
   "<="
   ">="
@@ -148,14 +148,14 @@
 (preproc_defined) @function.macro
 
 ((field_expression
-  (field_identifier) @property) @_parent
-  (#not-has-parent? @_parent template_method function_declarator call_expression))
+  (field_identifier) @variable.member) @_parent
+  (#not-has-parent? @_parent function_declarator call_expression))
 
-(field_designator) @property
+(field_designator) @variable.member
 
-((field_identifier) @property
-  (#has-ancestor? @property field_declaration)
-  (#not-has-ancestor? @property function_declarator))
+((field_identifier) @variable.member
+  (#has-ancestor? @variable.member field_declaration)
+  (#not-has-ancestor? @variable.member function_declarator))
 
 (statement_identifier) @label
 
@@ -190,11 +190,11 @@
   type: _?)
 
 ((identifier) @constant
-  (#lua-match? @constant "^[A-Z][A-Z0-9_]+$"))
+  (#lua-match? @constant "^_*[A-Z][A-Z%d_]+$"))
 
 (preproc_def
   (preproc_arg) @constant
-  (#lua-match? @constant "^[A-Z][A-Z0-9_]+$"))
+  (#lua-match? @constant "^_*[A-Z][A-Z%d_]+$"))
 
 (enumerator
   name: (identifier) @constant)

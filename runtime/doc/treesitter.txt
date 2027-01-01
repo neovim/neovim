@@ -374,11 +374,11 @@ Capture			Meaning ~
 @variable			various variable names
 @variable.builtin		built-in variable names (e.g. `this`, `self`)
 @variable.parameter		parameters of a function
-@variable.parameter.builtin	special parameters (e.g. `_`, `it`)
-@variable.member		object and struct fields
+@variable.parameter.builtin	special parameters (e.g. `it`, or `_` as parameter name)
+@variable.member		object and struct fields (declarations and accesses)
 ------------------------------------------------------------------------------
 @constant		constant identifiers
-@constant.builtin	built-in constant values
+@constant.builtin	built-in constant values (e.g. `nil`, `null`, `undefined`)
 @constant.macro		constants defined by the preprocessor
 ------------------------------------------------------------------------------
 @module			modules or namespaces
@@ -395,7 +395,7 @@ Capture			Meaning ~
 @string.special.url	URIs (e.g. hyperlinks)
 ------------------------------------------------------------------------------
 @character		character literals
-@character.special	special characters (e.g. wildcards)
+@character.special	special characters (e.g. wildcards, or `_` in patterns)
 ------------------------------------------------------------------------------
 @boolean		boolean literals
 @number			numeric literals
@@ -407,40 +407,40 @@ Capture			Meaning ~
 ------------------------------------------------------------------------------
 @attribute		attribute annotations (e.g. Python decorators, Rust lifetimes)
 @attribute.builtin	builtin annotations (e.g. `@property` in Python)
-@property		the key in key/value pairs
+@property		the key in key/value pairs (but not struct fields)
 ------------------------------------------------------------------------------
 @function		function definitions
 @function.builtin	built-in functions
 @function.call		function calls
-@function.macro		preprocessor macros
+@function.macro		preprocessor macros, and Lisp macros that are not special forms
 ------------------------------------------------------------------------------
 @function.method	method definitions
 @function.method.call	method calls
 ------------------------------------------------------------------------------
 @constructor		constructor calls and definitions
-@operator		symbolic operators (e.g. `+`, `*`)
+@operator		symbolic operators (e.g. `+`, `*`, or `<-` for assignment)
 ------------------------------------------------------------------------------
-@keyword		keywords not fitting into specific categories
+@keyword		keywords not fitting into specific categories (e.g. `let`, `var`)
 @keyword.coroutine	keywords related to coroutines (e.g. `go` in Go, `async/await` in Python)
-@keyword.function	keywords that define a function (e.g. `func` in Go, `def` in Python)
-@keyword.operator	operators that are English words (e.g. `and`, `or`)
-@keyword.import		keywords for including or exporting modules (e.g. `import`, `from` in Python)
-@keyword.type		keywords describing namespaces and composite types (e.g. `struct`, `enum`)
-@keyword.modifier	keywords modifying other constructs (e.g. `const`, `static`, `public`)
-@keyword.repeat		keywords related to loops (e.g. `for`, `while`)
+@keyword.function	keywords that define a function (e.g. `func`, `def`, `lambda`)
+@keyword.operator	operators that are English words (e.g. `and`, `or`, `new`)
+@keyword.import		keywords for including or exporting modules (e.g. `import`, `from`, `use`)
+@keyword.type		keywords describing namespaces and composite types (e.g. `struct`, `module`)
+@keyword.modifier	keywords modifying other constructs (e.g. `static`, or `const` for types)
+@keyword.repeat		keywords related to loops (e.g. `for`, `while`, `break`, `continue`)
 @keyword.return		keywords like `return` and `yield`
-@keyword.debug		keywords related to debugging
+@keyword.debug		keywords related to debugging (e.g. `assert`, `debugger`)
 @keyword.exception	keywords related to exceptions (e.g. `throw`, `catch`)
 ------------------------------------------------------------------------------
-@keyword.conditional	keywords related to conditionals (e.g. `if`, `else`)
+@keyword.conditional	keywords related to conditionals (e.g. `if`, `else`, `switch`, `case`)
 @keyword.conditional.ternary	ternary operator (e.g. `?`, `:`)
 ------------------------------------------------------------------------------
 @keyword.directive	various preprocessor directives and shebangs
 @keyword.directive.define	preprocessor definition directives
 ------------------------------------------------------------------------------
-@punctuation.delimiter	delimiters (e.g. `;`, `.`, `,`)
+@punctuation.delimiter	delimiters (e.g. `;`, `.`, `,`, `::`, or `->` for return types)
 @punctuation.bracket	brackets (e.g. `()`, `{}`, `[]`)
-@punctuation.special	special symbols (e.g. `{}` in string interpolation)
+@punctuation.special	special symbols (e.g. `{}` in string interpolation, `{{ }}` in templates)
 ------------------------------------------------------------------------------
 @comment		line and block comments
 @comment.documentation	comments documenting code
