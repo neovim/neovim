@@ -55,7 +55,11 @@
 
 ((parameters
   (identifier) @number)
-  (#match? @number "^[-+]?[0-9]+(.[0-9]+)?$"))
+  (#lua-match? @number "^[-+]?%d+$"))
+
+((parameters
+  (identifier) @number)
+  (#lua-match? @number "^[-+]?%d+%.%d+$"))
 
 ((program
   .
