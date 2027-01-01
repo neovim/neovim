@@ -38,7 +38,7 @@
 --     because gen() is too slow (~1 min) to run in per-commit CI.
 --   * ts_node_to_html() is the core function used by gen() to traverse the document tree and produce HTML.
 --   * visit_validate() is the core function used by validate().
---   * Files in `new_layout` will be generated with a "flow" layout instead of preformatted/fixed-width layout.
+--   * Files in `old_layout` will be generated with a preformatted/fixed-width layout instead of a "flow" layout.
 --
 local pending_urls = 0
 local tagmap = nil ---@type table<string, string>
@@ -73,79 +73,77 @@ local spell_punc = {
 
 local M = {}
 
--- These files are generated with "flow" layout (non fixed-width, wrapped text paragraphs).
--- All other files are "legacy" files which require fixed-width layout.
-local new_layout = {
-  ['api-ui-events.txt'] = true,
-  ['api.txt'] = true,
-  ['channel.txt'] = true,
-  ['deprecated.txt'] = true,
-  ['dev.txt'] = true,
-  ['dev_arch.txt'] = true,
-  ['dev_style.txt'] = true,
-  ['dev_test.txt'] = true,
-  ['dev_theme.txt'] = true,
-  ['dev_tools.txt'] = true,
-  ['dev_vimpatch.txt'] = true,
-  ['diagnostic.txt'] = true,
-  ['digraph.txt'] = true,
-  ['faq.txt'] = true,
-  ['fold.txt'] = true,
-  ['ft_hare.txt'] = true,
-  ['ft_ps1.txt'] = true,
-  ['ft_raku.txt'] = true,
-  ['ft_rust.txt'] = true,
-  ['gui.txt'] = true,
-  ['health.txt'] = true,
-  ['help.txt'] = true,
-  ['helphelp.txt'] = true,
-  ['if_perl.txt'] = true,
-  ['index.txt'] = true,
-  ['intro.txt'] = true,
-  ['job_control.txt'] = true,
-  ['l10n-arabic.txt'] = true,
-  ['l10n-russian.txt'] = true,
-  ['l10n-vietnamese.txt'] = true,
-  ['lsp.txt'] = true,
-  ['lua-async.txt'] = true,
-  ['lua-bit.txt'] = true,
-  ['lua-guide.txt'] = true,
-  ['lua-plugin.txt'] = true,
-  ['lua.txt'] = true,
-  ['luaref.txt'] = true,
-  ['luvref.txt'] = true,
-  ['mlang.txt'] = true,
-  ['news-0.10.txt'] = true,
-  ['news-0.11.txt'] = true,
-  ['news-0.12.txt'] = true,
-  ['news-0.13.txt'] = true,
-  ['news-0.9.txt'] = true,
-  ['news.txt'] = true,
-  ['nvim.txt'] = true,
-  ['pack.txt'] = true,
-  ['pattern.txt'] = true,
-  ['pi_gzip.txt'] = true,
-  ['pi_paren.txt'] = true,
-  ['pi_spec.txt'] = true,
-  ['pi_tutor.txt'] = true,
-  ['plugins.txt'] = true,
-  ['provider.txt'] = true,
-  ['recover.txt'] = true,
-  ['remote.txt'] = true,
-  ['remote_plugin.txt'] = true,
-  ['repeat.txt'] = true,
-  ['rileft.txt'] = true,
-  ['scroll.txt'] = true,
-  ['starting.txt'] = true,
-  ['support.txt'] = true,
-  ['terminal.txt'] = true,
-  ['treesitter.txt'] = true,
-  ['tui.txt'] = true,
-  ['ui.txt'] = true,
-  ['usr_toc.txt'] = true,
-  ['various.txt'] = true,
-  ['vim_diff.txt'] = true,
-  ['zip.txt'] = true,
+-- "Legacy" files which require fixed-width layout.
+-- All other files are generated with "flow" layout (non fixed-width, wrapped text paragraphs).
+local old_layout = {
+  ['autocmd.txt'] = true,
+  ['change.txt'] = true,
+  ['cmdline.txt'] = true,
+  ['diff.txt'] = true,
+  ['editing.txt'] = true,
+  ['filetype.txt'] = true,
+  ['ft_ada.txt'] = true,
+  ['ft_sql.txt'] = true,
+  ['if_pyth.txt'] = true,
+  ['if_ruby.txt'] = true,
+  ['indent.txt'] = true,
+  ['insert.txt'] = true,
+  ['l10n-hebrew.txt'] = true,
+  ['map.txt'] = true,
+  ['mbyte.txt'] = true,
+  ['message.txt'] = true,
+  ['motion.txt'] = true,
+  ['options.txt'] = true,
+  ['pi_tar.txt'] = true,
+  ['quickfix.txt'] = true,
+  ['quickref.txt'] = true,
+  ['sign.txt'] = true,
+  ['spell.txt'] = true,
+  ['syntax.txt'] = true,
+  ['tabpage.txt'] = true,
+  ['tagsrch.txt'] = true,
+  ['tips.txt'] = true,
+  ['uganda.txt'] = true,
+  ['undo.txt'] = true,
+  ['userfunc.txt'] = true,
+  ['usr_01.txt'] = true,
+  ['usr_02.txt'] = true,
+  ['usr_03.txt'] = true,
+  ['usr_04.txt'] = true,
+  ['usr_05.txt'] = true,
+  ['usr_06.txt'] = true,
+  ['usr_07.txt'] = true,
+  ['usr_08.txt'] = true,
+  ['usr_09.txt'] = true,
+  ['usr_10.txt'] = true,
+  ['usr_11.txt'] = true,
+  ['usr_12.txt'] = true,
+  ['usr_20.txt'] = true,
+  ['usr_21.txt'] = true,
+  ['usr_22.txt'] = true,
+  ['usr_23.txt'] = true,
+  ['usr_24.txt'] = true,
+  ['usr_25.txt'] = true,
+  ['usr_26.txt'] = true,
+  ['usr_27.txt'] = true,
+  ['usr_28.txt'] = true,
+  ['usr_29.txt'] = true,
+  ['usr_30.txt'] = true,
+  ['usr_31.txt'] = true,
+  ['usr_32.txt'] = true,
+  ['usr_40.txt'] = true,
+  ['usr_41.txt'] = true,
+  ['usr_42.txt'] = true,
+  ['usr_43.txt'] = true,
+  ['usr_44.txt'] = true,
+  ['usr_45.txt'] = true,
+  ['vi_diff.txt'] = true,
+  ['vimeval.txt'] = true,
+  ['vimfn.txt'] = true,
+  ['vimscript.txt'] = true,
+  ['visual.txt'] = true,
+  ['vvars.txt'] = true,
+  ['windows.txt'] = true,
 }
 
 -- Map of new-page:old-page, to redirect renamed pages.
@@ -213,9 +211,28 @@ local function url_encode(s)
   )
 end
 
-local function to_heading_tag(text)
-  -- Prepend "_" to avoid conflicts with actual :help tags.
-  return text and string.format('_%s', vim.fn.tolower((text:gsub('%s+', '-')))) or 'unknown'
+--- Gets a unique anchor for a heading. Repeated headings are prefixed with the name of the parent
+--- heading, and get a "-2", "-3", … suffix if that is not enough.
+---@param text string
+---@param parent string? Name of the parent heading.
+---@param anchors table<string, true> Anchors of the previous headings on the page.
+---@return string
+local function to_heading_tag(text, parent, anchors)
+  local function anchor(name)
+    -- Prepend "_" to avoid conflicts with actual :help tags.
+    return ('_%s'):format(vim.fn.tolower((name:gsub('%s+', '-'))))
+  end
+  local name = anchor(text)
+  if anchors[name] and parent then
+    name = anchor(('%s %s'):format(parent, text))
+  end
+  local tag, n = name, 1
+  while anchors[tag] do
+    n = n + 1
+    tag = ('%s-%d'):format(name, n)
+  end
+  anchors[tag] = true
+  return tag
 end
 
 local function is_blank(s)
@@ -310,9 +327,23 @@ local function get_helppage_html(f, with_extension)
   return (f:gsub('%.txt$', '')) .. (with_extension and '.html' or '/')
 end
 
---- Removes the common indent level, after expanding tabs to 8 spaces.
+--- Replaces tabs with spaces (tabstop 8).
+--- @param s string
+--- @return string
+local function expand_tabs(s)
+  local col = 0
+  return (
+    s:gsub('[^\128-\191][\128-\191]*', function(c)
+      local w = c == '\t' and 8 - col % 8 or 1
+      col = c == '\n' and 0 or col + w
+      return c == '\t' and (' '):rep(w) or c
+    end)
+  )
+end
+
+--- Removes the common indent level, after expanding tabs to spaces.
 local function trim_indent(s)
-  return (vim.text.indent(0, s, { expandtab = 8 }))
+  return (vim.text.indent(0, expand_tabs(s)))
 end
 
 --- Gets the display column (tabstop 8) where `node` starts.
@@ -320,11 +351,7 @@ end
 --- @param bufnr integer
 local function get_col(node, bufnr)
   local row, col = node:range()
-  local w = 0
-  for c in vim.fn.getbufline(bufnr, row + 1)[1]:sub(1, col):gmatch('[^\128-\191][\128-\191]*') do
-    w = c == '\t' and (w + 8 - w % 8) or (w + 1)
-  end
-  return w
+  return vim.fn.strchars(expand_tabs(vim.fn.getbufline(bufnr, row + 1)[1]:sub(1, col)))
 end
 
 --- Splits the named children of `node` into cells (tab-delimited).
@@ -373,7 +400,15 @@ local function get_table(block, bufnr)
     if is_sep and in_body then
       rows[#rows + 1] = {}
     elseif row and #row == 1 and in_body then
-      vim.list_extend(last[#last], row[1]) -- Wrapped line continues last cell.
+      -- Wrapped line continues last cell. Keep the tags of the row at the end.
+      local cell = last[#last]
+      local i_tags = #cell + 1
+      while i_tags > 1 and cell[i_tags - 1]:type() == 'tag' do
+        i_tags = i_tags - 1
+      end
+      for j, node in ipairs(row[1]) do
+        table.insert(cell, i_tags + j - 1, node)
+      end
     elseif row then
       rows[#rows + 1] = row
     end
@@ -412,7 +447,7 @@ local function getws(node, bufnr, conceal)
     return leading_ws
   end
 
-  -- TODO: Remove `conceal` when all docs are in `new_layout`.
+  -- TODO: Remove `conceal` when `old_layout` is empty.
   local n = 0
   local sib = node:prev_named_sibling()
   while sib and select(3, sib:range()) == line1 do
@@ -502,6 +537,26 @@ end
 local function get_heading_name(node, bufnr)
   local heading = first(node, 'heading')
   return heading and trim(vim.treesitter.get_node_text(heading, bufnr):gsub('%*.*%*', '')) or ''
+end
+
+--- Gets the name of the parent of a heading, e.g. the h2 before an h3.
+---@param heading TSNode
+---@param bufnr integer
+---@return string?
+local function get_parent_heading_name(heading, bufnr)
+  local sections = 0
+  local node = heading:parent()
+  while node do
+    if node:type() == 'section' then
+      sections = sections + 1
+      if sections == 2 then
+        -- (section (block (line (h1 …))) …)
+        local name = get_heading_name(node:named_child(0):named_child(0):named_child(0), bufnr)
+        return name ~= '' and name or nil
+      end
+    end
+    node = node:parent()
+  end
 end
 
 --- Gets the title: the first h1, if only the first two lines, blank lines, and "noise" lines (see
@@ -737,7 +792,7 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
     end
 
     -- Generate an anchor id from the heading text.
-    local tagname = to_heading_tag(hname)
+    local tagname = to_heading_tag(hname, get_parent_heading_name(root, opt.buf), opt.anchors)
     if node_name == 'h1' or #headings == 0 then
       ---@type nvim.gen_help_html.heading
       local heading = { name = hname, subheadings = {}, tag = tagname }
@@ -749,7 +804,12 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
       )
     end
     local el = node_name == 'h1' and 'h2' or 'h3'
-    return ('<%s id="%s" class="help-heading">%s</%s>\n'):format(el, tagname, trimmed, el)
+    return ('<%s id="%s" class="help-heading">%s</%s>\n'):format(
+      el,
+      html_esc(tagname):gsub('"', '&quot;'),
+      trimmed,
+      el
+    )
   elseif node_name == 'h4' then
     return tag_heading(ws() .. parts[1], table.concat(parts, '', 2))
   elseif node_name == 'heading' then
@@ -817,10 +877,12 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
       and vim.list_contains({ 'column_heading', 'h1', 'h2', 'h3' }, root:child(0):type())
     return string.format('%s%s', div and trim(text) or text, div and '' or '\n')
   elseif node_name == 'line_li' then
-    local numli = node_text(assert(first(root, 'prefix'))):match('%d') -- Numbered listitem?
-    local cssclass = numli and 'help-li-num' or 'help-li'
+    local num = node_text(assert(first(root, 'prefix'))):match('%d+') -- Numbered listitem?
+    local cssclass = num and 'help-li-num' or 'help-li'
+    -- Set the number explicitly: a list can be interrupted, e.g. by a paragraph or codeblock.
+    local counter = num and ('counter-reset: my-li-counter %d;'):format(tonumber(num) - 1) or ''
 
-    return ('<div class="%s" style="%s">%s</div>'):format(cssclass, li_margin, text)
+    return ('<div class="%s" style="%s%s">%s</div>'):format(cssclass, li_margin, counter, text)
   elseif node_name == 'taglink' or node_name == 'optionlink' then
     local helppage, tagname, ignored = validate_link(root, opt.buf, opt.fname)
     if ignored or not helppage then
@@ -844,7 +906,7 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
     if is_blank(text) then
       return ''
     end
-    local code = trim(trim_indent(text), 2)
+    local code = html_esc(trim(trim_indent(node_text()), 2))
     local lang = root:prev_named_sibling() -- (language)
     return lang
         and ('<pre><code class="language-%s">%s</code></pre>'):format(node_text(lang, false), code)
@@ -1015,7 +1077,7 @@ local function gen_one_html(fname, text, to_fname, old, commit)
           0,
           tree,
           headings,
-          { buf = buf, old = old, fname = fname, to_fname = to_fname, title = title },
+          { buf = buf, old = old, fname = fname, to_fname = to_fname, title = title, anchors = {} },
           stats
         )
       )
@@ -1124,6 +1186,7 @@ function M._test()
     'a\n        \n   b\n c\n d\n e\n',
     trim_indent('     a\n             \n        b\n      c\n      d\n      e\n')
   )
+  eq('|   ü       b\n+-  c', trim_indent('    |\tü\tb\n    +-\tc'))
 
   print('all tests passed.\n')
 end
@@ -1185,10 +1248,10 @@ local print_css = [[
   pre, code, .old-help-para { font-family: ui-monospace, Menlo, Consolas, monospace; }
   pre, .old-help-para { font-size: 9pt; white-space: pre-wrap; tab-size: 8; }
   pre { background: #f4f4f4; padding: 0.4em 0.6em; break-inside: avoid; }
-  .help-para, .old-help-para { margin: 0.6em 0; counter-reset: li; }
+  .help-para, .old-help-para { margin: 0.6em 0; }
   .help-li, .help-li-num { display: list-item; margin-left: 1.5em; }
   .help-li-num { list-style: none; }
-  .help-li-num::before { counter-increment: li; content: counter(li) ". "; margin-left: -1em; }
+  .help-li-num::before { counter-increment: my-li-counter; content: counter(my-li-counter) ". "; margin-left: -1em; }
   .help-tag, .help-tag-right { color: #0a6b52; }
   .help-tag-right { float: right; }
   .help-tag-heading { display: flow-root; }
@@ -1321,7 +1384,7 @@ function M.gen(output_format, help_dir, to_dir, include, commit, parser_path)
     local to_fname = ('%s/%s'):format(to_dir, get_helppage_html(helpfile, true))
 
     local converted_help, stats, main =
-      gen_one_html(f, nil, to_fname, not new_layout[helpfile], commit or '?')
+      gen_one_html(f, nil, to_fname, old_layout[helpfile] or false, commit or '?')
     if output_format == 'print' then
       chapters[#chapters + 1] = ('<section class="chapter">\n%s\n</section>'):format(main)
     else
