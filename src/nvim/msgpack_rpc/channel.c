@@ -219,7 +219,7 @@ static size_t receive_msgpack(RStream *stream, const char *rbuf, size_t c, void 
   DLOG("ch %" PRIu64 ": parsing %zu bytes from msgpack Stream: %p",
        channel->id, c, (void *)stream);
 
-  if (c > 0) {
+  if (c > 0 && !unpacker_closed(channel->rpc.unpacker)) {
     Unpacker *p = channel->rpc.unpacker;
     p->read_ptr = rbuf;
     p->read_size = c;
