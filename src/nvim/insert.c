@@ -2714,7 +2714,7 @@ int stuff_inserted(int c, int count, int no_esc)
   return OK;
 }
 
-String get_last_insert(void)
+static String get_last_insert(void)
   FUNC_ATTR_PURE
 {
   return last_insert.data == NULL ? NULL_STRING : (String){
@@ -2723,9 +2723,10 @@ String get_last_insert(void)
   };
 }
 
-// Get last inserted string, and remove trailing <Esc>.
-// Returns pointer to allocated memory (must be freed) or NULL.
-char *get_last_insert_save(void)
+/// Get last inserted string, and remove trailing <Esc>.
+/// K_SPECIAL in the string is escaped, unless "unescape" is true.
+/// Returns pointer to allocated memory (must be freed) or NULL.
+char *get_last_insert_save(bool unescape)
 {
   String insert = get_last_insert();
 
@@ -2736,6 +2737,10 @@ char *get_last_insert_save(void)
   char *s = xmemdupz(insert.data, insert.size);
   if (insert.size > 0 && s[insert.size - 1] == ESC) {  // remain trailing ESC
     s[--insert.size] = NUL;
+  }
+
+  if (unescape) {
+    vim_unescape_ks(s);
   }
   return s;
 }

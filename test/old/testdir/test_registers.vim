@@ -349,6 +349,39 @@ func Test_last_used_exec_reg()
   enew!
 endfunc
 
+func Test_last_insert_reg_with_k_special_bytes()
+  new
+
+  let s = '##一$$…%%ě??π!!'
+  call feedkeys($"i:let a ..= '{s}'\<CR>\<Esc>", 'xt')
+  call assert_equal($":let a ..= '{s}'\n", @.)
+  call assert_equal($":let a ..= '{s}'\n", getreg('.'))
+  call assert_equal($"\nType Name Content\n  c  \".   :let a ..= '{s}'^@",
+        \ execute(':register .'))
+
+  let a = '&'
+  call feedkeys("3@.", 'tx')
+  call assert_equal($'&{s}{s}{s}', a)
+
+  call feedkeys("i\<C-A>\<C-A>\<C-A>\<C-A>\<Esc>", 'tx')
+  call assert_equal([$":let a ..= '{s}'"]->repeat(5) + [''], getline(1, '$'))
+
+  for c in ['π', 'ě']
+    %delete _
+    call setline(1, ['foobar'])
+    call feedkeys($'gg0r{c}', 'xt')
+    call assert_equal(c, @.)
+    call assert_equal(c, getreg('.'))
+    call assert_equal($"\nType Name Content\n  c  \".   {c}",
+          \ execute(':register .'))
+
+    call feedkeys("A\<C-A>\<C-A>\<C-A>\<C-A>\<Esc>", 'tx')
+    call assert_equal([$'{c}oobar{c}{c}{c}{c}'], getline(1, '$'))
+  endfor
+
+  bwipe!
+endfunc
+
 func Test_get_register()
   enew
   edit Xfile1
