@@ -18,6 +18,7 @@
 #include "nvim/main.h"
 #include "nvim/option_vars.h"
 #include "nvim/os/signal.h"
+#include "nvim/ui_client.h"
 
 #ifdef SIGPWR
 # include "nvim/memline.h"
@@ -238,8 +239,10 @@ static void on_signal(SignalWatcher *handle, int signum, void *data)
 #endif
 #ifdef SIGTSTP
   case SIGTSTP:
-    if (p_awa) {
-      autowrite_all();
+    if (ui_client_channel_id) {
+      ui_client_suspend();  // Client: delegate 'autowriteall' to the server.
+    } else if (p_awa) {
+      autowrite_all();  // Server: perform 'autowriteall'.
     }
     break;
 #endif

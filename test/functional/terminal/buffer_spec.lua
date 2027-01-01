@@ -661,39 +661,24 @@ describe(':terminal buffer', function()
     skip(fn.executable('fish') == 0, 'missing "fish" command')
 
     local screen = Screen.new(50, 7)
-    screen:add_extra_attr_ids({
-      [100] = {
-        foreground = Screen.colors.NvimDarkGrey2,
-        background = Screen.colors.NvimLightGrey2,
-      },
-      [101] = {
-        foreground = Screen.colors.NvimLightGrey4,
-        background = Screen.colors.NvimLightGrey2,
-      },
-      [102] = {
-        foreground = Screen.colors.NvimDarkGrey2,
-        background = Screen.colors.NvimLightGrey4,
-      },
-    })
-    command('set shell=fish termguicolors')
-    command(('terminal %s -u NONE -i NONE'):format(fn.shellescape(nvim_prog)))
+    -- Stop fish ($PPID) first, so that it does not see its child stop. "true" prevents exec.
+    local cmd = [[sh -c 'echo started; kill -s STOP $PPID $$; echo resumed; read _'; true]]
+    fn.jobstart({ 'fish', '-c', cmd }, { term = true })
     command('startinsert')
-    local s0 = [[
-      {100:^                                                  }|
-      {101:~                                                 }|*3
-      {102:[No Name]                       0,0-1          All}|
-      {100:                                                  }|
-      {5:-- TERMINAL --}                                    |
-    ]]
-    screen:expect(s0)
-    feed('<C-Z>')
     screen:expect([[
-                                                        |*5
+      started                                           |
+                                                        |*4
       ^[Process suspended]                               |
       {5:-- TERMINAL --}                                    |
     ]])
     feed('<Space>')
-    screen:expect(s0)
+    screen:expect([[
+      started                                           |
+      resumed                                           |
+      ^                                                  |
+                                                        |*3
+      {5:-- TERMINAL --}                                    |
+    ]])
   end)
 
   it('term_close() use-after-free #4393', function()
