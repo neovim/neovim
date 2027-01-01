@@ -167,6 +167,17 @@ void ui_client_detach(void)
   ui_client_attached = false;
 }
 
+/// Delegates :suspend to the server, which will then send the "suspend" UI event.
+void ui_client_suspend(void)
+{
+  if (!ui_client_attached) {
+    return;  // Not started, or already suspending.
+  }
+  MAXSIZE_TEMP_ARRAY(args, 1);
+  ADD_C(args, STATIC_CSTR_AS_OBJ("suspend"));
+  rpc_send_event(ui_client_channel_id, "nvim_command", args);
+}
+
 /// Sets `addr` (nvim_chan_set) on the server: the address this client connected to, e.g. a tunnel
 /// to the server. :restart sends it back, so the UI reconnects through it.
 static void set_chan_addr(const char *addr)

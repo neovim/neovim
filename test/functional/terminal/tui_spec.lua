@@ -116,6 +116,14 @@ describe('TUI', function()
     screen:expect(s1)
 
     if not is_os('win') then
+      -- SIGTSTP (sent to the TUI process) acts like :suspend.
+      feed_data('lua vim.uv.kill(vim.uv.os_getppid(), "sigtstp")\r')
+      screen:expect({ any = vim.pesc('[Suspended]^') })
+      feed_data('\r')
+      screen:expect({ any = vim.pesc('[No Name]') })
+      feed_data('ifoo')
+      screen:expect({ any = vim.pesc('foo^') })
+
       -- No-op without job control, because nothing can resume Nvim. #41416
       clear()
       screen = tt.setup_child_nvim({
