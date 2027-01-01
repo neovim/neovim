@@ -25,7 +25,7 @@ have some elements ("widgets") presented by the UI itself rather than by Nvim
 Call |nvim_ui_attach()| to tell Nvim that your program wants to draw the Nvim
 screen grid with a size of width × height cells. This is typically done by an
 embedder at startup (see |ui-startup|), but UIs can also connect to a running
-Nvim instance and invoke nvim_ui_attach(). The `options` parameter is a map
+Nvim instance and invoke |nvim_ui_attach()|. The `options` parameter is a map
 with these (optional) keys:
 
 							*ui-rgb*
@@ -165,6 +165,7 @@ The following UI events are always emitted, and describe global state of
 the editor.
 
 ["set_title", title] ~
+
 ["set_icon", icon] ~
 	Set the window title, and icon (minimized) window title, respectively.
 	In windowing systems not distinguishing between the two, "set_icon"
@@ -243,12 +244,14 @@ the editor.
 	separate modes.
 
 ["mouse_on"] ~
+
 ["mouse_off"] ~
 	'mouse' was enabled/disabled in the current editor mode. Useful for
 	a terminal UI, or embedding into an application where Nvim mouse would
 	conflict with other usages of the mouse. Other UI:s may ignore this event.
 
 ["busy_start"] ~
+
 ["busy_stop"] ~
 	Indicates to the UI that it must stop rendering the cursor. This event
 	is misnamed and does not actually have anything to do with busyness.
@@ -288,6 +291,7 @@ the editor.
 	The menu mappings changed.
 
 ["bell"] ~
+
 ["visual_bell"] ~
 	Notify the user with an audible or visual bell, respectively.
 
@@ -449,8 +453,7 @@ numerical highlight ids to the actual attributes.
 	Note that dst and src share a common region.
 
 	If `rows` is bigger than 0, move a rectangle in the SR up, this can
-	happen while scrolling down.
->
+	happen while scrolling down. >
 		+-------------------------+
 		| (clipped above SR)      |            ^
 		|=========================| dst_top    |
@@ -462,8 +465,7 @@ numerical highlight ids to the actual attributes.
 		+=========================+ src_bot
 <
 	If `rows` is less than zero, move a rectangle in the SR down, this can
-	happen while scrolling up.
->
+	happen while scrolling up. >
 		+=========================+ src_top
 		| src (invalid)           |            |
 		|------------------------ | dst_top    |
@@ -508,7 +510,9 @@ is not active. New UIs should implement |ui-linegrid| instead.
 	position.
 
 ["update_fg", color] ~
+
 ["update_bg", color] ~
+
 ["update_sp", color] ~
 	Set the default foreground, background and special colors
 	respectively.
@@ -557,8 +561,7 @@ is not active. New UIs should implement |ui-linegrid| instead.
 	Note that dst and src share a common region.
 
 	If count is bigger than 0, move a rectangle in the SR up, this can
-	happen while scrolling down.
->
+	happen while scrolling down. >
 		+-------------------------+
 		| (clipped above SR)      |            ^
 		|=========================| dst_top    |
@@ -570,8 +573,7 @@ is not active. New UIs should implement |ui-linegrid| instead.
 		+=========================+ src_bot
 <
 	If count is less than zero, move a rectangle in the SR down, this can
-	happen while scrolling up.
->
+	happen while scrolling up. >
 		+=========================+ src_top
 		| src (cleared)           |            |
 		|------------------------ | dst_top    |
@@ -771,10 +773,11 @@ Activated by the `ext_tabline` |ui-option|.
 ["tabline_update", curtab, tabs, curbuf, buffers] ~
 	Tabline was updated. UIs should present this data in a custom tabline
 	widget. Note: options `curbuf` + `buffers` were added in API7.
-	curtab:   Current Tabpage
-	tabs:     List of Dicts [{ "tab": Tabpage, "name": String }, ...]
-	curbuf:   Current buffer handle.
-	buffers:  List of Dicts [{ "buffer": buffer handle, "name": String}, ...]
+	- `curtab`:   Current Tabpage
+	- `tabs`:     List of Dicts [{ "tab": Tabpage, "name": String }, ...]
+	- `curbuf`:   Current buffer handle.
+	- `buffers`:  List of Dicts [{ "buffer": buffer handle, "name": String},
+	  ...]
 
 ==============================================================================
 Cmdline Events							   *ui-cmdline*
@@ -787,30 +790,17 @@ For command-line 'wildmenu' UI events, activate |ui-popupmenu|.
 ["cmdline_show", content, pos, firstc, prompt, indent, level, hl_id] ~
 	Triggered when the cmdline is displayed or changed.
 
-	content
-	    Array of `[attr_id, text_chunk, hl_id]` tuples, building up the
-	    cmdline text of chunks with different highlights.
-
-	pos
-	    Position of the cursor in the cmdline (byte offset).
-
-	firstc
-	    Character preceding the cmdline content (|getcmdtype()|).
-
-	prompt
-	    String preceding the cmdline content when an |input()| prompt is
-	    active, false otherwise. Highlighted with `hl_id`.
-
-	indent
-	    Number of spaces the content should be indented.
-
-	level
-	    Number indicating the cmdline recursion level. Incremented by
-	    e.g |c_CTRL-R_=|, prompts or a commandline invoked from the
-	    |cmdline-window|.
-
-	hl_id
-	    Highlight group ID of the prompt, -1 with no active prompt.
+	- `content`: Array of `[attr_id, text_chunk, hl_id]` tuples, building up
+	  the cmdline text of chunks with different highlights.
+	- `pos`: Position of the cursor in the cmdline (byte offset).
+	- `firstc`: Character preceding the cmdline content (|getcmdtype()|).
+	- `prompt`: String preceding the cmdline content when an |input()| prompt
+	  is active, false otherwise. Highlighted with `hl_id`.
+	- `indent`: Number of spaces the content should be indented.
+	- `level`: Number indicating the cmdline recursion level. Incremented by
+	  e.g |c_CTRL-R_=|, prompts or a commandline invoked from the
+	  |cmdline-window|.
+	- `hl_id`: Highlight group ID of the prompt, -1 with no active prompt.
 
 ["cmdline_pos", pos, level] ~
 	Change the cursor position in the cmdline.
@@ -959,7 +949,6 @@ must handle.
 	Sent when |:messages| or |g<| command is invoked. History is sent as a
 	list of entries, where each entry is a `[kind, content, append]` tuple.
 
-	prev_cmd
-	    True when sent with |g<| command, false with |:messages|.
+	- `prev_cmd`: True when sent with |g<| command, false with |:messages|.
 
  vim:tw=78:ts=8:noet:ft=help:norl:

@@ -57,30 +57,25 @@ convenient to use from Lua.
 ==============================================================================
 Using Lua                                                  *lua-guide-using-Lua*
 
-To run Lua code from the Nvim command line, use the |:lua| command:
->vim
+To run Lua code from the Nvim command line, use the |:lua| command: >vim
     :lua print("Hello!")
 <
 Note: each |:lua| command has its own scope and variables declared with the
-local keyword are not accessible outside of the command. This won't work:
->vim
+local keyword are not accessible outside of the command. This won't work: >vim
     :lua local foo = 1
     :lua print(foo)
     " prints "nil" instead of "1"
 <
 You can also use `:lua=`, which is equivalent to `:lua vim.print(...)`, to
-conveniently check the value of a variable or a table:
->vim
+conveniently check the value of a variable or a table: >vim
     :lua =package
 <
 To run a Lua script in an external file, you can use the |:source| command
-exactly like for a Vimscript file:
->vim
+exactly like for a Vimscript file: >vim
     :source ~/programs/baz/myluafile.lua
 <
 Finally, you can include Lua code in a Vimscript file by putting it inside a
-|:lua-heredoc| block:
->vim
+|:lua-heredoc| block: >vim
     lua << EOF
       local tbl = {1, 2, 3}
       for k, v in ipairs(tbl) do
@@ -122,8 +117,7 @@ If you want to load Lua files on demand, you can place them in the `lua/`
 directory in your 'runtimepath' and load them with `require`. (This is the
 Lua equivalent of Vimscript's |autoload| mechanism.)
 
-Let's assume you have the following directory structure:
->
+Let's assume you have the following directory structure: >
     ~/.config/nvim
     |-- after/
     |-- ftplugin/
@@ -136,14 +130,12 @@ Let's assume you have the following directory structure:
     |-- syntax/
     |-- init.vim
 <
-Then the following Lua code will load `myluamodule.lua`:
->lua
+Then the following Lua code will load `myluamodule.lua`: >lua
     require("myluamodule")
 <
 Note the absence of a `.lua` extension.
 
-Similarly, loading `other_modules/anothermodule.lua` is done via
->lua
+Similarly, loading `other_modules/anothermodule.lua` is done via >lua
     require('other_modules/anothermodule')
     -- or
     require('other_modules.anothermodule')
@@ -152,15 +144,13 @@ Note how "submodules" are just subdirectories; the `.` is equivalent to the
 path separator `/` (even on Windows).
 
 A folder containing an |init.lua| file can be required directly, without
-having to specify the name of the file:
->lua
+having to specify the name of the file: >lua
     require('other_modules') -- loads other_modules/init.lua
 <
 Requiring a nonexistent module or a module which contains syntax errors aborts
 the currently executing script. `pcall()` may be used to catch such errors. The
 following example tries to load the `module_with_error` and only calls one of
-its functions if this succeeds and prints an error message otherwise:
->lua
+its functions if this succeeds and prints an error message otherwise: >lua
     local ok, mymod = pcall(require, 'module_with_error')
     if not ok then
       print("Module had an error")
@@ -172,8 +162,7 @@ In contrast to |:source|, |require()| not only searches through all `lua/` direc
 under 'runtimepath', it also caches the module on first use. Calling
 `require()` a second time will therefore _not_ execute the script again and
 instead return the cached file. To rerun the file, you need to remove it from
-the cache manually first:
->lua
+the cache manually first: >lua
     package.loaded['myluamodule'] = nil
     require('myluamodule')    -- read and execute the module again from disk
 <
@@ -189,22 +178,19 @@ All Vim commands and functions are accessible from Lua.
 ------------------------------------------------------------------------------
 Vim commands                                            *lua-guide-vim-commands*
 
-To run an arbitrary Vim command from Lua, pass it as a string to |vim.cmd()|:
->lua
+To run an arbitrary Vim command from Lua, pass it as a string to
+|vim.cmd()|: >lua
     vim.cmd("colorscheme habamax")
 <
-Note that special characters will need to be escaped with backslashes:
->lua
+Note that special characters will need to be escaped with backslashes: >lua
     vim.cmd("%s/\\Vfoo/bar/g")
 <
 An alternative is to use a literal string (see |lua-literal|) delimited by
-double brackets `[[ ]]` as in
->lua
+double brackets `[[ ]]` as in >lua
     vim.cmd([[%s/\Vfoo/bar/g]])
 <
 Another benefit of using literal strings is that they can be multiple lines;
-this allows you to pass multiple commands to a single call of |vim.cmd()|:
->lua
+this allows you to pass multiple commands to a single call of |vim.cmd()|: >lua
     vim.cmd([[
       highlight Error guibg=red
       highlight link Warning Error
@@ -214,8 +200,7 @@ This is the converse of |:lua-heredoc| and allows you to include Vimscript
 code in your `init.lua`.
 
 If you want to build your Vim command programmatically, the following form can
-be useful (all these are equivalent to the corresponding line above):
->lua
+be useful (all these are equivalent to the corresponding line above): >lua
     vim.cmd.colorscheme("habamax")
     vim.cmd.highlight({ "Error", "guibg=red" })
     vim.cmd.highlight({ "link", "Warning", "Error" })
@@ -224,8 +209,7 @@ be useful (all these are equivalent to the corresponding line above):
 Vimscript functions                                    *lua-guide-vim-functions*
 
 Use |vim.fn| to call Vimscript functions from Lua. Data types between Lua and
-Vimscript are automatically converted:
->lua
+Vimscript are automatically converted: >lua
     print(vim.fn.printf('Hello from %s', 'Lua'))
 
     local reversed_list = vim.fn.reverse({ 'a', 'b', 'c' })
@@ -240,8 +224,7 @@ Vimscript are automatically converted:
 This works for both |vimscript-functions| and |user-function|s.
 
 Note that hashes (`#`) are not valid characters for identifiers in Lua, so,
-e.g., |autoload| functions have to be called with this syntax:
->lua
+e.g., |autoload| functions have to be called with this syntax: >lua
     vim.fn['my#autoload#function']()
 <
 See also:
@@ -262,8 +245,7 @@ correspond to their |variable-scope|:
 • |vim.v|:   predefined Vim variables (|v:|)
 • |vim.env|: environment variables defined in the editor session
 
-Data types are converted automatically. For example:
->lua
+Data types are converted automatically. For example: >lua
     vim.g.some_global_variable = {
       key1 = "value",
       key2 = 300
@@ -273,33 +255,28 @@ Data types are converted automatically. For example:
     --> { key1 = "value", key2 = 300 }
 <
 You can target specific buffers (via number), windows (via |window-ID|), or
-tabpages by indexing the wrappers:
->lua
+tabpages by indexing the wrappers: >lua
     vim.b[2].myvar = 1               -- set myvar for buffer number 2
     vim.w[1005].myothervar = true    -- set myothervar for window ID 1005
 <
 Some variable names may contain characters that cannot be used for identifiers
-in Lua. You can still manipulate these variables by using the syntax
->lua
+in Lua. You can still manipulate these variables by using the syntax >lua
     vim.g['my#variable'] = 1
 <
 Note that you cannot directly change fields of array variables. This won't
-work:
->lua
+work: >lua
     vim.g.some_global_variable.key2 = 400
     vim.print(vim.g.some_global_variable)
     --> { key1 = "value", key2 = 300 }
 <
-Instead, you need to create an intermediate Lua table and change this:
->lua
+Instead, you need to create an intermediate Lua table and change this: >lua
     local temp_table = vim.g.some_global_variable
     temp_table.key2 = 400
     vim.g.some_global_variable = temp_table
     vim.print(vim.g.some_global_variable)
     --> { key1 = "value", key2 = 400 }
 <
-To delete a variable, simply set it to `nil`:
->lua
+To delete a variable, simply set it to `nil`: >lua
     vim.g.myvar = nil
 <
 See also:
@@ -320,39 +297,33 @@ is through `vim.opt` and friends:
 • |vim.opt_global|: behaves like |:setglobal|
 • |vim.opt_local|:  behaves like |:setlocal|
 
-For example, the Vimscript commands
->vim
+For example, the Vimscript commands >vim
     set smarttab
     set nosmarttab
 <
-are equivalent to
->lua
+are equivalent to >lua
     vim.opt.smarttab = true
     vim.opt.smarttab = false
 <
 In particular, they allow an easy way to working with list-like, map-like, and
-set-like options through Lua tables: Instead of
->vim
+set-like options through Lua tables: Instead of >vim
     set wildignore=*.o,*.a,__pycache__
     set listchars=space:_,tab:>~
     set formatoptions=njt
 <
-you can use
->lua
+you can use >lua
     vim.opt.wildignore = { '*.o', '*.a', '__pycache__' }
     vim.opt.listchars = { space = '_', tab = '>~' }
     vim.opt.formatoptions = { n = true, j = true, t = true }
 <
 These wrappers also come with methods that work similarly to their |:set+=|,
-|:set^=| and |:set-=| counterparts in Vimscript:
->lua
+|:set^=| and |:set-=| counterparts in Vimscript: >lua
     vim.opt.shortmess:append({ I = true })
     vim.opt.wildignore:prepend('*.o')
     vim.opt.whichwrap:remove({ 'b', 's' })
 <
 The price to pay is that you cannot access the option values directly but must
-use |vim.opt:get()|:
->lua
+use |vim.opt:get()|: >lua
     print(vim.opt.smarttab)
     --> {...} (big table)
     print(vim.opt.smarttab:get())
@@ -372,8 +343,7 @@ and `:let &listchars='space:_,tab:>~'`:
 • |vim.bo|: for buffer-scoped options
 • |vim.wo|: for window-scoped options (can be double indexed)
 
-For example:
->lua
+For example: >lua
     vim.o.smarttab = false -- :set nosmarttab
     print(vim.o.smarttab)
     --> false
@@ -389,8 +359,7 @@ For example:
 <
 Just like variables, you can specify a buffer number or |window-ID| for buffer
 and window options, respectively. If no number is given, the current buffer or
-window is used:
->lua
+window is used: >lua
     vim.bo[4].expandtab = true -- sets expandtab to true in buffer 4
     vim.wo.number = true       -- sets number to true in current window
     vim.wo[0].number = true    -- same as above
@@ -419,8 +388,7 @@ mandatory arguments:
   be executed when the {lhs} is entered.
   An empty string is equivalent to |<Nop>|, which disables a key.
 
-Examples:
->lua
+Examples: >lua
     -- Normal mode mapping for Vim command
     vim.keymap.set('n', '<Leader>ex1', '<cmd>echo "Example 1"<cr>')
     -- Normal and Command-line mode mapping for Vim command
@@ -430,14 +398,12 @@ Examples:
     -- Normal mode mapping for Lua function with arguments
     vim.keymap.set('n', '<Leader>ex4', function() print('Example 4') end)
 <
-You can map functions from Lua modules via
->lua
+You can map functions from Lua modules via >lua
     vim.keymap.set('n', '<Leader>pl1', require('plugin').action)
 <
 Note that this loads the plugin at the time the mapping is defined. If you
 want to defer the loading to the time when the mapping is executed (as for
-|autoload| functions), wrap it in `function() end`:
->lua
+|autoload| functions), wrap it in `function() end`: >lua
     vim.keymap.set('n', '<Leader>pl2', function() require('plugin').action() end)
 <
 The fourth, optional, argument is a table with keys that modify the behavior
@@ -481,8 +447,7 @@ useful options:
 ------------------------------------------------------------------------------
 Removing mappings                                       *lua-guide-mappings-del*
 
-A specific mapping can be removed with |vim.keymap.del()|:
->lua
+A specific mapping can be removed with |vim.keymap.del()|: >lua
     vim.keymap.del('n', '<Leader>ex1')
     vim.keymap.del({'n', 'c'}, '<Leader>ex2', { buf = 0 })
 <
@@ -518,8 +483,7 @@ The most important options are:
 
 You must specify one and only one of `command` and `callback`. If `pattern` is
 omitted, it defaults to `pattern = '*'`.
-Examples:
->lua
+Examples: >lua
     vim.api.nvim_create_autocmd({"BufEnter", "BufWinEnter"}, {
       pattern = {"*.c", "*.h"},
       command = "echo 'Entering a C or C++ file'",
@@ -544,8 +508,8 @@ about the triggered autocommand. The most useful keys are
 • `file`:  the file name of the buffer the event was triggered in (see |<afile>|)
 • `data`:  a table with other relevant data that is passed for some events
 
-For example, this allows you to set buffer-local mappings for some filetypes:
->lua
+For example, this allows you to set buffer-local mappings for some
+filetypes: >lua
     vim.api.nvim_create_autocmd("FileType", {
       pattern = "lua",
       callback = function(ev)
@@ -554,8 +518,7 @@ For example, this allows you to set buffer-local mappings for some filetypes:
     })
 <
 This means that if your callback itself takes an (even optional) argument, you
-must wrap it in `function() end` to avoid an error:
->lua
+must wrap it in `function() end` to avoid an error: >lua
     vim.api.nvim_create_autocmd('TextYankPost', {
       callback = function() vim.hl.hl_op() end
     })
@@ -564,8 +527,7 @@ must wrap it in `function() end` to avoid an error:
 equivalent to `function(args) ... end`.)
 
 Instead of using a pattern, you can create a buffer-local autocommand (see
-|autocmd-buflocal|) with `buffer`; in this case, `pattern` cannot be used:
->lua
+|autocmd-buflocal|) with `buffer`; in this case, `pattern` cannot be used: >lua
     -- set autocommand for current buffer
     vim.api.nvim_create_autocmd("CursorHold", {
       buffer = 0,
@@ -578,8 +540,7 @@ Instead of using a pattern, you can create a buffer-local autocommand (see
       callback = function() print("hold") end,
     })
 <
-Similarly to mappings, you can (and should) add a description using `desc`:
->lua
+Similarly to mappings, you can (and should) add a description using `desc`: >lua
     vim.api.nvim_create_autocmd('TextYankPost', {
       callback = function() vim.hl.hl_op() end,
       desc = "Briefly highlight yanked text"
@@ -603,8 +564,7 @@ is the internal identifier of the group. Groups can be specified either by
 this identifier or by the name (but only if the group has been created first).
 
 For example, a common Vimscript pattern for autocommands defined in files that
-may be reloaded is
->vim
+may be reloaded is >vim
     augroup vimrc
       " Remove all vimrc autocommands
       autocmd!
@@ -612,8 +572,7 @@ may be reloaded is
       au BufNewFile,BufRead *.html set expandtab
     augroup END
 <
-This is equivalent to the following Lua code:
->lua
+This is equivalent to the following Lua code: >lua
     local mygroup = vim.api.nvim_create_augroup('vimrc', { clear = true })
     vim.api.nvim_create_autocmd({ 'BufNewFile', 'BufRead' }, {
       pattern = '*.html',
@@ -627,8 +586,7 @@ This is equivalent to the following Lua code:
     })
 <
 Autocommand groups are unique for a given name, so you can reuse them, e.g.,
-in a different file:
->lua
+in a different file: >lua
     local mygroup = vim.api.nvim_create_augroup('vimrc', { clear = false })
     vim.api.nvim_create_autocmd({ 'BufNewFile', 'BufRead' }, {
       pattern = '*.c',
@@ -641,8 +599,7 @@ Deleting autocommands                            *lua-guide-autocommands-delete*
 
 You can use `vim.api.`|nvim_clear_autocmds()| to remove autocommands. This
 function takes a single mandatory argument that is a table of keys describing
-the autocommands that are to be removed:
->lua
+the autocommands that are to be removed: >lua
     -- Delete all BufEnter and InsertLeave autocommands
     vim.api.nvim_clear_autocmds({event = {"BufEnter", "InsertLeave"}})
 
@@ -684,8 +641,7 @@ takes three mandatory arguments:
   replacing an already existing command with the same name), and `preview` (a
   Lua function that is used for |:command-preview|).
 
-Example:
->lua
+Example: >lua
     vim.api.nvim_create_user_command('Test', 'echo "It works!"')
     vim.cmd.Test()
     --> It works!
@@ -703,8 +659,7 @@ modifiers. The most important are:
 • `count`: any count supplied (see |<count>|)
 • `smods`: a table containing the command modifiers (see |<mods>|)
 
-For example:
->lua
+For example: >lua
     vim.api.nvim_create_user_command('Upper',
       function(opts)
         print(string.upper(opts.fargs[1]))
@@ -730,8 +685,7 @@ attributes listed in |:command-complete|. >lua
 <
 Buffer-local user commands are created with `vim.api.`|nvim_buf_create_user_command()|.
 Here the first argument is the buffer number (`0` being the current buffer);
-the remaining arguments are the same as for |nvim_create_user_command()|:
->lua
+the remaining arguments are the same as for |nvim_create_user_command()|: >lua
     vim.api.nvim_buf_create_user_command(0, 'Upper',
       function(opts)
         print(string.upper(opts.fargs[1]))
@@ -742,14 +696,12 @@ the remaining arguments are the same as for |nvim_create_user_command()|:
 Deleting user commands                           *lua-guide-commands-delete*
 
 User commands can be deleted with `vim.api.`|nvim_del_user_command()|. The only
-argument is the name of the command:
->lua
+argument is the name of the command: >lua
     vim.api.nvim_del_user_command('Upper')
 <
 To delete buffer-local user commands use `vim.api.`|nvim_buf_del_user_command()|.
 Here the first argument is the buffer number (`0` being the current buffer),
-and second is command name:
->lua
+and second is command name: >lua
     vim.api.nvim_buf_del_user_command(4, 'Upper')
 <
 ==============================================================================

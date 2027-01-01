@@ -66,35 +66,35 @@ Description of what happens:
     events. It displays stdout/stderr data received from the shells.
 
 For |on_stdout| and |on_stderr| see |channel-callback|.
-								      *on_exit*
-Arguments passed to on_exit callback:
-  0: |job-id|
-  1: Exit-code of the process, or 128+SIGNUM if by signal (e.g. 143 on
-     SIGTERM).
-  2: Event type: "exit"
+Arguments passed to on_exit callback:					*on_exit*
+  - 0: |job-id|
+  - 1: Exit-code of the process, or 128+SIGNUM if by signal (e.g. 143 on
+    SIGTERM).
+  - 2: Event type: "exit"
 
 
   Note: Buffered stdout/stderr data which has not been flushed by the sender
-	will not trigger the on_stdout/on_stderr callback (but if the process
-	ends, the on_exit callback will be invoked).
-        For example, "ruby -e" buffers output, so small strings will be
-        buffered unless "auto-flushing" ($stdout.sync=true) is enabled. >vim
+  will not trigger the on_stdout/on_stderr callback (but if the process
+  ends, the on_exit callback will be invoked).
+  For example, "ruby -e" buffers output, so small strings will be
+  buffered unless "auto-flushing" ($stdout.sync=true) is enabled. >vim
           function! Receive(job_id, data, event)
             echom printf('%s: %s',a:event,string(a:data))
           endfunction
           call jobstart(['ruby', '-e',
             \ '$stdout.sync = true; 5.times do sleep 1 and puts "Hello Ruby!" end'],
             \ {'on_stdout': 'Receive'})
-<       https://github.com/neovim/neovim/issues/1592
+< https://github.com/neovim/neovim/issues/1592
 
   Note: Job event handlers may receive partial (incomplete) lines. For a given
-	invocation of on_stdout/on_stderr, `a:data` is not guaranteed to end
-	with a newline.
-	  - `abcdefg` may arrive as `['abc']`, `['defg']`.
-	  - `abc\nefg` may arrive as `['abc', '']`, `['efg']` or `['abc']`,
-	    `['','efg']`, or even `['ab']`, `['c','efg']`.
-	Easy way to deal with this: initialize a list as `['']`, then append
-	to it as follows: >vim
+  invocation of on_stdout/on_stderr, `a:data` is not guaranteed to end
+  with a newline.
+  - `abcdefg` may arrive as `['abc']`, `['defg']`.
+  - `abc\nefg` may arrive as `['abc', '']`, `['efg']` or `['abc']`,
+    `['','efg']`, or even `['ab']`, `['c','efg']`.
+
+  Easy way to deal with this: initialize a list as `['']`, then append
+  to it as follows: >vim
 	  let s:chunks = ['']
 	  func! s:on_stdout(job_id, data, event) dict
 	    let s:chunks[-1] .= a:data[0]

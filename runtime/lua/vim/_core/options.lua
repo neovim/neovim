@@ -19,8 +19,7 @@
 ---     Equivalent to: >lua
 ---         vim.fn[func]({...})
 --- <
---- vim.cmd({command})
----     See |vim.cmd()|.
+--- - `vim.cmd({command})`: See |vim.cmd()|.
 ---
 --- vim.fn.{func}({...})                                                  *vim.fn*
 ---     Invokes |vim-function| or |user-function| {func} with arguments {...}.
@@ -184,18 +183,18 @@ end
 ---     Examples: ~
 ---
 ---     To set a boolean toggle:
----         Vimscript: `set number`
----         Lua:       `vim.o.number = true`
+---     - Vimscript: `set number`
+---     - Lua:       `vim.o.number = true`
 ---
 ---     To set a string value:
----         Vimscript: `set wildignore=*.o,*.a,__pycache__`
----         Lua:       `vim.o.wildignore = '*.o,*.a,__pycache__'`
----         Lua (alt): `vim.o.wildignore = { '*.o', '*.a', '__pycache__' }`
+---     - Vimscript: `set wildignore=*.o,*.a,__pycache__`
+---     - Lua:       `vim.o.wildignore = '*.o,*.a,__pycache__'`
+---     - Lua (alt): `vim.o.wildignore = { '*.o', '*.a', '__pycache__' }`
 ---
 ---     To set a key:value type option:
----         Vimscript: `set listchars=eol:~,space:-`
----         Lua:       `vim.o.listchars = 'eol:~,space:-'`
----         Lua (alt): `vim.o.listchars = { eol = '~', space = '-' }`
+---     - Vimscript: `set listchars=eol:~,space:-`
+---     - Lua:       `vim.o.listchars = 'eol:~,space:-'`
+---     - Lua (alt): `vim.o.listchars = { eol = '~', space = '-' }`
 ---
 --- Similarly, there is |vim.bo| and |vim.wo| for setting buffer-scoped and
 --- window-scoped options. Note that this must NOT be confused with
@@ -384,15 +383,16 @@ end
 ---     Examples: ~
 ---
 ---     The following methods of setting a list-style option are equivalent:
----         In Vimscript: >vim
+---     - In Vimscript: >vim
 ---             set wildignore=*.o,*.a,__pycache__
 --- <
----         In Lua using `vim.o`: >lua
+---     - In Lua using `vim.o`: >lua
 ---             vim.o.wildignore = '*.o,*.a,__pycache__'
 --- <
----         In Lua using `vim.opt`: >lua
+---     - In Lua using `vim.opt`: >lua
 ---             vim.opt.wildignore = { '*.o', '*.a', '__pycache__' }
 --- <
+---
 ---     To replicate the behavior of |:set+=|, use: >lua
 ---
 ---         vim.opt.wildignore:append { "*.pyc", "node_modules" }
@@ -405,14 +405,15 @@ end
 ---
 ---         vim.opt.wildignore:remove { "node_modules" }
 --- <
+---
 ---     The following methods of setting a map-style option are equivalent:
----         In Vimscript: >vim
+---     - In Vimscript: >vim
 ---             set listchars=space:_,tab:>~
 --- <
----         In Lua using `vim.o`: >lua
+---     - In Lua using `vim.o`: >lua
 ---             vim.o.listchars = 'space:_,tab:>~'
 --- <
----         In Lua using `vim.opt`: >lua
+---     - In Lua using `vim.opt`: >lua
 ---             vim.opt.listchars = { space = '_', tab = '>~' }
 --- <
 ---
@@ -422,13 +423,13 @@ end
 ---     Examples: ~
 ---
 ---     The following methods of getting a list-style option are equivalent:
----         In Vimscript: >vim
+---     - In Vimscript: >vim
 ---             echo wildignore
 --- <
----         In Lua using `vim.o`: >lua
+---     - In Lua using `vim.o`: >lua
 ---             print(vim.o.wildignore)
 --- <
----         In Lua using `vim.opt`: >lua
+---     - In Lua using `vim.opt`: >lua
 ---             vim.print(vim.opt.wildignore:get())
 --- <
 ---

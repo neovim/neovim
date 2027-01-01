@@ -83,14 +83,12 @@ HANDLERS                                                *diagnostic-handlers*
 
 Diagnostics are shown to the user with |vim.diagnostic.show()|. The display of
 diagnostics is managed through handlers. A handler is a table with a "show"
-and (optionally) a "hide" function. The "show" function has the signature
->
+and (optionally) a "hide" function. The "show" function has the signature >
     function(namespace, bufnr, diagnostics, opts)
 <
 and is responsible for displaying or otherwise handling the given
 diagnostics. The "hide" function takes care of "cleaning up" any actions taken
-by the "show" function and has the signature
->
+by the "show" function and has the signature >
     function(namespace, bufnr)
 <
 Handlers can be configured with |vim.diagnostic.config()| and added by
@@ -253,139 +251,107 @@ highlights), use the |:highlight| command: >vim
 
     highlight DiagnosticError guifg=Red
 <
-                                                        *hl-DiagnosticError*
-DiagnosticError
+DiagnosticError                                         *hl-DiagnosticError*
     Used as the base highlight group.
     Other Diagnostic highlights link to this by default (except Underline)
 
-                                                        *hl-DiagnosticWarn*
-DiagnosticWarn
+DiagnosticWarn                                          *hl-DiagnosticWarn*
     Used as the base highlight group.
     Other Diagnostic highlights link to this by default (except Underline)
 
-                                                        *hl-DiagnosticInfo*
-DiagnosticInfo
+DiagnosticInfo                                          *hl-DiagnosticInfo*
     Used as the base highlight group.
     Other Diagnostic highlights link to this by default (except Underline)
 
-                                                        *hl-DiagnosticHint*
-DiagnosticHint
+DiagnosticHint                                          *hl-DiagnosticHint*
     Used as the base highlight group.
     Other Diagnostic highlights link to this by default (except Underline)
 
-                                                        *hl-DiagnosticOk*
-DiagnosticOk
+DiagnosticOk                                            *hl-DiagnosticOk*
     Used as the base highlight group.
     Other Diagnostic highlights link to this by default (except Underline)
 
-                                        *hl-DiagnosticVirtualTextError*
-DiagnosticVirtualTextError
+DiagnosticVirtualTextError              *hl-DiagnosticVirtualTextError*
     Used for "Error" diagnostic virtual text.
 
-                                        *hl-DiagnosticVirtualTextWarn*
-DiagnosticVirtualTextWarn
+DiagnosticVirtualTextWarn               *hl-DiagnosticVirtualTextWarn*
     Used for "Warn" diagnostic virtual text.
 
-                                                *hl-DiagnosticVirtualTextInfo*
-DiagnosticVirtualTextInfo
+DiagnosticVirtualTextInfo                       *hl-DiagnosticVirtualTextInfo*
     Used for "Info" diagnostic virtual text.
 
-                                                *hl-DiagnosticVirtualTextHint*
-DiagnosticVirtualTextHint
+DiagnosticVirtualTextHint                       *hl-DiagnosticVirtualTextHint*
     Used for "Hint" diagnostic virtual text.
 
-                                                *hl-DiagnosticVirtualTextOk*
-DiagnosticVirtualTextOk
+DiagnosticVirtualTextOk                         *hl-DiagnosticVirtualTextOk*
     Used for "Ok" diagnostic virtual text.
 
-                                            *hl-DiagnosticVirtualLinesError*
-DiagnosticVirtualLinesError
+DiagnosticVirtualLinesError                 *hl-DiagnosticVirtualLinesError*
     Used for "Error" diagnostic virtual lines.
 
-                                            *hl-DiagnosticVirtualLinesWarn*
-DiagnosticVirtualLinesWarn
+DiagnosticVirtualLinesWarn                  *hl-DiagnosticVirtualLinesWarn*
     Used for "Warn" diagnostic virtual lines.
 
-                                            *hl-DiagnosticVirtualLinesInfo*
-DiagnosticVirtualLinesInfo
+DiagnosticVirtualLinesInfo                  *hl-DiagnosticVirtualLinesInfo*
     Used for "Info" diagnostic virtual lines.
 
-                                            *hl-DiagnosticVirtualLinesHint*
-DiagnosticVirtualLinesHint
+DiagnosticVirtualLinesHint                  *hl-DiagnosticVirtualLinesHint*
     Used for "Hint" diagnostic virtual lines.
 
-                                                *hl-DiagnosticVirtualLinesOk*
-DiagnosticVirtualLinesOk
+DiagnosticVirtualLinesOk                        *hl-DiagnosticVirtualLinesOk*
     Used for "Ok" diagnostic virtual lines.
 
-                                                *hl-DiagnosticUnderlineError*
-DiagnosticUnderlineError
+DiagnosticUnderlineError                        *hl-DiagnosticUnderlineError*
     Used to underline "Error" diagnostics.
 
-                                                *hl-DiagnosticUnderlineWarn*
-DiagnosticUnderlineWarn
+DiagnosticUnderlineWarn                         *hl-DiagnosticUnderlineWarn*
     Used to underline "Warn" diagnostics.
 
-                                                *hl-DiagnosticUnderlineInfo*
-DiagnosticUnderlineInfo
+DiagnosticUnderlineInfo                         *hl-DiagnosticUnderlineInfo*
     Used to underline "Info" diagnostics.
 
-                                                *hl-DiagnosticUnderlineHint*
-DiagnosticUnderlineHint
+DiagnosticUnderlineHint                         *hl-DiagnosticUnderlineHint*
     Used to underline "Hint" diagnostics.
 
-                                                *hl-DiagnosticUnderlineOk*
-DiagnosticUnderlineOk
+DiagnosticUnderlineOk                           *hl-DiagnosticUnderlineOk*
     Used to underline "Ok" diagnostics.
 
-                                                *hl-DiagnosticFloatingError*
-DiagnosticFloatingError
+DiagnosticFloatingError                         *hl-DiagnosticFloatingError*
     Used to color "Error" diagnostic messages in diagnostics float.
     See |vim.diagnostic.open_float()|
 
-                                                *hl-DiagnosticFloatingWarn*
-DiagnosticFloatingWarn
+DiagnosticFloatingWarn                          *hl-DiagnosticFloatingWarn*
     Used to color "Warn" diagnostic messages in diagnostics float.
 
-                                                *hl-DiagnosticFloatingInfo*
-DiagnosticFloatingInfo
+DiagnosticFloatingInfo                          *hl-DiagnosticFloatingInfo*
     Used to color "Info" diagnostic messages in diagnostics float.
 
-                                                *hl-DiagnosticFloatingHint*
-DiagnosticFloatingHint
+DiagnosticFloatingHint                          *hl-DiagnosticFloatingHint*
     Used to color "Hint" diagnostic messages in diagnostics float.
 
-                                                *hl-DiagnosticFloatingOk*
-DiagnosticFloatingOk
+DiagnosticFloatingOk                            *hl-DiagnosticFloatingOk*
     Used to color "Ok" diagnostic messages in diagnostics float.
 
-                                                *hl-DiagnosticSignError*
-DiagnosticSignError
+DiagnosticSignError                             *hl-DiagnosticSignError*
     Used for "Error" signs in sign column.
 
-                                                *hl-DiagnosticSignWarn*
-DiagnosticSignWarn
+DiagnosticSignWarn                              *hl-DiagnosticSignWarn*
     Used for "Warn" signs in sign column.
 
-                                                *hl-DiagnosticSignInfo*
-DiagnosticSignInfo
+DiagnosticSignInfo                              *hl-DiagnosticSignInfo*
     Used for "Info" signs in sign column.
 
-                                                *hl-DiagnosticSignHint*
-DiagnosticSignHint
+DiagnosticSignHint                              *hl-DiagnosticSignHint*
     Used for "Hint" signs in sign column.
 
-                                                *hl-DiagnosticSignOk*
-DiagnosticSignOk
+DiagnosticSignOk                                *hl-DiagnosticSignOk*
     Used for "Ok" signs in sign column.
 
-                                                *hl-DiagnosticDeprecated*
-DiagnosticDeprecated
+DiagnosticDeprecated                            *hl-DiagnosticDeprecated*
     Used for deprecated or obsolete code. Applied by the "underline" handler;
     disabled when `vim.diagnostic.config({ underline = false })`.
 
-                                                *hl-DiagnosticUnnecessary*
-DiagnosticUnnecessary
+DiagnosticUnnecessary                           *hl-DiagnosticUnnecessary*
     Used for unnecessary or unused code. Applied by the "underline" handler;
     disabled when `vim.diagnostic.config({ underline = false })`.
 
@@ -421,8 +387,8 @@ option in the "signs" table of |vim.diagnostic.config()| or 10 if unset).
 ==============================================================================
 EVENTS                                                  *diagnostic-events*
 
-                                                        *DiagnosticChanged*
-DiagnosticChanged       After diagnostics have changed. When used from Lua,
+DiagnosticChanged                                       *DiagnosticChanged*
+                        After diagnostics have changed. When used from Lua,
                         the new diagnostics are passed to the autocmd
                         callback in the "data" table. Triggered per buffer.
 

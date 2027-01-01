@@ -145,7 +145,7 @@
 ---     - Manually delete outdated plugins (present locally, but were not present
 ---       in the lockfile prior to restart) with `:packdel plugin`.
 ---       They can be located by examining the VCS difference of the lockfile
----       (`git diff -- nvim-pack-lock.json` for Git).
+---       (for Git: `git diff -- nvim-pack-lock.json`).
 ---
 ---Remove plugins from disk ~
 ---

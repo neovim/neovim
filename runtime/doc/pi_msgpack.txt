@@ -4,6 +4,7 @@
 Msgpack utilities
 
 Author:  Nikolay Pavlov <kp-pav@yandex.ru>
+
 Copyright: (c) 2015 by Nikolay Pavlov
 
 The Apache license applies to the files in this package, including
@@ -35,11 +36,15 @@ Disambiguation of arguments described below.  Note: if e.g. function is listed
 as accepting |{msgpack-integer}| (or anything else) it means that function
 does not check whether argument matches its description.
 
-*{msgpack-value}*	Either |msgpack-special-dict| or a regular value, but
-			not function reference.
-*{msgpack-integer}*	Any value for which |msgpack#type()| will return
-			"integer".
-*{msgpack-special-int}*	|msgpack-special-dict| representing integer.
+{msgpack-value}						*{msgpack-value}*
+	Either |msgpack-special-dict| or a regular value, but not function
+	reference.
+
+{msgpack-integer}					*{msgpack-integer}*
+	Any value for which |msgpack#type()| will return "integer".
+
+{msgpack-special-int}				*{msgpack-special-int}*
+	|msgpack-special-dict| representing integer.
 
 msgpack#is_int({msgpack-value})				*msgpack#is_int()*
 	Returns 1 if given {msgpack-value} is integer value, 0 otherwise.
@@ -99,6 +104,7 @@ msgpack#string({msgpack-value})				*msgpack#string()*
 	  2. `="abc"`: string.
 	  3. `+(10)"ext"`: extension strings (10 may be replaced with any
 	     8-bit signed integer).
+
 	  Inside strings the following escape sequences may be present: "\0"
 	  (represents NUL byte), "\n" (represents line feed) and "\""
 	  (represents double quote).

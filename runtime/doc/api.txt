@@ -27,8 +27,8 @@ MessagePack-RPC protocol with these extra (out-of-spec) constraints:
    are received.
 
 MessagePack-RPC specification:
-  https://github.com/msgpack-rpc/msgpack-rpc/blob/master/spec.md
-  https://github.com/msgpack/msgpack/blob/0b8f5ac/spec.md
+- https://github.com/msgpack-rpc/msgpack-rpc/blob/master/spec.md
+- https://github.com/msgpack/msgpack/blob/0b8f5ac/spec.md
 
 Many clients use the API: user interfaces (GUIs), remote plugins, scripts like
 "nvr" (https://github.com/mhinz/neovim-remote).  Even Nvim itself can control
@@ -58,8 +58,7 @@ and can lead to vulnerabilities like remote code execution.
 Connecting to the socket is the easiest way a programmer can test the API,
 which can be done through any msgpack-rpc client library or full-featured
 |api-client|. Here's a Ruby script that prints "hello world!" in the current
-Nvim instance:
->ruby
+Nvim instance: >ruby
     #!/usr/bin/env ruby
     # Requires msgpack: gem install msgpack
     #
@@ -291,6 +290,7 @@ Call |nvim_buf_attach()| to receive these events on the channel:
 
                                                         *nvim_buf_lines_event*
 nvim_buf_lines_event[{buf}, {changedtick}, {firstline}, {lastline}, {linedata}, {more}]
+
     When the buffer text between {firstline} and {lastline} (end-exclusive,
     zero-indexed) were changed to the new text in the {linedata} list. The
     granularity is a line, i.e. if a single character is changed in the
@@ -553,7 +553,7 @@ use |nvim_buf_del_extmark()|. Deleting "x" in our example: >
     " => [0, 1]
 <
     Note: Extmark "gravity" decides how it will shift after a text edit.
-          See |nvim_buf_set_extmark()|
+    See |nvim_buf_set_extmark()|
 
 Namespaces allow any plugin to manage only its own extmarks, ignoring those
 created by another plugin.
@@ -1336,9 +1336,11 @@ nvim_open_term({buf}, {opts})                               *nvim_open_term()*
     4. Then calling |nvim_chan_send()| will process sequences in a virtual
        terminal with the intended size (defined by the window width/height).
 
+                                     *ansi-colorize* *terminal-scrollback-pager*
+
     Example: this `TermHl` command can be used to display and highlight raw
     ANSI termcodes, so you can use Nvim as a "scrollback pager" (for terminals
-    like kitty):                     *ansi-colorize* *terminal-scrollback-pager* >lua
+    like kitty): >lua
         vim.api.nvim_create_user_command('TermHl', function()
           vim.api.nvim_open_term(0)
         end, { desc = 'Highlights ANSI termcodes in curbuf' })

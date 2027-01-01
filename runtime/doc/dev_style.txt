@@ -37,8 +37,7 @@ Header guard ~
 
 All header files should start with `#pragma once` to prevent multiple inclusion.
 
-    In foo/bar.h:
->c
+    In foo/bar.h: >c
         #pragma once
 <
 
@@ -202,12 +201,12 @@ Public facing types must have fixed width (`uint8_t`, etc.)
 There are no convenient `printf` format placeholders for fixed width types.
 Cast to `uintmax_t` or `intmax_t` if you have to format fixed width integers.
 
-Type		unsigned    signed
-`char`		`%hhu`	    `%hhd`
-`int`		n/a	    `%d`
-`(u)intmax_t`	`%ju`	    `%jd`
-`(s)size_t`	`%zu`	    `%zd`
-`ptrdiff_t`	`%tu`	    `%td`
+Type		unsigned	signed ~
+`char`		`%hhu`		`%hhd`
+`int`		n/a		`%d`
+`(u)intmax_t`	`%ju`		`%jd`
+`(s)size_t`	`%zu`		`%zd`
+`ptrdiff_t`	`%tu`		`%td`
 
 
 Booleans ~
@@ -679,8 +678,8 @@ interesting, or important parts of your code.
 
     When you pass in a null pointer, boolean, or literal integer values to
     functions, you should consider adding a comment about what they are, or
-    make your code self-documenting by using constants. For example, compare:
-    >c
+    make your code self-documenting by using constants. For example,
+    compare: >c
 
         bool success = calculate_something(interesting_value,
                                            10,

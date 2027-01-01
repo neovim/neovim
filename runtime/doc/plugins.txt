@@ -212,48 +212,50 @@ To use the legacy Vimscript plugin instead, add this to your config: >vim
 
 MAPPINGS                                                    *matchit-mappings*
 
-                                                            *matchit-%*
-%		Go to the next word of the group, and from the last word to
+%                                                           *matchit-%*
+		Go to the next word of the group, and from the last word to
 		the first one. If the cursor is not on a word or bracket, use
 		the next one in the line. {count}% goes to a percentage of the
 		file, see |N%|.
 
-                                                            *g%* *v_g%* *o_g%*
-g%		Like |matchit-%|, but in the other direction.
+g%                                                          *g%* *v_g%* *o_g%*
+		Like |matchit-%|, but in the other direction.
 
-                                                            *[%* *v_[%* *o_[%*
-[%		Go to the [count] previous word or bracket of a group that
+[%                                                          *[%* *v_[%* *o_[%*
+		Go to the [count] previous word or bracket of a group that
 		contains the cursor, like |[(|.
 
-                                                            *]%* *v_]%* *o_]%*
-]%		Go to the [count] next word or bracket of a group that
+]%                                                          *]%* *v_]%* *o_]%*
+		Go to the [count] next word or bracket of a group that
 		contains the cursor, like |])|.
 
-                                                            *v_a%*
-a%		In Visual mode, extend the selection to the previous and next
+a%                                                          *v_a%*
+		In Visual mode, extend the selection to the previous and next
 		word or bracket of a group that contains it.
 
 After an operator, the whole word is included. To use other keys, set
 `g:no_plugin_maps` to skip the default mappings, and map these:
 
-    <Plug>(MatchitNormalForward)            %
-    <Plug>(MatchitNormalBackward)           g%
-    <Plug>(MatchitNormalMultiForward)       ]%
-    <Plug>(MatchitNormalMultiBackward)      [%
-    <Plug>(MatchitVisualTextObject)         a%
+    Mapping				Key ~
+    <Plug>(MatchitNormalForward)	%
+    <Plug>(MatchitNormalBackward)	g%
+    <Plug>(MatchitNormalMultiForward)	]%
+    <Plug>(MatchitNormalMultiBackward)	[%
+    <Plug>(MatchitVisualTextObject)	a%
 
 Except for the last one, these also exist with "Visual" and "Operation"
 instead of "Normal", for Visual and Operator-pending mode.
 
-                                                *:MatchEnable* *:MatchDisable*
-:MatchDisable	Remove the default mappings.
-:MatchEnable	Add the mappings again.
+:MatchDisable                                                  *:MatchDisable*
+		Remove the default mappings.
+:MatchEnable                                                    *:MatchEnable*
+		Add the mappings again.
 
 
 CONFIGURATION                                                 *matchit-config*
 
-                                                               *b:match_words*
-b:match_words	Comma-separated list of groups. Each group is a
+b:match_words                                                  *b:match_words*
+		Comma-separated list of groups. Each group is a
 		colon-separated list of |pattern|s, from the word that opens a
 		block to the word that closes it. For example: >vim
 		    let b:match_words = '\<if\>:\<else\>:\<endif\>,'
@@ -267,16 +269,18 @@ b:match_words	Comma-separated list of groups. Each group is a
 		If there is no ":", the value is an expression that returns
 		the list.
 
-                                                          *b:match_ignorecase*
-b:match_ignorecase
+b:match_ignorecase                                        *b:match_ignorecase*
 		Whether to ignore case, instead of 'ignorecase'.
 
-                                                                *b:match_skip*
-b:match_skip	Expression to ignore a match at the cursor, like {skip} for
+b:match_skip                                                    *b:match_skip*
+		Expression to ignore a match at the cursor, like {skip} for
 		|searchpair()|. These are abbreviations:
+
+		    Item	Meaning ~
 		    s:{pattern}	syntax item or treesitter capture matches
 		    t:{pattern}	treesitter capture matches
 		    r:{pattern}	text before and at the cursor matches
+
 		The uppercase letters "S", "T" and "R" are for text that does
 		not match. The default is "s:comment\|string".
 
