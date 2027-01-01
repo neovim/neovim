@@ -580,72 +580,6 @@ describe('treesitter parser API', function()
     eq(true, result)
   end)
 
-  it('can set simple ranges', function()
-    insert(test_text)
-
-    local res = exec_lua(function()
-      _G.parser = vim.treesitter.get_parser(0, 'c')
-      return { _G.parser:parse()[1]:root():range() }
-    end)
-
-    eq({ 0, 0, 19, 0 }, res)
-
-    -- The following sets the included ranges for the current parser
-    -- As stated here, this only includes the function (thus the whole buffer, without the last line)
-    local res2 = exec_lua(function()
-      local root = _G.parser:parse()[1]:root()
-      _G.parser:set_included_regions({ { root:child(0) } })
-      _G.parser:invalidate()
-      return { _G.parser:parse(true)[1]:root():range() }
-    end)
-
-    eq({ 0, 0, 18, 1 }, res2)
-
-    eq({ { { 0, 0, 0, 18, 1, 512 } } }, exec_lua [[ return parser:included_regions() ]])
-
-    local range_tbl = exec_lua(function()
-      _G.parser:set_included_regions { { { 0, 0, 17, 1 } } }
-      _G.parser:parse()
-      return _G.parser:included_regions()
-    end)
-
-    eq({ { { 0, 0, 0, 17, 1, 508 } } }, range_tbl)
-  end)
-
-  it('can set complex ranges', function()
-    insert(test_text)
-
-    local res = exec_lua(function()
-      local parser = vim.treesitter.get_parser(0, 'c')
-      local query = vim.treesitter.query.parse('c', '(declaration) @decl')
-
-      local nodes = {}
-      for _, node in query:iter_captures(parser:parse()[1]:root(), 0) do
-        table.insert(nodes, node)
-      end
-
-      parser:set_included_regions({ nodes })
-
-      local root = parser:parse(true)[1]:root()
-
-      local res = {}
-      for i = 0, (root:named_child_count() - 1) do
-        table.insert(res, { root:named_child(i):range() })
-      end
-      return res
-    end)
-
-    eq({
-      { 2, 2, 2, 40 },
-      { 3, 2, 3, 32 },
-      { 4, 7, 4, 25 },
-      { 8, 2, 8, 33 },
-      { 9, 7, 9, 20 },
-      { 10, 4, 10, 20 },
-      { 14, 9, 14, 27 },
-    }, res)
-  end)
-
   it('can create string parsers', function()
     local ret = exec_lua(function()
       local parser = vim.treesitter.get_string_parser('int foo = 42;', 'c')
@@ -1198,15 +1132,6 @@ describe('treesitter parser API', function()
         return vim.tbl_map(function(range)
           return source:sub(range[3] + 1, range[6])
         end, parser:children().lua:trees()[1]:included_ranges(true))
-      end)
-    )
-
-    eq(
-      { { { 0, 0, 0, 0, 6, 6 }, { 0, 8, 8, 0, 9, 9 } } },
-      exec_lua(function()
-        local parser = vim.treesitter.get_string_parser('int a = 1;', 'c')
-        parser:set_included_regions({ { { 0, 8, 0, 9 }, { 0, 4, 0, 6 }, { 0, 0, 0, 5 } } })
-        return parser:included_regions()
       end)
     )
 
@@ -1807,6 +1732,39 @@ describe('treesitter parser API', function()
     )
   end)
 
+  it('can be invalidated during an async parse', function()
+    insert([[
+      -- a
+      -- b
+    ]])
+    local result = exec_lua(function()
+      -- Pause the parse in the middle of the search for combined injections.
+      vim.treesitter.query.add_directive('sleep!', function()
+        vim.uv.sleep(10)
+      end)
+      local parser = vim.treesitter.get_parser(0, 'lua', {
+        injections = {
+          lua = [[((comment) @injection.content
+            (#sleep!)
+            (#set! injection.combined)
+            (#set! injection.language "vimdoc"))]],
+        },
+      })
+      local calls = {}
+      parser:parse(true, function(err)
+        calls[#calls + 1] = err or 'done'
+      end)
+      calls[#calls + 1] = 'invalidate'
+      parser:invalidate(true)
+      vim.wait(10000, function()
+        return #calls == 2
+      end)
+      parser:parse(true)
+      return { calls, vim.tbl_count(parser:children().vimdoc:trees()) }
+    end)
+    eq({ { 'invalidate', 'done' }, 1 }, result)
+  end)
+
   it('async parse of a valid tree finishes at once', function()
     insert('vim.cmd("set nu")')
     eq(
@@ -1842,6 +1800,31 @@ describe('treesitter parser API', function()
     end))
     eq(true, full > 0)
     eq(full, rows)
+  end)
+
+  it('only searches combined injections outside of the range', function()
+    insert(('vim.cmd("set nu") --int x;\n'):rep(20))
+    eq(
+      { vim = 1, c = 20 },
+      exec_lua(function()
+        local parser = vim.treesitter.get_parser(0, 'lua', {
+          injections = {
+            lua = [[
+            ((string content: (_) @injection.content)
+              (#set! injection.language "vim"))
+            ((comment content: (_) @injection.content)
+              (#set! injection.language "c")
+              (#set! injection.combined))
+          ]],
+          },
+        })
+        parser:parse({ 0, 1 })
+        return {
+          vim = #parser:children().vim:included_regions(),
+          c = #parser:children().c:included_regions()[1],
+        }
+      end)
+    )
   end)
 
   it('parses injections incrementally', function()

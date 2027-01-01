@@ -1576,6 +1576,8 @@ static struct luaL_Reg query_meta[] = {
   { "inspect", query_inspect },
   { "disable_capture", query_disable_capture },
   { "disable_pattern", query_disable_pattern },
+  { "_copy", query_copy },
+  { "_pattern_count", query_pattern_count },
   { NULL, NULL }
 };
 
@@ -1601,11 +1603,17 @@ static int tslua_parse_query(lua_State *L)
     return luaL_error(L, "%s", err.data);
   }
 
+  push_query(L, query);  // [udata]
+  return 1;
+}
+
+/// Pushes a query, which is then owned by Lua.
+static void push_query(lua_State *L, TSQuery *query)
+{
   TSQuery **ud = lua_newuserdata(L, sizeof(TSQuery *));  // [udata]
   *ud = query;
   lua_getfield(L, LUA_REGISTRYINDEX, TS_META_QUERY);  // [udata, meta]
   lua_setmetatable(L, -2);  // [udata]
-  return 1;
 }
 
 static const char *query_err_to_string(TSQueryError error_type)
@@ -1789,6 +1797,18 @@ static int query_disable_pattern(lua_State *L)
   const uint32_t pattern_index = (uint32_t)luaL_checkinteger(L, 2);
   ts_query_disable_pattern(query, pattern_index - 1);
   return 0;
+}
+
+static int query_copy(lua_State *L)
+{
+  push_query(L, ts_query_copy(query_check(L, 1)));  // [query, copy]
+  return 1;
+}
+
+static int query_pattern_count(lua_State *L)
+{
+  lua_pushinteger(L, ts_query_pattern_count(query_check(L, 1)));
+  return 1;
 }
 
 // Library init
