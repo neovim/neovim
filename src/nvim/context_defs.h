@@ -128,18 +128,15 @@ typedef struct {
   handle_T saved_curwin;   ///< Saved `_ctx_saved_curwin`.
   tabpage_T *curtab;       ///< Saved curtab (NULL: tabpage unchanged).
   handle_T tp_curwin;      ///< Saved `curtab->tp_curwin`.
-  bool visual_active;      ///< Saved Visual.active (if `cs.new_curwin` is another window).
+  bool visual_active;      ///< Saved Visual.active (if `cs.target_win` is another window).
   int prompt_insert;       ///< saved b_prompt_insert
 
-  // Temporary location (ctx_switch()):
-  handle_T new_curwin;     ///< ID of new curwin
-  bufref_T new_curbuf;     ///< New curbuf.
-  int ctxwin_idx;          ///< "autocmd" window in the ctx_win pool, or -1.
-
-  // Target tracking:
+  // Target (temporary location):
   handle_T target_tab;     ///< Target tabpage: owns `tp_localdir`.
-  handle_T target_win;     ///< kCtxValidate: target window being switched-to.
-  pos_T target_old_pos;    ///< kCtxValidate: its cursor before the switch.
+  handle_T target_win;     ///< Target window (may be a temp window, see `ctxwin_idx`).
+  pos_T target_old_pos;    ///< kCtxValidate: cursor of `target_win` before the switch.
+  bufref_T target_buf;     ///< Target buffer.
+  int ctxwin_idx;          ///< "autocmd" window in the ctx_win pool, or -1.
 
   // State kept across the switch (see ctx_dirs_save()):
   handle_T cwd_win;        ///< Saved `cwd_win`.
