@@ -70,8 +70,8 @@
             .hash = "N-V-__8AAPiATgD4arQQrWau8xRt_WaECKoXVieGNUZ23UzO",
         },
         .treesitter_vimdoc = .{
-            .url = "git+https://github.com/neovim/tree-sitter-vimdoc?ref=v4.1.0#f061895a0eff1d5b90e4fb60d21d87be3267031a",
-            .hash = "N-V-__8AAI7VCgBqRcQ-vIxB8DJJFhmLG42p6rfwCWIdypSJ",
+            .url = "git+https://github.com/neovim/tree-sitter-vimdoc?ref=v5.0.0#5fa43410e77e8313e95b15606cc422031fa9f530",
+            .hash = "N-V-__8AAA_gBgDtrATlYIRuswoRFhjMa4t9dZswsq3eRwKA",
         },
         .treesitter_query = .{
             .url = "git+https://github.com/tree-sitter-grammars/tree-sitter-query?ref=v0.8.0#a225e21d81201be77da58de614e2b7851735677a",

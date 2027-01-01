@@ -265,33 +265,41 @@ describe('treesitter incremental-selection with injections', function()
       end)
 
       set_filetype('help')
-      set_lines('>lua\n \n foo(\n )')
+      set_lines('bar\n\nfoo(\n)')
 
       feed('G0')
       treeselect('child')
-      eq(' )', get_selected())
+      eq(')', get_selected())
       treeselect('prev')
-      eq(' foo(', get_selected())
+      eq('foo(', get_selected())
 
       exec_lua(function()
-        vim.treesitter.query.set('vimdoc', 'injections', ';; extends')
+        vim.treesitter.query.set(
+          'vimdoc',
+          'injections',
+          [[
+          ((block) @injection.content
+            (#lua-match? @injection.content "^foo")
+            (#set! injection.language "lua")
+            (#set! injection.include-children))
+          ]]
+        )
         vim.cmd.enew()
       end)
     end
 
     set_filetype('help')
-    set_lines('>lua\n \n foo(\n )')
+    set_lines('bar\n\nfoo(\n)')
 
     feed('G0')
     treeselect('child')
-    eq('(\n )', get_selected())
+    eq('(\n)', get_selected())
     treeselect('parent')
-    treeselect('parent')
-    eq('foo(\n )', get_selected())
+    eq('foo(\n)', get_selected())
 
-    -- There will be one out of the siblings that wont be covered:
+    -- The sibling of the injected (block) is not covered:
     treeselect('prev')
-    eq(' ', get_selected())
+    eq('bar', get_selected())
   end)
 
   it('ignores overlapping injections', function()

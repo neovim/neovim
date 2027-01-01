@@ -790,7 +790,7 @@ pub fn build(b: *std.Build) !void {
     parser_deps.dependOn(add_ts_parser(b, "vim", parser_vim.path("."), true, target, optimize_ts));
 
     const parser_vimdoc = b.dependency("treesitter_vimdoc", .{ .target = target, .optimize = optimize_ts });
-    parser_deps.dependOn(add_ts_parser(b, "vimdoc", parser_vimdoc.path("."), false, target, optimize_ts));
+    parser_deps.dependOn(add_ts_parser(b, "vimdoc", parser_vimdoc.path("."), true, target, optimize_ts));
 
     const parser_lua = b.dependency("treesitter_lua", .{ .target = target, .optimize = optimize_ts });
     parser_deps.dependOn(add_ts_parser(b, "lua", parser_lua.path("."), true, target, optimize_ts));
@@ -811,7 +811,7 @@ pub fn build(b: *std.Build) !void {
             .{ .name = "markdown", .dir = parser_markdown.path("tree-sitter-markdown/"), .has_scanner = true },
             .{ .name = "markdown_inline", .dir = parser_markdown.path("tree-sitter-markdown-inline/"), .has_scanner = true },
             .{ .name = "vim", .dir = parser_vim.path("."), .has_scanner = true },
-            .{ .name = "vimdoc", .dir = parser_vimdoc.path("."), .has_scanner = false },
+            .{ .name = "vimdoc", .dir = parser_vimdoc.path("."), .has_scanner = true },
             .{ .name = "query", .dir = parser_query.path("."), .has_scanner = false },
         };
 

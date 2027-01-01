@@ -9,8 +9,11 @@
 (h3
   (heading) @markup.heading.3)
 
-(column_heading
+(h4
   (heading) @markup.heading.4)
+
+(column_heading
+  (heading) @markup.heading.5)
 
 ; Table header: block starting with a tab-separated column_heading (see tree-sitter-vimdoc README).
 (block
@@ -23,7 +26,7 @@
   (line))
 
 (column_heading
-  (delimiter) @markup.heading.4
+  (delimiter) @markup.heading.5
   (#set! conceal ""))
 
 (tag
@@ -70,6 +73,8 @@
   (#set! conceal ""))
 
 (argument) @variable.parameter
+
+(optional) @variable.parameter
 
 (keycode) @string.special
 
