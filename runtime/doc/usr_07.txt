@@ -475,8 +475,6 @@ this message:
 
 This protects you from accidentally overwriting another file.
 
-==============================================================================
-
 Next chapter: |usr_08.txt|  Splitting windows
 
 Copyright: see |manual-copyright|

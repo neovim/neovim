@@ -704,8 +704,6 @@ highlighting before your syntax file is loaded.  Example: >
 Add the "display" argument to items that are not used when syncing, to speed
 up scrolling backwards and CTRL-L.
 
-==============================================================================
-
 Next chapter: |usr_45.txt|  Select your language
 
 Copyright: see |manual-copyright|

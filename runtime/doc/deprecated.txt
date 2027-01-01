@@ -390,10 +390,12 @@ OPTIONS
 • *'fe'*		'fenc'+'enc' before Vim 6.0; no longer used.
 • *'gdefault'*		boolean	(default off) Enables the :substitute "/g"
 			flag by default. See |complex-change|.
+
 				command	 'gdefault' on	'gdefault' off	~
 				:s///	  subst. all	  subst. one
 				:s///g	  subst. one	  subst. all
 				:s///gg	  subst. all	  subst. one
+
 			WARNING: Setting this breaks plugins, because "/g"
 			will have the opposite effect. |:s_g|
 • *'highlight'* *'hl'*	Names of builtin |highlight-groups| cannot be changed.

@@ -7,7 +7,7 @@ Ada filetype plugins						*ft-ada-syntax*
                                       Type |gO| to see the table of contents.
 
 ==============================================================================
-1. Syntax Highlighting ~
+1. Syntax Highlighting
 
 This mode is designed for the 2005 edition of Ada ("Ada 2005"), which includes
 support for objected-programming, protected types, and so on.  It handles code
@@ -50,7 +50,7 @@ Syntax folding instructions (|fold-syntax|) are added when |g:ada_folding| is
 set.
 
 ==============================================================================
-2. File type Plug-in ~
+2. File type Plug-in
 					       *ft-ada-indent* *ft-ada-plugin*
 
 The Ada plug-in provides support for:
@@ -67,7 +67,7 @@ The plug-in only activates the features of the Ada mode whenever an Ada
 file is opened and adds Ada related entries to the main and pop-up menu.
 
 ==============================================================================
-3. Omni Completion ~
+3. Omni Completion
 								 *ft-ada-omni*
 
 The Ada omni-completions (|i_CTRL-X_CTRL-O|) uses tags database created either
@@ -76,7 +76,7 @@ function will automatically detect which tool was used to create the tags
 file.
 
 ------------------------------------------------------------------------------
-3.1 Omni Completion with "gnat xref" ~
+3.1 Omni Completion with "gnat xref"
 								   *gnat-xref*
 
 GNAT XREF uses the compiler internal information (ali-files) to produce the
@@ -90,21 +90,21 @@ NOTE: "gnat xref -v" is very tricky to use as it has almost no diagnostic
        output - If nothing is printed then usually the parameters are wrong.
        Here some important tips:
 
-1)  You need to compile your code first and use the "-aO" option to point to
+1.  You need to compile your code first and use the "-aO" option to point to
     your .ali files.
-2)  "gnat xref -v ../Include/adacl.ads" won't work - use  the "gnat xref -v
+2.  "gnat xref -v ../Include/adacl.ads" won't work - use  the "gnat xref -v
     -aI../Include adacl.ads" instead.
-3)  `gnat xref -v -aI../Include *.ad?` won't work - use "cd ../Include" and
+3.  `gnat xref -v -aI../Include *.ad?` won't work - use "cd ../Include" and
     then `gnat xref -v *.ad?`
-4)  Project manager support is completely broken - don't even try "gnat xref
+4.  Project manager support is completely broken - don't even try "gnat xref
     -Padacl.gpr".
-5)  Vim is faster when the tags file is sorted - use "sort --unique
+5.  Vim is faster when the tags file is sorted - use "sort --unique
     --ignore-case --output=tags tags" .
-6)  Remember to insert "!_TAG_FILE_SORTED 2 %sort ui" as first line to mark
+6.  Remember to insert "!_TAG_FILE_SORTED 2 %sort ui" as first line to mark
     the file assorted.
 
 ------------------------------------------------------------------------------
-3.2 Omni Completion with "ctags"~
+3.2 Omni Completion with "ctags"
 								   *ada-ctags*
 
 Universal/Exuberant Ctags use their own multi-language code parser.  The
@@ -121,7 +121,7 @@ The Ada parser for Universal/Exuberant Ctags is fairly new - don't expect
 complete support yet.
 
 ==============================================================================
-4. Compiler Support ~
+4. Compiler Support
 								*ada-compiler*
 
 The Ada mode supports more than one Ada compiler and will automatically load the
@@ -132,7 +132,7 @@ development of specialized compiler plug-ins fine tuned to your development
 environment.
 
 ------------------------------------------------------------------------------
-4.1 GNAT ~
+4.1 GNAT
 							       *compiler-gnat*
 
 GNAT is the only free (beer and speech) Ada compiler available. There are
@@ -192,7 +192,7 @@ g:gnat.Error_Format	string				*g:gnat.Error_Format*
 		Error format ('errorformat')
 
 ------------------------------------------------------------------------------
-4.2 Dec Ada ~
+4.2 Dec Ada
 					    *compiler-hpada* *compiler-decada*
 					*compiler-vaxada* *compiler-compaqada*
 
@@ -222,11 +222,11 @@ g:decada.Error_Format	string				*g:decada.Error_Format*
 		Error format ('errorformat').
 
 ==============================================================================
-5. References ~
+5. References
 							       *ada-reference*
 
 ------------------------------------------------------------------------------
-5.1 Options ~
+5.1 Options
 							      *ft-ada-options*
 
 g:ada_standard_types	bool (true when exists)		*g:ada_standard_types*
@@ -320,7 +320,7 @@ false when the variable is undefined. The value to which the variable is set
 makes no difference.
 
 ------------------------------------------------------------------------------
-5.2 Commands ~
+5.2 Commands
 							     *ft-ada-commands*
 
 :AdaRainbow							 *:AdaRainbow*
@@ -352,7 +352,7 @@ makes no difference.
 		Calls |g:gnat.Tags()|
 
 ------------------------------------------------------------------------------
-5.3 Variables ~
+5.3 Variables
 							    *ft-ada-variables*
 
 g:gnat			    object			*g:gnat*
@@ -368,7 +368,7 @@ g:decada		      object			*g:decada*
 		|decada_members| for details.
 
 ------------------------------------------------------------------------------
-5.4 Constants ~
+5.4 Constants
 							    *ft-ada-constants*
 
 All constants are locked. See |:lockvar| for details.
@@ -391,7 +391,7 @@ g:ada#Ctags_Kinds	dictionary of lists		*g:ada#Ctags_Kinds*
 		for Ctags generates.
 
 ------------------------------------------------------------------------------
-5.5 Functions ~
+5.5 Functions
 							    *ft-ada-functions*
 
 ada#Word([{line}, {col}])					  *ada#Word()*
@@ -424,7 +424,7 @@ gnat#New ()						*gnat#New()*
 
 
 ==============================================================================
-6. Extra Plugins ~
+6. Extra Plugins
 							   *ada-extra-plugins*
 
 You can optionally install the following extra plug-ins. They work well with

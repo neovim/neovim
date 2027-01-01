@@ -48,7 +48,7 @@ Vimscript commands are described below.
 			Add {cmd} to the list of commands that Vim will
 			execute automatically on {event} for a file matching
 			{aupat} |autocmd-pattern|.
-			Here {event} cannot be "*".  *E1155*
+			Here {event} cannot be "*". *E1155*
 			Note: A quote character is seen as argument to the
 			:autocmd and won't start a comment.
 			Nvim always adds {cmd} after existing autocommands so

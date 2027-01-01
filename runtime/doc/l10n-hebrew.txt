@@ -27,38 +27,38 @@ See |rileft.txt| for further details.
 ------------------------------------------------------------------------------
 Details
 
-+  Options:
-   +  'rightleft' ('rl') sets window orientation to right-to-left.  This means
+-  Options:
+   -  'rightleft' ('rl') sets window orientation to right-to-left.  This means
       that the logical text 'ABC' will be displayed as 'CBA', and will start
       drawing at the right edge of the window, not the left edge.
-   +  'keymap' ('kmp') sets keyboard mapping. use values "hebrew" or "hebrewp"
+   -  'keymap' ('kmp') sets keyboard mapping. use values "hebrew" or "hebrewp"
       (the latter option enables phonetic mapping)
-   +  'delcombine' ('deco'), boolean, allows one to remove the niqud or
+   -  'delcombine' ('deco'), boolean, allows one to remove the niqud or
       te`amim by pressing 'x' on a character (with associated niqud).
 
-   +  'rightleftcmd' ('rlc') makes the command-prompt for searches show up on
+   -  'rightleftcmd' ('rlc') makes the command-prompt for searches show up on
       the right side.  It only takes effect if the window is 'rightleft'.
 
-+  Encoding:
-   +  Under Unix, ISO 8859-8 encoding (Hebrew letters codes: 224-250).
-   +  Under MS DOS, PC encoding (Hebrew letters codes: 128-154).
-   +  You should prefer using UTF8, as it supports the combining-characters
+-  Encoding:
+   -  Under Unix, ISO 8859-8 encoding (Hebrew letters codes: 224-250).
+   -  Under MS DOS, PC encoding (Hebrew letters codes: 128-154).
+   -  You should prefer using UTF8, as it supports the combining-characters
       ('deco' does nothing if UTF8 encoding is not active).
 
-+  Vim arguments:
-   +  `vim -H file` starts editing a Hebrew file, i.e. 'rightleft' is set and
+-  Vim arguments:
+   -  `vim -H file` starts editing a Hebrew file, i.e. 'rightleft' is set and
       'keymap' is set to "hebrew".
 
-+  Keyboard:
-   +  The 'allowrevins' option enables the CTRL-_ command in Insert mode.
+-  Keyboard:
+   -  The 'allowrevins' option enables the CTRL-_ command in Insert mode.
 
-   +  CTRL-_ in Insert mode toggles 'revins'.
+   -  CTRL-_ in Insert mode toggles 'revins'.
 
       CTRL-_ moves the cursor to the end of the typed text.
 
       Note: On some keyboards, CTRL-_ is mapped to CTRL-?.
 
-   +  Keyboard mapping while 'keymap' is "hebrew" (standard Israeli keyboard):
+   -  Keyboard mapping while 'keymap' is "hebrew" (standard Israeli keyboard):
 
 	q w e r t y u i o p
 	/ ' ק ר א ט ו ן ם פ

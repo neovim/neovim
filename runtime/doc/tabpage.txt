@@ -47,7 +47,7 @@ a tab-id to a tab number.
 ==============================================================================
 2. Commands						*tabpage-commands*
 
-OPENING A NEW TABPAGE:
+OPENING A NEW TABPAGE
 
 When starting Vim "vim -p filename ..." opens each file argument in a separate
 tabpage (up to 'tabpagemax').  See |-p|
@@ -114,7 +114,7 @@ CTRL-W gF	Open a new tabpage and edit the file name under the cursor
 		and jump to the line number following the file name.
 		See |CTRL-W_gF|.
 
-CLOSING A TABPAGE:
+CLOSING A TABPAGE
 
 Closing the last window of a tabpage closes the tabpage too, unless there is
 only one tabpage.
@@ -179,7 +179,7 @@ behaviour can be customized using the 'tabclose' option.
 				    " accessed one
 
 
-SWITCHING TO ANOTHER TABPAGE:
+SWITCHING TO ANOTHER TABPAGE
 
 Using the mouse: If the tabpage line is displayed you can click in a tabpage
 label to switch to that tabpage.  Click where there is no label to go to the
@@ -248,7 +248,7 @@ Other commands:
 			>   main.c
 <
 
-REORDERING TABPAGES:
+REORDERING TABPAGES
 
 :tabm[ove] [N]						*:tabm* *:tabmove*
 :[N]tabm[ove]
@@ -283,7 +283,7 @@ using :Ntabmove.  And move it by N places by using :+Ntabmove.  For
 clarification what +N means in this context see |[range]|.
 
 
-LOOPING OVER TABPAGES:
+LOOPING OVER TABPAGES
 
 :[range]tabd[o] {cmd}					*:tabd* *:tabdo*
 		Execute {cmd} in each tabpage or, if [range] is given, only

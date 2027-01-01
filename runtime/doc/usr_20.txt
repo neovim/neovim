@@ -388,8 +388,6 @@ because you are using a command line to search in the command line window.
 While typing that search command you can't open another command line window,
 there can be only one.
 
-==============================================================================
-
 Next chapter: |usr_21.txt|  Go away and come back
 
 Copyright: see |manual-copyright|

@@ -513,8 +513,6 @@ else:
 	A	Start Insert mode after moving the cursor to the end of the
 		line.
 
-==============================================================================
-
 Next chapter: |usr_05.txt|  Set your settings
 
 Copyright: see |manual-copyright|

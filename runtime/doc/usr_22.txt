@@ -325,8 +325,6 @@ can't be editing nothing!
 	buffers (yes, Vim can do the impossible).  To really make Vim forget
 	about a buffer, use ":bwipe".  Also see the 'buflisted' option.
 
-==============================================================================
-
 Next chapter: |usr_23.txt|  Editing other files
 
 Copyright: see |manual-copyright|

@@ -599,8 +599,6 @@ A few more things you can do with tabpages:
 
 For more information about tabpages see |tabpage|.
 
-==============================================================================
-
 Next chapter: |usr_09.txt|  Using the GUI
 
 Copyright: see |manual-copyright|

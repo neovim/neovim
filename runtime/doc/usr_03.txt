@@ -655,8 +655,6 @@ You will notice a few special marks.  These include:
 	[	Start of the last change
 	]	End of the last change
 
-==============================================================================
-
 Next chapter: |usr_04.txt|  Making small changes
 
 Copyright: see |manual-copyright|

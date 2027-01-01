@@ -436,7 +436,7 @@ also add this line: >
 Since the mapping is defined with |:lmap| the resulting quote will not be
 used for the start of another character defined in the 'keymap'.
 It can be used in a standard |:imap| mapping.
-The "accents" keymap uses this.				*keymap-accents*
+The "accents" keymap uses this. *keymap-accents*
 
 The first column can also be in |<>| form:
 	<C-c>		Ctrl-C
@@ -757,8 +757,6 @@ These options are relevant for editing multibyte files.
 		anywhere.
 
 'keymap'	Specify the name of a keyboard mapping.
-
-==============================================================================
 
 Contributions specifically for the multibyte features by:
 	Chi-Deok Hwang <hwang@mizi.co.kr>

@@ -963,7 +963,7 @@ function |expand()|.
 		is preceded with a backslash.
 	#<n	(where n is a number > 0) is replaced with old	  *:_#<* *c_#<*
 		file name n.  See |:oldfiles| or |v:oldfiles| to get the
-		number.							*E809*
+		number. *E809*
 
 Note that these, except "#<n", give the file name as it was typed.  If an
 absolute path is needed (when using the file name from a different directory),
@@ -1008,16 +1008,16 @@ Note: these are typed literally, they are not special keys!
 							*:<afile>* *<afile>*
 	<afile>    When executing autocommands, is replaced with the file name
 		   of the buffer being manipulated, or the file for a read or
-		   write.  *E495*
+		   write. *E495*
 							*:<abuf>* *<abuf>*
 	<abuf>     When executing autocommands, is replaced with the currently
 		   effective buffer number.  It is not set for all events,
 		   also see |bufnr()|.  For ":r file" and ":so file" it is the
 		   current buffer, the file being read/sourced is not in a
-		   buffer.  *E496*
+		   buffer. *E496*
 							*:<amatch>* *<amatch>*
 	<amatch>   When executing autocommands, is replaced with the match for
-		   which this autocommand was executed.  *E497*
+		   which this autocommand was executed. *E497*
 		   It differs from <afile> when the file name isn't used to
 		   match with (for FileType, Syntax and SpellFileMissing
 		   events).
@@ -1038,13 +1038,13 @@ Note: these are typed literally, they are not special keys!
 		   If the file name cannot be determined you get error *E1274* .
 							*:<slnum>* *<slnum>*
 	<slnum>	   When executing a `:source` command, is replaced with the
-		   line number.  *E842*
+		   line number. *E842*
 		   When executing a function it's the line number relative to
 		   the start of the function.
 							*:<sflnum>* *<sflnum>*
 	<sflnum>   When executing a script, is replaced with the line number.
 		   It differs from <slnum> in that <sflnum> is replaced with
-		   the script line number in any situation.  *E961*
+		   the script line number in any situation. *E961*
 
 							 *filename-modifiers*
      *:_%:* *::8* *::p* *::.* *::~* *::h* *::t* *::r* *::e* *::s* *::gs* *::S*

@@ -474,22 +474,22 @@ You can use the error ID at the start to find help about it: >
 	:help E37
 
 
-Summary:					*help-summary*  >
+Summary:					*help-summary*
 
-1) Use Ctrl-D after typing a topic and let Vim show all available topics.
+1. Use Ctrl-D after typing a topic and let Vim show all available topics.
    Or press Tab to complete: >
 	:help some<Tab>
 <   More information on how to use the help: >
 	:help helphelp
 
-2) Follow the links in bars to related help.  You can go from the detailed
+2. Follow the links in bars to related help.  You can go from the detailed
    help to the user documentation, which describes certain commands more from
    a user perspective and less detailed.  E.g. after: >
 	:help pattern.txt
 <   You can see the user guide topics |03.9| and |usr_27.txt| in the
    introduction.
 
-3) Options are enclosed in single apostrophes.  To go to the help topic for
+3. Options are enclosed in single apostrophes.  To go to the help topic for
    the list option: >
 	:help 'list'
 <   If you only know you are looking for a certain option, you can also do: >
@@ -504,29 +504,29 @@ Summary:					*help-summary*  >
 <   And for the 'guioptions' flags: >
 	:help go-<letter>
 
-4) Normal mode commands do not have a prefix.  To go to the help page for the
+4. Normal mode commands do not have a prefix.  To go to the help page for the
    "gt" command: >
 	:help gt
 
-5) Insert mode commands start with i_.  Help for deleting a word: >
+5. Insert mode commands start with i_.  Help for deleting a word: >
 	:help i_CTRL-W
 
-6) Visual mode commands start with v_.  Help for jumping to the other side of
+6. Visual mode commands start with v_.  Help for jumping to the other side of
    the Visual area: >
 	:help v_o
 
-7) Command line editing and arguments start with c_.  Help for using the
+7. Command line editing and arguments start with c_.  Help for using the
    command argument %: >
 	:help c_%
 
-8) Ex-commands always start with ":", so to go to the ":s" command help: >
+8. Ex-commands always start with ":", so to go to the ":s" command help: >
 	:help :s
 
-9) Commands specifically for debugging start with ">".  To go to the help
+9. Commands specifically for debugging start with ">".  To go to the help
    for the "cont" debug command: >
 	:help >cont
 
-10) Key combinations.  They usually start with a single letter indicating
+10. Key combinations.  They usually start with a single letter indicating
     the mode for which they can be used.  E.g.: >
 	:help i_CTRL-X
 <    takes you to the family of CTRL-X commands for insert mode which can be
@@ -547,18 +547,18 @@ Summary:					*help-summary*  >
     expects a second key before doing something similar to the commands
     starting with "z".
 
-11) Regexp items always start with /.  So to get help for the "\+" quantifier
+11. Regexp items always start with /.  So to get help for the "\+" quantifier
     in Vim regexes: >
 	:help /\+
 <    If you need to know everything about regular expressions, start reading
     at: >
 	:help pattern.txt
 
-12) Registers always start with "quote".  To find out about the special ":"
+12. Registers always start with "quote".  To find out about the special ":"
     register: >
 	:help quote:
 
-13) Vim script is available at >
+13. Vim script is available at >
 	:help vimeval.txt
 <    Certain aspects of the language are available at :h expr-X where "X" is a
     single letter. E.g.  >
@@ -573,7 +573,7 @@ Summary:					*help-summary*  >
 <    talks about the append Vim script function rather than how to append text
     in the current buffer.
 
-14) Mappings are talked about in the help page :h |map.txt|.  Use >
+14. Mappings are talked about in the help page :h |map.txt|.  Use >
 	:help mapmode-i
 <    to find out about the |:imap| command.  Also use :map-topic
     to find out about certain subtopics particular for mappings.  e.g: >
@@ -582,11 +582,11 @@ Summary:					*help-summary*  >
 	:help map-bar
 <    for how the '|' is handled in mappings.
 
-15) Command definitions are talked about :h command-topic, so use >
+15. Command definitions are talked about :h command-topic, so use >
 	:help command-bang
 <    to find out about the '!' argument for custom commands.
 
-16) Window management commands always start with CTRL-W, so you find the
+16. Window management commands always start with CTRL-W, so you find the
     corresponding help at :h CTRL-W_letter.  E.g. >
 	:help CTRL-W_p
 <    for moving the previous accessed window.  You can also access >
@@ -594,7 +594,7 @@ Summary:					*help-summary*  >
 <    and read your way through if you are looking for window handling
     commands.
 
-17) Use |:helpgrep| to search in all help pages (and also of any installed
+17. Use |:helpgrep| to search in all help pages (and also of any installed
     plugins).  See |:helpgrep| for how to use it.
     To search for a topic: >
 	:helpgrep topic
@@ -605,7 +605,7 @@ Summary:					*help-summary*  >
 	:copen
 <    Move around to the match you like and press Enter to jump to that help.
 
-18) The user manual.  This describes help topics for beginners in a rather
+18. The user manual.  This describes help topics for beginners in a rather
     friendly way.  Start at |usr_toc.txt| to find the table of content (as you
     might have guessed): >
 	:help usr_toc.txt
@@ -619,34 +619,34 @@ Summary:					*help-summary*  >
 <    which goes to chapter 10.1 in |usr_10.txt| and talks about recording
     macros.
 
-19) Highlighting groups.  Always start with hl-groupname.  E.g. >
+19. Highlighting groups.  Always start with hl-groupname.  E.g. >
 	:help hl-WarningMsg
 <    talks about the WarningMsg highlighting group.
 
-20) Syntax highlighting is namespaced to :syn-topic.  E.g. >
+20. Syntax highlighting is namespaced to :syn-topic.  E.g. >
 	:help :syn-conceal
 <    talks about the conceal argument for the ":syn" command.
 
-21) Quickfix commands usually start with :c while location list commands
+21. Quickfix commands usually start with :c while location list commands
     usually start with :l
 
-22) Autocommand events can be found by their name: >
+22. Autocommand events can be found by their name: >
 	:help BufWinLeave
 <    To see all possible events: >
 	:help events
 
-23) Command-line switches always start with "-".  So for the help of the -f
+23. Command-line switches always start with "-".  So for the help of the -f
     command switch of Vim use: >
 	:help -f
 
-24) Lua language and Nvim's Lua standard library are available at >vim
+24. Lua language and Nvim's Lua standard library are available at >vim
 	:help lua.txt
 <    Guide to using Lua in Nvim is available at >vim
 	:help lua-guide.txt
 <    Lua 5.1 reference manual is available at >vim
 	:help luaref.txt
 <
-25) Documentation for included filetype specific functionality is usually
+25. Documentation for included filetype specific functionality is usually
     available  in the form ft-<filetype>-<functionality>.  So >
 	:help ft-c-syntax
 <    talks about the C syntax file and the option it provides.  Sometimes,
@@ -656,7 +656,7 @@ Summary:					*help-summary*  >
 	:help ft-tex-plugin
 <    are available.
 
-26) Error and Warning codes can be looked up directly in the help.  So >
+26. Error and Warning codes can be looked up directly in the help.  So >
 	:help E297
 <    takes you exactly to the description of the swap error message and >
 	:help W10
@@ -666,15 +666,13 @@ Summary:					*help-summary*  >
 	:help E128
 <    takes you to the |:function| command
 
-27) Documentation for packages distributed with Vim have the form
+27. Documentation for packages distributed with Vim have the form
      package-<name>. So >
 	:help package-termdebug
 <
     will bring you to the help section for the included termdebug plugin and
     how to enable it.
 
-
-==============================================================================
 
 Next chapter: |usr_03.txt|  Moving around
 

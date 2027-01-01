@@ -176,7 +176,6 @@ use the |undotree()| function.  To see what it returns:
 >
 	:echo undotree()
 <
-==============================================================================
 
 Next chapter: |usr_40.txt|  Make new commands
 

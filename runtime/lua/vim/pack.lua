@@ -196,7 +196,7 @@
 ---- [PackChanged]() - after plugin's state has changed.
 ---
 ---Events are triggered in bulk respecting order of plugins in which they are supplied.
----First all `PackChangedPre`, then perform all actions, and only after - all
+---First all `PackChangedPre`, then perform all actions, and only then all
 ---`PackChanged` for successful actions. This provides more control for connected
 ---plugins, like by specifying dependencies before the plugin itself.
 ---

@@ -554,7 +554,7 @@ once.  Add the "l" prefix to use the location list instead.
 
 The commands below describe these differences in more detail.
 
-EXECUTE A COMMAND IN ALL THE BUFFERS IN QUICKFIX OR LOCATION LIST:
+EXECUTE A COMMAND IN ALL THE BUFFERS IN QUICKFIX OR LOCATION LIST
 							*:cdo*
 :cdo[!] {cmd}		Execute {cmd} in each valid entry in the quickfix
 			list.  It works like doing this: >
@@ -615,7 +615,7 @@ EXECUTE A COMMAND IN ALL THE BUFFERS IN QUICKFIX OR LOCATION LIST:
 				etc.
 <			Otherwise it works the same as `:ldo`.
 
-FILTERING A QUICKFIX OR LOCATION LIST:
+FILTERING A QUICKFIX OR LOCATION LIST
 		    *cfilter-plugin* *:Cfilter* *:Lfilter* *package-cfilter*
 If you have too many entries in a quickfix list, you can use the cfilter
 plugin to reduce the number of entries.  Load the plugin with: >vim
@@ -1266,10 +1266,10 @@ By default, :grep invokes grep with the -n option (show file and line
 numbers).  You can change this with the 'grepprg' option.  You will need to
 set 'grepprg' if:
 
-a)	You are using a program that isn't called "grep"
-b)	You have to call grep with a full path
-c)	You want to pass other options automatically (e.g. case insensitive
-	search.)
+- You are using a program that isn't called "grep"
+- You have to call grep with a full path
+- You want to pass other options automatically (e.g. case insensitive
+  search.)
 
 Once "grep" has executed, Vim parses the results using the 'grepformat'
 option.  This option works in the same way as the 'errorformat' option - see
@@ -1384,8 +1384,8 @@ b/g:biome_makeprg_params variable.  For example (global default is ""): >
 
 CPPCHECK			*quickfix-cppcheck* *compiler-cppcheck*
 
-Use g/b:`c_cppcheck_params` to set cppcheck parameters.  The global
-settings by default include
+Use `g:c_cppcheck_params` or `b:c_cppcheck_params` to set cppcheck parameters.
+The global settings by default include
 
 - `--verbose`: Enables verbose output.
 - `--force`: Forces checking of all configurations.
@@ -1401,8 +1401,9 @@ ensure Cppcheck treats the file as C++.
 If compile_commands.json is present in the current directory, it is added as a
 `--project` parameter to the command line.  Otherwise, by default the
 directories in &path are passed as include directories.  These can be set by
-g/b:`c_cppcheck_includes` as a list of `-I` flags.  Tim Pope's vim-apathy
-plug-in [0] can expand &path.  To also append the folders in a git repo use >
+`g:c_cppcheck_includes` or `b:c_cppcheck_includes` as a list of `-I` flags.
+Tim Pope's vim-apathy plug-in [0] can expand &path.  To also append the
+folders in a git repo use >
 
   let &l:path = join(systemlist('git ls-tree -d --name-only -r HEAD'), ',')
 
@@ -1956,7 +1957,7 @@ of a single comma-separated format pattern.
 Some compilers produce messages that consist of directory names that have to
 be prepended to each file name read by %f (example: GNU make).  The following
 codes can be used to scan these directory names; they will be stored in an
-internal directory stack.					*E379*
+internal directory stack. *E379*
 	%D		"enter directory" format string; expects a following
 			  %f that finds the directory name
 	%X		"leave directory" format string; expects following %f
@@ -2240,11 +2241,11 @@ directory and that it doesn't print the absolute path.
 To solve the problem with relative paths and missing "leave directory"
 messages Vim uses the following algorithm:
 
-1) Check if the given directory is a subdirectory of the current directory.
+1. Check if the given directory is a subdirectory of the current directory.
    If this is true, store it as the current directory.
-2) If it is not a subdir of the current directory, try if this is a
+2. If it is not a subdir of the current directory, try if this is a
    subdirectory of one of the upper directories.
-3) If the directory still isn't found, it is assumed to be a subdirectory
+3. If the directory still isn't found, it is assumed to be a subdirectory
    of Vim's current directory.
 
 Additionally it is checked for every file, if it really exists in the
@@ -2255,7 +2256,7 @@ assumed that it is in Vim's current directory.
 There are limitations in this algorithm.  These examples assume that make just
 prints information about entering a directory in the form "Making all in dir".
 
-1) Assume you have following directories and files:
+1. Assume you have following directories and files:
    ./dir1
    ./dir1/file1.c
    ./file1.c
@@ -2266,7 +2267,7 @@ prints information about entering a directory in the form "Making all in dir".
 
    This can only be solved with a "leave directory" message.
 
-2) Assume you have following directories and files:
+2. Assume you have following directories and files:
    ./dir1
    ./dir1/dir2
    ./dir2

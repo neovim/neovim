@@ -58,8 +58,8 @@ msgpack#strftime({format}, {msgpack-integer})		*msgpack#strftime()*
 msgpack#strptime({format}, {time})			*msgpack#strptime()*
 	Reverse of |msgpack#strftime()|: for any time and format
 	|msgpack#equal|( |msgpack#strptime|(format, |msgpack#strftime|(format,
-	time)), time) be true.  Requires ||Python|, without it only supports
-	non-|msgpack-special-dict| nonnegative times and format equal to
+	time)), time) be true.  Requires |Python|, without it only supports
+	nonnegative times (not |msgpack-special-dict|) and format equal to
 	`%Y-%m-%dT%H:%M:%S`.
 
 msgpack#int_dict_to_str({msgpack-special-int})	*msgpack#int_dict_to_str()*

@@ -2725,8 +2725,6 @@ Vim scripts can be used on any system.  There might not be a tar or gzip
 command.  If you want to pack files together and/or compress them the "zip"
 utility is recommended.
 
-==============================================================================
-
 Next chapter: |usr_42.txt|  Add new menus
 
 Copyright: see |manual-copyright|
