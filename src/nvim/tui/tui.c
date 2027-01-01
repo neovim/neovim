@@ -47,6 +47,7 @@
 #include "nvim/ui_client.h"
 #include "nvim/ui_defs.h"
 #include "nvim/vim_defs.h"
+#include "nvim/window.h"
 
 #ifdef MSWIN
 # include "nvim/os/os_win_console.h"
@@ -1088,7 +1089,7 @@ static void print_cell(TUIData *tui, char *buf, sattr_T attr)
 static bool cheap_to_print(TUIData *tui, int row, int col, int next)
 {
   UGrid *grid = &tui->grid;
-  // Cursor may be outside the grid (the server's `grid_cursor_goto` is not validated).
+  // Cursor may be outside the grid (see tui_grid_cursor_goto()).
   if (row < 0 || row >= grid->height || col + next > grid->width) {
     return false;
   }
@@ -1386,9 +1387,9 @@ void tui_grid_clear(TUIData *tui, Integer g)
 
 void tui_grid_cursor_goto(TUIData *tui, Integer grid, Integer row, Integer col)
 {
-  // Applied by tui_flush().
-  tui->row = (int)row;
-  tui->col = (int)col;
+  // Applied by tui_flush(). Clamp to avoid overflow in cursor_goto (may be offscreen floatwin).
+  tui->row = (int)MIN(MAX(row, 0), MAX_LINES);
+  tui->col = (int)MIN(MAX(col, 0), MAX_COLUMNS);
 }
 
 static CursorShape tui_cursor_decode_shape(const char *shape_str)
@@ -1662,8 +1663,8 @@ int32_t tui_add_url(TUIData *tui, const char *url)
 
 void tui_hl_attr_define(TUIData *tui, Integer id, HlAttrs attrs, HlAttrs cterm_attrs, Array info)
 {
-  // Bound `id` so its allocation size can't overflow (kv_a() may double the capacity).
-  if (id < 0 || (uint64_t)id >= SIZE_MAX / sizeof(HlAttrs) / 2) {
+  // Same limit as get_attr_entry().
+  if (id < 0 || id > MAX_TYPENR) {
     ELOG("Invalid UI event: 'hl_attr_define' out of range");
     return;
   }
@@ -1671,7 +1672,11 @@ void tui_hl_attr_define(TUIData *tui, Integer id, HlAttrs attrs, HlAttrs cterm_a
   attrs.cterm_fg_color = cterm_attrs.cterm_fg_color;
   attrs.cterm_bg_color = cterm_attrs.cterm_bg_color;
 
-  kv_a(tui->attrs, (size_t)id) = attrs;
+  // Skipped ids are undefined: drawn with default attrs.
+  while (kv_size(tui->attrs) <= (size_t)id) {
+    kv_push(tui->attrs, HLATTRS_INIT);
+  }
+  kv_A(tui->attrs, (size_t)id) = attrs;
 }
 
 void tui_bell(TUIData *tui)

@@ -337,8 +337,8 @@ void screen_resize(int width, int height)
 
   // Limit Rows and Columns to avoid an overflow in Rows * Columns.
   // need room for one window and command line
-  height = MIN(MAX(height, min_rows_for_all_tabpages()), 1000);
-  width = MIN(MAX(MAX(width, MIN_COLUMNS), min_cols_for_all_tabpages()), 10000);
+  height = MIN(MAX(height, min_rows_for_all_tabpages()), MAX_LINES);
+  width = MIN(MAX(MAX(width, MIN_COLUMNS), min_cols_for_all_tabpages()), MAX_COLUMNS);
   Rows = height;
   Columns = width;
 

@@ -25,9 +25,11 @@ enum {
 };
 
 enum {
-  MIN_COLUMNS = 12,   ///< minimal columns for screen
-  MIN_LINES   = 2,    ///< minimal lines for screen
-  STATUS_HEIGHT = 1,  ///< height of a status line under a window
+  MIN_COLUMNS = 12,     ///< Minimum columns for screen.
+  MIN_LINES   = 2,      ///< Minimum lines for screen.
+  MAX_COLUMNS = 10000,  ///< Maximum columns for screen.
+  MAX_LINES   = 1000,   ///< Maximum lines for screen.
+  STATUS_HEIGHT = 1,    ///< Height of a status line under a window.
 };
 
 enum {

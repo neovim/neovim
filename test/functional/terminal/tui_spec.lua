@@ -5521,11 +5521,19 @@ describe('TUI client', function()
       local events = {
         { 'grid_resize', { 1, 50, 6 } },
         { 'grid_resize', { 1, -1, 6 } },
+        { 'grid_resize', { 1, 10001, 1 } },
+        { 'grid_resize', { 1, 50, 1001 } },
+        { 'grid_resize', { 1, 0, 6 } },
+        { 'grid_resize', { 1, 50, 0 } },
         { 'grid_resize', { 1, 'x', 6 } },
         { 'chdir', { 'x' } },
         { 'grid_cursor_goto', { 1, 1000, 5 } },
         { 'flush', {} },
         { 'grid_cursor_goto', { 1, 1000, 1 } },
+        { 'flush', {} },
+        { 'grid_cursor_goto', { 1, -5, 1 } },
+        { 'flush', {} },
+        { 'grid_cursor_goto', { 1, 0x7fffffff, 1 } },
         { 'flush', {} },
         line(0, 50, { { 'X', 0 } }), -- Past the last column.
         line(0x7fffffff, 0, { { 'X', 0 } }),
@@ -5534,9 +5542,11 @@ describe('TUI client', function()
         line(0, 0, { { 'Y', 1000 } }), -- Undefined attr: drawn with default attrs.
         { 'grid_scroll', { 1, 0, 0x7fffffff, 0, 50, 1, 0 } },
         { 'hl_attr_define', { -2, vim.empty_dict(), vim.empty_dict(), {} } },
+        { 'hl_attr_define', { 2 ^ 50, vim.empty_dict(), vim.empty_dict(), {} } },
+        { 'hl_attr_define', { 100, vim.empty_dict(), vim.empty_dict(), {} } },
         { 'mode_info_set', { true, shapes } },
         { 'mode_change', { 'normal', 1000 } },
-        line(1, 0, { { 'o', 0 }, { 'k', 0 } }),
+        line(1, 0, { { 'o', 0 }, { 'k', 50 } }), -- Skipped attr: drawn with default attrs.
         { 'grid_cursor_goto', { 1, 1, 2 } },
         { 'screenshot', { dump } }, -- Untrusted server can't write local files.
         { 'flush', {} },
