@@ -954,6 +954,25 @@ void ui_refresh(void)
     end)
   end)
 
+  it('matches keep their captures', function()
+    eq(
+      { 'a', 'b', 'c' },
+      exec_lua(function()
+        local source = 'int a, b, c;'
+        local root = vim.treesitter.get_string_parser(source, 'c'):parse()[1]:root()
+        local query = vim.treesitter.query.parse('c', '(declaration (identifier) @id)')
+        local matches = {} ---@type TSQueryMatch[]
+        for _, _, _, match in query:iter_captures(root, source) do
+          matches[#matches + 1] = match
+        end
+        collectgarbage()
+        return vim.tbl_map(function(match)
+          return vim.treesitter.get_node_text(match:captures()[1][1], source)
+        end, matches)
+      end)
+    )
+  end)
+
   describe('TSQuery', function()
     local source = [[
       void foo(int x, int y);

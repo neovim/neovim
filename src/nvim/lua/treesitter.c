@@ -717,8 +717,11 @@ static int parser_set_ranges(lua_State *L)
   }
 
   // This memcpies ranges, thus we can free it afterwards
-  ts_parser_set_included_ranges(p, ranges, (uint32_t)tbl_len);
+  bool ok = ts_parser_set_included_ranges(p, ranges, (uint32_t)tbl_len);
   xfree(ranges);
+  if (!ok) {
+    return luaL_error(L, "Ranges must be sorted and must not overlap.");
+  }
 
   return 0;
 }
@@ -1522,8 +1525,13 @@ static struct luaL_Reg querymatch_meta[] = {
 
 static void push_querymatch(lua_State *L, TSQueryMatch *match, int uindex)
 {
-  TSQueryMatch *ud = lua_newuserdata(L, sizeof(TSQueryMatch));  // [udata]
+  // The cursor reuses its captures when it advances, so keep a copy behind the match.
+  size_t size = match->capture_count * sizeof(TSQueryCapture);
+  TSQueryMatch *ud = lua_newuserdata(L, sizeof(TSQueryMatch) + size);  // [udata]
   *ud = *match;
+  if (size > 0) {
+    ud->captures = memcpy(ud + 1, match->captures, size);
+  }
   lua_getfield(L, LUA_REGISTRYINDEX, TS_META_QUERYMATCH);  // [udata, meta]
   lua_setmetatable(L, -2);  // [udata]
 
