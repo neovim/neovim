@@ -1703,9 +1703,7 @@ void win_init(win_T *newp, win_T *oldp, int flags)
                     ? NULL : xstrdup(oldp->w_prevdir);
 
   if (*p_spk != 'c') {
-    if (*p_spk == 't') {
-      newp->w_skipcol = oldp->w_skipcol;
-    }
+    newp->w_skipcol = oldp->w_skipcol;
     newp->w_botline = oldp->w_botline;
     newp->w_prev_height = oldp->w_height;
     newp->w_prev_winrow = oldp->w_winrow;
@@ -6784,27 +6782,9 @@ void win_fix_scroll(bool resize)
       // potentially invalid until the window is made the current window.
       wp->w_do_win_fix_cursor = true;
 
-      // If window has moved update botline to keep the same screenlines.
-      if (*p_spk == 's' && wp->w_winrow != wp->w_prev_winrow
-          && wp->w_botline - 1 <= wp->w_buffer->b_ml.ml_line_count) {
-        int diff = (wp->w_winrow - wp->w_prev_winrow)
-                   + (wp->w_height - wp->w_prev_height);
-        pos_T cursor = wp->w_cursor;
-        wp->w_cursor.lnum = wp->w_botline - 1;
-
-        // Add difference in height and row to botline.
-        if (diff > 0) {
-          cursor_down_inner(wp, diff, false);
-        } else {
-          cursor_up_inner(wp, -diff, false);
-        }
-
-        // Scroll to put the new cursor position at the bottom of the
-        // screen.
-        wp->w_fraction = FRACTION_MULT;
-        scroll_to_fraction(wp, wp->w_prev_height);
-        wp->w_cursor = cursor;
-        wp->w_valid &= ~VALID_WCOL;
+      // If window has moved update topline to keep the same screenlines.
+      if (*p_spk == 's' && wp->w_winrow != wp->w_prev_winrow) {
+        win_shift_topline(wp, wp->w_winrow - wp->w_prev_winrow);
       } else if (wp == curwin) {
         wp->w_valid &= ~VALID_CROW;
       }
