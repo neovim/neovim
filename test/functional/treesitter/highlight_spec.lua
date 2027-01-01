@@ -1079,8 +1079,8 @@ describe('treesitter highlighting (C)', function()
     local function start_slow(ms, lines, query_text)
       return unpack(exec_lua(function()
         vim.g._ts_force_sync_parsing = false
-        vim.o.redrawtime = 60000
-        _G.now = _G.now or vim.uv.hrtime()
+        -- Far in the future, so that no deadline is over on the real clock.
+        _G.now = _G.now or vim.uv.hrtime() + 1e12
         vim.uv.hrtime = function()
           return _G.now
         end
@@ -2141,5 +2141,71 @@ describe('treesitter get_captures', function()
     end)
     eq({ { 'variable', 'c', 99, 15, 99, 18 } }, captures({ 99, 16 }, { 99, 17 }))
     eq({}, captures({ 99, 18 }, { 99, 19 }))
+  end)
+end)
+
+describe("treesitter highlighting 'redrawtime'", function()
+  --- Starts highlighting with a query that is slow in the first line, so that nothing is highlighted.
+  local function test_timeout(slow_pattern, second_row)
+    clear()
+    local screen = Screen.new(65, 5)
+    exec_lua(function()
+      vim.o.conceallevel = 2
+      vim.o.redrawtime = 10
+      _G.calls = 0
+      _G.notifications = {}
+      vim.notify = function(msg, level)
+        table.insert(_G.notifications, { msg, level })
+      end
+      vim.treesitter.query.add_predicate('slow?', function()
+        _G.calls = _G.calls + 1
+        vim.uv.sleep(15)
+        return true
+      end, { force = true })
+      vim.treesitter.query.set('c', 'injections', '')
+      vim.treesitter.query.set('c', 'highlights', slow_pattern .. '(identifier) @type')
+      vim.api.nvim_buf_set_lines(0, 0, -1, false, { '// slow', '// slow', 'int a = 1;' })
+      vim.treesitter.start(0, 'c')
+    end)
+
+    screen:expect([[
+      ^// slow                                                          |
+      // slow                                                          |
+      int a = 1;                                                       |
+      {1:~                                                                }|
+                                                                       |
+    ]])
+    local msg = "'redrawtime' exceeded, treesitter highlighting disabled"
+    eq({ { msg, vim.log.levels.WARN } }, exec_lua('return _G.notifications'))
+    -- No fallback to regex highlighting.
+    eq(true, api.nvim_buf_get_var(0, 'ts_highlight'))
+    eq('', api.nvim_get_option_value('syntax', { buf = 0 }))
+
+    -- The first query that times out ends the redraw, and highlighting stays disabled.
+    local calls = exec_lua('return _G.calls')
+    t.ok(calls <= 1)
+    command('redraw!')
+    eq(calls, exec_lua('return _G.calls'))
+
+    command('set redrawtime=0')
+    feed('<C-l>')
+    screen:expect(([[
+      ^// slow                                                          |
+      %s|
+      int {6:a} = 1;                                                       |
+      {1:~                                                                }|
+                                                                       |
+    ]]):format(second_row))
+  end
+
+  it('disables highlighting until CTRL-L', function()
+    test_timeout('((comment) @_slow (#slow? @_slow))', '// slow' .. (' '):rep(58))
+  end)
+
+  it('applies to conceal', function()
+    test_timeout(
+      '((comment) @_slow (#slow? @_slow) (#set! @_slow conceal "x"))',
+      '{14:x}' .. (' '):rep(64)
+    )
   end)
 end)

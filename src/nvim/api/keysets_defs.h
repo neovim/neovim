@@ -391,6 +391,7 @@ typedef struct {
   LuaRefOf(("hl_def" _)) _on_hl_def;
   LuaRefOf(("spell_nav" _)) _on_spell_nav;
   LuaRefOf(("conceal" _, Integer winid, Integer bufnr, Integer row)) _on_conceal;
+  LuaRefOf(("clear" _)) _on_clear;
 } Dict(set_decoration_provider);
 
 typedef struct {

@@ -1020,4 +1020,23 @@ void ui_refresh(void)
       eq({ { id = 1, pattern = 1 } }, result)
     end)
   end)
+
+  it('iter_captures and iter_matches stop at the deadline', function()
+    insert('int x = 1;')
+    local function count(method, deadline)
+      return exec_lua(function()
+        local root = assert(vim.treesitter.get_parser(0, 'c')):parse()[1]:root()
+        local query = vim.treesitter.query.parse('c', '(identifier) @id')
+        local n = 0
+        for _ in query[method](query, root, 0, 0, -1, { _deadline = deadline }) do
+          n = n + 1
+        end
+        return n
+      end)
+    end
+    for _, method in ipairs({ 'iter_captures', 'iter_matches' }) do
+      eq(1, count(method))
+      eq(0, count(method, 1))
+    end
+  end)
 end)

@@ -7,6 +7,7 @@
 #include <lauxlib.h>
 #include <limits.h>
 #include <lua.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -58,10 +59,12 @@ typedef struct {
   const TSTree *tree;
 } TSLuaTree;
 
+/// A query cursor with its options, which tree-sitter keeps a pointer to.
 typedef struct {
-  uint64_t parse_start_time;
-  uint64_t timeout_threshold_ns;
-} TSLuaParserCallbackPayload;
+  TSQueryCursor *cursor;
+  TSQueryCursorOptions options;
+  lua_Number deadline;  ///< `os_hrtime()` at which the query halts.
+} TSLuaQueryCursor;
 
 #include "lua/treesitter.c.generated.h"
 
@@ -519,36 +522,7 @@ static void push_ranges(lua_State *L, const TSRange *ranges, const size_t length
 
 static bool on_parser_progress(TSParseState *state)
 {
-  TSLuaParserCallbackPayload *payload = state->payload;
-  uint64_t parse_time = os_hrtime() - payload->parse_start_time;
-  return parse_time >= payload->timeout_threshold_ns;
-}
-
-TSTree *nts_parser_parse_buf(TSParser *p, const TSTree *old_tree, int bufnr, uint64_t timeout_ns)
-{
-  buf_T *buf = handle_get_buffer(bufnr);
-
-  if (!buf) {
-    abort();
-  }
-
-  TSInput input = (TSInput){ (void *)buf, input_cb, TSInputEncodingUTF8, NULL };
-
-  if (timeout_ns == 0) {
-    return ts_parser_parse(p, old_tree, input);
-  }
-
-  TSLuaParserCallbackPayload payload = (TSLuaParserCallbackPayload){
-    .parse_start_time = os_hrtime(),
-    .timeout_threshold_ns = timeout_ns
-  };
-
-  TSParseOptions parse_options = {
-    .payload = &payload,
-    .progress_callback = on_parser_progress
-  };
-
-  return ts_parser_parse_with_options(p, old_tree, input, parse_options);
+  return (lua_Number)os_hrtime() >= *(lua_Number *)state->payload;
 }
 
 static int parser_parse(lua_State *L)
@@ -581,8 +555,10 @@ static int parser_parse(lua_State *L)
       return luaL_argerror(L, 3, ebuf);
     }
 
-    uint64_t timeout_ns = lua_isnil(L, 5) ? 0 : (uint64_t)lua_tointeger(L, 5);
-    new_tree = nts_parser_parse_buf(p, old_tree, bufnr, timeout_ns);
+    TSInput input = { buf, input_cb, TSInputEncodingUTF8, NULL };
+    lua_Number deadline = luaL_optnumber(L, 5, HUGE_VAL);
+    TSParseOptions options = { .payload = &deadline, .progress_callback = on_parser_progress };
+    new_tree = ts_parser_parse_with_options(p, old_tree, input, options);
     break;
   }
   default:
@@ -1402,6 +1378,11 @@ static struct luaL_Reg querycursor_meta[] = {
   { NULL, NULL }
 };
 
+static bool on_query_progress(TSQueryCursorState *state)
+{
+  return (lua_Number)os_hrtime() >= *(lua_Number *)state->payload;
+}
+
 static int tslua_push_querycursor(lua_State *L)
 {
   TSNode node = node_check(L, 1);
@@ -1446,10 +1427,17 @@ static int tslua_push_querycursor(lua_State *L)
   }
   lua_pop(L, 1);
 
-  ts_query_cursor_exec(cursor, query, node);
+  lua_getfield(L, 3, "deadline");
+  lua_Number deadline = luaL_optnumber(L, -1, HUGE_VAL);
+  lua_pop(L, 1);
 
-  TSQueryCursor **ud = lua_newuserdata(L, sizeof(*ud));  // [node, query, ..., udata]
-  *ud = cursor;
+  TSLuaQueryCursor *ud = lua_newuserdata(L, sizeof(*ud));  // [node, query, ..., udata]
+  *ud = (TSLuaQueryCursor){
+    .cursor = cursor,
+    .options = { .payload = &ud->deadline, .progress_callback = on_query_progress },
+    .deadline = deadline,
+  };
+  ts_query_cursor_exec_with_options(cursor, query, node, &ud->options);
   lua_getfield(L, LUA_REGISTRYINDEX, TS_META_QUERYCURSOR);  // [node, query, ..., udata, meta]
   lua_setmetatable(L, -2);  // [node, query, ..., udata]
 
@@ -1462,18 +1450,20 @@ static int tslua_push_querycursor(lua_State *L)
 
 static int querycursor_remove_match(lua_State *L)
 {
-  TSQueryCursor *cursor = querycursor_check(L, 1);
+  TSLuaQueryCursor *ud = querycursor_check(L, 1);
   uint32_t match_id = (uint32_t)luaL_checkinteger(L, 2);
-  ts_query_cursor_remove_match(cursor, match_id);
+  ts_query_cursor_remove_match(ud->cursor, match_id);
   return 0;
 }
 
 static int querycursor_next_capture(lua_State *L)
 {
-  TSQueryCursor *cursor = querycursor_check(L, 1);
+  TSLuaQueryCursor *ud = querycursor_check(L, 1);
   TSQueryMatch match;
   uint32_t capture_index;
-  if (!ts_query_cursor_next_capture(cursor, &match, &capture_index)) {
+  // Predicates also take time.
+  if (!ts_query_cursor_next_capture(ud->cursor, &match, &capture_index)
+      || (lua_Number)os_hrtime() >= ud->deadline) {
     return 0;
   }
 
@@ -1489,10 +1479,12 @@ static int querycursor_next_capture(lua_State *L)
 
 static int querycursor_next_match(lua_State *L)
 {
-  TSQueryCursor *cursor = querycursor_check(L, 1);
+  TSLuaQueryCursor *ud = querycursor_check(L, 1);
 
   TSQueryMatch match;
-  if (!ts_query_cursor_next_match(cursor, &match)) {
+  // Predicates also take time.
+  if (!ts_query_cursor_next_match(ud->cursor, &match)
+      || (lua_Number)os_hrtime() >= ud->deadline) {
     return 0;
   }
 
@@ -1501,17 +1493,16 @@ static int querycursor_next_match(lua_State *L)
   return 1;
 }
 
-static TSQueryCursor *querycursor_check(lua_State *L, int index)
+static TSLuaQueryCursor *querycursor_check(lua_State *L, int index)
 {
-  TSQueryCursor **ud = luaL_checkudata(L, index, TS_META_QUERYCURSOR);
-  luaL_argcheck(L, *ud, index, "TSQueryCursor expected");
-  return *ud;
+  TSLuaQueryCursor *ud = luaL_checkudata(L, index, TS_META_QUERYCURSOR);
+  luaL_argcheck(L, ud->cursor, index, "TSQueryCursor expected");
+  return ud;
 }
 
 static int querycursor_gc(lua_State *L)
 {
-  TSQueryCursor *cursor = querycursor_check(L, 1);
-  ts_query_cursor_delete(cursor);
+  ts_query_cursor_delete(querycursor_check(L, 1)->cursor);
   return 0;
 }
 
