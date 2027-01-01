@@ -259,7 +259,11 @@ static void parse_msgpack(Channel *channel)
   int loglevel = LOGLVL_ERR;
   while (unpacker_advance(p)) {
     if (p->type == kMessageTypeRedrawEvent) {
-      if (ui_client_attached) {
+      // Only the current server may drive the UI. During pending "connect", accept "error_exit".
+      bool accept = channel->id == ui_client_channel_id
+                    || (ui_client_channel_id == UINT64_MAX  // Pending "connect".
+                        && p->ui_handler.fn == ui_client_event_error_exit);
+      if (ui_client_attached && accept) {
         if (p->has_grid_line_event) {
           ui_client_event_raw_line(&p->grid_line_event);
           p->has_grid_line_event = false;
