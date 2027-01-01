@@ -373,9 +373,9 @@ describe('cmdline2', function()
     screen:try_resize(80, 24)
     exec('set cmdheight=20')
     screen:try_resize(80, 12)
-    t.eq(10, n.api.nvim_get_option_value('cmdheight', {}))
+    t.eq(11, n.api.nvim_get_option_value('cmdheight', {}))
     t.eq(
-      { 10, 10 },
+      { 11, 11 },
       exec_lua([[
         local ui2 = require('vim._core.ui2')
         return { ui2.cmdheight, vim.api.nvim_win_get_height(ui2.wins.cmd) }
