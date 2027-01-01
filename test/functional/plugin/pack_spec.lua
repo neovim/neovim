@@ -1224,9 +1224,9 @@ describe('vim.pack', function()
     it('normalizes each spec', function()
       vim_pack_add({
         repos_src.basic, -- String should be inferred as `{ src = ... }`
-        { src = repos_src.defbranch }, -- Default `version` is remote's default branch
-        { src = repos_src['gitsuffix.git'] }, -- Default `name` comes from `src` repo name
-        { src = repos_src.plugindirs, name = 'plugin/dirs' }, -- Ensure proper directory name
+        { src = repos_src.defbranch .. '//' }, -- Default `version` is remote's default branch
+        { src = repos_src['gitsuffix.git'] .. '//' }, -- Default `name` comes from `src` repo name
+        { src = repos_src.plugindirs, name = 'plugin/dirs//' }, -- Ensure proper directory name
       })
 
       eq('basic main', exec_lua('return require("basic")'))
