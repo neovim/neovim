@@ -109,10 +109,8 @@ strokes and has limited redo functionality.  See the chapter on Visual mode
 |Visual-mode|.
 
 You can use a ":" command for a motion.  For example "d:call FindEnd()".
-But this can't be repeated with "." if the command is more than one line.
-This can be repeated: >
+This can be repeated with ".", even if the command is more than one line: >
 	d:call search("f")<CR>
-This cannot be repeated: >
 	d:if 1<CR>
 	   call search("f")<CR>
 	endif<CR>

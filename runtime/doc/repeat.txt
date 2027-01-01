@@ -17,8 +17,8 @@ Single repeat						*single-repeat*
 .							*.* *dot-repeat*
 			Repeat last change, with count replaced with [count].
 			Also repeat a yank command, when the 'y' flag is
-			included in 'cpoptions'.  Does not repeat a
-			command-line command.
+			included in 'cpoptions'.  Does not repeat a cmdline
+			command, except from Visual mode |visual-repeat|.
 
 @:							*@:*
 			Repeat last command-line [count] times.
@@ -37,6 +37,29 @@ jumps (mouse, |i_<PageUp>|, …) split an insert session.
 
 Repeating a Visual-mode command re-executes the captured keysequence,
 selection included.  See |visual-repeat|.
+
+						*redo-payload* *repeat-payload*
+If a command/mapping reads input (|getchar()|, |input()|, |:s_c|, the lines of
+a typed |:if| block) while it executes, the result of each read is stored as
+part of the |dot-repeat| sequence. Such commands automatically work with "."
+without any special handling for dot-repeat.
+
+Plugins do NOT need to "cache" input or dynamically define a |:map-<expr>|
+for dot-repeat, they can just re-read the input as usual.
+
+This applies to an 'operatorfunc' (|g@|), an operator-pending motion
+(|omap-info|), and any mapping that prompts. On repeat, each read gets its
+stored result, in order, instead of reading keys: mappings, abbreviations and
+|inputsave()| do not affect it. Results that the command does not read are
+dropped. A read with no stored result reads as usual.
+
+							*<Input>*
+In the keys of a |CmdAtom|, each result follows the keys of its command: >
+	<Input>={result}<NL>	Result: key or line.
+	<Input>!<NL>		Canceled.
+	<Input>?<NL>		Not stored (|inputsecret()|): asks again.
+In {result}, CTRL-V precedes a literal <NL> or CTRL-V. Example: `ysiw"`
+(vim-surround) is `g@iw<Input>="<NL>`.
 
 To repeat non-changes, see |motion-repeat|. To repeat multiple actions, see
 |cmdatom-macro| and |complex-repeat|.
@@ -64,8 +87,9 @@ produced.
 	,Dw		"dw"		Incomplete mapping: ended mid-
 					operation (`:nnoremap ,D d`),
 					captures its continuation ("w").
-	ds)		":call …<NL>)"	"Payload" mapping (e.g. vim-surround
-					"ds'" reads |getchar()|).
+	ds)		":call …<NL><Input>=)<NL>"
+					"Payload" mapping: |redo-payload|
+					(e.g. vim-surround "ds'" |getchar()|).
 	]q		nil		Lua mapping.
 	V<C-E>d		""		Unreplayable: viewport-dependent
 					Visual sequence; `lhs` is only
@@ -99,9 +123,9 @@ Example: This "," mapping repeats the last motion ("zj", "3w", "fx",
     end)
 <
 							*edit-repeat*
-Example: This "." mapping repeats ANY edit (except undo/redo), including
-operations provided by plugins, without the need for "announcement" via
-vim-repeat or similar. >lua
+Example: This "." mapping repeats ANY edit, including mappings that builtin
+"." cannot repeat (vim-surround "ds"). It replaces vim-repeat: remove that
+plugin, its "." mapping conflicts with |redo-payload|. >lua
 
     local last ---@type vim.event.cmdatom.data?
     vim.api.nvim_create_autocmd('CmdAtom', {
@@ -512,6 +536,7 @@ Example: place a cursor at every match, using the API: >lua
 LIMITATIONS						*mcursor-limitations*
 
 - An action that does not edit/move the primary cursor does not cascade.
+- Multiline ":" operator (`d:if 1<CR>…endif<CR>`) does not cascade.
 - During Insert-mode completion, live mirroring pauses if a preview could
   shift or overlap the primary's completion (same-line edits before the
   primary, or line insertions/deletions before it).
@@ -533,8 +558,6 @@ LIMITATIONS						*mcursor-limitations*
 - |zq| at the start of a line guesses whether the start is a step: at the
   start of the buffer it always is ("ggVzqw" on an indented line), elsewhere
   "f"/"t" skip it ("0zqfa" on a line starting with "a").
-- A mapping or function that does not re-read its input will not cascade
-  correctly.
 
 
  vim:tw=78:ts=8:noet:ft=help:norl:

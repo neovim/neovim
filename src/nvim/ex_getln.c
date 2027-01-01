@@ -3084,7 +3084,15 @@ char *getexline(int c, void *cookie, int indent, bool do_concat)
     vgetc();
   }
 
-  return getcmdline(c, 1, indent, do_concat);
+  // A continuation line (":if 1" … "endif") is the cmd's payload.
+  char *line = NULL;
+  if (atom_cmdline_get() == NULL) {
+    return getcmdline(c, 1, indent, do_concat);
+  } else if (!atom_payload_start(true, &line)) {
+    line = getcmdline(c, 1, indent, do_concat);
+    atom_payload_end(line, true);
+  }
+  return line;
 }
 
 bool cmdline_overstrike(void)
@@ -4675,15 +4683,16 @@ void get_user_input(const typval_T *const argvars, typval_T *const rettv, const 
   }
   cmdline_row = msg_row;
 
-  stuffReadbuffSpecial(defstr);
+  if (!atom_payload_start(true, &rettv->vval.v_string)) {
+    stuffReadbuffSpecial(defstr);
 
-  const int save_ex_normal_busy = ex_normal_busy;
-  ex_normal_busy = 0;
-  atom_payload_start();
-  rettv->vval.v_string = getcmdline_prompt(secret ? NUL : '@', p, get_echo_hl_id(),
-                                           xp_type, xp_arg, input_callback, false, NULL);
-  atom_payload_end();
-  ex_normal_busy = save_ex_normal_busy;
+    const int save_ex_normal_busy = ex_normal_busy;
+    ex_normal_busy = 0;
+    rettv->vval.v_string = getcmdline_prompt(secret ? NUL : '@', p, get_echo_hl_id(),
+                                             xp_type, xp_arg, input_callback, false, NULL);
+    ex_normal_busy = save_ex_normal_busy;
+    atom_payload_end(rettv->vval.v_string, true);
+  }
   callback_free(&input_callback);
 
   if (rettv->vval.v_string == NULL && cancelreturn != NULL) {

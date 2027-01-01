@@ -203,6 +203,7 @@ return {
     { [[K_PLUG]], 'Plug' },
     { [[K_IGNORE]], 'Ignore' },
     { [[K_COMMAND]], 'Cmd' },
+    { [[K_INPUT]], 'Input' },
     -- NOTE: When adding a long name update MAX_KEY_NAME_LEN.
   },
 }

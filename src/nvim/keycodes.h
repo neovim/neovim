@@ -227,6 +227,7 @@ enum key_extra {
   KE_WILD = 108,            // triggers wildmode completion
   // KE_OSC = 109,
   KE_COMPLETE_DELAY = 110,  // 'autocompletedelay' expired
+  KE_INPUT = 111,           // <Input> special key: input read by a cmd (atom_payload_start())
 };
 
 // the three byte codes are replaced with the following int when using vgetc()
@@ -459,6 +460,7 @@ enum key_extra {
 #define K_EVENT         TERMCAP2KEY(KS_EXTRA, KE_EVENT)
 #define K_COMMAND       TERMCAP2KEY(KS_EXTRA, KE_COMMAND)
 #define K_LUA           TERMCAP2KEY(KS_EXTRA, KE_LUA)
+#define K_INPUT         TERMCAP2KEY(KS_EXTRA, KE_INPUT)
 
 #define K_WILD          TERMCAP2KEY(KS_EXTRA, KE_WILD)
 

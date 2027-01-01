@@ -850,8 +850,9 @@ void stuffescaped(const char *arg, bool literally)
 ///
 /// @param old_redo  repeat the last-but-one change (i_CTRL-O ".": the insert
 ///                  session's own prep moved the last change to redobuff.old)
+/// @param[out] replayed  The composed redo, for redo_set() after the replay. Allocated if OK.
 /// @return  FAIL for failure, OK otherwise
-int start_redo(int count, bool old_redo)
+int start_redo(int count, bool old_redo, CmdSpec *replayed)
 {
   CmdSpec *rd = old_redo ? &redobuff.old : &redobuff.cur;
   if (rd->body.size == 0 && rd->regname == 0 && rd->count == 0) {
@@ -877,7 +878,20 @@ int start_redo(int count, bool old_redo)
   }
 
   add_buff(&readbuf2, rd->body.items, (ptrdiff_t)rd->body.size);
+  *replayed = spec;
+  kv_concat_len(replayed->body, rd->body.items, rd->body.size);
   return OK;
+}
+
+/// Sets the pending change (redo) to `spec`. Takes ownership of its body.
+void redo_set(CmdSpec spec)
+{
+  if (block_redo) {
+    kv_destroy(spec.body);
+    return;
+  }
+  kv_destroy(redobuff.cur.body);
+  redobuff.cur = spec;
 }
 
 /// Repeats the last insert (R, o, O, a, A, i or I command) by stuffing the redo body's inserted
@@ -1389,10 +1403,63 @@ static bool can_get_ungot(void)
   return ungot.c != -1 && (ungot.stuffed || stuff_empty());
 }
 
+/// Gets the length of the <Input> item (`K_INPUT` … NL, see atom_payload_start()) at `p`.
+///
+/// @return  0 if `p` does not start with a complete item.
+static size_t payload_item_len(const uint8_t *p, size_t len)
+  FUNC_ATTR_NONNULL_ALL FUNC_ATTR_PURE
+{
+  if (len < 5 || p[0] != K_SPECIAL || p[1] != KS_EXTRA || p[2] != KE_INPUT
+      || vim_strchr("=!?", p[3]) == NULL) {
+    return 0;
+  }
+  for (size_t i = 4; i < len; i++) {
+    if (p[i] == K_SPECIAL) {
+      i += 2;
+    } else if (p[i] == Ctrl_V) {
+      i++;
+    } else if (p[i] == NL) {
+      return i + 1;
+    }
+  }
+  return 0;
+}
+
+/// Removes the <Input> items at the head of the typeahead.
+///
+/// @param[out] sb  Gets the removed items. NULL: they are dropped.
+void typeahead_take_payload(StringBuilder *sb)
+{
+  while (true) {
+    StuffBuf *buf = readbuf1.keys.size > 0 ? &readbuf1 : readbuf2.keys.size > 0 ? &readbuf2 : NULL;
+    if (buf == NULL && typebuf.tb_len == 0) {  // `tb_buf` may be NULL.
+      return;
+    }
+    const uint8_t *p = buf != NULL ? (uint8_t *)buf->keys.items + buf->read
+                                   : typebuf.tb_buf + typebuf.tb_off;
+    const size_t len = payload_item_len(p, buf != NULL ? buf->keys.size - buf->read
+                                                       : (size_t)typebuf.tb_len);
+    if (len == 0) {
+      return;
+    }
+    if (sb != NULL) {
+      kv_concat_len(*sb, (const char *)p, len);
+    }
+    if (buf == NULL) {
+      del_typebuf((int)len, 0);
+      continue;
+    }
+    for (size_t i = 0; i < len; i++) {
+      read_readbuf(buf, true);
+    }
+  }
+}
+
 /// Save all three kinds of typeahead, so that the user must type at a prompt.
 void save_typeahead(tasave_T *tp)
   FUNC_ATTR_NONNULL_ALL
 {
+  atom_payload_load();  // Not typeahead: it stays readable by the executing cmd.
   tp->save_typebuf = typebuf;
   alloc_typebuf();
   tp->ungot = ungot;
@@ -1672,6 +1739,7 @@ int vgetc(void)
     // number of characters recorded from the last vgetc() call
     static size_t last_vgetc_recorded_len = 0;
 
+    atom_payload_load();  // Payload is not a key.
     mod_mask = 0;
     vgetc_mod_mask = 0;
     vgetc_char = 0;
@@ -1983,21 +2051,36 @@ static void getchar_common(typval_T *argvars, typval_T *rettv, bool allow_number
   if (!simplify) {
     no_reduce_keys++;
   }
-  atom_payload_start();
-  while (true) {
+
+  // getchar(): blocking wait.
+  const bool wait = argvars[0].v_type == VAR_UNKNOWN
+                    || (argvars[0].v_type == VAR_NUMBER && argvars[0].vval.v_number == -1);
+  // getchar(1): only check if char avail
+  const bool peek = !wait && tv_get_bool_chk(&argvars[0], &error);
+  char *payload = NULL;
+  const bool replayed = atom_payload_start(!peek, &payload);
+  if (payload != NULL) {
+    const uint8_t *p = (uint8_t *)payload;
+    mod_mask = 0;
+    if (p[0] == K_SPECIAL && p[1] == KS_MODIFIER) {
+      mod_mask = p[2];
+      p += 3;
+    }
+    n = p[0] == K_SPECIAL ? TO_SPECIAL(p[1], p[2]) : utf_ptr2char((char *)p);
+    xfree(payload);
+  }
+
+  while (!replayed) {
     if (cursor_flag == 'm' || (cursor_flag == NUL && msg_col > 0)) {
       ui_cursor_goto(msg_row, msg_col);
     }
 
-    if (argvars[0].v_type == VAR_UNKNOWN
-        || (argvars[0].v_type == VAR_NUMBER && argvars[0].vval.v_number == -1)) {
-      // getchar(): blocking wait.
+    if (wait) {
       if (!state_wait_key()) {
         continue;
       }
       n = safe_vgetc();
-    } else if (tv_get_bool_chk(&argvars[0], &error)) {
-      // getchar(1): only check if char avail
+    } else if (peek) {
       n = vpeekc_any();
     } else if (error || vpeekc_any() == NUL) {
       // illegal argument or getchar(0) and no char avail: return zero
@@ -2016,7 +2099,29 @@ static void getchar_common(typval_T *argvars, typval_T *rettv, bool allow_number
     }
     break;
   }
-  atom_payload_end();
+
+  char temp[10];                // modifier: 3, mbyte-char: 6, NUL: 1
+  int i = 0;
+  if (n != 0) {
+    // Turn a special key into three bytes, plus modifier.
+    if (mod_mask != 0) {
+      temp[i++] = (char)K_SPECIAL;
+      temp[i++] = (char)KS_MODIFIER;
+      temp[i++] = (char)mod_mask;
+    }
+    if (IS_SPECIAL(n)) {
+      temp[i++] = (char)K_SPECIAL;
+      temp[i++] = (char)K_SECOND(n);
+      temp[i++] = (char)K_THIRD(n);
+    } else {
+      i += utf_char2bytes((int)n, temp + i);
+    }
+    assert(i < 10);
+    temp[i] = NUL;
+  }
+  if (!replayed && !peek) {
+    atom_payload_end(n != 0 ? temp : NULL, false);
+  }
   no_mapping--;
   allow_keys--;
   unblock_on_key();
@@ -2034,24 +2139,6 @@ static void getchar_common(typval_T *argvars, typval_T *rettv, bool allow_number
   set_vim_var_nr(VV_MOUSE_COL, 0);
 
   if (n != 0 && (!allow_number || IS_SPECIAL(n) || mod_mask != 0)) {
-    char temp[10];                // modifier: 3, mbyte-char: 6, NUL: 1
-    int i = 0;
-
-    // Turn a special key into three bytes, plus modifier.
-    if (mod_mask != 0) {
-      temp[i++] = (char)K_SPECIAL;
-      temp[i++] = (char)KS_MODIFIER;
-      temp[i++] = (char)mod_mask;
-    }
-    if (IS_SPECIAL(n)) {
-      temp[i++] = (char)K_SPECIAL;
-      temp[i++] = (char)K_SECOND(n);
-      temp[i++] = (char)K_THIRD(n);
-    } else {
-      i += utf_char2bytes((int)n, temp + i);
-    }
-    assert(i < 10);
-    temp[i] = NUL;
     rettv->v_type = VAR_STRING;
     rettv->vval.v_string = xmemdupz(temp, (size_t)i);
 

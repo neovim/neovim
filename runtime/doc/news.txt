@@ -26,11 +26,17 @@ DIAGNOSTICS
 
 EDITOR
 
-• todo
+• |dot-repeat| (".") replays input (|getchar()|, |input()|) read by an
+  operator/mapping, instead of re-prompting. |repeat-payload| This means
+  plugins/mappings that use |getchar()| or |input()| work automatically with
+  ".", without the need for plugins such as vim-repeat or workarounds
+  (caching). Plugins that "cache" input still work: "." skips the replayed
+  input if the plugin does not ask for it.
 
 EVENTS
 
-• todo
+• |CmdAtom| `keys`: input that a command read while executing is an |<Input>|
+  item, not the keys that were read.
 
 LSP
 
@@ -86,6 +92,8 @@ EDITOR
 
 • Completion for |:find| and |:cd| now handles the "**N" depth limiter in
   'path' and 'cdpath'.
+• |dot-repeat| (".") works after an operator with a multiline ":" motion:
+  `d:if 1<CR>…endif<CR>`.
 
 EVENTS
 
