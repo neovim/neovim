@@ -1098,15 +1098,15 @@ displayed in the following format: >
 
     Type with timestamp YYYY-mm-ddTHH:MM:SS:
       % Key__  Description___  Value
-      + fooba  foo bar baz fo  {msgpack-value}
-      + abcde  abc def ghi jk  {msgpack-value}
+      + fooba  foo bar baz fo  {value}
+      + abcde  abc def ghi jk  {value}
     Other type with timestamp YYYY-mm-ddTHH:MM:SS:
       @ Description__  Value
-      - foo bar baz t  {msgpack-value}
+      - foo bar baz t  {value}
       # Expected more elements in list
     Some other type with timestamp YYYY-mm-ddTHH:MM:SS:
       # Unexpected type: type instead of map
-      = {msgpack-value}
+      = {value}
 
 Filetype plugin defines all |Cmd-event|s.  Defined |SourceCmd| event makes
 "source file.shada" be equivalent to "|:rshada| file.shada".  |BufWriteCmd|,
@@ -1151,9 +1151,9 @@ Format description:
 3. After header there is one of the following lines:
    1. "  % Key__  Description__  Value": map header.  After mapping header
       follows a table which may contain comments and lines consisting of
-      "  +", key, description and |{msgpack-value}|.  Key is separated by at
-      least two spaces with description, description is separated by at least
-      two spaces with the value.  Each key in the map must be at most as wide
+      "  +", key, description and {value}.  Key is separated by at least two
+      spaces with description, description is separated by at least two
+      spaces with the value.  Each key in the map must be at most as wide
       as "Key__" header: "Key" allows at most 3-byte keys, "Key__" allows at
       most 5-byte keys.  If keys actually occupy less bytes then the rest is
       filled with spaces.  Keys cannot be empty, end with spaces, contain two
@@ -1228,9 +1228,22 @@ Format description:
           = [SEARCH, "foo", '/']
 <
       Note: special array syntax for register entries is not recognized here.
-   3. "  = {msgpack-value}": raw values.  |{msgpack-value}| in this case may
-      have absolutely any type.  Special array syntax for register entries is
-      not recognized here as well.
+   3. "  = {value}": raw values.  {value} in this case may have absolutely any
+      type.  Special array syntax for register entries is not recognized here
+      as well.
+
+{value} has this format:
+- Map: `{key1: value1, key2: value2}`.  Keys can be any value, for example
+  `{{1: 2}: 3, [4]: 5}`.  The order of keys is preserved.
+- Array: `[value1, value2]`.
+- String: `"abc"`.  Can contain "\0" (NUL byte), "\n" (line feed), "\\" and
+  "\"".  When writing, other escape sequences of |expr-quote| are also
+  recognized.
+- Extension type: `+(10)"abc"`, where 10 is the type (-128 to 127).
+- Number: `10`, `1.5`, `inf`, `-inf` or `nan`.  Large integers are hexadecimal.
+  When writing, a character such as `'/'` is replaced by its number.
+- Boolean: `TRUE` or `FALSE`.
+- Nil: `NIL`.
 
 
 RUST							*ft-rust*
