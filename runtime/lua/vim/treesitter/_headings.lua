@@ -10,6 +10,7 @@ local heading_queries = {
     (h1 (heading) @h1)
     (h2 (heading) @h2)
     (h3 (heading) @h3)
+    (h4 (heading) @h4)
     (column_heading (heading) @h4)
   ]],
   markdown = [[
@@ -45,6 +46,7 @@ local heading_queries = {
 ---@field lnum integer
 ---@field text string
 ---@field level integer
+---@field item boolean Item with a tag (vimdoc), not a section.
 
 --- Extract headings from buffer
 --- @param bufnr integer buffer to extract headings from
@@ -64,7 +66,7 @@ local function get_headings(bufnr)
     --- why can't you just be normal?!
     local skip ---@type boolean|integer
     if lang == 'vimdoc' then
-      -- only column_headings at col 1 are headings, otherwise it's code examples
+      -- only tag headings and column_headings at col 1 are headings, otherwise it's code examples
       skip = (id == 4 and col > 0)
         -- ignore tabular material
         or (id == 4 and (text:find('\t') or text:find('  ')))
@@ -77,6 +79,7 @@ local function get_headings(bufnr)
         lnum = row + 1,
         text = text,
         level = id,
+        item = lang == 'vimdoc' and assert(node:parent()):type() == 'h4',
       }
     end
   end
@@ -105,7 +108,7 @@ function M.show_toc(qf_height)
   vim.bo.filetype = 'qf'
 end
 
---- Jump to section
+--- Jump to section (skips items)
 --- @param opts table jump options
 ---  - count integer direction to jump (>0 forward, <0 backward)
 ---  - level integer only consider headings up to level
@@ -123,15 +126,16 @@ function M.jump(opts)
 
   if opts.count > 0 then
     for _, heading in ipairs(headings) do
-      if heading.lnum > curpos and heading.level <= maxlevel then
+      if heading.lnum > curpos and heading.level <= maxlevel and not heading.item then
         api.nvim_win_set_cursor(winid, { heading.lnum, 0 })
         return
       end
     end
   elseif opts.count < 0 then
     for i = #headings, 1, -1 do
-      if headings[i].lnum < curpos and headings[i].level <= maxlevel then
-        api.nvim_win_set_cursor(winid, { headings[i].lnum, 0 })
+      local heading = headings[i]
+      if heading.lnum < curpos and heading.level <= maxlevel and not heading.item then
+        api.nvim_win_set_cursor(winid, { heading.lnum, 0 })
         return
       end
     end
