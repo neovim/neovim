@@ -3695,11 +3695,8 @@ describe('TUI', function()
   for _, guicolors in ipairs({ 'notermguicolors', 'termguicolors' }) do
     it('has no black flicker when clearing regions during startup with ' .. guicolors, function()
       local screen = Screen.new(50, 10)
-      -- Colorscheme is automatically detected as light in _core/defaults.lua, so fg
-      -- should be dark except on Windows, where it doesn't respond to the OSC11 query,
-      -- so bg is dark.
-      local fg = is_os('win') and Screen.colors.NvimLightGrey2 or Screen.colors.NvimDarkGrey2
-      local bg = is_os('win') and Screen.colors.NvimDarkGrey2 or Screen.colors.NvimLightGrey2
+      local fg = Screen.colors.NvimLightGrey2
+      local bg = Screen.colors.NvimDarkGrey2
       screen:add_extra_attr_ids({
         [100] = {
           foreground = fg,
@@ -3710,7 +3707,8 @@ describe('TUI', function()
         nvim_prog,
         '--clean',
         '--cmd',
-        'set ' .. guicolors,
+        -- Set 'background' explicitly, because the terminal response may arrive during `sleep`.
+        'set background=dark ' .. guicolors,
         '--cmd',
         'echo "foo"',
         '--cmd',
