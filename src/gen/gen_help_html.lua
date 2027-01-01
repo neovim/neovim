@@ -38,7 +38,6 @@
 --     because gen() is too slow (~1 min) to run in per-commit CI.
 --   * ts_node_to_html() is the core function used by gen() to traverse the document tree and produce HTML.
 --   * visit_validate() is the core function used by validate().
---   * Files in `old_layout` will be generated with a preformatted/fixed-width layout instead of a "flow" layout.
 --
 local pending_urls = 0
 local tagmap = nil ---@type table<string, string>
@@ -72,79 +71,6 @@ local spell_punc = {
 }
 
 local M = {}
-
--- "Legacy" files which require fixed-width layout.
--- All other files are generated with "flow" layout (non fixed-width, wrapped text paragraphs).
-local old_layout = {
-  ['autocmd.txt'] = true,
-  ['change.txt'] = true,
-  ['cmdline.txt'] = true,
-  ['diff.txt'] = true,
-  ['editing.txt'] = true,
-  ['filetype.txt'] = true,
-  ['ft_ada.txt'] = true,
-  ['ft_sql.txt'] = true,
-  ['if_pyth.txt'] = true,
-  ['if_ruby.txt'] = true,
-  ['indent.txt'] = true,
-  ['insert.txt'] = true,
-  ['l10n-hebrew.txt'] = true,
-  ['map.txt'] = true,
-  ['mbyte.txt'] = true,
-  ['message.txt'] = true,
-  ['motion.txt'] = true,
-  ['options.txt'] = true,
-  ['pi_tar.txt'] = true,
-  ['quickfix.txt'] = true,
-  ['quickref.txt'] = true,
-  ['sign.txt'] = true,
-  ['spell.txt'] = true,
-  ['syntax.txt'] = true,
-  ['tabpage.txt'] = true,
-  ['tagsrch.txt'] = true,
-  ['tips.txt'] = true,
-  ['uganda.txt'] = true,
-  ['undo.txt'] = true,
-  ['userfunc.txt'] = true,
-  ['usr_01.txt'] = true,
-  ['usr_02.txt'] = true,
-  ['usr_03.txt'] = true,
-  ['usr_04.txt'] = true,
-  ['usr_05.txt'] = true,
-  ['usr_06.txt'] = true,
-  ['usr_07.txt'] = true,
-  ['usr_08.txt'] = true,
-  ['usr_09.txt'] = true,
-  ['usr_10.txt'] = true,
-  ['usr_11.txt'] = true,
-  ['usr_12.txt'] = true,
-  ['usr_20.txt'] = true,
-  ['usr_21.txt'] = true,
-  ['usr_22.txt'] = true,
-  ['usr_23.txt'] = true,
-  ['usr_24.txt'] = true,
-  ['usr_25.txt'] = true,
-  ['usr_26.txt'] = true,
-  ['usr_27.txt'] = true,
-  ['usr_28.txt'] = true,
-  ['usr_29.txt'] = true,
-  ['usr_30.txt'] = true,
-  ['usr_31.txt'] = true,
-  ['usr_32.txt'] = true,
-  ['usr_40.txt'] = true,
-  ['usr_41.txt'] = true,
-  ['usr_42.txt'] = true,
-  ['usr_43.txt'] = true,
-  ['usr_44.txt'] = true,
-  ['usr_45.txt'] = true,
-  ['vi_diff.txt'] = true,
-  ['vimeval.txt'] = true,
-  ['vimfn.txt'] = true,
-  ['vimscript.txt'] = true,
-  ['visual.txt'] = true,
-  ['vvars.txt'] = true,
-  ['windows.txt'] = true,
-}
 
 -- Map of new-page:old-page, to redirect renamed pages.
 local redirects = {
@@ -433,31 +359,13 @@ end
 ---
 ---@param node TSNode
 ---@param bufnr integer
----@param conceal? boolean For preformatted `old` lines: Tab is preceded by a space for each char
----   concealed on the line since the previous Tab: Nvim widens the Tab by that much, so text after a
----   Tab stays at its raw column.
 ---@return string
-local function getws(node, bufnr, conceal)
+local function getws(node, bufnr)
   local line1, c1, line2, _ = node:range()
   ---@type string
   local raw = vim.fn.getbufline(bufnr, line1 + 1, line2 + 1)[1]
   local text_before = raw:sub(1, c1)
-  local leading_ws = text_before:match('%s+$') or ''
-  if not conceal or not leading_ws:find('\t') then
-    return leading_ws
-  end
-
-  -- TODO: Remove `conceal` when `old_layout` is empty.
-  local n = 0
-  local sib = node:prev_named_sibling()
-  while sib and select(3, sib:range()) == line1 do
-    n = n + (vim.list_contains({ 'taglink', 'tag', 'codespan' }, sib:type()) and 2 or 0)
-    if getws(sib, bufnr):find('\t') then
-      break
-    end
-    sib = sib:prev_named_sibling()
-  end
-  return (leading_ws:gsub('\t', ('%s\t'):format((' '):rep(n)), 1))
+  return text_before:match('%s+$') or ''
 end
 
 local function get_tagname(node, bufnr)
@@ -468,19 +376,6 @@ local function get_tagname(node, bufnr)
   local helpfile = vim.fs.basename(tagmap[tag]) or nil -- "api.txt"
   local helppage = get_helppage_html(helpfile) -- "api.html"
   return helppage, tag
-end
-
-local function has_ancestor(node, ancestor_name)
-  local p = node ---@type TSNode?
-  while p do
-    p = p:parent()
-    if not p or p:type() == 'help_file' then
-      break
-    elseif p:type() == ancestor_name then
-      return true
-    end
-  end
-  return false
 end
 
 --- Gets the first matching child node matching `name`.
@@ -584,14 +479,10 @@ end
 
 local function validate_link(node, bufnr, fname)
   local helppage, tagname = get_tagname(node:child(1), bufnr)
-  local ignored = false
   if not tagmap[tagname] then
-    ignored = has_ancestor(node, 'column_heading')
-    if not ignored then
-      invalid_links[tagname] = vim.fs.basename(fname)
-    end
+    invalid_links[tagname] = vim.fs.basename(fname)
   end
-  return helppage, tagname, ignored
+  return helppage, tagname
 end
 
 local function validate_url(text, fname, check_unreachable)
@@ -614,6 +505,40 @@ local function validate_url(text, fname, check_unreachable)
     end
   end
   return false
+end
+
+--- Checks that text in `block` is not aligned in columns, unless it is a table: in HTML, whitespace is
+--- collapsed. |help-table|
+---@param block TSNode
+---@param bufnr integer
+---@param errors string[] Lines with errors are added to this list.
+local function validate_layout(block, bufnr, errors)
+  local function add(line)
+    errors[#errors + 1] = ('%d: %s'):format(line:start() + 1, trim(getbuflinestr(line, bufnr, 0)))
+  end
+
+  local rows = get_table(block, bufnr)
+  for _, row in ipairs(rows or {}) do
+    if #row > #rows[1] then
+      add(row[1][1])
+    end
+  end
+  for line in (rows and function() end or block:iter_children()) do
+    local nodes = line:type() == 'line' and line:named_children() or {}
+    local kind = nodes[1] and nodes[1]:type()
+    if kind == 'h4' or kind == 'column_heading' then
+      nodes = assert(nodes[1]:named_child(0)):named_children() -- Skip tags, delimiter.
+    end
+    for i = 2, #nodes do
+      local aligned = getws(nodes[i], bufnr):find('\t') or getws(nodes[i], bufnr):find('   ')
+      if aligned and nodes[i]:type() ~= 'tag' and line:start() > 0 then
+        if not is_noise(getbuflinestr(line, bufnr, 0)) then
+          add(line)
+        end
+        break
+      end
+    end
+  end
 end
 
 --- Traverses the tree at `root` and checks that |tag| links point to valid helptags.
@@ -670,10 +595,12 @@ local function visit_validate(root, level, lang_tree, opt, stats)
         invalid_spelling[text_nopunct][fname_basename] = node_text(root:parent())
       end
     end
+  elseif node_name == 'block' then
+    validate_layout(root, opt.buf, stats.layout_errors)
   elseif node_name == 'url' then
     validate_url(text, opt.fname, opt.request_urls)
   elseif node_name == 'taglink' or node_name == 'optionlink' then
-    local _, _, _ = validate_link(root, opt.buf, opt.fname)
+    validate_link(root, opt.buf, opt.fname)
   end
 end
 
@@ -694,21 +621,18 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
 
   local function node_text(node, ws_)
     node = node or root
-    ws_ = (ws_ == nil or ws_ == true) and getws(node, opt.buf, opt.old) or ''
+    ws_ = (ws_ == nil or ws_ == true) and getws(node, opt.buf) or ''
     return string.format('%s%s', ws_, vim.treesitter.get_node_text(node, opt.buf))
   end
 
   -- Gets leading whitespace of `node`.
   local function ws(node)
-    return getws(node or root, opt.buf, opt.old)
+    return getws(node or root, opt.buf)
   end
 
   -- Renders right-aligned tags in their own div. |help-tag-heading|
   local function tag_heading(before, tags)
     local tagspan = ('<span class="help-tag-right">%s</span>'):format(trim(tags))
-    if opt.old then
-      return before .. tags:match('^%s*') .. tagspan -- Preformatted.
-    end
     return ('<div class="help-tag-heading">%s%s</div>'):format(before, tagspan)
   end
 
@@ -838,23 +762,12 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
       return text
     elseif continues_list then
       -- Last continuation block: close the wrapper opened by the first block.
-      if opt.old then
-        return ('%s</div>\n'):format(trim(text, 2))
-      end
       return string.format('%s\n</div>\n', text)
     elseif list_continues then
       -- First block of a list that continues: open wrapper but don't close.
-      if opt.old then
-        return ('<div class="old-help-para">%s'):format(trim(text, 2))
-      end
       return string.format('<div class="help-para">\n%s', text)
     end
 
-    if opt.old then
-      -- XXX: Treat "old" docs as preformatted: they use indentation for layout.
-      --      Trim trailing newlines to avoid too much whitespace between divs.
-      return ('<div class="old-help-para">%s</div>\n'):format(trim(text, 2))
-    end
     return string.format('<div class="help-para">\n%s\n</div>\n', text)
   elseif node_name == 'line' then
     if is_blank(text) or is_noise(text, stats.noise_lines) then
@@ -871,11 +784,7 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
       return tag_heading('', text) .. '\n'
     end
 
-    -- XXX: Avoid newlines (too much whitespace) after block elements in old (preformatted) layout.
-    local div = opt.old
-      and root:child(0)
-      and vim.list_contains({ 'column_heading', 'h1', 'h2', 'h3' }, root:child(0):type())
-    return string.format('%s%s', div and trim(text) or text, div and '' or '\n')
+    return text .. '\n'
   elseif node_name == 'line_li' then
     local num = node_text(assert(first(root, 'prefix'))):match('%d+') -- Numbered listitem?
     local cssclass = num and 'help-li-num' or 'help-li'
@@ -884,8 +793,8 @@ local function ts_node_to_html(root, level, lang_tree, headings, opt, stats)
 
     return ('<div class="%s" style="%s%s">%s</div>'):format(cssclass, li_margin, counter, text)
   elseif node_name == 'taglink' or node_name == 'optionlink' then
-    local helppage, tagname, ignored = validate_link(root, opt.buf, opt.fname)
-    if ignored or not helppage then
+    local helppage, tagname = validate_link(root, opt.buf, opt.fname)
+    if not helppage then
       return html_esc(node_text(root))
     end
     return ('%s<a href="/doc/user/%s#%s">%s</a>'):format(
@@ -1026,12 +935,14 @@ end
 --- Validates one :help file `fname`:
 ---  - checks that |tag| links point to valid helptags.
 ---  - recursively counts parse errors ("ERROR" nodes)
+---  - checks that columns are in a table (see `validate_layout`).
 ---
 --- @param fname string help file to validate
 --- @param request_urls boolean? whether to make requests to the URLs
---- @return { invalid_links: number, parse_errors: string[], has_title: boolean }
+--- @return { layout_errors: string[], parse_errors: string[], has_title: boolean }
 local function validate_one(fname, request_urls)
   local stats = {
+    layout_errors = {},
     parse_errors = {},
   }
   local lang_tree, buf = parse_buf(fname, nil)
@@ -1053,12 +964,11 @@ end
 --- @param fname string Source :help file.
 --- @param text string|nil Source :help file contents, or nil to read `fname`.
 --- @param to_fname string Destination .html file
---- @param old boolean Preformat paragraphs (for old :help files which are full of arbitrary whitespace)
 ---
 --- @return string html
 --- @return table stats
 --- @return string main HTML body, without the Hugo front matter.
-local function gen_one_html(fname, text, to_fname, old, commit)
+local function gen_one_html(fname, text, to_fname, commit)
   local stats = {
     noise_lines = {},
     parse_errors = {},
@@ -1077,7 +987,7 @@ local function gen_one_html(fname, text, to_fname, old, commit)
           0,
           tree,
           headings,
-          { buf = buf, old = old, fname = fname, to_fname = to_fname, title = title, anchors = {} },
+          { buf = buf, fname = fname, to_fname = to_fname, title = title, anchors = {} },
           stats
         )
       )
@@ -1224,8 +1134,7 @@ local function gen_redirect_pages(commit, helpfile, to_dir, to_fname)
     :format(redirect_from, helpfile_tag)
   local redirect_to_fname = get_helppage_html(redirect_from, true)
   local redirect_to = ('%s/%s'):format(to_dir, redirect_to_fname)
-  local redirect_html, _ =
-    gen_one_html(redirect_from, redirect_text, redirect_to, false, commit or '?')
+  local redirect_html, _ = gen_one_html(redirect_from, redirect_text, redirect_to, commit or '?')
   assert(
     redirect_html:find(vim.pesc(helpfile_tag)),
     ('not found in redirect html: %s'):format(helpfile_tag)
@@ -1245,10 +1154,10 @@ local print_css = [[
   .chapter:first-child { break-before: auto; }
   h1, h2, h3, h4 { break-after: avoid; }
   .help-heading { display: flex; flex-flow: row wrap; justify-content: space-between; gap: 0 1em; }
-  pre, code, .old-help-para { font-family: ui-monospace, Menlo, Consolas, monospace; }
-  pre, .old-help-para { font-size: 9pt; white-space: pre-wrap; tab-size: 8; }
+  pre, code { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  pre { font-size: 9pt; white-space: pre-wrap; tab-size: 8; }
   pre { background: #f4f4f4; padding: 0.4em 0.6em; break-inside: avoid; }
-  .help-para, .old-help-para { margin: 0.6em 0; }
+  .help-para { margin: 0.6em 0; }
   .help-li, .help-li-num { display: list-item; margin-left: 1.5em; }
   .help-li-num { list-style: none; }
   .help-li-num::before { counter-increment: my-li-counter; content: counter(my-li-counter) ". "; margin-left: -1em; }
@@ -1383,8 +1292,7 @@ function M.gen(output_format, help_dir, to_dir, include, commit, parser_path)
     -- "to/dir/foo.html"
     local to_fname = ('%s/%s'):format(to_dir, get_helppage_html(helpfile, true))
 
-    local converted_help, stats, main =
-      gen_one_html(f, nil, to_fname, old_layout[helpfile] or false, commit or '?')
+    local converted_help, stats, main = gen_one_html(f, nil, to_fname, commit or '?')
     if output_format == 'print' then
       chapters[#chapters + 1] = ('<section class="chapter">\n%s\n</section>'):format(main)
     else
@@ -1441,11 +1349,13 @@ end
 --- @field invalid_links table<string, any> invalid tags in :help docs
 --- @field invalid_urls table<string, any> invalid URLs in :help docs
 --- @field invalid_spelling table<string, table<string, string>> invalid spelling in :help docs
+--- @field layout_errors table<string, string[]> lines with columns outside of a table
 --- @field no_title string[] :help docs without a title (see `get_title`)
 
 --- Validates all :help files found in `help_dir`:
 ---  - checks that |tag| links point to valid helptags.
 ---  - recursively counts parse errors ("ERROR" nodes)
+---  - checks that columns are in a table (see `validate_layout`)
 ---  - checks that each doc (except the user manual) has a title (see `get_title`)
 ---
 --- This is 10x faster than gen(), for use in CI.
@@ -1461,6 +1371,7 @@ function M.validate(help_dir, include, parser_path, request_urls)
   end, true, 'valid vimdoc.{so,dll,dylib} filepath')
   local err_count = 0 ---@type integer
   local files_to_errors = {} ---@type table<string, string[]>
+  local layout_errors = {} ---@type table<string, string[]>
   local no_title = {} ---@type string[]
   ensure_runtimepath()
 
@@ -1486,6 +1397,9 @@ function M.validate(help_dir, include, parser_path, request_urls)
       end)))
     end
     err_count = err_count + #rv.parse_errors
+    if #rv.layout_errors > 0 then
+      layout_errors[helpfile] = rv.layout_errors
+    end
     if not rv.has_title then
       no_title[#no_title + 1] = helpfile
     end
@@ -1506,6 +1420,7 @@ function M.validate(help_dir, include, parser_path, request_urls)
     invalid_links = invalid_links,
     invalid_urls = invalid_urls,
     invalid_spelling = invalid_spelling,
+    layout_errors = layout_errors,
     no_title = no_title,
   }
 end
@@ -1537,6 +1452,7 @@ function M.run_validate(help_dir, request_urls)
     rv.invalid_spelling,
     'invalid spelling in :help docs (see spell_dict in src/gen/gen_help_html.lua)'
   )
+  eq({}, rv.layout_errors, 'columns outside of a table in :help docs (see |help-table|)')
   eq({}, rv.no_title, ':help docs without a title (see `get_title` in src/gen/gen_help_html.lua)')
 end
 

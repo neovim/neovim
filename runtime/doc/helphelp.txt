@@ -539,7 +539,9 @@ BLOCKS							*help-block*
 A block is a group of adjacent lines, ended by a blank line or
 a codeblock-terminating "<" (|help-codeblock|). In "flow" layout (HTML, and
 a future "presentation mode"), blocks are un-hardwrapped: their contents
-dynamically adapt to the viewport.
+dynamically adapt to the viewport.  Line breaks, indentation, and alignment are
+not preserved: use a list |help-list|, table |help-table|, or codeblock
+|help-codeblock| instead.
 
 
 HEADINGS			  *help-heading* *help-h1* *help-h2* *help-h3*
