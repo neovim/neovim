@@ -24,7 +24,7 @@ automatically is a "plugin". There's no manifest or "registration" step.
 
 You can try it right now:
 
-1. Visit your config directory: >
+1. Visit your config directory: >vim
     :exe 'edit' stdpath('config')
 2. Create a `plugin/foo.lua` file in there.
 3. Add something to it, like: >lua
