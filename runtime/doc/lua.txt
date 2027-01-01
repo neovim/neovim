@@ -61,7 +61,7 @@ If Nvim is built with LuaJIT, Lua code can be profiled via >lua
     -- Stop the session. Profile is written to /tmp/profile.
     require('jit.p').stop()
 
-See https://luajit.org/ext_profiler.html or the `p.lua` source for details: >
+See https://luajit.org/ext_profiler.html or the `p.lua` source for details: >vim
     :lua vim.cmd.edit(package.searchpath('jit.p', package.path))
 
 ==============================================================================
@@ -268,7 +268,7 @@ arguments separated by " " (space) instead of "\t" (tab).
     Executes buffer lines in {range} as Lua code. Unlike |:source|, this
     always treats the lines as Lua code.
 
-    Example: select the following code and type ":lua<Enter>" to execute it: >lua
+    Example: select the following code and type `:lua<Enter>` to execute it: >lua
         print(string.format(
             'unix time: %s', os.time()))
 <
@@ -495,7 +495,7 @@ wrapping.)
 
 Example: repeating timer
     1. Save this code to a file.
-    2. Execute it with ":luafile %". >lua
+    2. Execute it with `:luafile %`. >lua
 
     -- Create a timer handle (implementation detail: uv_timer_t).
     local timer = vim.uv.new_timer()
@@ -512,8 +512,8 @@ Example: repeating timer
 <
 Example: File-change detection                                    *watch-file*
     1. Save this code to a file.
-    2. Execute it with ":luafile %".
-    3. Use ":Watch %" to watch any file.
+    2. Execute it with `:luafile %`.
+    3. Use `:Watch %` to watch any file.
     4. Try editing the file from another text editor.
     5. Observe that the file reloads in Nvim (because on_change() calls
        |:checktime|). >lua
@@ -551,7 +551,7 @@ space. This means a million watches could result in 1GB of extra RAM usage.
 
 Example: TCP echo-server                                          *tcp-server*
     1. Save this code to a file.
-    2. Execute it with ":luafile %".
+    2. Execute it with `:luafile %`.
     3. Note the port number.
     4. Connect from any TCP client (e.g. "nc 0.0.0.0 36795"): >lua
 

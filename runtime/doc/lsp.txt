@@ -195,16 +195,16 @@ EXAMPLE: DEFINE A CONFIG AS CODE ~
 
 EXAMPLE: DEFINE A CONFIG AS A FILE ~
 
-1. Create a file `lsp/foo.lua` somewhere on your 'runtimepath'. >
+1. Create a file `lsp/foo.lua` somewhere on your 'runtimepath'. >vim
    :exe 'edit' stdpath('config') .. '/lsp/foo.lua'
 2. Add this code to the file (or copy an example from
    https://github.com/neovim/nvim-lspconfig): >
    return {
      cmd = { 'true' },
    }
-3. Save the file (with `++p` to ensure its parent directory is created). >
+3. Save the file (with `++p` to ensure its parent directory is created). >vim
    :write ++p
-4. Enable the config. >
+4. Enable the config. >vim
    :lua vim.lsp.enable('foo')
 5. Run `:checkhealth vim.lsp`, check "Enabled Configurations". 🌈
 

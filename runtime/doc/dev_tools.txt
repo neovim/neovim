@@ -131,12 +131,12 @@ TUI REDRAW
 
 For debugging Nvim TUI redraw behavior it is sometimes useful to slow down its
 redraws. Set the 'writedelay' and 'redrawdebug' options to see where and when
-the UI is painted. >
+the UI is painted. >vim
 
     :set writedelay=50 rdb=compositor
 
 Note: Nvim uses an internal screenbuffer to only send minimal updates even if a large
-region is repainted internally. To also highlight excess internal redraws, use >
+region is repainted internally. To also highlight excess internal redraws, use >vim
 
     :set writedelay=50 rdb=compositor,nodelta
 
@@ -378,7 +378,7 @@ line numbers.  Double-click one of the lines and the Find Source dialog will
 navigate to the directory where the Nvim source is (if you have it.)
 
 If you don't know how to debug this any further, follow the instructions
-at ":help bug-report".  Paste the call stack into the bug report.
+at `:help bug-report`.  Paste the call stack into the bug report.
 
 From Visual Studio you can also try saving a minidump via the Debug menu and
 send it with the bug report.  A minidump is a small file (<100KB), which

@@ -275,7 +275,7 @@ or (alas!) for Konsole 18.07.70 or older, something more complex like: >bash
 Window size						*window-size*
 
 [This is about the size of the whole window Vim is using, not a window that is
-created with the ":split" command.]
+created with the `:split` command.]
 
 On Unix systems, three methods are tried to get the window size:
 

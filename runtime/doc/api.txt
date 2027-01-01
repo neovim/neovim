@@ -369,7 +369,7 @@ paste a block of 6 lines, emits: >
       v:false
     ]
 
-User reloads the buffer with ":edit", emits: >
+User reloads the buffer with `:edit`, emits: >
     nvim_buf_detach_event[{buf}]
 <
 

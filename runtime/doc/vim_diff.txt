@@ -28,13 +28,13 @@ User configuration and data files are found in standard |base-directories|
 Defaults                                            *defaults* *nvim-defaults*
 
 - Filetype detection is enabled by default. This can be disabled by adding
-  ":filetype off" to |init.vim|.
+  `:filetype off` to |init.vim|.
 - Syntax highlighting is enabled by default. This can be disabled by adding
-  ":syntax off" to |init.vim|.
+  `:syntax off` to |init.vim|.
 - Default color scheme has been updated. This can result in color schemes
   looking differently due to them relying on how highlight groups are defined
-  by default. Add ":colorscheme vim" to |init.vim| or
-  ":source $VIMRUNTIME/colors/vim.lua" to your color scheme file to restore
+  by default. Add `:colorscheme vim` to |init.vim| or
+  `:source $VIMRUNTIME/colors/vim.lua` to your color scheme file to restore
   the old default links and colors. See |:highlight| for a list of highlight
   groups colorschemes should set.
 
@@ -63,7 +63,7 @@ Defaults                                            *defaults* *nvim-defaults*
 - 'include' defaults to "". The C ftplugin sets it to "^\\s*#\\s*include"
 - 'incsearch' is enabled
 - 'isfname' does not include ":" (on Windows). Drive letters are handled
-  correctly without it. (Use |gF| for filepaths suffixed with ":line:col").
+  correctly without it. (Use |gF| for filepaths suffixed with `:line:col`).
 - 'joinspaces' is disabled
 - 'jumpoptions' defaults to "clean"
 - 'langnoremap' is enabled
@@ -142,7 +142,7 @@ To remove only the "How-to disable mouse" menu item (and its separator): >vim
 DEFAULT MAPPINGS
                                                         *default-mappings*
 Nvim creates the following default mappings at |startup|. You can disable any
-of these in your config by simply removing the mapping, e.g. ":unmap Y". If
+of these in your config by simply removing the mapping, e.g. `:unmap Y`. If
 you never want any default mappings, call |:mapclear| early in your config.
 
 - Y |Y-default|
@@ -178,8 +178,8 @@ you never want any default mappings, call |:mapclear| early in your config.
 
 DEFAULT AUTOCOMMANDS
                                                         *default-autocmds*
-Default autocommands exist in the following groups. Use ":autocmd! {group}" to
-remove them and ":autocmd {group}" to see how they're defined.
+Default autocommands exist in the following groups. Use `:autocmd! {group}` to
+remove them and `:autocmd {group}` to see how they're defined.
 
 nvim.terminal:
 - BufReadCmd: Treats "term://" buffers as |terminal| buffers. |terminal-start|
@@ -485,7 +485,7 @@ Shell:
   if there is too much output. No data is lost, this only affects display and
   improves performance. |:terminal| output is never throttled.
 - |:!| does not support "interactive" commands. Use |:terminal| instead.
-  (GUI Vim has a similar limitation, see ":help gui-pty" in Vim.)
+  (GUI Vim has a similar limitation, see `:help gui-pty` in Vim.)
 - :!start is not special-cased on Windows.
 - |system()| does not support writing/reading "backgrounded" commands. |E5677|
 
