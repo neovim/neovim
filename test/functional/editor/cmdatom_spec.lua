@@ -1961,7 +1961,7 @@ describe('CmdAtom', function()
   end)
 
   it('does not capture inputsecret() input', function()
-    api.nvim_buf_set_lines(0, 0, -1, true, { 'aaa' })
+    api.nvim_buf_set_lines(0, 0, -1, true, { 'aaa', 'bbb' })
     n.exec_lua(function()
       vim.keymap.set('n', 'sp', function()
         _G.pw = vim.fn.inputsecret('Password: ')
@@ -1975,6 +1975,16 @@ describe('CmdAtom', function()
     feed('<Esc>') -- The composite resolves at the next clock edge.
     eq('hunter2', n.exec_lua('return _G.pw')) -- The function gets the input.
     eq({ type = 'mapping', lhs = 'sp' }, pick(atoms()[1], 'type', 'lhs', 'keys')) -- Not CmdAtom.
+
+    -- Unmapped <M-a> is re-queued as "<Esc>a" (cancels the prompt). Mapping ",w" is resolved from
+    -- the trailing prefix of "x".
+    command('nmap x j,')
+    command([[nnoremap ,w <Cmd>let g:pw = inputsecret('Password: ')<CR>]])
+    feed('xw')
+    feed('<M-a>')
+    feed('<Esc>')
+    eq('', api.nvim_get_var('pw'))
+    eq({ { lhs = 'x' }, { lhs = ',w' }, { lhs = '1a\27' } }, atoms_tail(3, 'lhs'))
   end)
 
   it('reports the original buffer', function()
