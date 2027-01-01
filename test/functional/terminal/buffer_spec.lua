@@ -1153,7 +1153,6 @@ describe(':terminal buffer', function()
           vim.g.did_termclose = {
             buftype = vim.bo[ev.buf].buftype,
             exitmsg = #vim.api.nvim_buf_get_extmarks(ev.buf, ns, 0, -1, {}),
-            deferred = #vim.api.nvim_get_autocmds({ event = 'TermOpen', buf = ev.buf }),
           }
         end,
       })
@@ -1219,6 +1218,17 @@ describe(':terminal buffer', function()
         end
       end)
     end
+  end)
+
+  it('shows "[Process exited]" if process exits before default TermOpen handler #43157', function()
+    -- Without --headless, Nvim waits for a UI before it creates the default autocmds, so this
+    -- TermOpen handler executes before the default one.
+    clear({ args_rm = { '--headless' } })
+    api.nvim_create_autocmd('TermOpen', {
+      command = [[call wait(10000, 'exists("g:did_termclose")')]],
+      nested = true,
+    })
+    check_term_rep('REPFAST', 200, 10000)
   end)
 
   it('scrollback is correct if buffer update callbacks poll for uv events', function()
