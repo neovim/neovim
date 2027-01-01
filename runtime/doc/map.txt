@@ -1072,6 +1072,20 @@ There are no default abbreviations.
 Abbreviations are never recursive.  You can use ":ab f f-o-o" without any
 problem.  But abbreviations can be mapped.
 
+                                                        *cmdline-abbreviation*
+If the {lhs} of |:cabbrev| starts with ":", the abbreviation only expands at
+command position: at the start of the command line, after a "|", or after
+modifiers or a range.  Example: >
+    :cabbrev :gr :grep
+Typing ":gr " or ":silent gr " expands "gr", but ":echo gr " does not.
+
+{lhs} needn't be an existing command. If it's a builtin command, all its
+shortened forms match as well, e.g. ":gre" expands to ":grep".
+Any other name, including user defined cmds, must be typed in full.
+
+A leading ":" in {rhs} is dropped. With |:iabbrev| and |:abbreviate|, a leading
+":" has no special meaning.
+
 				*:abbreviate-local* *:abbreviate-<buffer>*
 Just like mappings, abbreviations can be local to a buffer.  This is mostly
 used in a |filetype-plugin| file.  Example for a C plugin file: >

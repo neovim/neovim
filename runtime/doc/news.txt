@@ -86,6 +86,8 @@ EDITOR
 
 • Completion for |:find| and |:cd| now handles the "**N" depth limiter in
   'path' and 'cdpath'.
+• |:cabbrev| with a ":" prefix (e.g. `:cabbrev :gr :grep`) only expands at
+  command position. |cmdline-abbreviation|
 
 EVENTS
 

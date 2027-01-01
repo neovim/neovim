@@ -186,7 +186,8 @@ end
 enumfile:write([[
   CMD_SIZE,
   CMD_USER = -1,
-  CMD_USER_BUF = -2
+  CMD_USER_BUF = -2,
+  CMD_NONE = -3
 } cmdidx_T;
 ]])
 defsfile:write(string.format(
