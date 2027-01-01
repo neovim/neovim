@@ -251,7 +251,7 @@ For example, the default highlighting for |hl-DiagnosticSignError| is linked
 to |hl-DiagnosticError|. To change the default (and therefore the linked
 highlights), use the |:highlight| command: >vim
 
-    highlight DiagnosticError guifg="BrightRed"
+    highlight DiagnosticError guifg=Red
 <
                                                         *hl-DiagnosticError*
 DiagnosticError

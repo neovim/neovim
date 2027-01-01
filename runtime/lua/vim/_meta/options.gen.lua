@@ -6799,13 +6799,13 @@ vim.go.sol = vim.go.startofline
 ---
 --- 	" Human readable line numbers with thousands separator:
 --- 	let &stc='%{substitute(v:lnum,"\\d\\zs\\ze\\'
---- 		   . '%(\\d\\d\\d\\)\\+$",",","g")}'
+--- 		   \ . '%(\\d\\d\\d\\)\\+$",",","g")}'
 ---
 --- 	" Both relative and absolute line numbers with different
 --- 	" highlighting for odd and even relative numbers:
 --- 	let &stc='%#NonText#%{&nu?v:lnum:""}' .
---- 	 '%=%{&rnu&&(v:lnum%2)?"\ ".v:relnum:""}' .
---- 	 '%#LineNr#%{&rnu&&!(v:lnum%2)?"\ ".v:relnum:""}'
+--- 	 \ '%=%{&rnu&&(v:lnum%2)?"\ ".v:relnum:""}' .
+--- 	 \ '%#LineNr#%{&rnu&&!(v:lnum%2)?"\ ".v:relnum:""}'
 --- ```
 --- WARNING: this expression is evaluated for each screen line so defining
 --- an expensive expression can negatively affect render performance.

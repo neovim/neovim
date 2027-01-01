@@ -1231,11 +1231,11 @@ function vim.fn.complete_info(what) end
 ---
 --- {choices} is a String, with the individual choices separated
 --- by '\n', e.g. >vim
----   confirm("Save changes?", "&Yes\n&No\n&Cancel")
+---   call confirm("Save changes?", "&Yes\n&No\n&Cancel")
 --- <The letter after the '&' is the shortcut key for that choice.
 --- Thus you can type 'c' to select "Cancel".  The shortcut does
 --- not need to be the first letter: >vim
----   confirm("file has been modified", "&Save\nSave &All")
+---   call confirm("file has been modified", "&Save\nSave &All")
 --- <For the console, the first letter of each choice is used as
 --- the default shortcut key.  Case is ignored.
 ---
@@ -6137,7 +6137,7 @@ function vim.fn.matcharg(nr) end
 --- If {submatch} is present and is v:true, then submatches like
 --- "\1", "\2", etc. are also returned.  Example: >vim
 ---     " Assuming line 2 in buffer 2 contains "acd"
----     echo matchbufline(2, '\(a\)\?\(b\)\?\(c\)\?\(.*\)', 2, 2
+---     echo matchbufline(2, '\(a\)\?\(b\)\?\(c\)\?\(.*\)', 2, 2,
 ---         \ {'submatches': v:true})
 --- <    `[{'lnum': 2, 'byteidx': 0, 'text': 'acd', 'submatches': ['a', '', 'c', 'd', '', '', '', '', '']}]`
 --- The "submatches" List always contains 9 items.  If a submatch
@@ -7105,13 +7105,13 @@ function vim.fn.prevnonblank(lnum) end
 --- reversed in the output. >vim
 ---
 ---     echo printf(
----   "In The Netherlands, vim's creator's name is: %1$s %2$s",
----   "Bram", "Moolenaar")
+---   \ "In The Netherlands, vim's creator's name is: %1$s %2$s",
+---   \ "Bram", "Moolenaar")
 --- <    In The Netherlands, vim's creator's name is: Bram Moolenaar >vim
 ---
 ---     echo printf(
----   "In Belgium, vim's creator's name is: %2$s %1$s",
----   "Bram", "Moolenaar")
+---   \ "In Belgium, vim's creator's name is: %2$s %1$s",
+---   \ "Bram", "Moolenaar")
 --- <    In Belgium, vim's creator's name is: Moolenaar Bram
 ---
 --- Width (and precision) can be specified using the '*'

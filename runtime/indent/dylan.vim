@@ -58,7 +58,7 @@ function DylanGetIndent()
     let chg = shiftwidth()
   " If previous line opened a parenthesis, and did not close it, indent
   elseif prevline =~ '^.*(\s*[^)]*\((.*)\)*[^)]*$'
-    return = match( prevline, '(.*\((.*)\|[^)]\)*.*$') + 1
+    return match( prevline, '(.*\((.*)\|[^)]\)*.*$') + 1
   "elseif prevline =~ '^.*(\s*[^)]*\((.*)\)*[^)]*$'
   elseif prevline =~ '^[^(]*)\s*$'
     " This line closes a parenthesis.  Find opening

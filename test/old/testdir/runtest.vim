@@ -356,7 +356,7 @@ func RunTheTest(test)
     endif
   elseif !s:has_ffi && execute('func ' .. a:test[:-3])->match('\<Ntest_\(getvalue\|override\)(') >= 0
     call add(s:messages, '    Skipped')
-    call add(s:skipped, 'SKIPPED ' . a:test . ': missing LuaJIT FFI' . )
+    call add(s:skipped, 'SKIPPED ' . a:test . ': missing LuaJIT FFI')
     let skipped = v:true
   else
     try
