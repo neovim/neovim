@@ -640,7 +640,8 @@ markers trimmed from whitespace.
 
 If the filetype of the buffer is associated with a language for which a
 |treesitter| parser is installed, then |vim.filetype.get_option()| is called
-to look up the value of 'commentstring' corresponding to the cursor position.
+to look up 'commentstring' at the first non-blank character of the first
+affected line for linewise motions, or at the cursor position otherwise.
 (This can be different from the buffer's 'commentstring' in case of
 |treesitter-language-injections|.)
 

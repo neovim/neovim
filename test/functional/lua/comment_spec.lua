@@ -502,6 +502,15 @@ describe('commenting', function()
       eq('"print(1)', out_lines[3])
     end)
 
+    it('ignores inline injections under the cursor for linewise motions #31003', function()
+      api.nvim_set_option_value('filetype', 'lua', { buf = 0 })
+      exec_lua('vim.treesitter.start()')
+      set_lines({ "vim.cmd('echo 1')", "return vim.cmd('echo 1')" })
+
+      feed('fe', 'gcG')
+      eq({ "-- vim.cmd('echo 1')", "-- return vim.cmd('echo 1')" }, get_lines())
+    end)
+
     it("recomputes local 'commentstring' based on cursor position", function()
       setup_treesitter()
       local lines = {
