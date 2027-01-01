@@ -358,7 +358,7 @@ static int tslua_inspect_lang(lua_State *L)
 
       lua_createtable(L, (int)nsubtypes, 0);
       for (uint32_t j = 1; j <= nsubtypes; j++) {
-        lua_pushstring(L, ts_language_symbol_name(lang, *(subtypes + j)));
+        lua_pushstring(L, ts_language_symbol_name(lang, *(subtypes + j - 1)));
         lua_rawseti(L, -2, (int)j);
       }
 
