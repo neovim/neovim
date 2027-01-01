@@ -357,6 +357,9 @@ BufWinEnter						*BufWinEnter*
 				Triggered for ":split" with the name of the
 				current buffer, since it reloads that buffer.
 
+				Not triggered when a buffer is loaded without
+				a window, e.g. |bufload()|.
+
 BufWinLeave						*BufWinLeave*
 				Before a buffer is removed from a window.
 				Not when it's still visible in another window.
@@ -822,6 +825,12 @@ FileType						*FileType*
 				'filetype'.
 				Cannot switch windows or buffers.
 				See |filetypes|.
+
+				The buffer may not be displayed yet, e.g.
+				|bufload()|.  To set window-local options,
+				wait for |BufWinEnter|: >
+		autocmd FileType lua autocmd BufWinEnter <buffer> ++once setlocal foldmethod=marker
+<
 
 FileWriteCmd						*FileWriteCmd*
 				Before writing to a file, when not writing the

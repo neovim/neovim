@@ -452,7 +452,8 @@ int open_buffer(bool read_stdin, exarg_T *eap, int flags_arg)
     do_modelines(0);
     curbuf->b_flags &= ~(BF_CHECK_RO | BF_NEVERLOADED);
 
-    if ((flags & READ_NOWINENTER) == 0) {
+    // Temp window doesn't "display" the buffer, e.g. bufload().
+    if ((flags & READ_NOWINENTER) == 0 && !is_ctx_win(curwin)) {
       apply_autocmds_retval(EVENT_BUFWINENTER, NULL, NULL, false, curbuf,
                             &retval);
     }

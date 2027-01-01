@@ -30,7 +30,8 @@ EDITOR
 
 EVENTS
 
-• todo
+• |BufWinEnter| is NOT triggered when a buffer is loaded without a window, e.g.
+  by |bufload()|.
 
 LSP
 
