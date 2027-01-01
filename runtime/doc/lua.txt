@@ -732,8 +732,8 @@ vim.schedule({fn})                                            *vim.schedule()*
       • {fn}  (`fun()`)
 
     Return (multiple): ~
-        (`nil`) result
-        (`string?`) err Error message if scheduling failed, `nil` otherwise.
+      • (`nil`) result
+      • (`string?`) err Error message if scheduling failed, `nil` otherwise.
 
 vim.str_utf_end({str}, {index})                            *vim.str_utf_end()*
     Gets the distance (in bytes) from the last byte of the codepoint
@@ -1509,8 +1509,8 @@ vim.keycode({keys}, {info})                                    *vim.keycode()*
       • {info}  (`boolean?`) Also return key-chord info.
 
     Return (multiple): ~
-        (`string`) Internal representation of the given `keys`.
-        (`table?`) List of parsed key-chords, each with fields:
+      • (`string`) Internal representation of the given `keys`.
+      • (`table?`) List of parsed key-chords, each with fields:
         • {key} (`string`) Key without modifiers. Example: `<C-A>` has
           `key="a"`.
         • {key_alt} (`string?`) Alternative spelling of `key`, or nil if There
@@ -1911,9 +1911,9 @@ vim.spairs({t})                                                 *vim.spairs()*
       • {t}  (`table`) Dict-like table
 
     Return (multiple): ~
-        (`fun(table: table<K, V>, index?: K):K, V`) |for-in| iterator over
+      • (`fun(table: table<K, V>, index?: K):K, V`) |for-in| iterator over
         sorted keys and their values
-        (`table`)
+      • (`table`)
 
     See also: ~
       • Based on
@@ -2303,8 +2303,8 @@ vim.wait({time}, {callback}, {interval}, {fast_only})             *vim.wait()*
                      processed.
 
     Return (multiple): ~
-        (`boolean`)
-        (`-1|-2?`)
+      • (`boolean`)
+      • (`-1|-2?`)
         • If callback returns `true` before timeout: `true, ...` (remaining
           callback results).
         • On timeout: `false, -1`
@@ -2649,11 +2649,11 @@ vim.filetype.match({args})                              *vim.filetype.match()*
                   to disambiguate the filetype.
 
     Return (multiple): ~
-        (`string?`) The matched filetype, if any.
-        (`function?`) A function `fun(buf: integer)` that modifies buffer
+      • (`string?`) The matched filetype, if any.
+      • (`function?`) A function `fun(buf: integer)` that modifies buffer
         state when called (for example, to set some filetype specific buffer
         variables).
-        (`boolean?`) true if a match was found by falling back to a generic
+      • (`boolean?`) true if a match was found by falling back to a generic
         filetype (i.e., ".conf"), which indicates the filetype should be set
         with `:setf FALLBACK conf`. See |:setfiletype|.
 
@@ -2868,9 +2868,9 @@ vim.fs.find({names}, {opts})                                   *vim.fs.find()*
                    directories (recursively).
 
     Return (multiple): ~
-        (`string[]`) Normalized paths |vim.fs.normalize()| of all matching
+      • (`string[]`) Normalized paths |vim.fs.normalize()| of all matching
         items.
-        (`string[]`) Errors collected while searching.
+      • (`string[]`) Errors collected while searching.
 
 vim.fs.joinpath({...})                                     *vim.fs.joinpath()*
     Concatenates partial paths (one absolute or relative path followed by zero
@@ -2976,9 +2976,9 @@ vim.fs.parents({start})                                     *vim.fs.parents()*
       • {start}  (`string`) Initial path.
 
     Return (multiple): ~
-        (`fun(_, dir: string): string?`) Iterator
-        (`nil`)
-        (`string?`)
+      • (`fun(_, dir: string): string?`) Iterator
+      • (`nil`)
+      • (`string?`)
 
 vim.fs.relpath({base}, {target}, {opts})                    *vim.fs.relpath()*
     Gets `target` path relative to `base`, or `nil` if `base` is not an
@@ -3206,9 +3206,9 @@ vim.hl.range({buf}, {ns}, {hlgroup}, {start}, {finish}, {opts})  *vim.hl.range()
                      before highlight is cleared
 
     Return (multiple): ~
-        (`uv.uv_timer_t?`) range_timer A timer which manages how much time the
+      • (`uv.uv_timer_t?`) range_timer A timer which manages how much time the
         highlight has left
-        (`fun()?`) range_clear A function which allows clearing the highlight
+      • (`fun()?`) range_clear A function which allows clearing the highlight
         manually. nil is returned if timeout is not specified
 
 
@@ -3404,8 +3404,8 @@ Iter:find({f})                                                   *Iter:find()*
       • {f}  (`V1|fun(v: V1, ...: V...): any`)
 
     Return (multiple): ~
-        (`V1?`)
-        (`V...`)
+      • (`V1?`)
+      • (`V...`)
 
 Iter:fold({init}, {f})                                           *Iter:fold()*
     Folds ("reduces") an iterator into a single value.         *Iter:reduce()*
@@ -3471,8 +3471,8 @@ Iter:last()                                                      *Iter:last()*
         Since: 0.10.0
 
     Return (multiple): ~
-        (`V1?`)
-        (`V...`)
+      • (`V1?`)
+      • (`V...`)
 
     See also: ~
       • |IterArray:rpeek()|
@@ -3526,8 +3526,8 @@ Iter:next()                                                      *Iter:next()*
         Since: 0.10.0
 
     Return (multiple): ~
-        (`V1?`)
-        (`V...`)
+      • (`V1?`)
+      • (`V...`)
 
 Iter:nth({n})                                                     *Iter:nth()*
     Gets the nth value of an iterator (and advances to it).
@@ -3556,8 +3556,8 @@ Iter:nth({n})                                                     *Iter:nth()*
              source is a |list-iterator|.
 
     Return (multiple): ~
-        (`V1?`)
-        (`V...`)
+      • (`V1?`)
+      • (`V...`)
 
 Iter:peek()                                                      *Iter:peek()*
     Gets the next value from the iterator without consuming it.
@@ -3580,8 +3580,8 @@ Iter:peek()                                                      *Iter:peek()*
         Since: 0.10.0
 
     Return (multiple): ~
-        (`V1?`)
-        (`V...`)
+      • (`V1?`)
+      • (`V...`)
 
 Iter:skip({n})                                                   *Iter:skip()*
     Skips `n` values of an iterator pipeline, or skips values while a
@@ -3763,8 +3763,8 @@ IterArray:pop()                                              *IterArray:pop()*
         Since: 0.10.0
 
     Return (multiple): ~
-        (`V1?`)
-        (`V...`)
+      • (`V1?`)
+      • (`V...`)
 
 IterArray:rev()                                              *IterArray:rev()*
     Reverses a |list-iterator| pipeline.
@@ -3805,8 +3805,8 @@ IterArray:rfind({f})                                       *IterArray:rfind()*
       • {f}  (`V1|fun(v: V1, ...: V...): boolean`)
 
     Return (multiple): ~
-        (`V1?`)
-        (`V...`)
+      • (`V1?`)
+      • (`V...`)
 
     See also: ~
       • |Iter:find()|
@@ -3828,8 +3828,8 @@ IterArray:rpeek()                                          *IterArray:rpeek()*
         Since: 0.10.0
 
     Return (multiple): ~
-        (`V1?`)
-        (`V...`)
+      • (`V1?`)
+      • (`V...`)
 
     See also: ~
       • |Iter:last()|
@@ -4866,8 +4866,8 @@ to_extmark({pos})                                       *vim.pos.to_extmark()*
       • {pos}  (`vim.Pos`)
 
     Return (multiple): ~
-        (`integer`) row
-        (`integer`) col
+      • (`integer`) row
+      • (`integer`) col
 
 to_lsp({pos}, {position_encoding})                          *vim.pos.to_lsp()*
     Converts |vim.Pos| to `lsp.Position`.
@@ -4901,8 +4901,8 @@ to_mark({pos})                                             *vim.pos.to_mark()*
       • {pos}  (`vim.Pos`)
 
     Return (multiple): ~
-        (`integer`) lnum
-        (`integer`) col
+      • (`integer`) lnum
+      • (`integer`) col
 
 to_offset({pos})                                         *vim.pos.to_offset()*
     Converts |vim.Pos| to buffer (bytes) offset.
@@ -5075,10 +5075,10 @@ to_extmark({range})                                   *vim.range.to_extmark()*
       • {range}  (`vim.Range`)
 
     Return (multiple): ~
-        (`integer`) start_row
-        (`integer`) start_col
-        (`integer`) end_row
-        (`integer`) end_col
+      • (`integer`) start_row
+      • (`integer`) start_col
+      • (`integer`) end_row
+      • (`integer`) end_col
 
 to_lsp({range}, {position_encoding})                      *vim.range.to_lsp()*
     Converts |vim.Range| to `lsp.Range`.
@@ -5111,10 +5111,10 @@ to_mark({range})                                         *vim.range.to_mark()*
       • {range}  (`vim.Range`)
 
     Return (multiple): ~
-        (`integer`) start_lnum
-        (`integer`) start_col
-        (`integer`) end_lnum
-        (`integer`) end_col
+      • (`integer`) start_lnum
+      • (`integer`) start_col
+      • (`integer`) end_lnum
+      • (`integer`) end_col
 
 
 ==============================================================================
@@ -5155,8 +5155,8 @@ vim.re.find({subject}, {pattern}, {init})                      *vim.re.find()*
       • {init}     (`integer?`)
 
     Return (multiple): ~
-        (`integer?`) the index where the occurrence starts, nil if no match
-        (`integer?`) the index where the occurrence ends, nil if no match
+      • (`integer?`) the index where the occurrence starts, nil if no match
+      • (`integer?`) the index where the occurrence ends, nil if no match
 
 vim.re.gsub({subject}, {pattern}, {replacement})               *vim.re.gsub()*
     Does a global substitution, replacing all occurrences of {pattern} in the
@@ -5211,9 +5211,9 @@ regex:match_line({buf}, {line_idx}, {start}, {end_})      *regex:match_line()*
       • {end_}      (`integer?`)
 
     Return (multiple): ~
-        (`integer?`) match start (byte index) relative to `start`, or `nil` if
+      • (`integer?`) match start (byte index) relative to `start`, or `nil` if
         no match
-        (`integer?`) match end (byte index) relative to `start`, or `nil` if
+      • (`integer?`) match end (byte index) relative to `start`, or `nil` if
         no match
 
 regex:match_str({str})                                     *regex:match_str()*
@@ -5227,8 +5227,8 @@ regex:match_str({str})                                     *regex:match_str()*
       • {str}  (`string`)
 
     Return (multiple): ~
-        (`integer?`) match start (byte index), or `nil` if no match
-        (`integer?`) match end (byte index), or `nil` if no match
+      • (`integer?`) match start (byte index), or `nil` if no match
+      • (`integer?`) match end (byte index), or `nil` if no match
 
 vim.regex({re})                                                  *vim.regex()*
     Parses the Vim regex `re` and returns a regex object. Regexes are "magic"
@@ -5290,8 +5290,8 @@ vim.secure.trust({opts})                                  *vim.secure.trust()*
                   exclusive with {bufnr}.
 
     Return (multiple): ~
-        (`boolean`) success true if operation was successful
-        (`string`) msg full path if operation was successful, else error
+      • (`boolean`) success true if operation was successful
+      • (`string`) msg full path if operation was successful, else error
         message
 
 
@@ -5672,8 +5672,8 @@ vim.text.hexdecode({enc})                               *vim.text.hexdecode()*
       • {enc}  (`string`) String to decode
 
     Return (multiple): ~
-        (`string?`) Decoded string
-        (`string?`) Error message, if any
+      • (`string?`) Decoded string
+      • (`string?`) Error message, if any
 
 vim.text.hexencode({str})                               *vim.text.hexencode()*
     Hex encode a string.
@@ -5716,8 +5716,8 @@ vim.text.indent({size}, {text}, {opts})                    *vim.text.indent()*
       • {opts}  (`{ expandtab?: integer }?`)
 
     Return (multiple): ~
-        (`string`) Indented text.
-        (`integer`) Indent size before modification.
+      • (`string`) Indented text.
+      • (`integer`) Indent size before modification.
 
 
 ==============================================================================
@@ -5785,8 +5785,8 @@ vim.ui.open({path}, {opt})                                     *vim.ui.open()*
                 • {cmd}? (`string[]`) Command used to open the path or URL.
 
     Return (multiple): ~
-        (`vim.SystemObj?`) Command object, or nil if not found.
-        (`string?`) Error message on failure, or nil on success.
+      • (`vim.SystemObj?`) Command object, or nil if not found.
+      • (`string?`) Error message on failure, or nil on success.
 
     See also: ~
       • |vim.system()|

@@ -1542,7 +1542,7 @@ count({comp}, {expr} [, {ic} [, {start}]])                        *count()* *E70
                   (`integer`)
 
 cursor({lnum}, {col} [, {off}])                                       *cursor()*
-cursor({list})
+cursor({list}) ~
 		Lua: Prefer |nvim_win_set_cursor()| with `{lnum, col - 1}`;
 		`off`, `curswant`, and failure semantics differ.
 
@@ -3154,7 +3154,7 @@ get({func}, {what})                                                 *get()-func*
                   (`any`)
 
 getbufinfo([{buf}])                                               *getbufinfo()*
-getbufinfo([{dict}])
+getbufinfo([{dict}]) ~
 		Get information about buffers as a List of Dictionaries.
 
 		Without an argument information about all the buffers is
@@ -3989,7 +3989,7 @@ getline({lnum})                                                      *getline()*
                 Return: ~
                   (`string`)
 
-getline({lnum}, {end})
+getline({lnum}, {end}) ~
 		Lua: Prefer |nvim_buf_get_lines()|.
 
 		When {end} is given the result is a |List| where each item is
@@ -4028,7 +4028,7 @@ getloclist({nr})                                                  *getloclist()*
                 Return: ~
                   (`vim.fn.getqflist.ret.item[]`)
 
-getloclist({nr}, {what})
+getloclist({nr}, {what}) ~
 		If the optional {what} dictionary argument is supplied, then
 		returns the items listed in {what} as a dictionary.  Refer to
 		|getqflist()| for the supported items in {what}.
@@ -4279,7 +4279,7 @@ getqflist()                                                        *getqflist()*
                 Return: ~
                   (`vim.fn.getqflist.ret.item[]`)
 
-getqflist({what})
+getqflist({what}) ~
 		If the optional {what} dictionary argument is supplied, then
 		returns only the items listed in {what} as a dictionary.  The
 		following string items are supported in {what}:
@@ -5489,7 +5489,7 @@ input({prompt} [, {text} [, {completion}]])                            *input()*
                 Return: ~
                   (`string`)
 
-input({opts})
+input({opts}) ~
 		Lua: Prefer |vim.ui.input()| for callback-based input.
 
 		Prompts the user to enter text on the command-line, and
@@ -6628,7 +6628,7 @@ mapnew({expr1}, {expr2})                                              *mapnew()*
                   (`any`)
 
 mapset({mode}, {abbr}, {dict})                                        *mapset()*
-mapset({dict})
+mapset({dict}) ~
 		Restore a mapping from a dictionary, possibly returned by
 		|maparg()| or |maplist()|.  A buffer mapping, when dict.buffer
 		is true, is set on the current buffer; it is up to the caller
@@ -8500,8 +8500,8 @@ reg_recording()                                                *reg_recording()*
                   (`any`)
 
 reltime()                                                            *reltime()*
-reltime({start})
-reltime({start}, {end})
+reltime({start}) ~
+reltime({start}, {end}) ~
 		Lua: Prefer |uv.hrtime()|.
 
 		Return an item that represents a time value.  The item is a
@@ -8582,7 +8582,7 @@ reltimestr({time})                                                *reltimestr()*
 remove({list}, {idx})                                                 *remove()*
 		Lua: Prefer |table.remove()|.
 
-remove({list}, {idx}, {end})
+remove({list}, {idx}, {end}) ~
 		Without {end}: Remove the item at {idx} from |List| {list} and
 		return the item.
 		With {end}: Remove items from {idx} to {end} (inclusive) and
@@ -8605,8 +8605,8 @@ remove({list}, {idx}, {end})
                 Return: ~
                   (`any`)
 
-remove({blob}, {idx})
-remove({blob}, {idx}, {end})
+remove({blob}, {idx}) ~
+remove({blob}, {idx}, {end}) ~
 		Without {end}: Remove the byte at {idx} from |Blob| {blob} and
 		return the byte.
 		With {end}: Remove bytes from {idx} to {end} (inclusive) and
@@ -8627,7 +8627,7 @@ remove({blob}, {idx}, {end})
                 Return: ~
                   (`any`)
 
-remove({dict}, {key})
+remove({dict}, {key}) ~
 		Lua: Prefer `local value = dict[key]; dict[key] = nil` for
 		dicts; missing-key behavior differs.
 
@@ -9579,7 +9579,7 @@ setcursorcharpos({lnum}, {col} [, {off}])                   *setcursorcharpos()*
 		|vim.str_byteindex()|; `off`, return values, and special line
 		forms differ.
 
-setcursorcharpos({list})
+setcursorcharpos({list}) ~
 		Lua: Prefer |nvim_win_set_cursor()| with
 		|vim.str_byteindex()|; list shape, `off`, and return values
 		differ.
@@ -10177,7 +10177,7 @@ shiftwidth([{col}])                                               *shiftwidth()*
                   (`integer`)
 
 sign_define({name} [, {dict}])                                   *sign_define()*
-sign_define({list})
+sign_define({list}) ~
 		Define a new sign named {name} or modify the attributes of an
 		existing sign.  This is similar to the |:sign-define| command.
 
@@ -10499,7 +10499,7 @@ sign_placelist({list})                                        *sign_placelist()*
                   (`integer[]`)
 
 sign_undefine([{name}])                                        *sign_undefine()*
-sign_undefine({list})
+sign_undefine({list}) ~
 		Deletes a previously defined sign {name}.  This is similar to
 		the |:sign-undefine| command.  If {name} is not supplied, then
 		deletes all the defined signs.

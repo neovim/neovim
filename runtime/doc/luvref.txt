@@ -519,9 +519,9 @@ uv.loop_alive()                                              *uv.loop_alive()*
     closing handles in the loop; otherwise, `false`.
 
     Return (multiple): ~
-        (`boolean?`) alive
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) alive
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.loop_close()                                              *uv.loop_close()*
     Closes all internal loop resources. In normal execution, the loop will
@@ -531,9 +531,9 @@ uv.loop_close()                                              *uv.loop_close()*
     been closed, or it will return `EBUSY`.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.loop_configure({option}, {...})                       *uv.loop_configure()*
     Set additional loop options. You should normally call this before the
@@ -561,9 +561,9 @@ uv.loop_configure({option}, {...})                       *uv.loop_configure()*
       • {...}     (`any`) depends on `option`
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.loop_mode()                                                *uv.loop_mode()*
     If the loop is running, returns a string indicating the mode in use. If
@@ -608,9 +608,9 @@ uv.run({mode})                                                      *uv.run()*
       • {mode}  (`string?`)
 
     Return (multiple): ~
-        (`boolean?`) running
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) running
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.stop()                                                          *uv.stop()*
     Stop the event loop, causing `uv.run()` to end as soon as possible. This
@@ -674,9 +674,9 @@ uv.cancel({req})                                                 *uv.cancel()*
       • {req}  (`uv.uv_req_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.req_get_type({req})                                     *uv.req_get_type()*
     Returns the name of the struct for a given request (e.g. `"fs"` for
@@ -687,8 +687,8 @@ uv.req_get_type({req})                                     *uv.req_get_type()*
       • {req}  (`uv.uv_req_t`)
 
     Return (multiple): ~
-        (`string`) type
-        (`integer`) enum
+      • (`string`) type
+      • (`integer`) enum
 
 uv.write_nwritten({req})                                 *uv.write_nwritten()*
     Returns the number of bytes written by a `uv_write_t` request. Only valid
@@ -712,9 +712,9 @@ uv_req_t:cancel()                                          *uv_req_t:cancel()*
     `uv_getnameinfo_t` and `uv_work_t` requests is currently supported.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_req_t:get_type()                                      *uv_req_t:get_type()*
     Returns the name of the struct for a given request (e.g. `"fs"` for
@@ -722,8 +722,8 @@ uv_req_t:get_type()                                      *uv_req_t:get_type()*
     (`uv_req_type`).
 
     Return (multiple): ~
-        (`string`) type
-        (`integer`) enum
+      • (`string`) type
+      • (`integer`) enum
 
 uv_write_t:nwritten()                                  *uv_write_t:nwritten()*
     Returns the number of bytes written by a `uv_write_t` request. Only valid
@@ -802,9 +802,9 @@ uv.fileno({handle})                                              *uv.fileno()*
       • {handle}  (`uv.uv_handle_t`)
 
     Return (multiple): ~
-        (`integer?`) fileno
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) fileno
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.handle_get_type({handle})                            *uv.handle_get_type()*
     Returns the name of the struct for a given handle (e.g. `"pipe"` for
@@ -815,8 +815,8 @@ uv.handle_get_type({handle})                            *uv.handle_get_type()*
       • {handle}  (`uv.uv_handle_t`)
 
     Return (multiple): ~
-        (`string`) type
-        (`integer`) enum
+      • (`string`) type
+      • (`integer`) enum
 
 uv.has_ref({handle})                                            *uv.has_ref()*
     Returns `true` if the handle referenced, `false` if not.
@@ -825,9 +825,9 @@ uv.has_ref({handle})                                            *uv.has_ref()*
       • {handle}  (`uv.uv_handle_t`)
 
     Return (multiple): ~
-        (`boolean?`) has_ref
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) has_ref
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.is_active({handle})                                        *uv.is_active()*
     Returns `true` if the handle is active, `false` if it's inactive. What
@@ -847,9 +847,9 @@ uv.is_active({handle})                                        *uv.is_active()*
       • {handle}  (`uv.uv_handle_t`)
 
     Return (multiple): ~
-        (`boolean?`) active
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) active
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.is_closing({handle})                                      *uv.is_closing()*
     Returns `true` if the handle is closing or closed, `false` otherwise.
@@ -860,9 +860,9 @@ uv.is_closing({handle})                                      *uv.is_closing()*
       • {handle}  (`uv.uv_handle_t`)
 
     Return (multiple): ~
-        (`boolean?`) closing
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) closing
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.recv_buffer_size({handle}, {size})                  *uv.recv_buffer_size()*
     Gets or sets the size of the receive buffer that the operating system uses
@@ -880,9 +880,9 @@ uv.recv_buffer_size({handle}, {size})                  *uv.recv_buffer_size()*
       • {size}    (`integer?`)
 
     Return (multiple): ~
-        (`integer?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.ref({handle})                                                    *uv.ref()*
     Reference the given handle. References are idempotent, that is, if a
@@ -908,9 +908,9 @@ uv.send_buffer_size({handle}, {size})                  *uv.send_buffer_size()*
       • {size}    (`integer?`)
 
     Return (multiple): ~
-        (`integer?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.unref({handle})                                                *uv.unref()*
     Un-reference the given handle. References are idempotent, that is, if a
@@ -946,9 +946,9 @@ uv_handle_t:fileno()                                    *uv_handle_t:fileno()*
     the file descriptor so any change to it may lead to malfunction.
 
     Return (multiple): ~
-        (`integer?`) fileno
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) fileno
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_handle_t:get_type()                                *uv_handle_t:get_type()*
     Returns the name of the struct for a given handle (e.g. `"pipe"` for
@@ -956,16 +956,16 @@ uv_handle_t:get_type()                                *uv_handle_t:get_type()*
     (`uv_handle_type`).
 
     Return (multiple): ~
-        (`string`) type
-        (`integer`) enum
+      • (`string`) type
+      • (`integer`) enum
 
 uv_handle_t:has_ref()                                  *uv_handle_t:has_ref()*
     Returns `true` if the handle referenced, `false` if not.
 
     Return (multiple): ~
-        (`boolean?`) has_ref
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) has_ref
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_handle_t:is_active()                              *uv_handle_t:is_active()*
     Returns `true` if the handle is active, `false` if it's inactive. What
@@ -982,9 +982,9 @@ uv_handle_t:is_active()                              *uv_handle_t:is_active()*
       respective stop function.
 
     Return (multiple): ~
-        (`boolean?`) active
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) active
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_handle_t:is_closing()                            *uv_handle_t:is_closing()*
     Returns `true` if the handle is closing or closed, `false` otherwise.
@@ -992,9 +992,9 @@ uv_handle_t:is_closing()                            *uv_handle_t:is_closing()*
     handle and the arrival of the close callback.
 
     Return (multiple): ~
-        (`boolean?`) closing
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) closing
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_handle_t:recv_buffer_size({size})          *uv_handle_t:recv_buffer_size()*
     Gets or sets the size of the receive buffer that the operating system uses
@@ -1011,9 +1011,9 @@ uv_handle_t:recv_buffer_size({size})          *uv_handle_t:recv_buffer_size()*
       • {size}  (`integer?`)
 
     Return (multiple): ~
-        (`integer?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_handle_t:ref()                                          *uv_handle_t:ref()*
     Reference the given handle. References are idempotent, that is, if a
@@ -1035,9 +1035,9 @@ uv_handle_t:send_buffer_size({size})          *uv_handle_t:send_buffer_size()*
       • {size}  (`integer?`)
 
     Return (multiple): ~
-        (`integer?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_handle_t:unref()                                      *uv_handle_t:unref()*
     Un-reference the given handle. References are idempotent, that is, if a
@@ -1114,9 +1114,9 @@ uv.new_timer()                                                *uv.new_timer()*
 <
 
     Return (multiple): ~
-        (`uv.uv_timer_t?`) timer
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_timer_t?`) timer
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.timer_again({timer})                                     *uv.timer_again()*
     Stop the timer, and if it is repeating restart it using the repeat value
@@ -1127,9 +1127,9 @@ uv.timer_again({timer})                                     *uv.timer_again()*
       • {timer}  (`uv.uv_timer_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.timer_get_due_in({timer})                           *uv.timer_get_due_in()*
     Get the timer due value or 0 if it has expired. The time is relative to
@@ -1179,9 +1179,9 @@ uv.timer_start({timer}, {timeout}, {repeat_}, {callback})   *uv.timer_start()*
       • {callback}  (`fun()`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.timer_stop({timer})                                       *uv.timer_stop()*
     Stop the timer, the callback will not be called anymore.
@@ -1190,9 +1190,9 @@ uv.timer_stop({timer})                                       *uv.timer_stop()*
       • {timer}  (`uv.uv_timer_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_timer_t:again()                                        *uv_timer_t:again()*
     Stop the timer, and if it is repeating restart it using the repeat value
@@ -1200,9 +1200,9 @@ uv_timer_t:again()                                        *uv_timer_t:again()*
     `EINVAL`.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_timer_t:get_due_in()                              *uv_timer_t:get_due_in()*
     Get the timer due value or 0 if it has expired. The time is relative to
@@ -1244,17 +1244,17 @@ uv_timer_t:start({timeout}, {repeat_}, {callback})        *uv_timer_t:start()*
       • {callback}  (`fun()`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_timer_t:stop()                                          *uv_timer_t:stop()*
     Stop the timer, the callback will not be called anymore.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -1295,9 +1295,9 @@ uv.prepare_start({prepare}, {callback})                   *uv.prepare_start()*
       • {callback}  (`fun()`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.prepare_stop({prepare})                                 *uv.prepare_stop()*
     Stop the handle, the callback will no longer be called.
@@ -1306,9 +1306,9 @@ uv.prepare_stop({prepare})                                 *uv.prepare_stop()*
       • {prepare}  (`uv.uv_prepare_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_prepare_t:start({callback})                          *uv_prepare_t:start()*
     Start the handle with the given callback.
@@ -1317,17 +1317,17 @@ uv_prepare_t:start({callback})                          *uv_prepare_t:start()*
       • {callback}  (`fun()`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_prepare_t:stop()                                      *uv_prepare_t:stop()*
     Stop the handle, the callback will no longer be called.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -1361,9 +1361,9 @@ uv.check_start({check}, {callback})                         *uv.check_start()*
       • {callback}  (`fun()`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.check_stop({check})                                       *uv.check_stop()*
     Stop the handle, the callback will no longer be called.
@@ -1372,9 +1372,9 @@ uv.check_stop({check})                                       *uv.check_stop()*
       • {check}  (`uv.uv_check_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.new_check()                                                *uv.new_check()*
     Creates and initializes a new `uv_check_t`. Returns the Lua userdata
@@ -1390,17 +1390,17 @@ uv_check_t:start({callback})                              *uv_check_t:start()*
       • {callback}  (`fun()`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_check_t:stop()                                          *uv_check_t:stop()*
     Stop the handle, the callback will no longer be called.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -1441,9 +1441,9 @@ uv.idle_start({idle}, {callback})                            *uv.idle_start()*
       • {callback}  (`fun()`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.idle_stop({idle})                                          *uv.idle_stop()*
     Stop the handle, the callback will no longer be called.
@@ -1452,9 +1452,9 @@ uv.idle_stop({idle})                                          *uv.idle_stop()*
       • {idle}  (`uv.uv_idle_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.new_idle()                                                  *uv.new_idle()*
     Creates and initializes a new `uv_idle_t`. Returns the Lua userdata
@@ -1470,17 +1470,17 @@ uv_idle_t:start({callback})                                *uv_idle_t:start()*
       • {callback}  (`fun()`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_idle_t:stop()                                            *uv_idle_t:stop()*
     Stop the handle, the callback will no longer be called.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -1522,9 +1522,9 @@ uv.async_send({async}, {...})                                *uv.async_send()*
       • {...}    (`uv.threadargs`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.new_async({callback})                                      *uv.new_async()*
     Creates and initializes a new `uv_async_t`. Returns the Lua userdata
@@ -1535,9 +1535,9 @@ uv.new_async({callback})                                      *uv.new_async()*
       • {callback}  (`fun(...: uv.threadargs)`)
 
     Return (multiple): ~
-        (`uv.uv_async_t?`) async
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_async_t?`) async
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_async_t:send({...})                                     *uv_async_t:send()*
     Wakeup the event loop and call the async handle's callback. Note: It's
@@ -1553,9 +1553,9 @@ uv_async_t:send({...})                                     *uv_async_t:send()*
       • {...}  (`uv.threadargs`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -1609,9 +1609,9 @@ uv.new_poll({fd})                                              *uv.new_poll()*
       • {fd}  (`integer`)
 
     Return (multiple): ~
-        (`uv.uv_poll_t?`) poll
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_poll_t?`) poll
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.new_socket_poll({fd})                                *uv.new_socket_poll()*
     Initialize the handle using a socket descriptor. On Unix this is identical
@@ -1623,9 +1623,9 @@ uv.new_socket_poll({fd})                                *uv.new_socket_poll()*
       • {fd}  (`integer`)
 
     Return (multiple): ~
-        (`uv.uv_poll_t?`) poll
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_poll_t?`) poll
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.poll_start({poll}, {events}, {callback})                  *uv.poll_start()*
     Starts polling the file descriptor. `events` are: `"r"`, `"w"`, `"rw"`,
@@ -1647,9 +1647,9 @@ uv.poll_start({poll}, {events}, {callback})                  *uv.poll_start()*
       • {callback}  (`fun(err: string?, events: string?)`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.poll_stop({poll})                                          *uv.poll_stop()*
     Stop polling the file descriptor, the callback will no longer be called.
@@ -1658,9 +1658,9 @@ uv.poll_stop({poll})                                          *uv.poll_stop()*
       • {poll}  (`uv.uv_poll_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_poll_t:start({events}, {callback})                      *uv_poll_t:start()*
     Starts polling the file descriptor. `events` are: `"r"`, `"w"`, `"rw"`,
@@ -1681,17 +1681,17 @@ uv_poll_t:start({events}, {callback})                      *uv_poll_t:start()*
       • {callback}  (`fun(err: string?, events: string?)`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_poll_t:stop()                                            *uv_poll_t:stop()*
     Stop polling the file descriptor, the callback will no longer be called.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -1759,9 +1759,9 @@ uv.new_signal()                                              *uv.new_signal()*
     wrapping it.
 
     Return (multiple): ~
-        (`uv.uv_signal_t?`) signal
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_signal_t?`) signal
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.signal_start({signal}, {signame}, {callback})           *uv.signal_start()*
     Start the handle with the given callback, watching for the given signal.
@@ -1775,9 +1775,9 @@ uv.signal_start({signal}, {signame}, {callback})           *uv.signal_start()*
       • {callback}  (`fun(signame: string)`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.signal_start_oneshot({signal}, {signame}, {callback})  *uv.signal_start_oneshot()*
     Same functionality as `uv.signal_start()` but the signal handler is reset
@@ -1792,9 +1792,9 @@ uv.signal_start_oneshot({signal}, {signame}, {callback})  *uv.signal_start_onesh
       • {callback}  (`fun(signame: string)`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.signal_stop({signal})                                    *uv.signal_stop()*
     Stop the handle, the callback will no longer be called.
@@ -1803,9 +1803,9 @@ uv.signal_stop({signal})                                    *uv.signal_stop()*
       • {signal}  (`uv.uv_signal_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_signal_t:start({signame}, {callback})                 *uv_signal_t:start()*
     Start the handle with the given callback, watching for the given signal.
@@ -1818,9 +1818,9 @@ uv_signal_t:start({signame}, {callback})                 *uv_signal_t:start()*
       • {callback}  (`fun(signame: string)`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_signal_t:start_oneshot({signame}, {callback})  *uv_signal_t:start_oneshot()*
     Same functionality as `uv.signal_start()` but the signal handler is reset
@@ -1834,17 +1834,17 @@ uv_signal_t:start_oneshot({signame}, {callback})  *uv_signal_t:start_oneshot()*
       • {callback}  (`fun(signame: string)`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_signal_t:stop()                                        *uv_signal_t:stop()*
     Stop the handle, the callback will no longer be called.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -1943,9 +1943,9 @@ uv.kill({pid}, {signame})                                          *uv.kill()*
       • {signame}  (`string|integer?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.process_get_pid({process})                           *uv.process_get_pid()*
     Returns the handle's pid.
@@ -1967,9 +1967,9 @@ uv.process_kill({process}, {signame})                      *uv.process_kill()*
       • {signame}  (`string|integer?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.spawn({path}, {options}, {on_exit})                            *uv.spawn()*
     Initializes the process handle and starts the process. If the process is
@@ -2034,9 +2034,9 @@ uv.spawn({path}, {options}, {on_exit})                            *uv.spawn()*
       • {on_exit}  (`fun(code: integer, signal: integer)?`)
 
     Return (multiple): ~
-        (`uv.uv_process_t?`) handle
-        (`integer|string`) pid_or_err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_process_t?`) handle
+      • (`integer|string`) pid_or_err
+      • (`uv.error_name?`) err_name
 
 uv_process_t:get_pid()                                *uv_process_t:get_pid()*
     Returns the handle's pid.
@@ -2054,9 +2054,9 @@ uv_process_t:kill({signame})                             *uv_process_t:kill()*
       • {signame}  (`string|integer?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -2120,9 +2120,9 @@ uv.accept({stream}, {client_stream})                             *uv.accept()*
       • {client_stream}  (`uv.uv_stream_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.is_readable({stream})                                    *uv.is_readable()*
     Returns `true` if the stream is readable, `false` otherwise.
@@ -2153,9 +2153,9 @@ uv.listen({stream}, {backlog}, {callback})                       *uv.listen()*
       • {callback}  (`fun(err: string?)`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.read_start({stream}, {callback})                          *uv.read_start()*
     Read data from an incoming stream. The callback will be made several times
@@ -2177,9 +2177,9 @@ uv.read_start({stream}, {callback})                          *uv.read_start()*
       • {callback}  (`fun(err: string?, data: string?)`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.read_stop({stream})                                        *uv.read_stop()*
     Stop reading data from the stream. The read callback will no longer be
@@ -2191,9 +2191,9 @@ uv.read_stop({stream})                                        *uv.read_stop()*
       • {stream}  (`uv.uv_stream_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.shutdown({stream}, {callback})                              *uv.shutdown()*
     Shutdown the outgoing (write) side of a duplex stream. It waits for
@@ -2205,9 +2205,9 @@ uv.shutdown({stream}, {callback})                              *uv.shutdown()*
       • {callback}  (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`uv.uv_shutdown_t?`) shutdown
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_shutdown_t?`) shutdown
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.stream_get_write_queue_size({stream})    *uv.stream_get_write_queue_size()*
     Returns the stream's write queue size.
@@ -2236,9 +2236,9 @@ uv.stream_set_blocking({stream}, {blocking})        *uv.stream_set_blocking()*
       • {blocking}  (`boolean`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.try_write({stream}, {data})                                *uv.try_write()*
     Same as `uv.write()`, but won't queue a write request if it can't be
@@ -2252,9 +2252,9 @@ uv.try_write({stream}, {data})                                *uv.try_write()*
       • {data}    (`uv.buffer`)
 
     Return (multiple): ~
-        (`integer?`) bytes_written
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) bytes_written
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.try_write2({stream}, {data}, {send_handle})               *uv.try_write2()*
     Like `uv.write2()`, but with the properties of `uv.try_write()`. Not
@@ -2269,9 +2269,9 @@ uv.try_write2({stream}, {data}, {send_handle})               *uv.try_write2()*
       • {send_handle}  (`uv.uv_stream_t`)
 
     Return (multiple): ~
-        (`integer?`) bytes_written
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) bytes_written
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.write({stream}, {data}, {callback})                            *uv.write()*
     Write data to stream.
@@ -2288,9 +2288,9 @@ uv.write({stream}, {data}, {callback})                            *uv.write()*
       • {callback}  (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`uv.uv_write_t?`) write
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_write_t?`) write
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.write2({stream}, {data}, {send_handle}, {callback})           *uv.write2()*
     Extended write function for sending handles over a pipe. The pipe must be
@@ -2305,9 +2305,9 @@ uv.write2({stream}, {data}, {send_handle}, {callback})           *uv.write2()*
       • {callback}     (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`uv.uv_write_t?`) write
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_write_t?`) write
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_stream_t:accept({client_stream})                     *uv_stream_t:accept()*
     This call is used in conjunction with `uv.listen()` to accept incoming
@@ -2328,9 +2328,9 @@ uv_stream_t:accept({client_stream})                     *uv_stream_t:accept()*
       • {client_stream}  (`uv.uv_stream_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_stream_t:get_write_queue_size()        *uv_stream_t:get_write_queue_size()*
     Returns the stream's write queue size.
@@ -2360,9 +2360,9 @@ uv_stream_t:listen({backlog}, {callback})               *uv_stream_t:listen()*
       • {callback}  (`fun(err: string?)`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_stream_t:read_start({callback})                  *uv_stream_t:read_start()*
     Read data from an incoming stream. The callback will be made several times
@@ -2383,9 +2383,9 @@ uv_stream_t:read_start({callback})                  *uv_stream_t:read_start()*
       • {callback}  (`fun(err: string?, data: string?)`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_stream_t:read_stop()                              *uv_stream_t:read_stop()*
     Stop reading data from the stream. The read callback will no longer be
@@ -2394,9 +2394,9 @@ uv_stream_t:read_stop()                              *uv_stream_t:read_stop()*
     This function is idempotent and may be safely called on a stopped stream.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_stream_t:set_blocking({blocking})              *uv_stream_t:set_blocking()*
     Enable or disable blocking mode for a stream.
@@ -2415,9 +2415,9 @@ uv_stream_t:set_blocking({blocking})              *uv_stream_t:set_blocking()*
       • {blocking}  (`boolean`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_stream_t:shutdown({callback})                      *uv_stream_t:shutdown()*
     Shutdown the outgoing (write) side of a duplex stream. It waits for
@@ -2428,9 +2428,9 @@ uv_stream_t:shutdown({callback})                      *uv_stream_t:shutdown()*
       • {callback}  (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`uv.uv_shutdown_t?`) shutdown
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_shutdown_t?`) shutdown
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_stream_t:try_write({data})                        *uv_stream_t:try_write()*
     Same as `uv.write()`, but won't queue a write request if it can't be
@@ -2443,9 +2443,9 @@ uv_stream_t:try_write({data})                        *uv_stream_t:try_write()*
       • {data}  (`uv.buffer`)
 
     Return (multiple): ~
-        (`integer?`) bytes_written
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) bytes_written
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_stream_t:try_write2({data}, {send_handle})       *uv_stream_t:try_write2()*
     Like `uv.write2()`, but with the properties of `uv.try_write()`. Not
@@ -2459,9 +2459,9 @@ uv_stream_t:try_write2({data}, {send_handle})       *uv_stream_t:try_write2()*
       • {send_handle}  (`uv.uv_stream_t`)
 
     Return (multiple): ~
-        (`integer?`) bytes_written
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) bytes_written
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_stream_t:write({data}, {callback})                    *uv_stream_t:write()*
     Write data to stream.
@@ -2477,9 +2477,9 @@ uv_stream_t:write({data}, {callback})                    *uv_stream_t:write()*
       • {callback}  (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`uv.uv_write_t?`) write
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_write_t?`) write
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_stream_t:write2({data}, {send_handle}, {callback})   *uv_stream_t:write2()*
     Extended write function for sending handles over a pipe. The pipe must be
@@ -2493,9 +2493,9 @@ uv_stream_t:write2({data}, {send_handle}, {callback})   *uv_stream_t:write2()*
       • {callback}     (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`uv.uv_write_t?`) write
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_write_t?`) write
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -2540,9 +2540,9 @@ uv.new_tcp({flags})                                             *uv.new_tcp()*
       • {flags}  (`string|integer?`)
 
     Return (multiple): ~
-        (`uv.uv_tcp_t?`) tcp
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_tcp_t?`) tcp
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.socketpair({socktype}, {protocol}, {flags1}, {flags2})    *uv.socketpair()*
     Create a pair of connected sockets with the specified properties. The
@@ -2585,9 +2585,9 @@ uv.socketpair({socktype}, {protocol}, {flags1}, {flags2})    *uv.socketpair()*
       • {flags2}    (`{ nonblock: boolean? }?`)
 
     Return (multiple): ~
-        (`[integer, integer]?`) fds
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`[integer, integer]?`) fds
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tcp_bind({tcp}, {host}, {port}, {flags})                    *uv.tcp_bind()*
     Bind the handle to an host and port. `host` should be an IP address and
@@ -2609,9 +2609,9 @@ uv.tcp_bind({tcp}, {host}, {port}, {flags})                    *uv.tcp_bind()*
       • {flags}  (`{ ipv6only: boolean? }?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tcp_close_reset({tcp}, {callback})                   *uv.tcp_close_reset()*
     Resets a TCP connection by sending a RST packet. This is accomplished by
@@ -2624,9 +2624,9 @@ uv.tcp_close_reset({tcp}, {callback})                   *uv.tcp_close_reset()*
       • {callback}  (`fun()?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tcp_connect({tcp}, {host}, {port}, {callback})           *uv.tcp_connect()*
     Establish an IPv4 or IPv6 TCP connection. Example >lua
@@ -2643,9 +2643,9 @@ uv.tcp_connect({tcp}, {host}, {port}, {callback})           *uv.tcp_connect()*
       • {callback}  (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`uv.uv_connect_t?`) connect
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_connect_t?`) connect
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tcp_getpeername({tcp})                               *uv.tcp_getpeername()*
     Get the address of the peer connected to the handle.
@@ -2656,9 +2656,9 @@ uv.tcp_getpeername({tcp})                               *uv.tcp_getpeername()*
       • {tcp}  (`uv.uv_tcp_t`)
 
     Return (multiple): ~
-        (`uv.socketinfo?`) address
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.socketinfo?`) address
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tcp_getsockname({tcp})                               *uv.tcp_getsockname()*
     Get the current address to which the handle is bound.
@@ -2669,9 +2669,9 @@ uv.tcp_getsockname({tcp})                               *uv.tcp_getsockname()*
       • {tcp}  (`uv.uv_tcp_t`)
 
     Return (multiple): ~
-        (`uv.socketinfo?`) address
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.socketinfo?`) address
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tcp_keepalive({tcp}, {enable}, {delay}, {intvl}, {cnt})  *uv.tcp_keepalive()*
     Enable / disable TCP keep-alive. `delay` is the initial delay in seconds,
@@ -2688,9 +2688,9 @@ uv.tcp_keepalive({tcp}, {enable}, {delay}, {intvl}, {cnt})  *uv.tcp_keepalive()*
       • {cnt}     (`integer?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tcp_nodelay({tcp}, {enable})                             *uv.tcp_nodelay()*
     Enable / disable Nagle's algorithm.
@@ -2700,9 +2700,9 @@ uv.tcp_nodelay({tcp}, {enable})                             *uv.tcp_nodelay()*
       • {enable}  (`boolean`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tcp_open({tcp}, {sock})                                     *uv.tcp_open()*
     Open an existing file descriptor or SOCKET as a TCP handle. Note: The
@@ -2714,9 +2714,9 @@ uv.tcp_open({tcp}, {sock})                                     *uv.tcp_open()*
       • {sock}  (`integer`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tcp_simultaneous_accepts({tcp}, {enable})   *uv.tcp_simultaneous_accepts()*
     Enable / disable simultaneous asynchronous accept requests that are queued
@@ -2732,9 +2732,9 @@ uv.tcp_simultaneous_accepts({tcp}, {enable})   *uv.tcp_simultaneous_accepts()*
       • {enable}  (`boolean`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_tcp_t:bind({host}, {port}, {flags})                       *uv_tcp_t:bind()*
     Bind the handle to an host and port. `host` should be an IP address and
@@ -2755,9 +2755,9 @@ uv_tcp_t:bind({host}, {port}, {flags})                       *uv_tcp_t:bind()*
       • {flags}  (`{ ipv6only: boolean? }?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_tcp_t:close_reset({callback})                      *uv_tcp_t:close_reset()*
     Resets a TCP connection by sending a RST packet. This is accomplished by
@@ -2769,9 +2769,9 @@ uv_tcp_t:close_reset({callback})                      *uv_tcp_t:close_reset()*
       • {callback}  (`fun()?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_tcp_t:connect({host}, {port}, {callback})              *uv_tcp_t:connect()*
     Establish an IPv4 or IPv6 TCP connection. Example >lua
@@ -2787,9 +2787,9 @@ uv_tcp_t:connect({host}, {port}, {callback})              *uv_tcp_t:connect()*
       • {callback}  (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`uv.uv_connect_t?`) connect
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_connect_t?`) connect
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_tcp_t:getpeername()                                *uv_tcp_t:getpeername()*
     Get the address of the peer connected to the handle.
@@ -2797,9 +2797,9 @@ uv_tcp_t:getpeername()                                *uv_tcp_t:getpeername()*
     See |luv-constants| for supported address `family` output values.
 
     Return (multiple): ~
-        (`uv.socketinfo?`) address
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.socketinfo?`) address
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_tcp_t:getsockname()                                *uv_tcp_t:getsockname()*
     Get the current address to which the handle is bound.
@@ -2807,9 +2807,9 @@ uv_tcp_t:getsockname()                                *uv_tcp_t:getsockname()*
     See |luv-constants| for supported address `family` output values.
 
     Return (multiple): ~
-        (`uv.socketinfo?`) address
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.socketinfo?`) address
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_tcp_t:keepalive({enable}, {delay}, {intvl}, {cnt})   *uv_tcp_t:keepalive()*
     Enable / disable TCP keep-alive. `delay` is the initial delay in seconds,
@@ -2825,9 +2825,9 @@ uv_tcp_t:keepalive({enable}, {delay}, {intvl}, {cnt})   *uv_tcp_t:keepalive()*
       • {cnt}     (`integer?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_tcp_t:nodelay({enable})                                *uv_tcp_t:nodelay()*
     Enable / disable Nagle's algorithm.
@@ -2836,9 +2836,9 @@ uv_tcp_t:nodelay({enable})                                *uv_tcp_t:nodelay()*
       • {enable}  (`boolean`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_tcp_t:open({sock})                                        *uv_tcp_t:open()*
     Open an existing file descriptor or SOCKET as a TCP handle. Note: The
@@ -2849,9 +2849,9 @@ uv_tcp_t:open({sock})                                        *uv_tcp_t:open()*
       • {sock}  (`integer`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_tcp_t:simultaneous_accepts({enable})      *uv_tcp_t:simultaneous_accepts()*
     Enable / disable simultaneous asynchronous accept requests that are queued
@@ -2866,9 +2866,9 @@ uv_tcp_t:simultaneous_accepts({enable})      *uv_tcp_t:simultaneous_accepts()*
       • {enable}  (`boolean`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -2933,9 +2933,9 @@ uv.new_pipe({ipc})                                             *uv.new_pipe()*
       • {ipc}  (`boolean?`)
 
     Return (multiple): ~
-        (`uv.uv_pipe_t?`) pipe
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_pipe_t?`) pipe
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.pipe({read_flags}, {write_flags})                               *uv.pipe()*
     Create a pair of connected pipe handles. Data may be written to the
@@ -2969,9 +2969,9 @@ uv.pipe({read_flags}, {write_flags})                               *uv.pipe()*
       • {write_flags}  (`{ nonblock: boolean? }?`)
 
     Return (multiple): ~
-        (`uv.pipe.fds?`) fds
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.pipe.fds?`) fds
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.pipe_bind({pipe}, {name})                                  *uv.pipe_bind()*
     Bind the pipe to a file path (Unix) or a name (Windows). Note: Paths on
@@ -2983,9 +2983,9 @@ uv.pipe_bind({pipe}, {name})                                  *uv.pipe_bind()*
       • {name}  (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.pipe_bind2({pipe}, {name}, {flags})                       *uv.pipe_bind2()*
     Bind the pipe to a file path (Unix) or a name (Windows).
@@ -3011,9 +3011,9 @@ uv.pipe_bind2({pipe}, {name}, {flags})                       *uv.pipe_bind2()*
       • {flags}  (`integer|table?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.pipe_chmod({pipe}, {flags})                               *uv.pipe_chmod()*
     Alters pipe permissions, allowing it to be accessed from processes run by
@@ -3026,9 +3026,9 @@ uv.pipe_chmod({pipe}, {flags})                               *uv.pipe_chmod()*
       • {flags}  (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.pipe_connect({pipe}, {name}, {callback})                *uv.pipe_connect()*
     Connect to the Unix domain socket or the named pipe. Note: Paths on Unix
@@ -3041,9 +3041,9 @@ uv.pipe_connect({pipe}, {name}, {callback})                *uv.pipe_connect()*
       • {callback}  (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`uv.uv_connect_t?`) connect
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_connect_t?`) connect
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.pipe_connect2({pipe}, {name}, {flags}, {callback})     *uv.pipe_connect2()*
     Connect to the Unix domain socket or the named pipe.
@@ -3070,9 +3070,9 @@ uv.pipe_connect2({pipe}, {name}, {flags}, {callback})     *uv.pipe_connect2()*
       • {callback}  (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`uv.uv_connect_t?`) connect
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_connect_t?`) connect
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.pipe_getpeername({pipe})                            *uv.pipe_getpeername()*
     Get the name of the Unix domain socket or the named pipe to which the
@@ -3082,9 +3082,9 @@ uv.pipe_getpeername({pipe})                            *uv.pipe_getpeername()*
       • {pipe}  (`uv.uv_pipe_t`)
 
     Return (multiple): ~
-        (`string?`) name
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) name
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.pipe_getsockname({pipe})                            *uv.pipe_getsockname()*
     Get the name of the Unix domain socket or the named pipe.
@@ -3093,9 +3093,9 @@ uv.pipe_getsockname({pipe})                            *uv.pipe_getsockname()*
       • {pipe}  (`uv.uv_pipe_t`)
 
     Return (multiple): ~
-        (`string?`) name
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) name
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.pipe_open({pipe}, {fd})                                    *uv.pipe_open()*
     Open an existing file descriptor or |uv_handle_t| as a pipe. Note: The
@@ -3106,9 +3106,9 @@ uv.pipe_open({pipe}, {fd})                                    *uv.pipe_open()*
       • {fd}    (`integer`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.pipe_pending_count({pipe})                        *uv.pipe_pending_count()*
     Returns the pending pipe count for the named pipe.
@@ -3149,9 +3149,9 @@ uv_pipe_t:bind({name})                                      *uv_pipe_t:bind()*
       • {name}  (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_pipe_t:bind2({name}, {flags})                           *uv_pipe_t:bind2()*
     Bind the pipe to a file path (Unix) or a name (Windows).
@@ -3176,9 +3176,9 @@ uv_pipe_t:bind2({name}, {flags})                           *uv_pipe_t:bind2()*
       • {flags}  (`integer|table?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_pipe_t:chmod({flags})                                   *uv_pipe_t:chmod()*
     Alters pipe permissions, allowing it to be accessed from processes run by
@@ -3190,9 +3190,9 @@ uv_pipe_t:chmod({flags})                                   *uv_pipe_t:chmod()*
       • {flags}  (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_pipe_t:connect({name}, {callback})                    *uv_pipe_t:connect()*
     Connect to the Unix domain socket or the named pipe. Note: Paths on Unix
@@ -3204,9 +3204,9 @@ uv_pipe_t:connect({name}, {callback})                    *uv_pipe_t:connect()*
       • {callback}  (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`uv.uv_connect_t?`) connect
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_connect_t?`) connect
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_pipe_t:connect2({name}, {flags}, {callback})         *uv_pipe_t:connect2()*
     Connect to the Unix domain socket or the named pipe.
@@ -3232,26 +3232,26 @@ uv_pipe_t:connect2({name}, {flags}, {callback})         *uv_pipe_t:connect2()*
       • {callback}  (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`uv.uv_connect_t?`) connect
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_connect_t?`) connect
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_pipe_t:getpeername()                              *uv_pipe_t:getpeername()*
     Get the name of the Unix domain socket or the named pipe to which the
     handle is connected.
 
     Return (multiple): ~
-        (`string?`) name
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) name
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_pipe_t:getsockname()                              *uv_pipe_t:getsockname()*
     Get the name of the Unix domain socket or the named pipe.
 
     Return (multiple): ~
-        (`string?`) name
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) name
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_pipe_t:open({fd})                                        *uv_pipe_t:open()*
     Open an existing file descriptor or |uv_handle_t| as a pipe. Note: The
@@ -3261,9 +3261,9 @@ uv_pipe_t:open({fd})                                        *uv_pipe_t:open()*
       • {fd}  (`integer`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_pipe_t:pending_count()                          *uv_pipe_t:pending_count()*
     Returns the pending pipe count for the named pipe.
@@ -3341,9 +3341,9 @@ uv.new_tty({fd}, {readable})                                    *uv.new_tty()*
       • {readable}  (`boolean`)
 
     Return (multiple): ~
-        (`uv.uv_tty_t?`) tty
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_tty_t?`) tty
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tty_get_vterm_state()                            *uv.tty_get_vterm_state()*
     Get the current state of whether console virtual terminal sequences are
@@ -3353,9 +3353,9 @@ uv.tty_get_vterm_state()                            *uv.tty_get_vterm_state()*
     This function is not implemented on Unix, where it returns `ENOTSUP`.
 
     Return (multiple): ~
-        (`string?`) state
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) state
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tty_get_winsize({tty})                               *uv.tty_get_winsize()*
     Gets the current Window width and height.
@@ -3364,9 +3364,9 @@ uv.tty_get_winsize({tty})                               *uv.tty_get_winsize()*
       • {tty}  (`uv.uv_tty_t`)
 
     Return (multiple): ~
-        (`integer?`) width
-        (`integer|string`) height_or_err
-        (`uv.error_name?`) err_name
+      • (`integer?`) width
+      • (`integer|string`) height_or_err
+      • (`uv.error_name?`) err_name
 
 uv.tty_reset_mode()                                      *uv.tty_reset_mode()*
     To be called when the program exits. Resets TTY settings to default values
@@ -3377,9 +3377,9 @@ uv.tty_reset_mode()                                      *uv.tty_reset_mode()*
     `uv.tty_set_mode()`.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tty_set_mode({tty}, {mode})                             *uv.tty_set_mode()*
     Set the TTY using the specified terminal mode.
@@ -3391,9 +3391,9 @@ uv.tty_set_mode({tty}, {mode})                             *uv.tty_set_mode()*
       • {mode}  (`string|integer`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.tty_set_vterm_state({state})                     *uv.tty_set_vterm_state()*
     Controls whether console virtual terminal sequences are processed by libuv
@@ -3411,9 +3411,9 @@ uv_tty_t:get_winsize()                                *uv_tty_t:get_winsize()*
     Gets the current Window width and height.
 
     Return (multiple): ~
-        (`integer?`) width
-        (`integer|string`) height_or_err
-        (`uv.error_name?`) err_name
+      • (`integer?`) width
+      • (`integer|string`) height_or_err
+      • (`uv.error_name?`) err_name
 
 uv_tty_t:set_mode({mode})                                *uv_tty_t:set_mode()*
     Set the TTY using the specified terminal mode.
@@ -3424,9 +3424,9 @@ uv_tty_t:set_mode({mode})                                *uv_tty_t:set_mode()*
       • {mode}  (`string|integer`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -3515,9 +3515,9 @@ uv.new_udp({flags})                                             *uv.new_udp()*
       • {flags}  (`string|integer|{ family: string|integer?, mmsgs: integer? }?`)
 
     Return (multiple): ~
-        (`uv.uv_udp_t?`) udp
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_udp_t?`) udp
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_bind({udp}, {host}, {port}, {flags})                    *uv.udp_bind()*
     Bind the UDP handle to an IP address and port. Any `flags` are set with a
@@ -3555,9 +3555,9 @@ uv.udp_bind({udp}, {host}, {port}, {flags})                    *uv.udp_bind()*
       • {flags}  (`uv.udp_bind.flags?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_connect({udp}, {host}, {port})                       *uv.udp_connect()*
     Associate the UDP handle to a remote address and port, so every message
@@ -3576,9 +3576,9 @@ uv.udp_connect({udp}, {host}, {port})                       *uv.udp_connect()*
       • {port}  (`integer?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_get_send_queue_count({udp})             *uv.udp_get_send_queue_count()*
     Returns the handle's send queue count.
@@ -3605,9 +3605,9 @@ uv.udp_getpeername({udp})                               *uv.udp_getpeername()*
       • {udp}  (`uv.uv_udp_t`)
 
     Return (multiple): ~
-        (`uv.socketinfo?`) address
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.socketinfo?`) address
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_getsockname({udp})                               *uv.udp_getsockname()*
     Get the local IP and port of the UDP handle.
@@ -3616,9 +3616,9 @@ uv.udp_getsockname({udp})                               *uv.udp_getsockname()*
       • {udp}  (`uv.uv_udp_t`)
 
     Return (multiple): ~
-        (`uv.socketinfo?`) address
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.socketinfo?`) address
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_open({udp}, {fd}, {flags})                              *uv.udp_open()*
     Opens an existing file descriptor or Windows SOCKET as a UDP handle.
@@ -3640,9 +3640,9 @@ uv.udp_open({udp}, {fd}, {flags})                              *uv.udp_open()*
       • {flags}  (`integer|{ reuseaddr: boolean?, reuseport: boolean? }?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_recv_start({udp}, {callback})                     *uv.udp_recv_start()*
     Prepare for receiving data. If the socket has not previously been bound
@@ -3656,9 +3656,9 @@ uv.udp_recv_start({udp}, {callback})                     *uv.udp_recv_start()*
       • {callback}  (`uv.udp_recv_start.callback`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_recv_stop({udp})                                   *uv.udp_recv_stop()*
     Stop listening for incoming datagrams.
@@ -3667,9 +3667,9 @@ uv.udp_recv_stop({udp})                                   *uv.udp_recv_stop()*
       • {udp}  (`uv.uv_udp_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_send({udp}, {data}, {host}, {port}, {callback})         *uv.udp_send()*
     Send data over the UDP socket. If the socket has not previously been bound
@@ -3687,9 +3687,9 @@ uv.udp_send({udp}, {data}, {host}, {port}, {callback})         *uv.udp_send()*
       • {callback}  (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_set_broadcast({udp}, {on})                     *uv.udp_set_broadcast()*
     Set broadcast on or off.
@@ -3699,9 +3699,9 @@ uv.udp_set_broadcast({udp}, {on})                     *uv.udp_set_broadcast()*
       • {on}   (`boolean`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_set_membership({udp}, {multicast_addr}, {interface_addr}, {membership})  *uv.udp_set_membership()*
     Set membership for a multicast address. `multicast_addr` is multicast
@@ -3715,9 +3715,9 @@ uv.udp_set_membership({udp}, {multicast_addr}, {interface_addr}, {membership})  
       • {membership}      (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_set_multicast_interface({udp}, {interface_addr})  *uv.udp_set_multicast_interface()*
     Set the multicast interface to send or receive data on.
@@ -3727,9 +3727,9 @@ uv.udp_set_multicast_interface({udp}, {interface_addr})  *uv.udp_set_multicast_i
       • {interface_addr}  (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_set_multicast_loop({udp}, {on})           *uv.udp_set_multicast_loop()*
     Set IP multicast loop flag. Makes multicast packets loop back to local
@@ -3740,9 +3740,9 @@ uv.udp_set_multicast_loop({udp}, {on})           *uv.udp_set_multicast_loop()*
       • {on}   (`boolean`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_set_multicast_ttl({udp}, {ttl})            *uv.udp_set_multicast_ttl()*
     Set the multicast ttl.
@@ -3754,9 +3754,9 @@ uv.udp_set_multicast_ttl({udp}, {ttl})            *uv.udp_set_multicast_ttl()*
       • {ttl}  (`integer`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_set_source_membership({udp}, {multicast_addr}, {interface_addr}, {source_addr}, {membership})  *uv.udp_set_source_membership()*
     Set membership for a source-specific multicast group. `multicast_addr` is
@@ -3772,9 +3772,9 @@ uv.udp_set_source_membership({udp}, {multicast_addr}, {interface_addr}, {source_
       • {membership}      (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_set_ttl({udp}, {ttl})                                *uv.udp_set_ttl()*
     Set the time to live.
@@ -3786,9 +3786,9 @@ uv.udp_set_ttl({udp}, {ttl})                                *uv.udp_set_ttl()*
       • {ttl}  (`integer`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_try_send({udp}, {data}, {host}, {port})             *uv.udp_try_send()*
     Same as `uv.udp_send()`, but won't queue a send request if it can't be
@@ -3804,9 +3804,9 @@ uv.udp_try_send({udp}, {data}, {host}, {port})             *uv.udp_try_send()*
       • {port}  (`integer?`)
 
     Return (multiple): ~
-        (`integer?`) bytes_sent
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) bytes_sent
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.udp_try_send2({udp}, {messages}, {flags})              *uv.udp_try_send2()*
     Like `uv.udp_try_send()`, but can send multiple datagrams. Lightweight
@@ -3844,9 +3844,9 @@ uv.udp_try_send2({udp}, {messages}, {flags})              *uv.udp_try_send2()*
       • {flags}     (`0`)
 
     Return (multiple): ~
-        (`integer?`) messages_sent
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) messages_sent
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:bind({host}, {port}, {flags})                       *uv_udp_t:bind()*
     Bind the UDP handle to an IP address and port. Any `flags` are set with a
@@ -3883,9 +3883,9 @@ uv_udp_t:bind({host}, {port}, {flags})                       *uv_udp_t:bind()*
       • {flags}  (`uv.udp_bind.flags?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:connect({host}, {port})                          *uv_udp_t:connect()*
     Associate the UDP handle to a remote address and port, so every message
@@ -3903,9 +3903,9 @@ uv_udp_t:connect({host}, {port})                          *uv_udp_t:connect()*
       • {port}  (`integer?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:get_send_queue_count()              *uv_udp_t:get_send_queue_count()*
     Returns the handle's send queue count.
@@ -3923,17 +3923,17 @@ uv_udp_t:getpeername()                                *uv_udp_t:getpeername()*
     Get the remote IP and port of the UDP handle on connected UDP handles.
 
     Return (multiple): ~
-        (`uv.socketinfo?`) address
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.socketinfo?`) address
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:getsockname()                                *uv_udp_t:getsockname()*
     Get the local IP and port of the UDP handle.
 
     Return (multiple): ~
-        (`uv.socketinfo?`) address
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.socketinfo?`) address
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:open({fd}, {flags})                                 *uv_udp_t:open()*
     Opens an existing file descriptor or Windows SOCKET as a UDP handle.
@@ -3954,9 +3954,9 @@ uv_udp_t:open({fd}, {flags})                                 *uv_udp_t:open()*
       • {flags}  (`integer|{ reuseaddr: boolean?, reuseport: boolean? }?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:recv_start({callback})                        *uv_udp_t:recv_start()*
     Prepare for receiving data. If the socket has not previously been bound
@@ -3969,17 +3969,17 @@ uv_udp_t:recv_start({callback})                        *uv_udp_t:recv_start()*
       • {callback}  (`uv.udp_recv_start.callback`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:recv_stop()                                    *uv_udp_t:recv_stop()*
     Stop listening for incoming datagrams.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:send({data}, {host}, {port}, {callback})            *uv_udp_t:send()*
     Send data over the UDP socket. If the socket has not previously been bound
@@ -3996,9 +3996,9 @@ uv_udp_t:send({data}, {host}, {port}, {callback})            *uv_udp_t:send()*
       • {callback}  (`fun(err: string?)?`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:set_broadcast({on})                        *uv_udp_t:set_broadcast()*
     Set broadcast on or off.
@@ -4007,9 +4007,9 @@ uv_udp_t:set_broadcast({on})                        *uv_udp_t:set_broadcast()*
       • {on}  (`boolean`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:set_membership({multicast_addr}, {interface_addr}, {membership})  *uv_udp_t:set_membership()*
     Set membership for a multicast address. `multicast_addr` is multicast
@@ -4022,9 +4022,9 @@ uv_udp_t:set_membership({multicast_addr}, {interface_addr}, {membership})  *uv_u
       • {membership}      (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:set_multicast_interface({interface_addr})  *uv_udp_t:set_multicast_interface()*
     Set the multicast interface to send or receive data on.
@@ -4033,9 +4033,9 @@ uv_udp_t:set_multicast_interface({interface_addr})  *uv_udp_t:set_multicast_inte
       • {interface_addr}  (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:set_multicast_loop({on})              *uv_udp_t:set_multicast_loop()*
     Set IP multicast loop flag. Makes multicast packets loop back to local
@@ -4045,9 +4045,9 @@ uv_udp_t:set_multicast_loop({on})              *uv_udp_t:set_multicast_loop()*
       • {on}  (`boolean`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:set_multicast_ttl({ttl})               *uv_udp_t:set_multicast_ttl()*
     Set the multicast ttl.
@@ -4058,9 +4058,9 @@ uv_udp_t:set_multicast_ttl({ttl})               *uv_udp_t:set_multicast_ttl()*
       • {ttl}  (`integer`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:set_source_membership({multicast_addr}, {interface_addr}, {source_addr}, {membership})  *uv_udp_t:set_source_membership()*
     Set membership for a source-specific multicast group. `multicast_addr` is
@@ -4075,9 +4075,9 @@ uv_udp_t:set_source_membership({multicast_addr}, {interface_addr}, {source_addr}
       • {membership}      (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:set_ttl({ttl})                                   *uv_udp_t:set_ttl()*
     Set the time to live.
@@ -4088,9 +4088,9 @@ uv_udp_t:set_ttl({ttl})                                   *uv_udp_t:set_ttl()*
       • {ttl}  (`integer`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:try_send({data}, {host}, {port})                *uv_udp_t:try_send()*
     Same as `uv.udp_send()`, but won't queue a send request if it can't be
@@ -4105,9 +4105,9 @@ uv_udp_t:try_send({data}, {host}, {port})                *uv_udp_t:try_send()*
       • {port}  (`integer?`)
 
     Return (multiple): ~
-        (`integer?`) bytes_sent
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) bytes_sent
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_udp_t:try_send2({messages}, {flags})                 *uv_udp_t:try_send2()*
     Like `uv.udp_try_send()`, but can send multiple datagrams. Lightweight
@@ -4144,9 +4144,9 @@ uv_udp_t:try_send2({messages}, {flags})                 *uv_udp_t:try_send2()*
       • {flags}     (`0`)
 
     Return (multiple): ~
-        (`integer?`) messages_sent
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) messages_sent
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -4184,9 +4184,9 @@ uv.fs_event_getpath({fs_event})                        *uv.fs_event_getpath()*
       • {fs_event}  (`uv.uv_fs_event_t`)
 
     Return (multiple): ~
-        (`string?`) path
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) path
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_event_start({fs_event}, {path}, {flags}, {callback})  *uv.fs_event_start()*
     Start the handle with the given callback, which will watch the specified
@@ -4199,9 +4199,9 @@ uv.fs_event_start({fs_event}, {path}, {flags}, {callback})  *uv.fs_event_start()
       • {callback}  (`uv.fs_event_start.callback`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_event_stop({fs_event})                              *uv.fs_event_stop()*
     Stop the handle, the callback will no longer be called.
@@ -4210,26 +4210,26 @@ uv.fs_event_stop({fs_event})                              *uv.fs_event_stop()*
       • {fs_event}  (`uv.uv_fs_event_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.new_fs_event()                                          *uv.new_fs_event()*
     Creates and initializes a new `uv_fs_event_t`. Returns the Lua userdata
     wrapping it.
 
     Return (multiple): ~
-        (`uv.uv_fs_event_t?`) fs_event
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_fs_event_t?`) fs_event
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_fs_event_t:getpath()                              *uv_fs_event_t:getpath()*
     Get the path being monitored by the handle.
 
     Return (multiple): ~
-        (`string?`) path
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) path
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_fs_event_t:start({path}, {flags}, {callback})       *uv_fs_event_t:start()*
     Start the handle with the given callback, which will watch the specified
@@ -4241,17 +4241,17 @@ uv_fs_event_t:start({path}, {flags}, {callback})       *uv_fs_event_t:start()*
       • {callback}  (`uv.fs_event_start.callback`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_fs_event_t:stop()                                    *uv_fs_event_t:stop()*
     Stop the handle, the callback will no longer be called.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -4282,9 +4282,9 @@ uv.fs_poll_getpath({fs_poll})                           *uv.fs_poll_getpath()*
       • {fs_poll}  (`uv.uv_fs_poll_t`)
 
     Return (multiple): ~
-        (`string?`) path
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) path
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_poll_start({fs_poll}, {path}, {interval}, {callback})  *uv.fs_poll_start()*
     Check the file at `path` for changes every `interval` milliseconds.
@@ -4299,9 +4299,9 @@ uv.fs_poll_start({fs_poll}, {path}, {interval}, {callback})  *uv.fs_poll_start()
       • {callback}  (`uv.fs_poll_start.callback`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_poll_stop({fs_poll})                                 *uv.fs_poll_stop()*
     Stop the handle, the callback will no longer be called.
@@ -4310,26 +4310,26 @@ uv.fs_poll_stop({fs_poll})                                 *uv.fs_poll_stop()*
       • {fs_poll}  (`uv.uv_fs_poll_t`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.new_fs_poll()                                            *uv.new_fs_poll()*
     Creates and initializes a new `uv_fs_poll_t`. Returns the Lua userdata
     wrapping it.
 
     Return (multiple): ~
-        (`uv.uv_fs_poll_t?`) fs_poll
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_fs_poll_t?`) fs_poll
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_fs_poll_t:getpath()                                *uv_fs_poll_t:getpath()*
     Get the path being monitored by the handle.
 
     Return (multiple): ~
-        (`string?`) path
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) path
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_fs_poll_t:start({path}, {interval}, {callback})      *uv_fs_poll_t:start()*
     Check the file at `path` for changes every `interval` milliseconds.
@@ -4343,17 +4343,17 @@ uv_fs_poll_t:start({path}, {interval}, {callback})      *uv_fs_poll_t:start()*
       • {callback}  (`uv.fs_poll_start.callback`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv_fs_poll_t:stop()                                      *uv_fs_poll_t:stop()*
     Stop the handle, the callback will no longer be called.
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -4471,9 +4471,9 @@ luv_dir_t:closedir({callback})                          *luv_dir_t:closedir()*
       • `fun(self: uv.luv_dir_t, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 luv_dir_t:readdir({callback})                            *luv_dir_t:readdir()*
     Iterates over the directory stream `luv_dir_t` returned by a successful
@@ -4488,9 +4488,9 @@ luv_dir_t:readdir({callback})                            *luv_dir_t:readdir()*
       • `fun(self: uv.luv_dir_t, callback: fun(err: string?, entries: table<integer, { name: string, type: string? }>?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`table<integer, { name: string, type: string? }>?`) entries
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`table<integer, { name: string, type: string? }>?`) entries
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_access({path}, {mode}, {callback})                      *uv.fs_access()*
     Equivalent to `access(2)` on Unix. Windows uses `GetFileAttributesW()`.
@@ -4508,9 +4508,9 @@ uv.fs_access({path}, {mode}, {callback})                      *uv.fs_access()*
       • `fun(path: string, mode: string|integer, callback: fun(err: string?, permission: boolean?)): uv.uv_fs_t`
 
     Return (multiple): ~
-        (`boolean?`) permission
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) permission
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_chmod({path}, {mode}, {callback})                        *uv.fs_chmod()*
     Equivalent to `chmod(2)`.
@@ -4525,9 +4525,9 @@ uv.fs_chmod({path}, {mode}, {callback})                        *uv.fs_chmod()*
       • `fun(path: string, mode: integer, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_chown({path}, {uid}, {gid}, {callback})                  *uv.fs_chown()*
     Equivalent to `chown(2)`.
@@ -4542,9 +4542,9 @@ uv.fs_chown({path}, {uid}, {gid}, {callback})                  *uv.fs_chown()*
       • `fun(path: string, uid: integer, gid: integer, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_close({fd}, {callback})                                  *uv.fs_close()*
     Equivalent to `close(2)`.
@@ -4557,9 +4557,9 @@ uv.fs_close({fd}, {callback})                                  *uv.fs_close()*
       • `fun(fd: integer, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_closedir({dir}, {callback})                           *uv.fs_closedir()*
     Closes a directory stream returned by a successful `uv.fs_opendir()` call.
@@ -4572,9 +4572,9 @@ uv.fs_closedir({dir}, {callback})                           *uv.fs_closedir()*
       • `fun(dir: uv.luv_dir_t, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_copyfile({path}, {new_path}, {flags}, {callback})     *uv.fs_copyfile()*
     Copies a file from path to new_path. If the `flags` parameter is omitted,
@@ -4591,9 +4591,9 @@ uv.fs_copyfile({path}, {new_path}, {flags}, {callback})     *uv.fs_copyfile()*
       • `fun(path: string, new_path: string, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_fchmod({fd}, {mode}, {callback})                        *uv.fs_fchmod()*
     Equivalent to `fchmod(2)`.
@@ -4607,9 +4607,9 @@ uv.fs_fchmod({fd}, {mode}, {callback})                        *uv.fs_fchmod()*
       • `fun(fd: integer, mode: integer, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_fchown({fd}, {uid}, {gid}, {callback})                  *uv.fs_fchown()*
     Equivalent to `fchown(2)`.
@@ -4624,9 +4624,9 @@ uv.fs_fchown({fd}, {uid}, {gid}, {callback})                  *uv.fs_fchown()*
       • `fun(fd: integer, uid: integer, gid: integer, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_fdatasync({fd}, {callback})                          *uv.fs_fdatasync()*
     Equivalent to `fdatasync(2)`.
@@ -4639,9 +4639,9 @@ uv.fs_fdatasync({fd}, {callback})                          *uv.fs_fdatasync()*
       • `fun(fd: integer, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_fstat({fd}, {callback})                                  *uv.fs_fstat()*
     Equivalent to `fstat(2)`.
@@ -4654,9 +4654,9 @@ uv.fs_fstat({fd}, {callback})                                  *uv.fs_fstat()*
       • `fun(fd: integer, callback: fun(err: string?, stat: uv.fs_stat.result?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`uv.fs_stat.result?`) stat
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.fs_stat.result?`) stat
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_fsync({fd}, {callback})                                  *uv.fs_fsync()*
     Equivalent to `fsync(2)`.
@@ -4669,9 +4669,9 @@ uv.fs_fsync({fd}, {callback})                                  *uv.fs_fsync()*
       • `fun(fd: integer, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_ftruncate({fd}, {offset}, {callback})                *uv.fs_ftruncate()*
     Equivalent to `ftruncate(2)`.
@@ -4685,9 +4685,9 @@ uv.fs_ftruncate({fd}, {offset}, {callback})                *uv.fs_ftruncate()*
       • `fun(fd: integer, offset: integer, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_futime({fd}, {atime}, {mtime}, {callback})              *uv.fs_futime()*
     Equivalent to `futimes(3)`.
@@ -4710,9 +4710,9 @@ uv.fs_futime({fd}, {atime}, {mtime}, {callback})              *uv.fs_futime()*
       • `fun(fd: integer, atime: number|string?, mtime: number|string?, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_lchown({path}, {uid}, {gid}, {callback})                *uv.fs_lchown()*
     Equivalent to `lchown(2)`.
@@ -4727,9 +4727,9 @@ uv.fs_lchown({path}, {uid}, {gid}, {callback})                *uv.fs_lchown()*
       • `fun(path: string, uid: integer, gid: integer, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_link({path}, {new_path}, {callback})                      *uv.fs_link()*
     Equivalent to `link(2)`.
@@ -4743,9 +4743,9 @@ uv.fs_link({path}, {new_path}, {callback})                      *uv.fs_link()*
       • `fun(path: string, new_path: string, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_lstat({path}, {callback})                                *uv.fs_lstat()*
     Equivalent to `lstat(2)`.
@@ -4758,9 +4758,9 @@ uv.fs_lstat({path}, {callback})                                *uv.fs_lstat()*
       • `fun(path: string, callback: fun(err: string?, stat: uv.fs_stat.result?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`uv.fs_stat.result?`) stat
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.fs_stat.result?`) stat
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_lutime({path}, {atime}, {mtime}, {callback})            *uv.fs_lutime()*
     Equivalent to `lutimes(3)`.
@@ -4783,9 +4783,9 @@ uv.fs_lutime({path}, {atime}, {mtime}, {callback})            *uv.fs_lutime()*
       • `fun(path: string, atime: number|string?, mtime: number|string?, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_mkdir({path}, {mode}, {callback})                        *uv.fs_mkdir()*
     Equivalent to `mkdir(2)`.
@@ -4800,9 +4800,9 @@ uv.fs_mkdir({path}, {mode}, {callback})                        *uv.fs_mkdir()*
       • `fun(path: string, mode: integer, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_mkdtemp({template}, {callback})                        *uv.fs_mkdtemp()*
     Equivalent to `mkdtemp(3)`.
@@ -4815,9 +4815,9 @@ uv.fs_mkdtemp({template}, {callback})                        *uv.fs_mkdtemp()*
       • `fun(template: string, callback: fun(err: string?, path: string?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`string?`) path
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) path
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_mkstemp({template}, {callback})                        *uv.fs_mkstemp()*
     Equivalent to `mkstemp(3)`. Returns a temporary file handle and filename.
@@ -4830,9 +4830,9 @@ uv.fs_mkstemp({template}, {callback})                        *uv.fs_mkstemp()*
       • `fun(template: string, callback: uv.fs_mkstemp.callback): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`integer?`) fd
-        (`string`) path_or_err
-        (`uv.error_name?`) err_name
+      • (`integer?`) fd
+      • (`string`) path_or_err
+      • (`uv.error_name?`) err_name
 
 uv.fs_open({path}, {flags}, {mode}, {callback})                 *uv.fs_open()*
     Equivalent to `open(2)`. Access `flags` may be an integer or one of:
@@ -4853,9 +4853,9 @@ uv.fs_open({path}, {flags}, {mode}, {callback})                 *uv.fs_open()*
       • `fun(path: string, flags: string|integer, mode: integer, callback: fun(err: string?, fd: integer?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`integer?`) fd
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) fd
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_opendir({path}, {callback}, {entries})                 *uv.fs_opendir()*
     Opens path as a directory stream. Returns a handle that the user can pass
@@ -4871,9 +4871,9 @@ uv.fs_opendir({path}, {callback}, {entries})                 *uv.fs_opendir()*
       • `fun(path: string, callback: fun(err: string?, dir: uv.luv_dir_t?), entries: integer?): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`uv.luv_dir_t?`) dir
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.luv_dir_t?`) dir
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_read({fd}, {size}, {offset}, {callback})                  *uv.fs_read()*
     Equivalent to `preadv(2)`. Returns any data. An empty string indicates
@@ -4896,9 +4896,9 @@ uv.fs_read({fd}, {size}, {offset}, {callback})                  *uv.fs_read()*
       • `fun(fd: integer, size: integer, callback: fun(err: string?, data: string?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`string?`) data
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) data
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_readdir({dir}, {callback})                             *uv.fs_readdir()*
     Iterates over the directory stream `luv_dir_t` returned by a successful
@@ -4914,9 +4914,9 @@ uv.fs_readdir({dir}, {callback})                             *uv.fs_readdir()*
       • `fun(dir: uv.luv_dir_t, callback: fun(err: string?, entries: table<integer, { name: string, type: string? }>?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`table<integer, { name: string, type: string? }>?`) entries
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`table<integer, { name: string, type: string? }>?`) entries
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_readlink({path}, {callback})                          *uv.fs_readlink()*
     Equivalent to `readlink(2)`.
@@ -4929,9 +4929,9 @@ uv.fs_readlink({path}, {callback})                          *uv.fs_readlink()*
       • `fun(path: string, callback: fun(err: string?, path: string?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`string?`) path
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) path
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_realpath({path}, {callback})                          *uv.fs_realpath()*
     Equivalent to `realpath(3)`.
@@ -4944,9 +4944,9 @@ uv.fs_realpath({path}, {callback})                          *uv.fs_realpath()*
       • `fun(path: string, callback: fun(err: string?, path: string?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`string?`) path
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) path
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_rename({path}, {new_path}, {callback})                  *uv.fs_rename()*
     Equivalent to `rename(2)`.
@@ -4960,9 +4960,9 @@ uv.fs_rename({path}, {new_path}, {callback})                  *uv.fs_rename()*
       • `fun(path: string, new_path: string, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_rmdir({path}, {callback})                                *uv.fs_rmdir()*
     Equivalent to `rmdir(2)`.
@@ -4975,9 +4975,9 @@ uv.fs_rmdir({path}, {callback})                                *uv.fs_rmdir()*
       • `fun(path: string, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_scandir({path}, {callback})                            *uv.fs_scandir()*
     Equivalent to `scandir(3)`, with a slightly different API. Returns a
@@ -4993,9 +4993,9 @@ uv.fs_scandir({path}, {callback})                            *uv.fs_scandir()*
       • {callback}  (`fun(err: string?, success: uv.uv_fs_t?)?`)
 
     Return (multiple): ~
-        (`uv.uv_fs_t?`) handle
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.uv_fs_t?`) handle
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_scandir_next({fs})                                *uv.fs_scandir_next()*
     Called on a `uv_fs_t` returned by `uv.fs_scandir()` to get the next
@@ -5009,9 +5009,9 @@ uv.fs_scandir_next({fs})                                *uv.fs_scandir_next()*
       • {fs}  (`uv.uv_fs_t`)
 
     Return (multiple): ~
-        (`string?`) name
-        (`string?`) type_or_err
-        (`uv.error_name?`) err_name
+      • (`string?`) name
+      • (`string?`) type_or_err
+      • (`uv.error_name?`) err_name
 
 uv.fs_sendfile({out_fd}, {in_fd}, {in_offset}, {size}, {callback})  *uv.fs_sendfile()*
     Limited equivalent to `sendfile(2)`. Returns the number of bytes written.
@@ -5027,9 +5027,9 @@ uv.fs_sendfile({out_fd}, {in_fd}, {in_offset}, {size}, {callback})  *uv.fs_sendf
       • `fun(out_fd: integer, in_fd: integer, in_offset: integer, size: integer, callback: fun(err: string?, bytes: integer?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`integer?`) bytes
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) bytes
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_stat({path}, {callback})                                  *uv.fs_stat()*
     Equivalent to `stat(2)`.
@@ -5042,9 +5042,9 @@ uv.fs_stat({path}, {callback})                                  *uv.fs_stat()*
       • `fun(path: string, callback: fun(err: string?, stat: uv.fs_stat.result?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`uv.fs_stat.result?`) stat
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.fs_stat.result?`) stat
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_statfs({path}, {callback})                              *uv.fs_statfs()*
     Equivalent to `statfs(2)`.
@@ -5057,9 +5057,9 @@ uv.fs_statfs({path}, {callback})                              *uv.fs_statfs()*
       • `fun(path: string, callback: fun(err: string?, stat: uv.fs_statfs.result?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`uv.fs_statfs.result?`) stat
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.fs_statfs.result?`) stat
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_symlink({path}, {new_path}, {flags}, {callback})       *uv.fs_symlink()*
     Equivalent to `symlink(2)`. If the `flags` parameter is omitted, then the
@@ -5076,9 +5076,9 @@ uv.fs_symlink({path}, {new_path}, {flags}, {callback})       *uv.fs_symlink()*
       • `fun(path: string, new_path: string, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_unlink({path}, {callback})                              *uv.fs_unlink()*
     Equivalent to `unlink(2)`.
@@ -5091,9 +5091,9 @@ uv.fs_unlink({path}, {callback})                              *uv.fs_unlink()*
       • `fun(path: string, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_utime({path}, {atime}, {mtime}, {callback})              *uv.fs_utime()*
     Equivalent to `utime(2)`.
@@ -5116,9 +5116,9 @@ uv.fs_utime({path}, {atime}, {mtime}, {callback})              *uv.fs_utime()*
       • `fun(path: string, atime: number|string?, mtime: number|string?, callback: fun(err: string?, success: boolean?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.fs_write({fd}, {data}, {offset}, {callback})                *uv.fs_write()*
     Equivalent to `pwritev(2)`. Returns the number of bytes written.
@@ -5140,9 +5140,9 @@ uv.fs_write({fd}, {data}, {offset}, {callback})                *uv.fs_write()*
       • `fun(fd: integer, data: uv.buffer, callback: fun(err: string?, bytes: integer?)): uv.uv_fs_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`integer?`) bytes_written
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) bytes_written
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -5186,9 +5186,9 @@ luv_work_ctx_t:queue({...})                           *luv_work_ctx_t:queue()*
       • {...}  (`uv.threadargs`)
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.new_work({work_callback}, {after_work_callback})            *uv.new_work()*
     Creates and initializes a new `luv_work_ctx_t` (not `uv_work_t`).
@@ -5213,9 +5213,9 @@ uv.queue_work({work_ctx}, {...})                             *uv.queue_work()*
       • {...}       (`uv.threadargs`)
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -5267,9 +5267,9 @@ uv.getaddrinfo({node}, {service}, {hints}, {callback})      *uv.getaddrinfo()*
       • `fun(node: string?, service: string?, hints: uv.getaddrinfo.hints?, callback: fun(err: string?, addresses: table<integer, uv.address>?)): uv.uv_getaddrinfo_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`table<integer, uv.address>?`) addresses
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`table<integer, uv.address>?`) addresses
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.getnameinfo({address}, {callback})                       *uv.getnameinfo()*
     Equivalent to `getnameinfo(3)`.
@@ -5284,9 +5284,9 @@ uv.getnameinfo({address}, {callback})                       *uv.getnameinfo()*
       • `fun(address: uv.getnameinfo.address, callback: uv.getnameinfo.callback): uv.uv_getnameinfo_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`string?`) host
-        (`string`) service_or_err
-        (`uv.error_name?`) err_name
+      • (`string?`) host
+      • (`string`) service_or_err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -5356,9 +5356,9 @@ luv_thread_t:detach()                                  *luv_thread_t:detach()*
     `uv.thread_join`.
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 luv_thread_t:equal({other_thread})                      *luv_thread_t:equal()*
     Returns a boolean indicating whether two threads are the same. This
@@ -5387,17 +5387,17 @@ luv_thread_t:getaffinity({mask_size})             *luv_thread_t:getaffinity()*
       • {mask_size}  (`integer?`)
 
     Return (multiple): ~
-        (`table<integer, boolean>?`) affinity
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`table<integer, boolean>?`) affinity
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 luv_thread_t:getname()                                *luv_thread_t:getname()*
     Gets the name of the thread specified by `thread`.
 
     Return (multiple): ~
-        (`string?`) name
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) name
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 luv_thread_t:getpriority()                        *luv_thread_t:getpriority()*
     Gets the thread's priority setting.
@@ -5408,17 +5408,17 @@ luv_thread_t:getpriority()                        *luv_thread_t:getpriority()*
     For Linux, when schedule policy is SCHED_OTHER (default), priority is 0.
 
     Return (multiple): ~
-        (`integer?`) priority
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) priority
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 luv_thread_t:join()                                      *luv_thread_t:join()*
     Waits for the `thread` to finish executing its entry function.
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 luv_thread_t:setaffinity({affinity}, {get_old_affinity})  *luv_thread_t:setaffinity()*
     Sets the specified thread's affinity setting.
@@ -5444,9 +5444,9 @@ luv_thread_t:setaffinity({affinity}, {get_old_affinity})  *luv_thread_t:setaffin
       • {get_old_affinity}  (`boolean?`)
 
     Return (multiple): ~
-        (`table<integer, boolean>|boolean?`) affinity_or_success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`table<integer, boolean>|boolean?`) affinity_or_success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 luv_thread_t:setpriority({priority})              *luv_thread_t:setpriority()*
     Sets the specified thread's scheduling priority setting. It requires
@@ -5463,9 +5463,9 @@ luv_thread_t:setpriority({priority})              *luv_thread_t:setpriority()*
       • {priority}  (`integer`)
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.new_sem({value})                                             *uv.new_sem()*
     Creates a new semaphore with the specified initial value. A semaphore is
@@ -5482,9 +5482,9 @@ uv.new_sem({value})                                             *uv.new_sem()*
       • {value}  (`integer?`)
 
     Return (multiple): ~
-        (`uv.luv_sem_t?`) sem
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.luv_sem_t?`) sem
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.new_thread({options}, {entry}, {...})                     *uv.new_thread()*
     Creates and initializes a `luv_thread_t` (not `uv_thread_t`). Returns the
@@ -5504,9 +5504,9 @@ uv.new_thread({options}, {entry}, {...})                     *uv.new_thread()*
       • `fun(entry: function|string, ...: uv.threadargs): uv.luv_thread_t?, string?, uv.error_name?`
 
     Return (multiple): ~
-        (`uv.luv_thread_t?`) thread
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.luv_thread_t?`) thread
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.sem_post({sem})                                             *uv.sem_post()*
     Increments (unlocks) a semaphore, if the semaphore's value consequently
@@ -5553,9 +5553,9 @@ uv.thread_detach({thread})                                *uv.thread_detach()*
       • {thread}  (`uv.luv_thread_t`)
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.thread_equal({thread}, {other_thread})                  *uv.thread_equal()*
     Returns a boolean indicating whether two threads are the same. This
@@ -5586,9 +5586,9 @@ uv.thread_getaffinity({thread}, {mask_size})         *uv.thread_getaffinity()*
       • {mask_size}  (`integer?`)
 
     Return (multiple): ~
-        (`table<integer, boolean>?`) affinity
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`table<integer, boolean>?`) affinity
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.thread_getcpu()                                        *uv.thread_getcpu()*
     Gets the CPU number on which the calling thread is running.
@@ -5598,9 +5598,9 @@ uv.thread_getcpu()                                        *uv.thread_getcpu()*
     `uv.thread_getaffinity` and `uv.thread_setaffinity`.
 
     Return (multiple): ~
-        (`integer?`) cpu
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) cpu
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.thread_getname({thread})                              *uv.thread_getname()*
     Gets the name of the thread specified by `thread`.
@@ -5609,9 +5609,9 @@ uv.thread_getname({thread})                              *uv.thread_getname()*
       • {thread}  (`uv.luv_thread_t`)
 
     Return (multiple): ~
-        (`string?`) name
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) name
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.thread_getpriority({thread})                      *uv.thread_getpriority()*
     Gets the thread's priority setting.
@@ -5625,9 +5625,9 @@ uv.thread_getpriority({thread})                      *uv.thread_getpriority()*
       • {thread}  (`uv.luv_thread_t`)
 
     Return (multiple): ~
-        (`integer?`) priority
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) priority
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.thread_join({thread})                                    *uv.thread_join()*
     Waits for the `thread` to finish executing its entry function.
@@ -5636,9 +5636,9 @@ uv.thread_join({thread})                                    *uv.thread_join()*
       • {thread}  (`uv.luv_thread_t`)
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.thread_self()                                            *uv.thread_self()*
     Returns the handle for the thread in which this is called.
@@ -5671,9 +5671,9 @@ uv.thread_setaffinity({thread}, {affinity}, {get_old_affinity})  *uv.thread_seta
       • {get_old_affinity}  (`boolean?`)
 
     Return (multiple): ~
-        (`table<integer, boolean>|boolean?`) affinity_or_success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`table<integer, boolean>|boolean?`) affinity_or_success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.thread_setname({name})                                *uv.thread_setname()*
     Sets the name of the current thread. Different platforms define different
@@ -5685,9 +5685,9 @@ uv.thread_setname({name})                                *uv.thread_setname()*
       • {name}  (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.thread_setpriority({thread}, {priority})          *uv.thread_setpriority()*
     Sets the specified thread's scheduling priority setting. It requires
@@ -5705,9 +5705,9 @@ uv.thread_setpriority({thread}, {priority})          *uv.thread_setpriority()*
       • {priority}  (`integer`)
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -5805,9 +5805,9 @@ uv.chdir({cwd})                                                   *uv.chdir()*
       • {cwd}  (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.clock_gettime({clock_id})                              *uv.clock_gettime()*
     Obtain the current system time from a high-resolution real-time or
@@ -5824,43 +5824,43 @@ uv.clock_gettime({clock_id})                              *uv.clock_gettime()*
       • {clock_id}  (`string`)
 
     Return (multiple): ~
-        (`{ sec: integer, nsec: integer }?`) time
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`{ sec: integer, nsec: integer }?`) time
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.cpu_info()                                                  *uv.cpu_info()*
     Returns information about the CPU(s) on the system as a table of tables
     for each CPU found.
 
     Return (multiple): ~
-        (`table<integer, uv.cpu_info.cpu_info>?`) cpu_info
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`table<integer, uv.cpu_info.cpu_info>?`) cpu_info
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.cpumask_size()                                          *uv.cpumask_size()*
     Returns the maximum size of the mask used for process/thread affinities,
     or `ENOTSUP` if affinities are not supported on the current platform.
 
     Return (multiple): ~
-        (`integer?`) size
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) size
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.cwd()                                                            *uv.cwd()*
     Returns the current working directory.
 
     Return (multiple): ~
-        (`string?`) path
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) path
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.exepath()                                                    *uv.exepath()*
     Returns the executable path.
 
     Return (multiple): ~
-        (`string?`) path
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) path
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.get_available_memory()                          *uv.get_available_memory()*
     Gets the amount of free memory that is still available to the process (in
@@ -5891,9 +5891,9 @@ uv.get_process_title()                                *uv.get_process_title()*
     Returns the title of the current process.
 
     Return (multiple): ~
-        (`string?`) title
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) title
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.get_total_memory()                                  *uv.get_total_memory()*
     Returns the current total system memory in bytes.
@@ -5912,9 +5912,9 @@ uv.getrusage()                                                *uv.getrusage()*
     Returns the resource usage.
 
     Return (multiple): ~
-        (`uv.getrusage.result?`) rusage
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.getrusage.result?`) rusage
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.getrusage_thread()                                  *uv.getrusage_thread()*
     Gets the resource usage measures for the calling thread.
@@ -5924,18 +5924,18 @@ uv.getrusage_thread()                                  *uv.getrusage_thread()*
     zeroes).
 
     Return (multiple): ~
-        (`uv.getrusage.result?`) rusage
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.getrusage.result?`) rusage
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.gettimeofday()                                          *uv.gettimeofday()*
     Cross-platform implementation of `gettimeofday(2)`. Returns the seconds
     and microseconds of a unix time as a pair.
 
     Return (multiple): ~
-        (`integer?`) seconds
-        (`integer|string`) microseconds_or_err
-        (`uv.error_name?`) err_name
+      • (`integer?`) seconds
+      • (`integer|string`) microseconds_or_err
+      • (`uv.error_name?`) err_name
 
 uv.getuid()                                                      *uv.getuid()*
     Returns the user ID of the process. Note: This is not a libuv function and
@@ -5973,9 +5973,9 @@ uv.if_indextoiid({ifindex})                               *uv.if_indextoiid()*
       • {ifindex}  (`integer`)
 
     Return (multiple): ~
-        (`string?`) iid
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) iid
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.if_indextoname({ifindex})                             *uv.if_indextoname()*
     IPv6-capable implementation of `if_indextoname(3)`.
@@ -5984,9 +5984,9 @@ uv.if_indextoname({ifindex})                             *uv.if_indextoname()*
       • {ifindex}  (`integer`)
 
     Return (multiple): ~
-        (`string?`) name
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) name
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.interface_addresses()                            *uv.interface_addresses()*
     Returns address information about the network interfaces on the system in
@@ -5997,18 +5997,18 @@ uv.interface_addresses()                            *uv.interface_addresses()*
     See |luv-constants| for supported address `family` output values.
 
     Return (multiple): ~
-        (`table<string, table<integer, uv.interface_addresses.addresses>>?`)
+      • (`table<string, table<integer, uv.interface_addresses.addresses>>?`)
         addresses
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.loadavg()                                                    *uv.loadavg()*
     Returns the load average as a triad. Not supported on Windows.
 
     Return (multiple): ~
-        (`number`)
-        (`number`)
-        (`number`)
+      • (`number`)
+      • (`number`)
+      • (`number`)
 
 uv.os_environ()                                              *uv.os_environ()*
     Returns all environmental variables as a dynamic table of names associated
@@ -6016,9 +6016,9 @@ uv.os_environ()                                              *uv.os_environ()*
     thread-safe.
 
     Return (multiple): ~
-        (`table<string, string>?`) env
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`table<string, string>?`) env
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.os_get_passwd()                                        *uv.os_get_passwd()*
     Gets a subset of the password file entry for the current effective uid
@@ -6026,9 +6026,9 @@ uv.os_get_passwd()                                        *uv.os_get_passwd()*
     `nil`.
 
     Return (multiple): ~
-        (`uv.os_get_passwd.passwd?`) passwd
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.os_get_passwd.passwd?`) passwd
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.os_getenv({name}, {size})                                  *uv.os_getenv()*
     Returns the environment variable specified by `name` as string. The
@@ -6043,17 +6043,17 @@ uv.os_getenv({name}, {size})                                  *uv.os_getenv()*
       • {size}  (`integer?`)
 
     Return (multiple): ~
-        (`string?`) value
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) value
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.os_gethostname()                                      *uv.os_gethostname()*
     Returns the hostname.
 
     Return (multiple): ~
-        (`string?`) hostname
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) hostname
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.os_getpid()                                                *uv.os_getpid()*
     Returns the current process ID.
@@ -6074,17 +6074,17 @@ uv.os_getpriority({pid})                                 *uv.os_getpriority()*
       • {pid}  (`integer`)
 
     Return (multiple): ~
-        (`integer?`) priority
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) priority
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.os_homedir()                                              *uv.os_homedir()*
     Returns the home directory. Warning: This function is not thread-safe.
 
     Return (multiple): ~
-        (`string?`) path
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) path
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.os_setenv({name}, {value})                                 *uv.os_setenv()*
     Sets the environmental variable specified by `name` with the string
@@ -6095,9 +6095,9 @@ uv.os_setenv({name}, {value})                                 *uv.os_setenv()*
       • {value}  (`string`)
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.os_setpriority({pid}, {priority})                     *uv.os_setpriority()*
     Sets the scheduling priority of the process specified by `pid`. The
@@ -6108,25 +6108,25 @@ uv.os_setpriority({pid}, {priority})                     *uv.os_setpriority()*
       • {priority}  (`integer`)
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.os_tmpdir()                                                *uv.os_tmpdir()*
     Returns a temporary directory. Warning: This function is not thread-safe.
 
     Return (multiple): ~
-        (`string?`) path
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) path
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.os_uname()                                                  *uv.os_uname()*
     Returns system information.
 
     Return (multiple): ~
-        (`uv.os_uname.info?`) info
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.os_uname.info?`) info
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.os_unsetenv({name})                                      *uv.os_unsetenv()*
     Unsets the environmental variable specified by `name`. Warning: This
@@ -6136,9 +6136,9 @@ uv.os_unsetenv({name})                                      *uv.os_unsetenv()*
       • {name}  (`string`)
 
     Return (multiple): ~
-        (`boolean?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`boolean?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.print_active_handles()                          *uv.print_active_handles()*
     The same as `uv.print_all_handles()` except only active handles are
@@ -6174,17 +6174,17 @@ uv.random({len}, {flags}, {callback})                            *uv.random()*
       • `fun`
 
     Return (multiple): ~
-        (`string?`) bytes
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) bytes
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.resident_set_memory()                            *uv.resident_set_memory()*
     Returns the resident set size (RSS) for the current process.
 
     Return (multiple): ~
-        (`integer?`) rss
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`integer?`) rss
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.set_process_title({title})                         *uv.set_process_title()*
     Sets the title of the current process with the string `title`.
@@ -6193,9 +6193,9 @@ uv.set_process_title({title})                         *uv.set_process_title()*
       • {title}  (`string`)
 
     Return (multiple): ~
-        (`0?`) success
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`0?`) success
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.setgid({id})                                                  *uv.setgid()*
     Sets the group ID of the process with the integer `id`. Note: This is not
@@ -6222,16 +6222,16 @@ uv.translate_sys_error({errcode})                   *uv.translate_sys_error()*
       • {errcode}  (`integer`)
 
     Return (multiple): ~
-        (`string?`) message
-        (`string?`) name
+      • (`string?`) message
+      • (`string?`) name
 
 uv.uptime()                                                      *uv.uptime()*
     Returns the current system uptime in seconds.
 
     Return (multiple): ~
-        (`number?`) uptime
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`number?`) uptime
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -6266,9 +6266,9 @@ uv.metrics_info()                                          *uv.metrics_info()*
     inconsistencies with the metrics counters.
 
     Return (multiple): ~
-        (`uv.metrics_info.info?`) info
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`uv.metrics_info.info?`) info
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 
 ==============================================================================
@@ -6358,9 +6358,9 @@ uv.utf16_to_wtf8({utf16})                                 *uv.utf16_to_wtf8()*
       • {utf16}  (`string`)
 
     Return (multiple): ~
-        (`string?`) wtf8
-        (`string?`) err
-        (`uv.error_name?`) err_name
+      • (`string?`) wtf8
+      • (`string?`) err
+      • (`uv.error_name?`) err_name
 
 uv.wtf8_length_as_utf16({wtf8})                    *uv.wtf8_length_as_utf16()*
     Get the length (in UTF-16 code units) of a WTF-8 `wtf8` value after

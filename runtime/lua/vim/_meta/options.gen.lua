@@ -2215,86 +2215,86 @@ vim.go.ei = vim.go.eventignore
 --- Note: The following events are considered to happen outside of a
 --- window context and thus cannot be ignored by 'eventignorewin':
 ---
---- 	`ChanClose`,
---- 	`ChanInfo`,
---- 	`ChanOpen`,
---- 	`CmdAtom`,
---- 	`CmdUndefined`,
---- 	`CmdlineChanged`,
---- 	`CmdlineEnter`,
---- 	`CmdlineLeave`,
---- 	`CmdlineLeavePre`,
---- 	`CmdwinEnter`,
---- 	`CmdwinLeave`,
---- 	`ColorScheme`,
---- 	`ColorSchemePre`,
---- 	`CompleteChanged`,
---- 	`CompleteDone`,
---- 	`CompleteDonePre`,
---- 	`DiagnosticChanged`,
---- 	`DiffUpdated`,
---- 	`DirChanged`,
---- 	`DirChangedPre`,
---- 	`ExitPre`,
---- 	`FocusGained`,
---- 	`FocusLost`,
---- 	`FuncUndefined`,
---- 	`LspAttach`,
---- 	`LspDetach`,
---- 	`LspNotify`,
---- 	`LspProgress`,
---- 	`LspRequest`,
---- 	`LspTokenUpdate`,
---- 	`MarkSet`,
---- 	`MenuPopup`,
---- 	`ModeChanged`,
---- 	`OptionSet`,
---- 	`PackChanged`,
---- 	`PackChangedPre`,
---- 	`Progress`,
---- 	`QuickFixCmdPost`,
---- 	`QuickFixCmdPre`,
---- 	`QuitPre`,
---- 	`RemoteReply`,
---- 	`SafeState`,
---- 	`SessionLoadPost`,
---- 	`SessionLoadPre`,
---- 	`SessionWritePost`,
---- 	`SessionWritePre`,
---- 	`ShellCmdPost`,
---- 	`Signal`,
---- 	`SourceCmd`,
---- 	`SourcePost`,
---- 	`SourcePre`,
---- 	`SpellFileMissing`,
---- 	`StdinReadPost`,
---- 	`StdinReadPre`,
---- 	`SwapExists`,
---- 	`Syntax`,
---- 	`TabClosed`,
---- 	`TabClosedPre`,
---- 	`TabEnter`,
---- 	`TabLeave`,
---- 	`TabMoved`,
---- 	`TabNew`,
---- 	`TabNewEntered`,
---- 	`TermClose`,
---- 	`TermEnter`,
---- 	`TermLeave`,
---- 	`TermOpen`,
---- 	`TermRequest`,
---- 	`TermResponse`,
---- 	`UIEnter`,
---- 	`UILeave`,
---- 	`User`,
---- 	`VimEnter`,
---- 	`VimLeave`,
---- 	`VimLeavePre`,
---- 	`VimResized`,
---- 	`VimResume`,
---- 	`VimSuspend`,
---- 	`WinNew`,
---- 	`WinNewPre`
+--- 	- `ChanClose`
+--- 	- `ChanInfo`
+--- 	- `ChanOpen`
+--- 	- `CmdAtom`
+--- 	- `CmdUndefined`
+--- 	- `CmdlineChanged`
+--- 	- `CmdlineEnter`
+--- 	- `CmdlineLeave`
+--- 	- `CmdlineLeavePre`
+--- 	- `CmdwinEnter`
+--- 	- `CmdwinLeave`
+--- 	- `ColorScheme`
+--- 	- `ColorSchemePre`
+--- 	- `CompleteChanged`
+--- 	- `CompleteDone`
+--- 	- `CompleteDonePre`
+--- 	- `DiagnosticChanged`
+--- 	- `DiffUpdated`
+--- 	- `DirChanged`
+--- 	- `DirChangedPre`
+--- 	- `ExitPre`
+--- 	- `FocusGained`
+--- 	- `FocusLost`
+--- 	- `FuncUndefined`
+--- 	- `LspAttach`
+--- 	- `LspDetach`
+--- 	- `LspNotify`
+--- 	- `LspProgress`
+--- 	- `LspRequest`
+--- 	- `LspTokenUpdate`
+--- 	- `MarkSet`
+--- 	- `MenuPopup`
+--- 	- `ModeChanged`
+--- 	- `OptionSet`
+--- 	- `PackChanged`
+--- 	- `PackChangedPre`
+--- 	- `Progress`
+--- 	- `QuickFixCmdPost`
+--- 	- `QuickFixCmdPre`
+--- 	- `QuitPre`
+--- 	- `RemoteReply`
+--- 	- `SafeState`
+--- 	- `SessionLoadPost`
+--- 	- `SessionLoadPre`
+--- 	- `SessionWritePost`
+--- 	- `SessionWritePre`
+--- 	- `ShellCmdPost`
+--- 	- `Signal`
+--- 	- `SourceCmd`
+--- 	- `SourcePost`
+--- 	- `SourcePre`
+--- 	- `SpellFileMissing`
+--- 	- `StdinReadPost`
+--- 	- `StdinReadPre`
+--- 	- `SwapExists`
+--- 	- `Syntax`
+--- 	- `TabClosed`
+--- 	- `TabClosedPre`
+--- 	- `TabEnter`
+--- 	- `TabLeave`
+--- 	- `TabMoved`
+--- 	- `TabNew`
+--- 	- `TabNewEntered`
+--- 	- `TermClose`
+--- 	- `TermEnter`
+--- 	- `TermLeave`
+--- 	- `TermOpen`
+--- 	- `TermRequest`
+--- 	- `TermResponse`
+--- 	- `UIEnter`
+--- 	- `UILeave`
+--- 	- `User`
+--- 	- `VimEnter`
+--- 	- `VimLeave`
+--- 	- `VimLeavePre`
+--- 	- `VimResized`
+--- 	- `VimResume`
+--- 	- `VimSuspend`
+--- 	- `WinNew`
+--- 	- `WinNewPre`
 ---
 --- @type string
 vim.o.eventignorewin = ""

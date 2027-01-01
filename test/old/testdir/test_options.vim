@@ -2778,17 +2778,11 @@ func Test_set_option_window_global_local()
 endfunc
 
 func GetGlobalLocalWindowOptions()
-  new
-  sil! r $VIMRUNTIME/doc/options.txt
-  " Filter for global or local to window
-  v/^'.*'.*\n.*global or local to window |global-local/d
-  " get option value and type
-  sil %s/^'\([^']*\)'.*'\s\+\(\w\+\)\s\+(default \%(\(".*"\|\d\+\|empty\|is very long\)\).*/\1 \2 \3/g
-  " sil %s/empty/""/g
-  " split the result
-  " let result=getline(1,'$')->map({_, val -> split(val, ' ')})
-  let result = getline(1, '$')->map({_, val -> matchlist(val, '\([^ ]\+\) \+\([^ ]\+\) \+\(.*\)')[1:3]})
-  bw!
+  let text = readfile($VIMRUNTIME .. '/doc/options.txt')->join("\n")
+  let pat = '\n''\([^'']*\)''[^\n]*\n\t\(\w\+\), global or local to window |global-local|'
+        \ .. '\_s\+(default \(".\{-}"\|\d\+\|empty\|is very long\)'
+  let result = []
+  call substitute(text, pat, '\=add(result, [submatch(1), submatch(2), submatch(3)])[-1][0]', 'g')
   return result
 endfunc
 

@@ -586,8 +586,8 @@ nvim_ui_term_event({event}, {value})                      *nvim_ui_term_event*
       received response. Sets |v:termresponse| and fires |TermResponse|.
 
     Attributes: ~
-        |RPC| only
-        Since: 0.10.0
+      • |RPC| only
+      • Since: 0.10.0
 
     Parameters: ~
       • {event}  (`string`) Event name
@@ -611,9 +611,9 @@ nvim_chan_send({chan}, {data})                              *nvim_chan_send()*
     To write data to the |TUI| host terminal, see |nvim_ui_send()|.
 
     Attributes: ~
-        |RPC| only
-        Lua |vim.api| only
-        Since: 0.5.0
+      • |RPC| only
+      • Lua |vim.api| only
+      • Since: 0.5.0
 
     Parameters: ~
       • {chan}  (`integer`) Channel id
@@ -623,8 +623,8 @@ nvim_chan_set({chan}, {config})                              *nvim_chan_set()*
     Sets channel properties.
 
     Attributes: ~
-        |api-fast|
-        Since: 0.13.0
+      • |api-fast|
+      • Since: 0.13.0
 
     Parameters: ~
       • {chan}    (`integer`) Channel id, or 0 for current (RPC) channel.
@@ -660,8 +660,8 @@ nvim_del_current_line()                              *nvim_del_current_line()*
     Deletes the current line.
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.1.0
+      • not allowed when |textlock| is active
+      • Since: 0.1.0
 
 nvim_del_keymap({mode}, {lhs}, {opts})                     *nvim_del_keymap()*
     Unmaps a global |mapping| for the given mode.
@@ -765,8 +765,8 @@ nvim_eval_statusline({str}, {opts})                   *nvim_eval_statusline()*
     Evaluates statusline string.
 
     Attributes: ~
-        |api-fast|
-        Since: 0.6.0
+      • |api-fast|
+      • Since: 0.6.0
 
     Parameters: ~
       • {str}   (`string`) Statusline string (see 'statusline').
@@ -817,8 +817,8 @@ nvim_exec_lua({code}, {args})                                *nvim_exec_lua()*
 <
 
     Attributes: ~
-        |RPC| only
-        Since: 0.5.0
+      • |RPC| only
+      • Since: 0.5.0
 
     Parameters: ~
       • {code}  (`string`) Lua code to execute.
@@ -858,9 +858,9 @@ nvim_get_api_info()                                      *nvim_get_api_info()*
     1 is the |api-metadata| map (Dict).
 
     Attributes: ~
-        |api-fast|
-        |RPC| only
-        Since: 0.1.0
+      • |api-fast|
+      • |RPC| only
+      • Since: 0.1.0
 
     Return: ~
         (`[any, any]`) 2-tuple `[{channel-id}, {api-metadata}]`
@@ -1092,8 +1092,8 @@ nvim_get_mode()                                              *nvim_get_mode()*
     input.
 
     Attributes: ~
-        |api-fast|
-        Since: 0.2.0
+      • |api-fast|
+      • Since: 0.2.0
 
     Return: ~
         (`vim.api.keyset.get_mode`) Dict { "mode": String, "blocking": Boolean
@@ -1137,8 +1137,8 @@ nvim_get_runtime_file({name}, {all})                 *nvim_get_runtime_file()*
     It is not an error to not find any files. An empty array is returned then.
 
     Attributes: ~
-        |api-fast|
-        Since: 0.5.0
+      • |api-fast|
+      • Since: 0.5.0
 
     Parameters: ~
       • {name}  (`string`) pattern of files to search for
@@ -1188,8 +1188,8 @@ nvim_input({keys})                                              *nvim_input()*
         `<LeftMouse><col,row>` is deprecated since |api-level| 6.
 
     Attributes: ~
-        |api-fast|
-        Since: 0.1.0
+      • |api-fast|
+      • Since: 0.1.0
 
     Parameters: ~
       • {keys}  (`string`) to be typed
@@ -1212,8 +1212,8 @@ nvim_input_mouse({button}, {action}, {modifier}, {grid}, {row}, {col})  *nvim_in
         |nvim_input()| has the same limitation.
 
     Attributes: ~
-        |api-fast|
-        Since: 0.4.0
+      • |api-fast|
+      • Since: 0.4.0
 
     Parameters: ~
       • {button}    (`string`) Mouse button: one of "left", "right", "middle",
@@ -1345,8 +1345,8 @@ nvim_open_term({buf}, {opts})                               *nvim_open_term()*
 <
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.5.0
+      • not allowed when |textlock| is active
+      • Since: 0.5.0
 
     Parameters: ~
       • {buf}   (`integer`) Buffer which displays the PTY output. The initial
@@ -1386,8 +1386,8 @@ nvim_paste({data}, {crlf}, {phase})                             *nvim_paste()*
 <
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.4.0
+      • not allowed when |textlock| is active
+      • Since: 0.4.0
 
     Parameters: ~
       • {data}   (`string`) Input text. |api-string|
@@ -1411,8 +1411,8 @@ nvim_put({lines}, {type}, {after}, {follow})                      *nvim_put()*
     Compare |:put| and |p| which are always linewise.
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.4.0
+      • not allowed when |textlock| is active
+      • Since: 0.4.0
 
     Parameters: ~
       • {lines}   (`string|string[]`) Input text: List of lines (|api-lines|
@@ -1432,8 +1432,8 @@ nvim_replace_termcodes({str}, {from_part}, {do_lt}, {special})  *nvim_replace_te
     sequence, to the internal representation. See also Lua |vim.keycode()|.
 
     Attributes: ~
-        |api-fast|
-        Since: 0.1.0
+      • |api-fast|
+      • Since: 0.1.0
 
     Parameters: ~
       • {str}        (`string`) String to be converted.
@@ -1486,8 +1486,8 @@ nvim_set_client_info({name}, {version}, {type}, {methods}, {attributes})  *nvim_
     library later identifies itself.
 
     Attributes: ~
-        |RPC| only
-        Since: 0.3.0
+      • |RPC| only
+      • Since: 0.3.0
 
     Parameters: ~
       • {name}        (`string`) Client short-name. Sets the `client.name`
@@ -1540,8 +1540,8 @@ nvim_set_current_buf({buf})                           *nvim_set_current_buf()*
     Sets the current window's buffer to `buf`.
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.1.0
+      • not allowed when |textlock| is active
+      • Since: 0.1.0
 
     Parameters: ~
       • {buf}  (`integer`) Buffer id
@@ -1559,8 +1559,8 @@ nvim_set_current_line({line})                        *nvim_set_current_line()*
     Sets the text on the current line.
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.1.0
+      • not allowed when |textlock| is active
+      • Since: 0.1.0
 
     Parameters: ~
       • {line}  (`string`) Line contents
@@ -1569,8 +1569,8 @@ nvim_set_current_tabpage({tabpage})               *nvim_set_current_tabpage()*
     Sets the current tabpage.
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.1.0
+      • not allowed when |textlock| is active
+      • Since: 0.1.0
 
     Parameters: ~
       • {tabpage}  (`integer`) |tab-ID| to focus
@@ -1579,8 +1579,8 @@ nvim_set_current_win({win})                           *nvim_set_current_win()*
     Navigates to the given window (and tabpage, implicitly).
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.1.0
+      • not allowed when |textlock| is active
+      • Since: 0.1.0
 
     Parameters: ~
       • {win}  (`integer`) |window-ID| to focus
@@ -1672,8 +1672,8 @@ nvim_set_hl_ns_fast({ns_id})                           *nvim_set_hl_ns_fast()*
     allowed to change the namespace during a redraw cycle.
 
     Attributes: ~
-        |api-fast|
-        Since: 0.8.0
+      • |api-fast|
+      • Since: 0.8.0
 
     Parameters: ~
       • {ns_id}  (`integer`) the namespace to activate
@@ -1797,9 +1797,9 @@ nvim__exec_lua_fast({code}, {args})                    *nvim__exec_lua_fast()*
     `return`: return my_function(...)
 
     Attributes: ~
-        |api-fast|
-        |RPC| only
-        Since: 0.12.0
+      • |api-fast|
+      • |RPC| only
+      • Since: 0.12.0
 
     Parameters: ~
       • {code}  (`string`) Lua code to execute
@@ -1814,8 +1814,8 @@ nvim__get_runtime({pat}, {all}, {opts})                  *nvim__get_runtime()*
     Find files in runtime directories
 
     Attributes: ~
-        |api-fast|
-        Since: 0.6.0
+      • |api-fast|
+      • Since: 0.6.0
 
     Parameters: ~
       • {pat}   (`string[]`) pattern of files to search for
@@ -2046,8 +2046,8 @@ nvim_parse_expression({expr}, {flags}, {hl})         *nvim_parse_expression()*
     Parse a Vimscript expression.
 
     Attributes: ~
-        |api-fast|
-        Since: 0.3.0
+      • |api-fast|
+      • Since: 0.3.0
 
     Parameters: ~
       • {expr}   (`string`) Expression to parse. Always treated as a single
@@ -2201,8 +2201,8 @@ nvim_create_autocmd({event}, {opts})                   *nvim_create_autocmd()*
 <
 
     Attributes: ~
-        |api-fast|
-        Since: 0.7.0
+      • |api-fast|
+      • Since: 0.7.0
 
     Parameters: ~
       • {event}  (`vim.api.keyset.events|vim.api.keyset.events[]`) Event(s)
@@ -2491,8 +2491,8 @@ nvim_buf_call({buf}, {fn})                                   *nvim_buf_call()*
     current buffer/window currently, like `jobstart(…, {'term': v:true})`.
 
     Attributes: ~
-        Lua |vim.api| only
-        Since: 0.5.0
+      • Lua |vim.api| only
+      • Since: 0.5.0
 
     Parameters: ~
       • {buf}  (`integer`) Buffer id, or 0 for current buffer.
@@ -2557,8 +2557,8 @@ nvim_buf_delete({buf}, {opts})                             *nvim_buf_delete()*
 <
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.5.0
+      • not allowed when |textlock| is active
+      • Since: 0.5.0
 
     Parameters: ~
       • {buf}   (`integer`) Buffer id, or 0 for current buffer
@@ -2570,8 +2570,8 @@ nvim_buf_detach({buf})                                     *nvim_buf_detach()*
     Deactivates buffer-update events on the channel.
 
     Attributes: ~
-        |RPC| only
-        Since: 0.3.0
+      • |RPC| only
+      • Since: 0.3.0
 
     Parameters: ~
       • {buf}  (`integer`) Buffer id, or 0 for current buffer
@@ -2805,8 +2805,8 @@ nvim_buf_set_lines({buf}, {start}, {end}, {strict_indexing}, {lines})  *nvim_buf
     `strict_indexing` is set.
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.1.0
+      • not allowed when |textlock| is active
+      • Since: 0.1.0
 
     Parameters: ~
       • {buf}              (`integer`) Buffer id, or 0 for current buffer
@@ -2879,8 +2879,8 @@ nvim_buf_set_text({buf}, {start_row}, {start_col}, {end_row}, {end_col}, {text})
         text at cursor.
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.5.0
+      • not allowed when |textlock| is active
+      • Since: 0.5.0
 
     Parameters: ~
       • {buf}        (`integer`) Buffer id, or 0 for current buffer
@@ -3079,8 +3079,8 @@ nvim_parse_cmd({str}, {opts})                               *nvim_parse_cmd()*
     Doesn't check the validity of command arguments.
 
     Attributes: ~
-        |api-fast|
-        Since: 0.8.0
+      • |api-fast|
+      • Since: 0.8.0
 
     Parameters: ~
       • {str}   (`string`) Command line string to parse. Cannot contain NL.
@@ -3488,8 +3488,8 @@ nvim_set_decoration_provider({ns_id}, {opts})  *nvim_set_decoration_provider()*
     Note: Callbacks will not run for |window-hidden|, as they are not redrawn.
 
     Attributes: ~
-        Lua |vim.api| only
-        Since: 0.5.0
+      • Lua |vim.api| only
+      • Since: 0.5.0
 
     Parameters: ~
       • {ns_id}  (`integer`) |namespace| id
@@ -3674,8 +3674,8 @@ nvim_open_tabpage({buf}, {enter}, {config})              *nvim_open_tabpage()*
     Opens a new tabpage.
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.12.0
+      • not allowed when |textlock| is active
+      • Since: 0.12.0
 
     Parameters: ~
       • {buf}     (`integer`) Buffer to open in the first window of the new
@@ -3798,8 +3798,8 @@ nvim_ui_attach({width}, {height}, {options})                *nvim_ui_attach()*
         client B requests 200x100, the global screen has size 80x40.
 
     Attributes: ~
-        |RPC| only
-        Since: 0.1.0
+      • |RPC| only
+      • Since: 0.1.0
 
     Parameters: ~
       • {width}    (`integer`) Requested screen columns
@@ -3812,8 +3812,8 @@ nvim_ui_detach()                                            *nvim_ui_detach()*
     Removes the client from the list of UIs. |nvim_list_uis()|
 
     Attributes: ~
-        |RPC| only
-        Since: 0.1.0
+      • |RPC| only
+      • Since: 0.1.0
 
 nvim_ui_pum_set_bounds({width}, {height}, {row}, {col})  *nvim_ui_pum_set_bounds()*
     Tells Nvim the geometry of the popupmenu, to align floating windows with
@@ -3827,8 +3827,8 @@ nvim_ui_pum_set_bounds({width}, {height}, {row}, {col})  *nvim_ui_pum_set_bounds
     floating-point numbers to the popup menu geometry.
 
     Attributes: ~
-        |RPC| only
-        Since: 0.5.0
+      • |RPC| only
+      • Since: 0.5.0
 
     Parameters: ~
       • {width}   (`number`) Popupmenu width.
@@ -3841,8 +3841,8 @@ nvim_ui_pum_set_height({height})                    *nvim_ui_pum_set_height()*
     <PageUp> and <PageDown> movement.
 
     Attributes: ~
-        |RPC| only
-        Since: 0.4.0
+      • |RPC| only
+      • Since: 0.4.0
 
     Parameters: ~
       • {height}  (`integer`) Popupmenu height, must be greater than zero.
@@ -3866,8 +3866,8 @@ nvim_ui_set_focus({gained})                              *nvim_ui_set_focus()*
     Tells the nvim server if focus was gained or lost by the GUI
 
     Attributes: ~
-        |RPC| only
-        Since: 0.9.0
+      • |RPC| only
+      • Since: 0.9.0
 
     Parameters: ~
       • {gained}  (`boolean`)
@@ -3875,8 +3875,8 @@ nvim_ui_set_focus({gained})                              *nvim_ui_set_focus()*
 nvim_ui_set_option({name}, {value})                     *nvim_ui_set_option()*
 
     Attributes: ~
-        |RPC| only
-        Since: 0.1.0
+      • |RPC| only
+      • Since: 0.1.0
 
     Parameters: ~
       • {name}   (`string`)
@@ -3885,8 +3885,8 @@ nvim_ui_set_option({name}, {value})                     *nvim_ui_set_option()*
 nvim_ui_try_resize({width}, {height})                   *nvim_ui_try_resize()*
 
     Attributes: ~
-        |RPC| only
-        Since: 0.1.0
+      • |RPC| only
+      • Since: 0.1.0
 
     Parameters: ~
       • {width}   (`integer`)
@@ -3899,8 +3899,8 @@ nvim_ui_try_resize_grid({grid}, {width}, {height})  *nvim_ui_try_resize_grid()*
     On invalid grid handle, fails with error.
 
     Attributes: ~
-        |RPC| only
-        Since: 0.4.0
+      • |RPC| only
+      • Since: 0.4.0
 
     Parameters: ~
       • {grid}    (`integer`) The handle of the grid to be changed.
@@ -3956,8 +3956,8 @@ nvim_open_win({buf}, {enter}, {config})                      *nvim_open_win()*
 <
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.4.0
+      • not allowed when |textlock| is active
+      • Since: 0.4.0
 
     Parameters: ~
       • {buf}     (`integer`) Buffer to display, or 0 for current buffer
@@ -4136,8 +4136,8 @@ nvim_win_call({win}, {fn})                                   *nvim_win_call()*
     (may be multiple values).
 
     Attributes: ~
-        Lua |vim.api| only
-        Since: 0.5.0
+      • Lua |vim.api| only
+      • Since: 0.5.0
 
     Parameters: ~
       • {win}  (`integer`) |window-ID|, or 0 for current window.
@@ -4154,8 +4154,8 @@ nvim_win_close({win}, {force})                              *nvim_win_close()*
     Closes the window (like |:close| with a |window-ID|).
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.4.0
+      • not allowed when |textlock| is active
+      • Since: 0.4.0
 
     Parameters: ~
       • {win}    (`integer`) |window-ID|, or 0 for current window
@@ -4284,8 +4284,8 @@ nvim_win_hide({win})                                         *nvim_win_hide()*
     hiding it.
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.5.0
+      • not allowed when |textlock| is active
+      • Since: 0.5.0
 
     Parameters: ~
       • {win}  (`integer`) |window-ID|, or 0 for current window
@@ -4334,8 +4334,8 @@ nvim_win_set_buf({win}, {buf})                            *nvim_win_set_buf()*
     autocommands.
 
     Attributes: ~
-        not allowed when |textlock| is active
-        Since: 0.3.2
+      • not allowed when |textlock| is active
+      • Since: 0.3.2
 
     Parameters: ~
       • {win}  (`integer`) |window-ID|, or 0 for current window

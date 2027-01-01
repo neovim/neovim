@@ -750,9 +750,9 @@ TSNode:end_()                                                  *TSNode:end_()*
     total byte count (all zero-based).
 
     Return (multiple): ~
-        (`integer`)
-        (`integer`)
-        (`integer`)
+      • (`integer`)
+      • (`integer`)
+      • (`integer`)
 
 TSNode:equal({node})                                          *TSNode:equal()*
     Check if {node} refers to the same node within the same tree.
@@ -911,10 +911,10 @@ TSNode:range({include_bytes})                                 *TSNode:range()*
       • `fun(self: TSNode, include_bytes: true): integer, integer, integer, integer, integer, integer`
 
     Return (multiple): ~
-        (`integer`)
-        (`integer`)
-        (`integer`)
-        (`integer`)
+      • (`integer`)
+      • (`integer`)
+      • (`integer`)
+      • (`integer`)
 
 TSNode:sexpr()                                                *TSNode:sexpr()*
     Get an S-expression representing the node as a string.
@@ -927,9 +927,9 @@ TSNode:start()                                                *TSNode:start()*
     total byte count (all zero-based).
 
     Return (multiple): ~
-        (`integer`)
-        (`integer`)
-        (`integer`)
+      • (`integer`)
+      • (`integer`)
+      • (`integer`)
 
 TSNode:symbol()                                              *TSNode:symbol()*
     Get the node's type as a numerical id.
@@ -1055,10 +1055,10 @@ get_node_range({node_or_range})              *vim.treesitter.get_node_range()*
       • {node_or_range}  (`TSNode|Range4`) Node or table of positions
 
     Return (multiple): ~
-        (`integer`) start_row
-        (`integer`) start_col (byte offset)
-        (`integer`) end_row
-        (`integer`) end_col (byte offset)
+      • (`integer`) start_row
+      • (`integer`) start_col (byte offset)
+      • (`integer`) end_row
+      • (`integer`) end_col (byte offset)
 
 get_node_text({node}, {source}, {opts})       *vim.treesitter.get_node_text()*
     Gets the text corresponding to a given node
@@ -1089,8 +1089,8 @@ get_parser({buf}, {lang}, {opts})                *vim.treesitter.get_parser()*
       • {opts}  (`table?`) Options to pass to the created language tree
 
     Return (multiple): ~
-        (`vim.treesitter.LanguageTree?`) object to use for parsing
-        (`string?`) error message, if applicable
+      • (`vim.treesitter.LanguageTree?`) object to use for parsing
+      • (`string?`) error message, if applicable
 
 get_range({node}, {source}, {metadata})           *vim.treesitter.get_range()*
     Get the range of a |TSNode|. Can also supply {source} and {metadata} to
@@ -1250,8 +1250,8 @@ add({lang}, {opts})                            *vim.treesitter.language.add()*
                   language to load
 
     Return (multiple): ~
-        (`boolean?`) True if parser is loaded
-        (`string?`) Error if parser cannot be loaded
+      • (`boolean?`) True if parser is loaded
+      • (`string?`) Error if parser cannot be loaded
 
 get_filetypes({lang})                *vim.treesitter.language.get_filetypes()*
     Returns the filetypes for which a parser named {lang} is used.

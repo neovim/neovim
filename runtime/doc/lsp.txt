@@ -1058,9 +1058,9 @@ buf_request_sync({bufnr}, {method}, {params}, {timeout_ms})  *vim.lsp.buf_reques
                       milliseconds to wait for a result.
 
     Return (multiple): ~
-        (`table<integer, {error: lsp.ResponseError?, result: any}>?`) result
+      • (`table<integer, {error: lsp.ResponseError?, result: any}>?`) result
         Map of client_id:request_result.
-        (`string?`) err On timeout, cancel, or error, `err` is a string
+      • (`string?`) err On timeout, cancel, or error, `err` is a string
         describing the failure reason, and `result` is nil.
 
 commands                                                    *vim.lsp.commands*
@@ -2093,9 +2093,9 @@ Client:request({method}, {params}, {handler}, {bufnr})      *Client:request()*
       • {bufnr}    (`integer?`) (default: 0) Buffer handle, or 0 for current.
 
     Return (multiple): ~
-        (`boolean`) status indicates whether the request was successful. If it
+      • (`boolean`) status indicates whether the request was successful. If it
         is `false`, then it will always be `false` (the client has shutdown).
-        (`integer?`) request_id Can be used with |Client:cancel_request()|.
+      • (`integer?`) request_id Can be used with |Client:cancel_request()|.
         `nil` is request failed.
 
     See also: ~
@@ -2115,9 +2115,9 @@ Client:request_sync({method}, {params}, {timeout_ms}, {bufnr})  *Client:request_
                       current.
 
     Return (multiple): ~
-        (`{err: lsp.ResponseError?, result:any}?`) `result` and `err` from the
+      • (`{err: lsp.ResponseError?, result:any}?`) `result` and `err` from the
         |lsp-handler|. `nil` is the request was unsuccessful
-        (`string?`) err On timeout, cancel or error, where `err` is a string
+      • (`string?`) err On timeout, cancel or error, where `err` is a string
         describing the failure reason.
 
     See also: ~
@@ -3024,8 +3024,8 @@ convert_signature_help_to_markdown_lines({signature_help}, {ft}, {triggers})  *v
                           offsets
 
     Return (multiple): ~
-        (`string[]?`) lines of converted markdown.
-        (`Range4?`) highlight range for the active parameter
+      • (`string[]?`) lines of converted markdown.
+      • (`Range4?`) highlight range for the active parameter
 
     See also: ~
       • https://microsoft.github.io/language-server-protocol/specifications/specification-current/#textDocument_signatureHelp
@@ -3166,8 +3166,8 @@ open_floating_preview({contents}, {syntax}, {opts})  *vim.lsp.util.open_floating
                     are passed on to |nvim_open_win()|)
 
     Return (multiple): ~
-        (`integer`) bufnr of newly created float window
-        (`integer`) winid of newly created float window preview window
+      • (`integer`) bufnr of newly created float window
+      • (`integer`) winid of newly created float window preview window
 
 preview_location({location}, {opts})         *vim.lsp.util.preview_location()*
     Previews a location in a floating window
@@ -3182,8 +3182,8 @@ preview_location({location}, {opts})         *vim.lsp.util.preview_location()*
       • {opts}      (`vim.lsp.util.open_floating_preview.Opts?`)
 
     Return (multiple): ~
-        (`integer?`) buffer id of float window
-        (`integer?`) window id of float window
+      • (`integer?`) buffer id of float window
+      • (`integer?`) window id of float window
 
 rename({old_fname}, {new_fname}, {opts})               *vim.lsp.util.rename()*
     Rename old_fname to new_fname
