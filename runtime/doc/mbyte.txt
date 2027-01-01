@@ -33,11 +33,11 @@ variable in your shell: >
 	setenv LANG ja_JP.EUC
 
 Unfortunately, the name of the locale depends on your system.  Japanese might
-also be called "ja_JP.EUCjp" or just "ja".  To see what is currently used: >
+also be called "ja_JP.EUCjp" or just "ja".  To see what is currently used: >vim
 
 	:language
 
-To change the locale inside Vim use: >
+To change the locale inside Vim use: >vim
 
 	:language ja_JP.EUC
 
@@ -70,7 +70,7 @@ be displayed and edited correctly.
 For the GUI you must select fonts that work with UTF-8.  You can set 'guifont'
 and 'guifontwide'.  'guifont' is used for the single-width characters,
 'guifontwide' for the double-width characters. Thus the 'guifontwide' font
-must be exactly twice as wide as 'guifont'. Example for UTF-8: >
+must be exactly twice as wide as 'guifont'. Example for UTF-8: >vim
 
 	:set guifont=-misc-fixed-medium-r-normal-*-18-120-100-100-c-90-iso10646-1
 	:set guifontwide=-misc-fixed-medium-r-normal-*-18-120-100-100-c-180-iso10646-1
@@ -168,7 +168,7 @@ use Korean and the |locale| name is "ko", do this: >
 
 You can put this in your ~/.profile or ~/.cshrc file to always use it.
 
-To use a locale in Vim only, use the |:language| command: >
+To use a locale in Vim only, use the |:language| command: >vim
 
 	:language ko
 
@@ -280,7 +280,7 @@ u	ucs-4le		like ucs-4, little endian
 The {name} can be any encoding name that your system supports.  It is passed
 to iconv() to convert between UTF-8 and the encoding of the file.
 For MS-Windows "cp{number}" means using codepage {number}.
-Examples: >
+Examples: >vim
 		:set fileencoding=8bit-cp1252
 		:set fileencoding=2byte-cp932
 
@@ -379,7 +379,7 @@ Here {keymap} is the value of the 'keymap' option.
 The file name with "utf-8" included is tried first.
 
 'runtimepath' is used to find these files.  To see an overview of all
-available keymap files, use this: >
+available keymap files, use this: >vim
 	:echo globpath(&rtp, "keymap/*.vim")
 
 In Insert and Command-line mode you can use CTRL-^ to toggle between using the
@@ -395,7 +395,7 @@ use the same value as for 'iminsert'.
 It is possible to give the GUI cursor another color when the language mappings
 are being used.  This is disabled by default, to avoid that the cursor becomes
 invisible when you use a non-standard background color.  Here is an example to
-use a brightly colored cursor: >
+use a brightly colored cursor: >vim
 	:highlight Cursor guifg=NONE guibg=Green
 	:highlight lCursor guifg=NONE guibg=Cyan
 <
@@ -425,7 +425,7 @@ is mapped to "A" and "b" to "B".  Thus the first item is mapped to the second
 item.  This is done for each line, until the end of the file.
 These items are exactly the same as what can be used in a |:lmap| command,
 using "<buffer>" to make the mappings local to the buffer.
-You can check the result with this command: >
+You can check the result with this command: >vim
 	:lmap
 The two items must be separated by white space.  You cannot include white
 space inside an item, use the special names "<Tab>" and "<Space>" instead.
@@ -462,7 +462,7 @@ this is unusual.  But you can use various ways to specify the character: >
 	x	<Space>		special key name
 
 The characters are assumed to be encoded in UTF-8.
-It's possible to use ":scriptencoding" when all characters are given
+It's possible to use `:scriptencoding` when all characters are given
 literally.  That doesn't work when using the <char-> construct, because the
 conversion is done on the keymap file, not on the resulting character.
 
@@ -689,10 +689,10 @@ selected font.
 Useful commands:
 - "ga" shows the decimal, hexadecimal and octal value of the character under
   the cursor.  If there are composing characters these are shown too.  (If the
-  message is truncated, use ":messages").
+  message is truncated, use `:messages`).
 - "g8" shows the bytes used in a UTF-8 character, also the composing
   characters, as hex numbers.
-- `:set fileencodings=" forces using UTF-8 for all files.  The
+- `:set fileencodings=` forces using UTF-8 for all files.  The
   default is to automatically detect the encoding of a file.
 
 
@@ -711,12 +711,12 @@ this:
 1. Set 'guifont' and let Nvim find a matching 'guifontwide'
 2. Set 'guifont' and 'guifontwide'
 
-See the documentation for each option for details.  Example: >
+See the documentation for each option for details.  Example: >vim
 
    :set guifont=-misc-fixed-medium-r-normal--15-140-75-75-c-90-iso10646-1
 
 You might also want to set the font used for the menus.  This only works for
-Motif.  Use the ":hi Menu font={fontname}" command for this. |:highlight|
+Motif.  Use the `:hi Menu font={fontname}` command for this. |:highlight|
 
 
 TYPING UTF-8						*utf-8-typing*

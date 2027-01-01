@@ -25,7 +25,7 @@ If you have "Conditional" or "Repeat" groups coloured differently, then "end
 if" and "end loop" will be coloured as part of those respective groups.
 
 You can set these to different colours using vim's "highlight" command (e.g.,
-to change how loops are displayed, enter the command ":hi Repeat" followed by
+to change how loops are displayed, enter the command `:hi Repeat` followed by
 the colour specification; on simple terminals the colour specification
 ctermfg=White often shows well).
 
@@ -35,7 +35,7 @@ for a complete list.
 To enable them, assign a value to the option.  For example, to turn one on: >
 	let g:ada_standard_types = 1
 <
-To disable them use ":unlet".  Example: >
+To disable them use `:unlet`.  Example: >
 	unlet g:ada_standard_types
 <
 You can just use ":" and type these into the command line to set these

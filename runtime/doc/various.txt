@@ -199,11 +199,11 @@ gx							*gx*
 			will be included in the output.
 
 :[range]z![+-^.=][count]				*:z!*
-			Like ":z", but when [count] is not specified, it
+			Like `:z`, but when [count] is not specified, it
 			defaults to the Vim window height minus one.
 
 :[range]z[!]#[+-^.=][count]				*:z#*
-			Like ":z" or ":z!", but number the lines.
+			Like `:z` or `:z!`, but number the lines.
 
 := [args]						*:=*
 			Without [args]: prints the last line number.
@@ -211,7 +211,7 @@ gx							*gx*
 
 :{range}=
 			Prints the last line number in {range}.  For example,
-			this prints the current line number: >
+			this prints the current line number: >vim
 				:.=
 
 :norm[al][!] {commands}					*:norm* *:normal*
@@ -234,7 +234,7 @@ gx							*gx*
 			command must be completed as well.  And you can't
 			start |Ex-mode|.
 
-			The display is not updated while ":normal" is busy.
+			The display is not updated while `:normal` is busy.
 
 			{commands} cannot start with a space.  Put a count of
 			1 (one) before it, "1 " is one space.
@@ -249,7 +249,7 @@ gx							*gx*
 			expression as argument.  This allows the use of
 			printable characters to represent special characters.
 
-			Example: >
+			Example: >vim
 				:exe "normal \<c-w>\<c-w>"
 <
 
@@ -258,7 +258,7 @@ gx							*gx*
 			in the {range}.  Before executing the {commands}, the
 			cursor is positioned in the first column of the range,
 			for each line.  Otherwise it's the same as the
-			":normal" command without a range.
+			`:normal` command without a range.
 
 :sh[ell]					*:sh* *:shell* *E371* *E360*
 			Removed. |vim-differences|
@@ -269,7 +269,7 @@ gx							*gx*
 			interactive 'shell'.
 
 			By default the current window is used. To open in
-			a split window, use |:horizontal| or |:vertical|: >
+			a split window, use |:horizontal| or |:vertical|: >vim
 				:hor te
 				:vert te
 <
@@ -298,11 +298,11 @@ gx							*gx*
 
 			Backgrounded ("&") commands must not write to stdout
 			or stderr, the streams are closed immediately. |E5677|
-			Use |jobstart()| instead. >
+			Use |jobstart()| instead. >vim
 				:call jobstart('foo', {'detach':1})
 <
 			For powershell, chaining a stringed executable path
-			requires using the call operator (&). >
+			requires using the call operator (&). >vim
 				:!Write-Output "1`n2" | & "C:\Windows\System32\sort.exe" /r
 <
 			Vim builds command line using options 'shell', 'shcf',
@@ -318,8 +318,8 @@ gx							*gx*
 							*E34*
 			Any "!" in {cmd} is replaced with the previous
 			external command (see also 'cpoptions'), unless
-			escaped by a backslash.  Example: ":!ls" followed by
-			`:!echo ! \! \\!" executes "echo ls ! \!".
+			escaped by a backslash.  Example: `:!ls` followed by
+			`:!echo ! \! \\!` executes "echo ls ! \!".
 
 			Any "|" in {cmd} is passed to the shell, you cannot
 			use it to append a Vim command.  See |:bar|.
@@ -327,7 +327,7 @@ gx							*gx*
 			Any "%" in {cmd} is expanded to the current file name.
 			Any "#" in {cmd} is expanded to the alternate file name.
 			Special characters are not escaped, use quotes or
-			|shellescape()|: >
+			|shellescape()|: >vim
 				:!ls "%"
 				:exe "!ls " .. shellescape(expand("%"),1)
 <
@@ -343,11 +343,11 @@ gx							*gx*
 			data is lost, this only affects the display.  The last
 			few lines are always displayed (never skipped).
 
-			To avoid the hit-enter prompt use: >
+			To avoid the hit-enter prompt use: >vim
 				:silent !{cmd}
 <
 :!!							*:!!*
-			Repeat last ":!{cmd}".
+			Repeat last `:!{cmd}`.
 
 :ve[rsion]						*:ve* *:ver* *:version*
 			Print editor version and build information.
@@ -361,17 +361,17 @@ gx							*gx*
 			existing file is overwritten.  When [!] is omitted,
 			and {file} exists, this command fails.
 
-			Only one ":redir" can be active at a time.  Calls to
-			":redir" will close any active redirection before
+			Only one `:redir` can be active at a time.  Calls to
+			`:redir` will close any active redirection before
 			starting redirection to the new target.  For recursive
 			use check out |execute()|.
 
 			To stop the messages and commands from being echoed to
 			the screen, put the commands in a function and call it
-			with ":silent call Function()".
+			with `:silent call Function()`.
 			Alternatives are the 'verbosefile' option or
 			|execute()| function, these can be used in combination
-			with ":redir".
+			with `:redir`.
 
 :redi[r] >> {file}
 			Redirect messages to file {file}.  Append if {file}
@@ -432,7 +432,7 @@ gx							*gx*
 :filt[er][!] /{pattern}/ {command}
 
 			Restrict the output of {command} to lines matching
-			with {pattern}.  For example, to list only xml files: >
+			with {pattern}.  For example, to list only xml files: >vim
 				:filter /\.xml$/ oldfiles
 <			If the [!] is given, restrict the output of {command}
 			to lines that do NOT match {pattern}.
@@ -481,21 +481,21 @@ gx							*gx*
 			Redirection, started with |:redir|, will continue as
 			usual, although there might be small differences.
 			This will allow redirecting the output of a command
-			without seeing it on the screen.  Example: >
+			without seeing it on the screen.  Example: >vim
 			    :redir >/tmp/foobar
 			    :silent g/Aap/p
 			    :redir END
 <			To execute a Normal mode command silently, use the
 			|:normal| command.  For example, to search for a
-			string without messages: >
+			string without messages: >vim
 			    :silent exe "normal /path\<CR>"
-<			":silent!" is useful to execute a command that may
-			fail, but the failure is to be ignored.  Example: >
+<			`:silent!` is useful to execute a command that may
+			fail, but the failure is to be ignored.  Example: >vim
 			    :let v:errmsg = ""
 			    :silent! /^begin
 			    :if v:errmsg != ""
 			    : ... pattern was not found
-<			":silent" also skips the hit-enter prompt.
+<			`:silent` also skips the hit-enter prompt.
 			Dialogs that prompt for user input (|confirm()|,
 			'swapfile', …) are never silent.
 
@@ -506,25 +506,25 @@ gx							*gx*
 			Use this for giving a message even when |:silent| was
 			used.  In this example |:silent| is used to avoid the
 			message about reading the file and |:unsilent| to be
-			able to list the first line of each file. >
+			able to list the first line of each file. >vim
 		:silent argdo unsilent echo expand('%') .. ": " .. getline(1)
 <
 
 :[count]verb[ose] {command}				*:verb* *:verbose*
 			Execute {command} with 'verbose' set to [count].  If
-			[count] is omitted one is used.  ":0verbose" can be
+			[count] is omitted one is used.  `:0verbose` can be
 			used to set 'verbose' to zero.
-			The additional use of ":silent" makes messages
+			The additional use of `:silent` makes messages
 			generated but not displayed.
-			The combination of ":silent" and ":verbose" can be
+			The combination of `:silent` and `:verbose` can be
 			used to generate messages and check them with
-			|v:statusmsg| and friends.  For example: >
+			|v:statusmsg| and friends.  For example: >vim
 				:let v:statusmsg = ""
 				:silent verbose runtime foobar.vim
 				:if v:statusmsg != ""
 				:  " foobar.vim could not be found
 				:endif
-<			When concatenating another command, the ":verbose"
+<			When concatenating another command, the `:verbose`
 			only applies to the first one: >
 				:4verbose set verbose | set verbose
 				  verbose=4
@@ -544,7 +544,7 @@ user command or autocommand, the script in which it was defined is reported.
 [count]K						*K*
 			Runs the program given by 'keywordprg' to lookup the
 			|word| (defined by 'iskeyword') under or right of the
-			cursor. Default is "man". Works like this: >
+			cursor. Default is "man". Works like this: >vim
 				:tabnew | terminal {program} {keyword}
 <			Special cases:
 			- If 'keywordprg' begins with ":" it is invoked as

@@ -64,7 +64,7 @@ See `:diffoff` for an easy way to revert the options.
 
 The differences shown are actually the differences in the buffer.  Thus if you
 make changes after loading a file, these will be included in the displayed
-diffs.  You might have to do ":diffupdate" now and then, not all changes are
+diffs.  You might have to do `:diffupdate` now and then, not all changes are
 immediately taken into account, especially when using an external diff
 command.
 
@@ -103,7 +103,7 @@ While already in Vim you can start diff mode in three ways.
 		various ".rej" files to be created.  And when absolute path
 		names are present these files may get patched anyway.
 
-To make these commands use a vertical split, prepend |:vertical|.  Examples: >
+To make these commands use a vertical split, prepend |:vertical|.  Examples: >vim
 
 	:vert diffsplit main.c~
 	:vert diffpatch /tmp/diff
@@ -177,11 +177,11 @@ loaded.  Since Vim doesn't allow having two buffers for the same file, you
 need another buffer.  This command is useful: >
 	 command DiffOrig vert new | set buftype=nofile | read ++edit # | 0d_
 		\ | diffthis | wincmd p | diffthis
-Then use ":DiffOrig" to see the differences between the current buffer and the
+Then use `:DiffOrig` to see the differences between the current buffer and the
 file it was loaded from.
 
 A buffer that is unloaded cannot be used for the diff.  But it does work for
-hidden buffers.  You can use ":hide" to close a window without unloading the
+hidden buffers.  You can use `:hide` to close a window without unloading the
 buffer.  If you don't want a buffer to remain used for the diff do ":set
 nodiff" before hiding it.
 
@@ -191,7 +191,7 @@ nodiff" before hiding it.
 Vim attempts to keep the differences updated when you make changes to the
 text.  This mostly takes care of inserted and deleted lines.  Changes within a
 line and more complicated changes do not cause the differences to be updated.
-To force the differences to be updated use: >
+To force the differences to be updated use: >vim
 
 	:diffupdate
 
@@ -210,7 +210,7 @@ the commands that can be used with folds.
 
 The context of lines above a difference that are not included in the fold can
 be set with the 'diffopt' option.  For example, to set the context to three
-lines: >
+lines: >vim
 
 	:set diffopt=filler,context:3
 
@@ -276,24 +276,24 @@ that the buffers will be equal within the specified range.
 
 :[range]diffpu[t] [bufspec]			*:diffpu* *:diffput* *E793*
 		Modify another buffer to undo difference with the current
-		buffer.  Just like ":diffget" but the other buffer is modified
+		buffer.  Just like `:diffget` but the other buffer is modified
 		instead of the current one.
 		When [bufspec] is omitted and there is more than one other
 		buffer in diff mode where 'modifiable' is set this fails.
 		See below for [range].
 
 [count]do						*do*
-		Same as ":diffget" without range.  The "o" stands for "obtain"
+		Same as `:diffget` without range.  The "o" stands for "obtain"
 		("dg" can't be used, it could be the start of "dgg"!).  Note:
 		this doesn't work in Visual mode.
 		If you give a [count], it is used as the [bufspec] argument
-		for ":diffget".
+		for `:diffget`.
 
 [count]dp						*dp*
-		Same as ":diffput" without range.  Note: this doesn't work in
+		Same as `:diffput` without range.  Note: this doesn't work in
 		Visual mode.
 		If you give a [count], it is used as the [bufspec] argument
-		for ":diffput".
+		for `:diffput`.
 
 
 When no [range] is given, the diff at the cursor position or just above it is
@@ -308,13 +308,13 @@ specified by [range].
 
 To be able to put or get those lines to/from another buffer in a [range] it's
 allowed to use 0 and the last line number plus one.  This command gets all
-diffs from the other buffer: >
+diffs from the other buffer: >vim
 
 	:0,$+1diffget
 
 Note that deleted lines are displayed, but not counted as text lines.  You
 can't move the cursor into them.  To fill the deleted lines with the lines
-from another buffer use ":diffget" on the line below them.
+from another buffer use `:diffget` on the line below them.
 
 When the buffer that is about to be modified is read-only and the autocommand
 that is triggered by |FileChangedRO| changes buffers the command will fail.
@@ -547,7 +547,7 @@ get an error message.  Possible causes:
 -  The "diff" program cannot be executed.
 -  The "diff" program doesn't produce normal "ed" style diffs (see above).
 -  The 'shell' and associated options are not set correctly.  Try if filtering
-   works with a command like ":!sort".
+   works with a command like `:!sort`.
 -  You are using 'diffexpr' and it doesn't work.
 
 If it's not clear what the problem is set the 'verbose' option to one or more

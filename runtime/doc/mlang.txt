@@ -60,7 +60,7 @@ use of "-" and "_".
 			system.  Some systems accept aliases like "en" or
 			"en_US", but some only accept the full specification
 			like "en_US.ISO_8859-1".  On Unix systems you can use
-			this command to see what locales are supported: >
+			this command to see what locales are supported: >vim
 				:!locale -a
 <			With the "messages" argument the language used for
 			messages is set.  This can be different when you want,
@@ -101,7 +101,7 @@ write your own translations you need to generate the .po file and convert it
 to a .mo file.
 
 To overrule the automatic choice of the language, set the $LANG variable to
-the language of your choice.  use "en" to disable translations. >
+the language of your choice.  use "en" to disable translations. >vim
 
   :let $LANG = 'ja'
 
@@ -118,7 +118,7 @@ maintainer of the translation and ask him to update it.  You can find the
 name and e-mail address of the translator in
 "$VIMRUNTIME/lang/menu_<lang>.vim".
 
-To set the font to use for the menus, use the |:highlight| command.  Example: >
+To set the font to use for the menus, use the |:highlight| command.  Example: >vim
 
 	:highlight Menu font=k12,r12
 
@@ -171,7 +171,7 @@ Send an e-mail to the Vim maintainer <maintainer@vim.org>.
 See the $VIMRUNTIME/lang directory for examples.
 
 To try out your translations you first have to remove all menus.  This is how
-you can do it without restarting Vim: >
+you can do it without restarting Vim: >vim
 	:source $VIMRUNTIME/delmenu.vim
 	:source <your-new-menu-file>
 	:source $VIMRUNTIME/menu.vim
@@ -188,7 +188,7 @@ In Vim scripts you can use the |v:lang| variable to get the current language
 variable.
 
 The following example shows how this variable is used in a simple way, to make
-a message adapt to language preferences of the user, >
+a message adapt to language preferences of the user, >vim
 
 	:if v:lang =~ "de_DE"
 	:  echo "Guten Morgen"

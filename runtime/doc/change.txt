@@ -344,7 +344,7 @@ g~~							*g~~*
 
 gU{motion}						*gU* *uppercase*
 			Make {motion} text uppercase.
-			Example: >
+			Example: >vim
 				:map! <C-F> <Esc>gUiw`]a
 <			This works in Insert mode: press CTRL-F to make the
 			word before the cursor uppercase.  Handy to type
@@ -378,7 +378,7 @@ g??							*g??*
 			Rot13 encode current line.
 
 To turn one line into title caps, make every first letter of a word
-uppercase: >
+uppercase: >vim
 	:s/\v<(.)(\w*)/\u\1\L\2/g
 
 
@@ -606,7 +606,7 @@ with ".".  Vim does not recognize a comment (starting with '"') after the
 			are used when possible (on Unix).
 			When the 'R' flag is included in 'cpoptions' marks in
 			the filtered lines are deleted, unless the
-			|:keepmarks| command is used.  Example: >
+			|:keepmarks| command is used.  Example: >vim
 				:keepmarks '<,'>!sort
 <			When the number of lines after filtering is less than
 			before, marks in the missing lines are deleted anyway.
@@ -697,7 +697,7 @@ original user.
 			the flags.
 
 								*&-default*
-			Mapped to ":&&<CR>" by default. |default-mappings|
+			Mapped to `:&&<CR>` by default. |default-mappings|
 
 g&							*g&*
 			Synonym for `:%s//~/&` (repeat last substitute with
@@ -718,7 +718,7 @@ The flags that you can use for the substitute commands:
 
 [&]							*:&&*
 	Must be the first one: Keep the flags from the previous substitute
-	command.  Examples: >
+	command.  Examples: >vim
 		:&&
 		:s/this/that/&
 <	Note that `:s` and `:&` don't keep the flags.
@@ -809,7 +809,7 @@ command.
 
 If the {string} is omitted the substitute is done as if it's empty.  Thus the
 matched pattern is deleted.  The separator after {pattern} can also be left
-out then.  Example: >
+out then.  Example: >vim
 	:%s/TESTING
 This deletes "TESTING" from all lines, but only one per line.
 
@@ -819,7 +819,7 @@ For compatibility with Vi these two exceptions are allowed:
 						*pattern-delimiter* *E146*
 Instead of the '/' which surrounds the pattern and replacement string, you can
 use another single-byte character.  This is useful if you want to include a
-'/' in the search pattern or replacement string.  Example: >
+'/' in the search pattern or replacement string.  Example: >vim
 	:s+/+//+
 
 You can use most characters, but not an alphanumeric character, '\', '"' or
@@ -879,7 +879,7 @@ the |substitute()| function with the following exceptions:
   - <CR> and \r inserts a carriage-return (CTRL-M).
   - \<CR> does not have a special meaning.  It's just one of \x.
 
-Examples: >
+Examples: >vim
   :s/a\|b/xxx\0xxx/g		 modifies "a b"	     to "xxxaxxx xxxbxxx"
   :s/\([abc]\)\([efg]\)/\2\1/g	 modifies "af fa bg" to "fa fa gb"
   :s/abcde/abc^Mde/		 modifies "abcde"    to "abc", "de" (two lines)
@@ -922,7 +922,7 @@ either the first or second pattern in parentheses did not match, so either
 
 These commands repeat the previous `:substitute` command with the given flags.
 The first letter is always "s", followed by one or two of the possible flag
-characters.  For example ":sce" works like `:s ce".  The table lists the
+characters.  For example `:sce` works like `:s ce`.  The table lists the
 possible combinations, not all flags are possible, because the command is
 short for another command.
 
@@ -980,7 +980,7 @@ Be careful: The separation character must not appear in the expression!
 Consider using a character like "@" or ":".  There is no problem if the result
 of the expression contains the separation character.
 
-Examples: >
+Examples: >vim
 	:s@\n@\="\r" .. expand("$HOME") .. "\r"@
 This replaces an end-of-line with a new line containing the value of $HOME. >
 
@@ -1020,7 +1020,7 @@ This replaces each 'E' character with a euro sign.  Read more in |<Char->|.
 			value which applies to all following tabstops.
 
 							*retab-example*
-Example for using autocommands and ":retab" to edit a file which is stored
+Example for using autocommands and `:retab` to edit a file which is stored
 with tabstops at 8 but edited with tabstops set at 4.  Warning: white space
 inside of strings can change!  Also see 'softtabstop' option. >
 
@@ -1049,7 +1049,7 @@ inside of strings can change!  Also see 'softtabstop' option. >
 
 :reg[isters] {arg}
 			Display the contents of the numbered and named
-			registers that are mentioned in {arg}.  For example: >
+			registers that are mentioned in {arg}.  For example: >vim
 				:reg 1a
 <			to display registers '1' and 'a'.  Spaces are allowed
 			in {arg}.
@@ -1115,7 +1115,7 @@ inside of strings can change!  Also see 'softtabstop' option. >
 			or 'a'.
 			If you have a scrollwheel and often accidentally paste
 			text, you can use these mappings to disable the
-			pasting with the middle mouse button: >
+			pasting with the middle mouse button: >vim
 				:map <MiddleMouse> <Nop>
 				:imap <MiddleMouse> <Nop>
 <			You might want to disable the multi-click versions
@@ -1144,10 +1144,10 @@ inside of strings can change!  Also see 'softtabstop' option. >
 			expression.  The expression continues until the end of
 			the command.  You need to escape the '|' and '"'
 			characters to prevent them from terminating the
-			command.  Example: >
+			command.  Example: >vim
 				:put ='path' .. \",/test\"
 <			If there is no expression after '=', Vim uses the
-			previous expression.  You can see it with ":dis =`.
+			previous expression.  You can see it with `:dis =`.
 
 :[line]pu[t]! [x]
 			Put the text [from register x] before [line] (default
@@ -1192,7 +1192,7 @@ You can repeat the put commands with "." (except for :put) and undo them.  If
 the command that was used to get the text into the register was |linewise|,
 Vim inserts the text below ("p") or above ("P") the line where the cursor is.
 Otherwise Vim inserts the text after ("p") or before ("P") the cursor.  With
-the ":put" command, Vim always inserts the text in the next line.  You can
+the `:put` command, Vim always inserts the text in the next line.  You can
 exchange two characters with the command sequence "xp".  You can exchange two
 lines with the command sequence "ddp".  You can exchange two words with the
 command sequence "deep" (start with the cursor in the blank space before the
@@ -1341,7 +1341,7 @@ a line break is inserted before the appended text.
 5. Read-only registers ":, ". and "%
 
 These are '%', ':' and '.'.  You can use them only with the "p", "P",
-and ":put" commands and with CTRL-R.
+and `:put` commands and with CTRL-R.
 
 						*quote_.* *quote.* *E29*
    - ".	Contains the last inserted text (the same as what is inserted
@@ -1391,7 +1391,7 @@ read-write.
   expression.  If you do not enter an expression, Vim uses the previous
   expression (like with the "/" command).
 - The expression must evaluate to a String.  A Number is always automatically
-  converted to a String.  For the "p" and ":put" command, if the result is
+  converted to a String.  For the "p" and `:put` command, if the result is
   a Float it's converted into a String.  If the result is a List each element
   is turned into a String and used as a line. A Dictionary is converted into
   a String.  A Funcref results in an error message (use string() to convert).
@@ -1426,7 +1426,7 @@ Note that the value is restored when returning from a function
 |function-search-undo|.
 
 							*@/*
-You can write to a register with a `:let` command |:let-@|.  Example: >
+You can write to a register with a `:let` command |:let-@|.  Example: >vim
 	:let @/ = "the"
 
 If you use a put command without specifying a register, Vim uses the register
@@ -1645,7 +1645,7 @@ Any blank space in the text before and after the {string} is part of the
 required part of the comment string.
 
 When one comment leader is part of another, specify the part after the whole.
-For example, to include both "-" and "->", use >
+For example, to include both "-" and "->", use >vim
 	:set comments=f:->,f:-
 
 A three-piece comment must always be given as start,middle,end, with no other
@@ -1854,10 +1854,10 @@ All of this should be really cool, especially in conjunction with the new
 :autocmd command to prepare different settings for different types of file.
 
 Some examples:
-- for C code (only format comments): >
+- for C code (only format comments): >vim
 	:set fo=croq
 <
-- for Mail/news (format all, don't start comment with "o" command): >
+- for Mail/news (format all, don't start comment with "o" command): >vim
 	:set fo=tcrq
 <
 
@@ -1890,7 +1890,7 @@ editing text paragraphs.  A few hints on how to use this:
 And a few warnings:
 
 - When part of the text is not properly separated in paragraphs, making
-  changes in this text will cause it to be formatted anyway.  Consider doing >
+  changes in this text will cause it to be formatted anyway.  Consider doing >vim
 
 	:set fo-=a
 
@@ -1921,7 +1921,7 @@ Also see |:uniq|.
 			With [l] sort uses the current collation locale.
 			Implementation details: strcoll() is used to compare
 			strings.  See |:language| to check or set the collation
-			locale.  Example: >
+			locale.  Example: >vim
 				:language collate en_US.UTF-8
 				:%sort l
 <			|v:collate| can also used to check the current locale.
@@ -1965,20 +1965,20 @@ Also see |:uniq|.
 			is not used.
 			Instead of the slash any non-letter can be used.
 			For example, to sort on the second comma-separated
-			field: >
+			field: >vim
 				:sort /[^,]*,/
 <			To sort on the text at virtual column 10 (thus
-			ignoring the difference between tabs and spaces): >
+			ignoring the difference between tabs and spaces): >vim
 				:sort /.*\%10v/
 <			To sort on the first number in the line, no matter
-			what is in front of it: >
+			what is in front of it: >vim
 				:sort /.\{-}\ze\d/
 <			(Explanation: ".\{-}" matches any text, "\ze" sets the
 			end of the match and \d matches a digit.)
 			With [r] sorting is done on the matching {pattern}
 			instead of skipping past it as described above.
 			For example, to sort on only the first three letters
-			of each line: >
+			of each line: >vim
 				:sort /\a\a\a/ r
 
 <			If a {pattern} is used, any lines which don't have a
@@ -2040,10 +2040,10 @@ Also see |:sort-uniq|.
 			Instead of the slash any non-letter can be used.
 
 			For example, to remove adjacent duplicate lines based
-			on the second comma-separated field: >
+			on the second comma-separated field: >vim
 				:uniq /[^,]*,/
 <			Or to keep only unique lines ignoring the first 5
-			characters: >
+			characters: >vim
 				:uniq u /.\{5}/
 <			If {pattern} is empty (e.g. // is used), the last
 			search pattern is used.

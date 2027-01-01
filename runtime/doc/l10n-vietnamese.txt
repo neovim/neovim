@@ -22,7 +22,7 @@ Vim supports Vietnamese language in the following ways:
 							*vietnamese-keymap*
 To switch between languages you can use your system native keyboard switcher,
 or use one of the Vietnamese keymaps included in the Vim distribution, like
-below >
+below >vim
     :set keymap=vietnamese-telex_utf-8
 <
 See 'keymap' for more information.
@@ -64,9 +64,9 @@ below:
 							*vietnamese-l10n*
 Vim |messages| are also available in Vietnamese.  If you wish to see messages
 in Vietnamese, you can run the command |:language| with an argument being the
-name of the Vietnamese locale.  For example, >
+name of the Vietnamese locale.  For example, >vim
 	:language vi_VN
-< or >
+< or >vim
 	:language vi_VN.utf-8
 <
 Note that the name of the Vietnamese locale may vary depending on your system.

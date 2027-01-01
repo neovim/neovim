@@ -49,14 +49,14 @@ three-line comment.  You do this with only two steps:
 
 Try editing a C file.  You should notice that the 'softtabstop' option is set
 to 4.  But when you edit another file it's reset to the default zero.  That is
-because the ":setlocal" command was used.  This sets the 'softtabstop' option
+because the `:setlocal` command was used.  This sets the 'softtabstop' option
 only locally to the buffer.  As soon as you edit another buffer, it will be
 set to the value set for that buffer.  For a new buffer it will get the
-default value or the value from the last ":set" command.
+default value or the value from the last `:set` command.
 
 Likewise, the mapping for "\c" will disappear when editing another buffer.
-The ":map <buffer>" command creates a mapping that is local to the current
-buffer.  This works with any mapping command: ":map!", ":vmap", etc.  The
+The `:map <buffer>` command creates a mapping that is local to the current
+buffer.  This works with any mapping command: `:map!`, `:vmap`, etc.  The
 |<LocalLeader>| in the mapping is replaced with the value of the
 "maplocalleader" variable.
 
@@ -87,7 +87,7 @@ Create a file "filetype.vim" which contains an autocommand for your filetype.
 	augroup END
 
 This will recognize all files that end in ".xyz" as the "xyz" filetype.  The
-":augroup" commands put this autocommand in the "filetypedetect" group.  This
+`:augroup` commands put this autocommand in the "filetypedetect" group.  This
 allows removing all autocommands for filetype detection when doing ":filetype
 off".  The "setf" command will set the 'filetype' option to its argument,
 unless it was set already.  This will make sure that 'filetype' isn't set

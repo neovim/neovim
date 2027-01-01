@@ -27,7 +27,7 @@ creating documentation and want the text to be at most 70 character wide.
 
 If you set the 'textwidth' option, Vim automatically inserts line breaks.
 Suppose, for example, that you want a very narrow column of only 30
-characters.  You need to execute the following command: >
+characters.  You need to execute the following command: >vim
 
 	:set textwidth=30
 
@@ -144,7 +144,7 @@ To center a range of lines, use the following command: >
 use for centering.  If [width] is not specified, it defaults to the value of
 'textwidth'.  (If 'textwidth' is 0, the default is 80.)
 
-For example: >
+For example: >vim
 
 	:1,5center 40
 
@@ -159,7 +159,7 @@ results in the following: >
 
 RIGHT ALIGNMENT
 
-Similarly, the ":right" command right-justifies the text: >
+Similarly, the `:right` command right-justifies the text: >vim
 
 	:1,5right 37
 
@@ -177,11 +177,11 @@ Finally there is this command: >
 
 	:{range}left [margin]
 
-Unlike ":center" and ":right", however, the argument to ":left" is not the
+Unlike `:center` and `:right`, however, the argument to `:left` is not the
 length of the line.  Instead it is the left margin.  If it is omitted, the
 text will be put against the left side of the screen (using a zero margin
 would do the same).  If it is 5, the text will be indented 5 spaces.  For
-example, use these commands: >
+example, use these commands: >vim
 
 	:1left 5
 	:2,5left
@@ -213,7 +213,7 @@ text, highlight the text in Visual mode and then execute "_j".
 Look in the file for more explanations.  To go there, do "gf" on this name:
 $VIMRUNTIME/pack/dist/opt/justify/plugin/justify.vim.
 
-An alternative is to filter the text through an external program.  Example: >
+An alternative is to filter the text through an external program.  Example: >vim
 
 	:%!fmt
 
@@ -229,7 +229,7 @@ text: >
 
 This is entered by typing <Tab>, some text, <Enter>, <Tab> and more text.
 
-The 'autoindent' option inserts indents automatically: >
+The 'autoindent' option inserts indents automatically: >vim
 
 	:set autoindent
 
@@ -245,7 +245,7 @@ In Insert mode, use <C-t>.
 
 The amount of indent added is specified with the 'shiftwidth' option.  The
 default value is 8.  To make ">>" insert four columns worth of indent, for
-example, type this: >
+example, type this: >vim
 
 	:set shiftwidth=4
 
@@ -261,7 +261,7 @@ SOFT TAB STOPS
 
 If you want to make indents a multiple of 4, you set 'shiftwidth' to 4.  But
 when pressing a <Tab> you still get 8 columns worth of indent.  To change
-this, set the 'softtabstop' option: >
+this, set the 'softtabstop' option: >vim
 
 	:set softtabstop=4
 
@@ -294,7 +294,7 @@ the text to show it.  This is like moving a viewport over the text in the
 horizontal direction.
 
 By default, Vim does not display a horizontal scrollbar in the GUI.  If you
-want to enable one, use the following command: >
+want to enable one, use the following command: >vim
 
 	:set guioptions+=b
 
@@ -370,7 +370,7 @@ Without 'linebreak' text might look like this:
 	|rtunately for the programmer, he |
 	+---------------------------------+
 <
-After: >
+After: >vim
 
 	:set linebreak
 
@@ -400,7 +400,7 @@ doesn't wrap they do the same as "j" and "k".  When the line does wrap, they
 move to a character displayed one line below or above.
 
 You might like to use these mappings, which bind these movement commands to
-the cursor keys: >
+the cursor keys: >vim
 
 	:map <Up> gk
 	:map <Down> gj
@@ -410,18 +410,18 @@ TURNING A PARAGRAPH INTO ONE LINE			*edit-paragraph-join*
 
 If you want to import text into a program like MS-Word, each paragraph should
 be a single line.  If your paragraphs are currently separated with empty
-lines, this is how you turn each paragraph into a single line: >
+lines, this is how you turn each paragraph into a single line: >vim
 
 	:g/./,/^$/join
 
 That looks complicated.  Let's break it up in pieces:
 
 	Part		Meaning ~
-	:g/./		A ":global" command that finds all lines that contain
+	:g/./		A `:global` command that finds all lines that contain
 			at least one character.
 	     ,/^$/	A range, starting from the current line (the non-empty
 			line) until an empty line.
-		  join	The ":join" command joins the range of lines together
+		  join	The `:join` command joins the range of lines together
 			into one line.
 
 Starting with this text, containing eight lines broken at column 30:
@@ -449,7 +449,7 @@ You end up with two lines:
 <
 Note that this doesn't work when the separating line is blank but not empty;
 when it contains spaces and/or tabs.  This command does work with blank lines:
->
+>vim
 	:g/\S/,/^\s*$/join
 
 This still requires a blank or empty line at the end of the file for the last
@@ -520,7 +520,7 @@ The result should be: >
 Notice that the whole "test 1" column was shifted right, also the line where
 the "test 3" column didn't have text.
 
-Go back to non-virtual cursor movements with: >
+Go back to non-virtual cursor movements with: >vim
 
 	:set virtualedit=
 
@@ -589,7 +589,7 @@ Alas, they were using tab stops separated by 4 columns and Vim's default
 is 8 columns; the table looks wrong!  What can be done?
 
 To fix the appearance without modifying the file, adjust the setting
-temporarily: >
+temporarily: >vim
 
 	:set tabstop=4
 
@@ -597,15 +597,15 @@ This updates the visual layout, but the file itself remains unchanged.
 
 Another possibility is to permanently reformat the file.  For this Vim
 provides the |:retab| command.  First, set 'tabstop' to match original layout
-(as above), then run: >
+(as above), then run: >vim
 
 	:retab 8
 
-The ":retab" command will change 'tabstop' to 8, while changing the text such
+The `:retab` command will change 'tabstop' to 8, while changing the text such
 that it looks the same.  It changes spans of white space into tabs and spaces
 for this.  You can now write the file.
 
-Warning: When using ":retab" on a program, it may change white space inside
+Warning: When using `:retab` on a program, it may change white space inside
 a string constant.  Therefore it's a good habit to use "\t" instead of a
 real tab.
 

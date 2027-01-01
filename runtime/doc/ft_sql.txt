@@ -234,7 +234,7 @@ supply a parameter.  The function takes the name of the Vim script you want to
 source.  Using the |cmdline-completion| feature, the SQLSetType function will
 search the 'runtimepath' for all Vim scripts with a name containing "sql".
 This takes the guess work out of the spelling of the names.  The following are
-examples: >
+examples: >vim
     :SQLSetType
     :SQLSetType sqloracle
     :SQLSetType sqlanywhere
@@ -243,7 +243,7 @@ examples: >
 
 The easiest approach is to the use <Tab> character which will first complete
 the command name (SQLSetType), after a space and another <Tab>, display a list
-of available Vim script names: >
+of available Vim script names: >vim
     :SQL<Tab><space><Tab>
 
 
@@ -449,7 +449,7 @@ completion plugin so that: >
      c) Show how to customize it to your preferences
      d) Demonstrate "Best of Use" of the plugin (easiest way to configure).
 
-First, create a new buffer: >
+First, create a new buffer: >vim
      :e tutorial.sql
 
 

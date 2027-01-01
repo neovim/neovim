@@ -37,7 +37,7 @@ https://ctags.io
 Universal ctags is preferred, Exuberant ctags is no longer being developed.
 
 Now when you are in Vim and you want to go to a function definition, you can
-jump to it by using the following command: >
+jump to it by using the following command: >vim
 
 	:tag startlist
 
@@ -80,7 +80,7 @@ CTRL-].  Now you are at the definition of "write_char".
 				       |}				    |
 				       +------------------------------------+
 <
-The ":tags" command shows the list of tags that you traversed through: >
+The `:tags` command shows the list of tags that you traversed through: >
 
 	:tags
 	  # TO tag	   FROM line  in file/text
@@ -93,24 +93,24 @@ above you get back to the "write_line" function, in the call to "write_char".
 
 This command takes a count argument that indicates how many tags to jump
 back.  You have gone forward, and now back.  Let's go forward again.  The
-following command goes to the tag on top of the list: >
+following command goes to the tag on top of the list: >vim
 
 	:tag
 
 You can prefix it with a count and jump forward that many tags.  For example:
-":3tag".  CTRL-T also can be preceded with a count.
+`:3tag`.  CTRL-T also can be preceded with a count.
 
 These commands thus allow you to go down a call tree with CTRL-] and back
-up again with CTRL-T.  Use ":tags" to find out where you are.
+up again with CTRL-T.  Use `:tags` to find out where you are.
 
 
 SPLIT WINDOWS
 
-The ":tag" command replaces the file in the current window with the one
+The `:tag` command replaces the file in the current window with the one
 containing the new function.  But suppose you want to see not only the old
-function but also the new one?  You can split the window using the ":split"
-command followed by the ":tag" command.  Vim has a shorthand command that does
-both: >
+function but also the new one?  You can split the window using the `:split`
+command followed by the `:tag` command.  Vim has a shorthand command that does
+both: >vim
 	:stag tagname
 
 To split the current window and jump to the tag under the cursor use this
@@ -127,7 +127,7 @@ When you have files in many directories, you can create a tags file in each of
 them.  Vim will then only be able to jump to tags within that directory.
 
 To find more tags files, set the 'tags' option to include all the relevant
-tags files.  Example: >
+tags files.  Example: >vim
 
 	:set tags=./tags,./../tags,./*/tags
 
@@ -137,7 +137,7 @@ directory level higher and in all subdirectories.
 This is quite a number of tags files, but it may still not be enough.  For
 example, when editing a file in "~/proj/src", you will not find the tags file
 "~/proj/sub/tags".  For this situation Vim offers to search a whole directory
-tree for tags files.  Example: >
+tree for tags files.  Example: >vim
 
 	:set tags=~/proj/**/tags
 
@@ -158,7 +158,7 @@ The nice thing about this is that Universal/Exuberant ctags recognizes various
 file types.  Thus this doesn't work just for C and C++ programs, also for
 Eiffel and even Vim scripts.  See the ctags documentation to tune this.
 
-Now you only need to tell Vim where your big tags file is: >
+Now you only need to tell Vim where your big tags file is: >vim
 
 	:set tags=~/proj/tags
 
@@ -166,15 +166,15 @@ Now you only need to tell Vim where your big tags file is: >
 MULTIPLE MATCHES
 
 When a function is defined multiple times (or a method in several classes),
-the ":tag" command will jump to the first one.  If there is a match in the
+the `:tag` command will jump to the first one.  If there is a match in the
 current file, that one is used first.
 
-You can now jump to other matches for the same tag with: >
+You can now jump to other matches for the same tag with: >vim
 
 	:tnext
 
 Repeat this to find further matches.  If there are many, you can select which
-one to jump to: >
+one to jump to: >vim
 
 	:tselect tagname
 
@@ -208,7 +208,7 @@ If [count] is omitted then one is used.
 GUESSING TAG NAMES
 
 Command line completion is a good way to avoid typing a long tag name.  Just
-type the first bit and press <Tab>: >
+type the first bit and press <Tab>: >vim
 
 	:tag write_<Tab>
 
@@ -220,7 +220,7 @@ tags that start with the same string, but end differently.  Then you can tell
 Vim to use a pattern to find the tag.
 
 Suppose you want to jump to a tag that contains "block".  First type
-this: >
+this: >vim
 
 	:tag /block
 
@@ -229,7 +229,7 @@ contain "block" and use the first match.
 
 The "/" before a tag name tells Vim that what follows is not a literal tag
 name, but a pattern.  You can use all the items for search patterns here.  For
-example, suppose you want to select a tag that starts with "write_": >
+example, suppose you want to select a tag that starts with "write_": >vim
 
 	:tselect /^write_
 
@@ -256,9 +256,9 @@ window: >
 	:vsplit functions
 
 The window contains a list of all the functions.  There is some more stuff,
-but you can ignore that.  Do ":setlocal ts=99" to clean it up a bit.
+but you can ignore that.  Do `:setlocal ts=99` to clean it up a bit.
 
-In this window, define a mapping: >
+In this window, define a mapping: >vim
 
 	:nnoremap <buffer> <CR> 0ye<C-W>w:tag <C-R>"<CR>
 
@@ -288,7 +288,7 @@ defined.  The tags mechanism works very well for this.  Preferably the
 definition is displayed in another window.  For this the preview window can be
 used.
 
-To open a preview window to display the function "write_char": >
+To open a preview window to display the function "write_char": >vim
 
 	:ptag write_char
 
@@ -304,19 +304,19 @@ in the preview window with: >
 There is a script that automatically displays the text where the word under
 the cursor was defined.  See |CursorHold-example|.
 
-To close the preview window use this command: >
+To close the preview window use this command: >vim
 
 	:pclose
 
-To edit a specific file in the preview window, use ":pedit".  This can be
-useful to edit a header file, for example: >
+To edit a specific file in the preview window, use `:pedit`.  This can be
+useful to edit a header file, for example: >vim
 
 	:pedit defs.h
 
-Finally, ":psearch" can be used to find a word in the current file and any
+Finally, `:psearch` can be used to find a word in the current file and any
 included files and display the match in the preview window.  This is
 especially useful when using library functions, for which you do not have a
-tags file.  Example: >
+tags file.  Example: >vim
 
 	:psearch popen
 
@@ -485,7 +485,7 @@ LOCATING INCLUDED FILES
 
 Vim will find included files in the places specified with the 'path'
 option.  If a directory is missing, some include files will not be found.  You
-can discover this with this command: >
+can discover this with this command: >vim
 
 	:checkpath
 
@@ -499,7 +499,7 @@ by the files that could be found.  An example of the output: >
 	  <clib/exec_protos.h>
 
 The "io.h" file is included by the current file and can't be found.  "vim.h"
-can be found, thus ":checkpath" goes into this file and checks what it
+can be found, thus `:checkpath` goes into this file and checks what it
 includes.  The "functions.h" and "clib/exec_protos.h" files, included by
 "vim.h" are not found.
 
@@ -511,18 +511,18 @@ includes.  The "functions.h" and "clib/exec_protos.h" files, included by
 To fix the files that could not be found, add a directory to the 'path'
 option.  A good place to find out about this is the Makefile.  Look out for
 lines that contain "-I" items, like "-I/usr/local/X11".  To add this directory
-use: >
+use: >vim
 
 	:set path+=/usr/local/X11
 
-When there are many subdirectories, you can use the "*" wildcard.  Example: >
+When there are many subdirectories, you can use the "*" wildcard.  Example: >vim
 
 	:set path+=/usr/*/include
 
 This would find files in "/usr/local/include" as well as "/usr/X11/include".
 
 When working on a project with a whole nested tree of included files, the "**"
-items is useful.  This will search down in all subdirectories.  Example: >
+items is useful.  This will search down in all subdirectories.  Example: >vim
 
 	:set path+=/projects/invent/**/include
 
@@ -536,7 +536,7 @@ This will find files in the directories: >
 There are even more possibilities.  Check out the 'path' option for info.
 
 If you want to see which included files are actually found, use this
-command: >
+command: >vim
 
 	:checkpath!
 

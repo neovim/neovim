@@ -12,7 +12,7 @@ Spell checking						*spell*
 ==============================================================================
 1. Quick start					*spell-quickstart* *E756*
 
-This command switches on spell checking: >
+This command switches on spell checking: >vim
 
 	:setlocal spell spelllang=en_us
 
@@ -153,9 +153,9 @@ zuG							*zuG*
 After adding a word to 'spellfile' with the above commands its associated
 ".spl" file will automatically be updated and reloaded.  If you change
 'spellfile' manually you need to use the |:mkspell| command.  This sequence of
-commands mostly works well: >
+commands mostly works well: >vim
 	:edit <file in 'spellfile'>
-<	(make changes to the spell file) >
+<	(make changes to the spell file) >vim
 	:mkspell! %
 
 More details about the 'spellfile' format below |spell-wordlist-format|.
@@ -387,7 +387,7 @@ SPELLFILE CLEANUP					*spellfile-cleanup*
 The |zw| command turns existing entries in 'spellfile' into comment lines.
 This avoids having to write a new file every time, but results in the file
 only getting longer, never shorter.  To clean up the comment lines in all
-".add" spell files do this: >
+".add" spell files do this: >vim
 	:runtime spell/cleanadd.vim
 
 This deletes all comment lines, except the ones that start with "##".  Use
@@ -471,7 +471,7 @@ value of 'spelllang' up to the first comma, dot or underscore.  This can be
 used to set options specifically for the language, especially 'spellcapcheck'.
 
 The distribution includes a few of these files.  Use this command to see what
-they do: >
+they do: >vim
 	:next $VIMRUNTIME/spell/*.vim
 
 Note that the default scripts don't set 'spellcapcheck' if it was changed from
@@ -523,7 +523,7 @@ table of the currently active spelling is used.  If spelling is not active
 then Vim will try to guess.
 
 :mksp[ell][!] [-ascii] {outname} {inname} ...		*:mksp* *:mkspell*
-			Generate a Vim spell file from word lists.  Example: >
+			Generate a Vim spell file from word lists.  Example: >vim
 		:mkspell /tmp/nl nl_NL.words
 <								*E751*
 			When {outname} ends in ".spl" it is used as the output
@@ -545,7 +545,7 @@ then Vim will try to guess.
 			list.
 
 			Multiple {inname} arguments can be given to combine
-			regions into one Vim spell file.  Example: >
+			regions into one Vim spell file.  Example: >vim
 		:mkspell ~/.config/nvim/spell/en /tmp/en_US /tmp/en_CA /tmp/en_AU
 <			This combines the English word lists for US, CA and AU
 			into one en.spl file.
@@ -570,12 +570,12 @@ then Vim will try to guess.
 			in a buffer it will be reloaded automatically.
 
 :mksp[ell] [-ascii] {name}.{enc}.add
-			Like ":mkspell" above, using {name}.{enc}.add as the
+			Like `:mkspell` above, using {name}.{enc}.add as the
 			input file and producing an output file in the same
 			directory that has ".spl" appended.
 
 :mksp[ell] [-ascii] {name}
-			Like ":mkspell" above, using {name} as the input file
+			Like `:mkspell` above, using {name} as the input file
 			and producing an output file in the same directory
 			that has ".{enc}.spl" appended.
 
@@ -595,8 +595,8 @@ following procedure is recommended:
    "*.diff" files can be used.
 4. Start Vim with the right locale and use |:mkspell| to generate the Vim
    spell file.
-5. Try out the spell file with ":set spell spelllang=xx" if you wrote it in
-   a spell directory in 'runtimepath', or ":set spelllang=xx.enc.spl" if you
+5. Try out the spell file with `:set spell spelllang=xx` if you wrote it in
+   a spell directory in 'runtimepath', or `:set spelllang=xx.enc.spl` if you
    wrote it somewhere else.
 
 When the Myspell files are updated you can merge the differences:
@@ -639,13 +639,13 @@ used spelling files, use this command:
 			causing Vim to run out of memory.
 
 :spelld[ump]!
-			Like ":spelldump" and include the word count.  This is
+			Like `:spelldump` and include the word count.  This is
 			the number of times the word was found while
 			updating the screen.  Words that are in COMMON items
 			get a starting count of 10.
 
 The format of the word list is used |spell-wordlist-format|.  You should be
-able to read it with ":mkspell" to generate one .spl file that includes all
+able to read it with `:mkspell` to generate one .spl file that includes all
 the words.
 
 When all entries to 'spelllang' use the same regions or no regions at all then
@@ -748,7 +748,7 @@ used to modify the basic words to get the full word list.  This significantly
 reduces the number of words, especially for a language like Polish.  This is
 called affix compression.
 
-The basic word list and the affix file are combined with the ":mkspell"
+The basic word list and the affix file are combined with the `:mkspell`
 command and results in a binary spell file.  All the preprocessing has been
 done, thus this file loads fast.  The binary spell file format is described in
 the source code (src/spell.c).  But only developers need to know about it.
@@ -859,7 +859,7 @@ done with a SET line: >
 	SET utf-8
 <
 The encoding can be different from the value of the 'encoding' option at the
-time ":mkspell" is used.  Vim will then convert everything to 'encoding' and
+time `:mkspell` is used.  Vim will then convert everything to 'encoding' and
 generate a spell file for 'encoding'.  If some of the used characters to not
 fit in 'encoding' you will get an error message.
 							*spell-affix-mbyte*
@@ -896,7 +896,7 @@ used to view the info.
 CHARACTER TABLES
 							*spell-affix-chars*
 When using an 8-bit encoding the affix file should define what characters are
-word characters.  This is because the system where ":mkspell" is used may not
+word characters.  This is because the system where `:mkspell` is used may not
 support a locale with this encoding and isalpha() won't work.  For example
 when using "cp1250" on Unix.
 						*E761* *E762* *spell-FOL*
@@ -1420,7 +1420,7 @@ suggestions when editing a short file.  Example: >
 	COMMON  the of to and a in is it you that he she was for on are
 <
 The words must be separated by white space, up to 25 per line.
-When multiple regions are specified in a ":mkspell" command the common words
+When multiple regions are specified in a `:mkspell` command the common words
 for all regions are combined and used for all regions.
 
 							*spell-NOSPLITSUGS*
@@ -1477,7 +1477,7 @@ efficient if the first letter is ASCII or at least one without accents.
 
 .SUG FILE						*spell-NOSUGFILE*
 
-When soundfolding is specified in the affix file then ":mkspell" will normally
+When soundfolding is specified in the affix file then `:mkspell` will normally
 produce a .sug file next to the .spl file.  This file is used to find
 suggestions by their sound-a-like form quickly.  At the cost of a lot of
 memory (the amount depends on the number of words, |:mkspell| will display an

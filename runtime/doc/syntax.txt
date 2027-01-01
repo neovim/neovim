@@ -28,15 +28,15 @@ In the User Manual:
 
 				*:syn-enable* *:syntax-enable* *:syn-on* *:syntax-on*
 Syntax highlighting is enabled by default. If you need to enable it again
-after it was disabled (see below), use: >
+after it was disabled (see below), use: >vim
 
 	:syntax enable
 
-Alternatively: >
+Alternatively: >vim
 
 	:syntax on
 
-What this command actually does is to execute the command >
+What this command actually does is to execute the command >vim
 	:source $VIMRUNTIME/syntax/syntax.vim
 
 If the VIM environment variable is not set, Vim will try to find
@@ -50,7 +50,7 @@ will start soon.
 
 					*:hi-normal* *:highlight-normal*
 If you are running in the GUI, you can get white text on a black background
-with: >
+with: >vim
 	:highlight Normal guibg=Black guifg=White
 For a color terminal see |:hi-normal-cterm|.
 
@@ -63,16 +63,16 @@ NOTE: When using reverse video ("gvim -fg white -bg black"), the default value
 of 'background' will not be set until the GUI window is opened, which is after
 reading the |gvimrc|.  This will cause the wrong default highlighting to be
 used.  To set the default value of 'background' before switching on
-highlighting, include the ":gui" command in the |gvimrc|: >
+highlighting, include the `:gui` command in the |gvimrc|: >
 
    :gui		" open window and set default for 'background'
    :syntax on	" start highlighting, use 'background' to set colors
 
-NOTE: Using ":gui" in the |gvimrc| means that "gvim -f" won't start in the
-foreground!  Use ":gui -f" then.
+NOTE: Using `:gui` in the |gvimrc| means that "gvim -f" won't start in the
+foreground!  Use `:gui -f` then.
 
 							*g:syntax_on*
-You can toggle the syntax on/off with this command: >
+You can toggle the syntax on/off with this command: >vim
    :if exists("g:syntax_on") | syntax off | else | syntax enable | endif
 
 To put this into a mapping, you can use: >
@@ -84,7 +84,7 @@ To put this into a mapping, you can use: >
 [using the |<>| notation, type this literally]
 
 Details:
-The ":syntax" commands are implemented by sourcing a file.  To see exactly how
+The `:syntax` commands are implemented by sourcing a file.  To see exactly how
 this works, look in the file:
 
     command		file ~
@@ -111,7 +111,7 @@ Examples: `c.vim`, `perl.vim`, `java.vim`, `html.vim`, `cpp.vim`, `sh.vim`,
 The syntax file can contain any Ex commands, just like a vimrc file.  But
 the idea is that only commands for a specific language are included.  When a
 language is a superset of another language, it may include the other one,
-for example, the cpp.vim file could include the c.vim file: >
+for example, the cpp.vim file could include the c.vim file: >vim
    :so $VIMRUNTIME/syntax/c.vim
 
 The .vim files are normally loaded with an autocommand.  For example: >
@@ -123,7 +123,7 @@ These commands are normally in the file $VIMRUNTIME/syntax/synload.vim.
 MAKING YOUR OWN SYNTAX FILES				*mysyntaxfile*
 
 When you create your own syntax files, and you want to have Vim use these
-automatically with ":syntax enable", do this:
+automatically with `:syntax enable`, do this:
 
 1. Create your user runtime directory.	You would normally use the first item
    of the 'runtimepath' option.  Example for Unix: >
@@ -133,10 +133,10 @@ automatically with ":syntax enable", do this:
 	mkdir ~/.config/nvim/syntax
 
 3. Write the Vim syntax file.  Or download one from the internet.  Then write
-   it in your syntax directory.  For example, for the "mine" syntax: >
+   it in your syntax directory.  For example, for the "mine" syntax: >vim
 	:w ~/.config/nvim/syntax/mine.vim
 
-Now you can start using your syntax file manually: >
+Now you can start using your syntax file manually: >vim
 	:set syntax=mine
 You don't have to exit Vim to use this.
 
@@ -161,7 +161,7 @@ add a few items or change the highlighting, follow these steps:
 	highlight cComment ctermfg=Green guifg=Green
 
 4. Write that file in the "after/syntax" directory.  Use the name of the
-   syntax, with ".vim" added.  For our C syntax: >
+   syntax, with ".vim" added.  For our C syntax: >vim
 	:w ~/.config/nvim/after/syntax/c.vim
 
 That's it.  The next time you edit a C file the Comment color will be
@@ -267,13 +267,13 @@ mechanism.  See |conceal|.
 ==============================================================================
 3. Syntax loading procedure				*syntax-loading*
 
-This explains the details that happen when the command ":syntax enable" is
+This explains the details that happen when the command `:syntax enable` is
 issued.  When Vim initializes itself, it finds out where the runtime files are
 located.  This is used here as the variable |$VIMRUNTIME|.
 
 				*synload-1* *synload-2* *synload-3* *synload-4*
 				*synload-5* *synload-6* *myfiletypefile*
-":syntax enable" and ":syntax on" do the following: >
+`:syntax enable` and `:syntax on` do the following: >
     Source $VIMRUNTIME/syntax/syntax.vim
     |
     +-	Clear out any old syntax by sourcing $VIMRUNTIME/syntax/nosyntax.vim
@@ -365,9 +365,9 @@ settings, depending on which syntax is active.  Example: >
 ABEL							*ft-abel-syntax*
 
 ABEL highlighting provides some user-defined options.  To enable them, assign
-any value to the respective variable.  Example: >
+any value to the respective variable.  Example: >vim
 	:let abel_obsolete_ok=1
-To disable them use ":unlet".  Example: >
+To disable them use `:unlet`.  Example: >vim
 	:unlet abel_obsolete_ok
 <
 Variable			Highlight ~
@@ -398,7 +398,7 @@ ANT							*ft-ant-syntax*
 The ant syntax file provides syntax highlighting for javascript and python
 by default.  Syntax highlighting for other script languages can be installed
 by the function AntSyntaxScript(), which takes the tag name as first argument
-and the script syntax file name as second argument.  Example: >
+and the script syntax file name as second argument.  Example: >vim
 
 	:call AntSyntaxScript('perl', 'perl.vim')
 
@@ -422,7 +422,7 @@ ASSEMBLY	*asm68k* *ft-asm-syntax* *ft-asmh8300-syntax* *ft-nasm-syntax*
 
 Files matching "*.i" could be Progress or Assembly.  If the automatic
 detection doesn't work for you, or you don't edit Progress at all, use this in
-your startup vimrc: >
+your startup vimrc: >vim
    :let filetype_i = "asm"
 Replace "asm" with the type of assembly you use.
 
@@ -457,12 +457,12 @@ particular, if you have ft=asm in the modeline, you will get the GNU syntax
 highlighting regardless of what is specified as asmsyntax).
 
 The syntax type can always be overruled for a specific buffer by setting the
-b:asmsyntax variable: >
+b:asmsyntax variable: >vim
 	:let b:asmsyntax = "nasm"
 
 If b:asmsyntax is not set, either automatically or by hand, then the value of
 the global variable asmsyntax is used.  This can be seen as a default assembly
-language: >
+language: >vim
 	:let asmsyntax = "nasm"
 
 As a last resort, if nothing is defined, the "asm" syntax is used.
@@ -472,7 +472,7 @@ Netwide assembler (nasm.vim) optional highlighting ~
 
 To enable a feature: >
 	:let   {variable}=1|set syntax=nasm
-To disable a feature: >
+To disable a feature: >vim
 	:unlet {variable}  |set syntax=nasm
 <
 Variable		Highlight ~
@@ -502,30 +502,30 @@ ASPVBS							*ft-aspvbs-syntax*
 
 `*.asp` and `*.asa` files could be either Perl or Visual Basic script.  Since it's
 hard to detect this you can set two global variables to tell Vim what you are
-using.  For Perl script use: >
+using.  For Perl script use: >vim
 	:let g:filetype_asa = "aspperl"
 	:let g:filetype_asp = "aspperl"
-For Visual Basic use: >
+For Visual Basic use: >vim
 	:let g:filetype_asa = "aspvbs"
 	:let g:filetype_asp = "aspvbs"
 
 ASYMPTOTE						*ft-asy-syntax*
 
 By default, only basic Asymptote keywords are highlighted.  To highlight
-extended geometry keywords: >
+extended geometry keywords: >vim
 
 	:let g:asy_syn_plain = 1
 
-and for highlighting keywords related to 3D constructions: >
+and for highlighting keywords related to 3D constructions: >vim
 
 	:let g:asy_syn_three = 1
 
 By default, Asymptote-defined colors (e.g: lightblue) are highlighted.  To
-highlight TeX-defined colors (e.g: BlueViolet) use: >
+highlight TeX-defined colors (e.g: BlueViolet) use: >vim
 
 	:let g:asy_syn_texcolors = 1
 
-or for Xorg colors (e.g: AliceBlue): >
+or for Xorg colors (e.g: AliceBlue): >vim
 
 	:let g:asy_syn_x11colors = 1
 
@@ -571,7 +571,7 @@ otherwise "vb".  Files with the ".frm" extension will always be seen as Visual
 Basic.
 
 If the automatic detection doesn't work for you or you only edit, for
-example, FreeBASIC files, use this in your startup vimrc: >
+example, FreeBASIC files, use this in your startup vimrc: >vim
    :let filetype_bas = "freebasic"
 
 
@@ -593,14 +593,14 @@ g:sh_fold_enabled.
 C								*ft-c-syntax*
 
 A few things in C highlighting are optional.  To enable them assign any value
-(including zero) to the respective variable.  Example: >
+(including zero) to the respective variable.  Example: >vim
 	:let c_comment_strings = 1
 	:let c_no_bracket_error = 0
-To disable them use `:unlet`.  Example: >
+To disable them use `:unlet`.  Example: >vim
 	:unlet c_comment_strings
 Setting the value to zero doesn't work!
 
-An alternative is to switch to the C++ highlighting: >
+An alternative is to switch to the C++ highlighting: >vim
 	:set filetype=cpp
 <
 Variable		Highlight ~
@@ -637,14 +637,14 @@ Variable		Highlight ~
 *c_function_pointers*	highlight function pointers definitions
 
 When 'foldmethod' is set to "syntax" then `/* */` comments and { } blocks will
-become a fold.  If you don't want comments to become a fold use: >
+become a fold.  If you don't want comments to become a fold use: >vim
 	:let c_no_comment_fold = 1
-"#if 0" blocks are also folded, unless: >
+"#if 0" blocks are also folded, unless: >vim
 	:let c_no_if0_fold = 1
 
 If you notice highlighting errors while scrolling backwards, which are fixed
 when redrawing with CTRL-L, try setting the "c_minlines" internal variable
-to a larger number: >
+to a larger number: >vim
 	:let c_minlines = 100
 This will make the syntax synchronization start 100 lines before the first
 displayed line.  The default value is 50 (15 when c_no_if0 is set).  The
@@ -655,7 +655,7 @@ works when the "#if 0" is within "c_minlines" from the top of the window.  If
 you have a long "#if 0" construct it will not be highlighted correctly.
 
 To match extra items in comments, use the cCommentGroup cluster.
-Example: >
+Example: >vim
    :au Syntax c call MyCadd()
    :function MyCadd()
    :  syn keyword cMyItem contained Ni
@@ -666,7 +666,7 @@ Example: >
 ANSI constants will be highlighted with the "cConstant" group.  This includes
 "NULL", "SIG_IGN" and others.  But not "TRUE", for example, because this is
 not in the ANSI standard.  If you find this confusing, remove the cConstant
-highlighting: >
+highlighting: >vim
 	:hi link cConstant NONE
 
 If you see '{' and '}' highlighted as an error where they are OK, reset the
@@ -685,7 +685,7 @@ new-generation language oriented to full-scenario intelligence.
 
 All highlighting is enabled by default.  To disable highlighting for a
 specific group, set the corresponding variable to 0 in your |vimrc|.
-All options to disable highlighting are: >
+All options to disable highlighting are: >vim
 	:let g:cangjie_builtin_color = 0
 	:let g:cangjie_comment_color = 0
 	:let g:cangjie_identifier_color = 0
@@ -703,7 +703,7 @@ the C syntax file.  See |ft-c-syntax| for all the settings that are available
 for C.
 
 By setting a variable you can tell Vim to use Ch syntax for `*.h` files, instead
-of C or C++: >
+of C or C++: >vim
 	:let g:filetype_h = 'ch'
 
 
@@ -727,9 +727,9 @@ This works the next time you edit a changelog file.  You can also use
 "b:changelog_spacing_errors" to set this per buffer (before loading the syntax
 file).
 
-You can change the highlighting used, e.g., to flag the spaces as an error: >
+You can change the highlighting used, e.g., to flag the spaces as an error: >vim
 	:hi link ChangelogError Error
-Or to avoid the highlighting: >
+Or to avoid the highlighting: >vim
 	:hi link ChangelogError NONE
 This works immediately.
 
@@ -783,16 +783,16 @@ COBOL							*ft-cobol-syntax*
 COBOL highlighting has different needs for legacy code than it does for fresh
 development.  This is due to differences in what is being done (maintenance
 versus development) and other factors.  To enable legacy code highlighting,
-add this line to your vimrc: >
+add this line to your vimrc: >vim
 	:let cobol_legacy_code = 1
-To disable it again, use this: >
+To disable it again, use this: >vim
 	:unlet cobol_legacy_code
 
 
 COLD FUSION				*ft-coldfusion-syntax*
 
 The ColdFusion has its own version of HTML comments.  To turn on ColdFusion
-comment highlighting, add the following line to your startup file: >
+comment highlighting, add the following line to your startup file: >vim
 
 	:let html_wrong_comments = 1
 
@@ -820,10 +820,10 @@ used.
 Detecting whether a file is csh or tcsh is notoriously hard.  Some systems
 symlink /bin/csh to /bin/tcsh, making it almost impossible to distinguish
 between csh and tcsh.  In case VIM guesses wrong you can set the
-"filetype_csh" variable.  For using csh: *g:filetype_csh* >
+"filetype_csh" variable.  For using csh: *g:filetype_csh* >vim
 	:let g:filetype_csh = "csh"
 
-For using tcsh: >
+For using tcsh: >vim
 
 	:let g:filetype_csh = "tcsh"
 
@@ -837,11 +837,11 @@ CSV							*ft-csv-syntax*
 
 If you change the delimiter of a CSV file, its syntax highlighting will no
 longer match the changed file content.  You will need to unlet the following
-variable: >
+variable: >vim
 
 	:unlet b:csv_delimiter
 
-And afterwards save and reload the file: >
+And afterwards save and reload the file: >vim
 
 	:w
 	:e
@@ -855,15 +855,15 @@ Cynlib files are C++ files that use the Cynlib class library to enable
 hardware modelling and simulation using C++.  Typically Cynlib files have a
 .cc or a .cpp extension, which makes it very difficult to distinguish them
 from a normal C++ file.  Thus, to enable Cynlib highlighting for .cc files,
-add this line to your vimrc file: >
+add this line to your vimrc file: >vim
 
 	:let cynlib_cyntax_for_cc=1
 
-Similarly for cpp files (this extension is only usually used in Windows) >
+Similarly for cpp files (this extension is only usually used in Windows) >vim
 
 	:let cynlib_cyntax_for_cpp=1
 
-To disable these again, use this: >
+To disable these again, use this: >vim
 
 	:unlet cynlib_cyntax_for_cc
 	:unlet cynlib_cyntax_for_cpp
@@ -873,7 +873,7 @@ CWEB							*ft-cweb-syntax*
 
 Files matching "*.w" could be Progress or cweb.  If the automatic detection
 doesn't work for you, or you don't edit Progress at all, use this in your
-startup vimrc: >
+startup vimrc: >vim
    :let filetype_w = "cweb"
 
 CSHARP								*ft-cs-syntax*
@@ -928,7 +928,7 @@ g:desktop_enable_kde follows g:desktop_enable_nonstd if not supplied
 DIFF							*diff.vim*
 
 The diff highlighting normally finds translated headers.  This can be slow if
-there are very long lines in the file.  To disable translations: >
+there are very long lines in the file.  To disable translations: >vim
 
 	:let diff_translations = 0
 
@@ -953,19 +953,19 @@ There are two types of DocBook files: SGML and XML.  To specify what type you
 are using the "b:docbk_type" variable should be set.  Vim does this for you
 automatically if it can recognize the type.  When Vim can't guess it the type
 defaults to XML.
-You can set the type manually: >
+You can set the type manually: >vim
 	:let b:docbk_type = "sgml"
-or: >
+or: >vim
 	:let b:docbk_type = "xml"
 You need to do this before loading the syntax file, which is complicated.
-Simpler is setting the filetype to "docbkxml" or "docbksgml": >
+Simpler is setting the filetype to "docbkxml" or "docbksgml": >vim
 	:set filetype=docbksgml
-or: >
+or: >vim
 	:set filetype=docbkxml
 
-You can specify the DocBook version for the current buffer: >
+You can specify the DocBook version for the current buffer: >vim
 	:let b:docbk_ver = 3
-When "b:docbk_ver" is not set, "g:docbk_ver" is used as a global fallback: >
+When "b:docbk_ver" is not set, "g:docbk_ver" is used as a global fallback: >vim
 	:let g:docbk_ver = 3
 When neither variable is set, version 4 is used.
 
@@ -976,7 +976,7 @@ Select the set of Windows Command interpreter extensions that should be
 supported with the variable dosbatch_cmdextversion.  For versions of Windows
 NT (before Windows 2000) this should have the value of 1.  For Windows 2000
 and later it should be 2.
-Select the version you want with the following line: >
+Select the version you want with the following line: >vim
 
    :let dosbatch_cmdextversion = 1
 
@@ -993,7 +993,7 @@ https://stackoverflow.com/questions/12407800/which-comment-style-should-i-use-in
 
 To allow the use of the :: idiom for comments in command blocks with the
 Windows Command Interpreter set the dosbatch_colons_comment variable to
-anything: >
+anything: >vim
 
    :let dosbatch_colons_comment = 1
 
@@ -1002,7 +1002,7 @@ block will be highlighted as an error.
 
 There is an option that covers whether `*.btm` files should be detected as type
 "dosbatch" (MS-DOS batch files) or type "btm" (4DOS batch files).  The latter
-is used by default.  You may select the former with the following line: >
+is used by default.  You may select the former with the following line: >vim
 
    :let g:dosbatch_syntax_for_btm = 1
 
@@ -1017,14 +1017,14 @@ idl and php files, and should also work with java.
 
 There are a few of ways to turn on doxygen formatting.  It can be done
 explicitly or in a modeline by appending '.doxygen' to the syntax of the file.
-Example: >
+Example: >vim
 	:set syntax=c.doxygen
 or >
 	// vim:syntax=c.doxygen
 
 It can also be done automatically for C, C++, C#, IDL and PHP files by setting
 the global or buffer-local variable load_doxygen_syntax.  This is done by
-adding the following to your vimrc. >
+adding the following to your vimrc. >vim
 	:let g:load_doxygen_syntax=1
 
 There are a couple of variables that have an effect on syntax highlighting,
@@ -1057,12 +1057,12 @@ doxygenLinkError		The colour of an end-comment when missing the
 DTD							*ft-dtd-syntax*
 
 The DTD syntax highlighting is case sensitive by default.  To disable
-case-sensitive highlighting, add the following line to your startup file: >
+case-sensitive highlighting, add the following line to your startup file: >vim
 
 	:let dtd_ignore_case=1
 
 The DTD syntax file will highlight unknown tags as errors.  If
-this is annoying, it can be turned off by setting: >
+this is annoying, it can be turned off by setting: >vim
 
 	:let dtd_no_tag_errors=1
 
@@ -1071,7 +1071,7 @@ Parameter entity names are highlighted in the definition using the
 'Type' highlighting group and 'Comment' for punctuation and '%'.
 Parameter entity instances are highlighted using the 'Constant'
 highlighting group and the 'Type' highlighting group for the
-delimiters % and ;.  This can be turned off by setting: >
+delimiters % and ;.  This can be turned off by setting: >vim
 
 	:let dtd_no_param_entities=1
 
@@ -1083,13 +1083,13 @@ EIFFEL						*ft-eiffel-syntax*
 While Eiffel is not case-sensitive, its style guidelines are, and the
 syntax highlighting file encourages their use.  This also allows to
 highlight class names differently.  If you want to disable case-sensitive
-highlighting, add the following line to your startup file: >
+highlighting, add the following line to your startup file: >vim
 
 	:let eiffel_ignore_case=1
 
 Case still matters for class names and TODO marks in comments.
 
-Conversely, for even stricter checks, add one of the following lines: >
+Conversely, for even stricter checks, add one of the following lines: >vim
 
 	:let eiffel_strict=1
 	:let eiffel_pedantic=1
@@ -1103,18 +1103,18 @@ guidelines fairly rigorously (like arbitrary mixes of upper- and
 lowercase letters as well as outdated ways to capitalize keywords).
 
 If you want to use the lower-case version of "Current", "Void",
-"Result", and "Precursor", you can use >
+"Result", and "Precursor", you can use >vim
 
 	:let eiffel_lower_case_predef=1
 
 instead of completely turning case-sensitive highlighting off.
 
 Support for ISE's proposed new creation syntax that is already
-experimentally handled by some compilers can be enabled by: >
+experimentally handled by some compilers can be enabled by: >vim
 
 	:let eiffel_ise=1
 
-Finally, some vendors support hexadecimal constants.  To handle them, add >
+Finally, some vendors support hexadecimal constants.  To handle them, add >vim
 
 	:let eiffel_hex_constants=1
 
@@ -1138,11 +1138,11 @@ The following file extensions are auto-detected as Euphoria file type: >
 
 To select syntax highlighting file for Euphoria, as well as for
 auto-detecting the `*.e` and `*.E` file extensions as Euphoria file type,
-add the following line to your startup file: >
+add the following line to your startup file: >vim
 
 	:let g:filetype_euphoria = "euphoria3"
 
-<	or >
+<	or >vim
 
 	:let g:filetype_euphoria = "euphoria4"
 
@@ -1161,7 +1161,7 @@ the following extensions are recognized as Erlang files: erl, hrl, yaws.
 Vim highlights triple-quoted docstrings as comments by default.
 
 If you want triple-quoted docstrings highlighted as Markdown, add the
-following line to your |vimrc|: >
+following line to your |vimrc|: >vim
 
 	:let g:erlang_use_markdown_for_docs = 1
 
@@ -1170,18 +1170,18 @@ highlighted by the Markdown syntax) is still highlighted as a comment.
 
 If you want to highlight the plain text inside the docstrings using a
 different highlight group, add the following line to your |vimrc| (the
-example highlights plain text using the String highlight group): >
+example highlights plain text using the String highlight group): >vim
 
 	:let g:erlang_docstring_default_highlight = 'String'
 
 If you don't enable Markdown, this line highlights the full docstrings
 according to the specified highlight group.
 
-Use the following line to disable highlighting for the plain text: >
+Use the following line to disable highlighting for the plain text: >vim
 
 	:let g:erlang_docstring_default_highlight = ''
 
-Configuration examples: >
+Configuration examples: >vim
 
 	" Highlight docstrings as Markdown.
 	:let g:erlang_use_markdown_for_docs = 1
@@ -1232,7 +1232,7 @@ start of a new paragraph, so the ftplugin sets 'tw'=0 (unlimited line length),
 and so on.  It also includes some keymaps that are disabled by default.
 
 If you want to enable the keymaps that make "j" and "k" and the cursor keys
-move up and down by display lines, add this to your vimrc: >
+move up and down by display lines, add this to your vimrc: >vim
 	:let flexwiki_maps = 1
 
 
@@ -1261,7 +1261,7 @@ directives per default in the same syntax group.
 
 A predefined enhanced color mode for FORM is available to distinguish between
 header statements and statements in the body of a FORM program.  To activate
-this mode define the following variable in your vimrc file >
+this mode define the following variable in your vimrc file >vim
 
 	:let form_enhanced_color=1
 
@@ -1274,7 +1274,7 @@ should be used, Vim checks for the string "VB_Name" in the first five lines of
 the file.  If it is found, filetype will be "vb", otherwise "form".
 
 If the automatic detection doesn't work for you or you only edit, for
-example, FORM files, use this in your startup vimrc: >
+example, FORM files, use this in your startup vimrc: >vim
    :let filetype_frm = "form"
 
 
@@ -1282,7 +1282,7 @@ FORTH							*ft-forth-syntax*
 
 Files matching "*.f" could be Fortran or Forth and those matching "*.fs" could
 be F# or Forth.  If the automatic detection doesn't work for you, or you don't
-edit F# or Fortran at all, use this in your startup vimrc: >
+edit F# or Fortran at all, use this in your startup vimrc: >vim
    :let filetype_f  = "forth"
    :let filetype_fs = "forth"
 
@@ -1306,9 +1306,9 @@ Fortran code can be in either fixed or free source form.  Note that the
 syntax highlighting will not be correct if the form is incorrectly set.
 
 When you create a new Fortran file, the syntax script assumes fixed source
-form.  If you always use free source form, then >
+form.  If you always use free source form, then >vim
     :let fortran_free_source=1
-If you always use fixed source form, then >
+If you always use fixed source form, then >vim
     :let fortran_fixed_source=1
 
 If the form of the source code depends, in a non-standard way, upon the file
@@ -1341,16 +1341,16 @@ Fixed-form Fortran requires a maximum line length of 72 characters but the
 script allows a maximum line length of 80 characters as do all compilers
 created in the last three decades.  An even longer line length of 132
 characters is allowed if you set the variable fortran_extended_line_length
-with a command such as >
+with a command such as >vim
     :let fortran_extended_line_length=1
 
 If you want additional highlighting of the CUDA Fortran extensions, you should
-set the variable fortran_CUDA with a command such as >
+set the variable fortran_CUDA with a command such as >vim
     :let fortran_CUDA=1
 
 To activate recognition of some common, non-standard, vendor-supplied
 intrinsics, you should set the variable fortran_vendor_intrinsics with a
-command such as >
+command such as >vim
     :let fortran_vendor_intrinsics=1
 
 Tabs in Fortran files ~
@@ -1358,21 +1358,21 @@ Tabs are not recognized by the Fortran standards.  Tabs are not a good idea in
 fixed format Fortran source code which requires fixed column boundaries.
 Therefore, tabs are marked as errors.  Nevertheless, some programmers like
 using tabs.  If your Fortran files contain tabs, then you should set the
-variable fortran_have_tabs in your vimrc with a command such as >
+variable fortran_have_tabs in your vimrc with a command such as >vim
     :let fortran_have_tabs=1
 Unfortunately, the use of tabs will mean that the syntax file will not be able
 to detect incorrect margins.
 
 Syntax folding of Fortran files ~
 Vim will fold your file using foldmethod=syntax, if you set the variable
-fortran_fold in your .vimrc with a command such as >
+fortran_fold in your .vimrc with a command such as >vim
     :let fortran_fold=1
 to instruct the syntax script to define fold regions for program units, that
 is main programs starting with a program statement, subroutines, function
 subprograms, modules, submodules, blocks of comment lines, and block data
 units.  Block, interface, associate, critical, type definition, and change
 team constructs will also be folded.  If you also set the variable
-fortran_fold_conditionals with a command such as >
+fortran_fold_conditionals with a command such as >vim
     :let fortran_fold_conditionals=1
 then fold regions will also be defined for do loops, if blocks, select case,
 select type, and select rank constructs.  Note that defining fold regions can
@@ -1417,7 +1417,7 @@ patterns, you must set the variable "b:fvwm_version" to the major version
 number of Fvwm, and the 'filetype' option to fvwm.
 
 For example, to make Vim identify all files in /etc/X11/fvwm2/
-as Fvwm2 configuration files, add the following: >
+as Fvwm2 configuration files, add the following: >vim
 
   :au! BufNewFile,BufRead /etc/X11/fvwm2/*  let b:fvwm_version = 2 |
 					 \ set filetype=fvwm
@@ -1449,7 +1449,7 @@ group to make them easier to see.
 GDB							*ft-gdb-syntax*
 
 The GDB syntax file provides syntax |folding| (see |:syn-fold|) for comments
-and block statements. This can be enabled with: >
+and block statements. This can be enabled with: >vim
 
 	:set foldmethod=syntax
 
@@ -1470,37 +1470,37 @@ Haskell code, the latter in both Bird style and TeX style.  The Haskell
 syntax highlighting will also highlight C preprocessor directives.
 
 If you want to highlight delimiter characters (useful if you have a
-light-coloured background), add to your vimrc: >
+light-coloured background), add to your vimrc: >vim
 	:let hs_highlight_delimiters = 1
 To treat True and False as keywords as opposed to ordinary identifiers,
-add: >
+add: >vim
 	:let hs_highlight_boolean = 1
-To also treat the names of primitive types as keywords: >
+To also treat the names of primitive types as keywords: >vim
 	:let hs_highlight_types = 1
-And to treat the names of even more relatively common types as keywords: >
+And to treat the names of even more relatively common types as keywords: >vim
 	:let hs_highlight_more_types = 1
 If you want to highlight the names of debugging functions, put in
-your vimrc: >
+your vimrc: >vim
 	:let hs_highlight_debug = 1
 
 The Haskell syntax highlighting also highlights C preprocessor
 directives, and flags lines that start with # but are not valid
 directives as erroneous.  This interferes with Haskell's syntax for
 operators, as they may start with #.  If you want to highlight those
-as operators as opposed to errors, put in your vimrc: >
+as operators as opposed to errors, put in your vimrc: >vim
 	:let hs_allow_hash_operator = 1
 
 The syntax highlighting for literate Haskell code will try to
 automatically guess whether your literate Haskell code contains
 TeX markup or not, and correspondingly highlight TeX constructs
 or nothing at all.  You can override this globally by putting
-in your vimrc >
+in your vimrc >vim
 	:let lhs_markup = none
-for no highlighting at all, or >
+for no highlighting at all, or >vim
 	:let lhs_markup = tex
 to force the highlighting to always try to highlight TeX markup.
 For more flexibility, you may also use buffer local versions of
-this variable, so e.g. >
+this variable, so e.g. >vim
 	:let b:lhs_markup = tex
 will force TeX highlighting for a particular buffer.  It has to be
 set before turning syntax highlighting on for the buffer or
@@ -1545,26 +1545,26 @@ following syntax groups:
 To make this redefinition work you must redefine them all with the exception
 of the last two (htmlTitle and htmlH[1-6], which are optional) and define the
 following variable in your vimrc (this is due to the order in which the files
-are read during initialization) >
+are read during initialization) >vim
 	:let html_my_rendering=1
 
 If you'd like to see an example download mysyntax.vim at
 https://web.archive.org/web/20241129015117/https://www.fleiner.com/vim/download.html
 
 You can also disable this rendering by adding the following line to your
-vimrc file: >
+vimrc file: >vim
 	:let html_no_rendering=1
 
 By default Vim starts parsing 1.5 times "html_minlines" lines before the first
 displayed line, and searches a further "html_maxlines" lines back for a
-synchronization point.  These values can be configured using: >
+synchronization point.  These values can be configured using: >vim
 	:let html_minlines = 500
 	:let html_maxlines = 750
 <
 HTML comments are rather special (see an HTML reference document for the
 details), and the syntax coloring scheme will highlight all errors.
 However, if you prefer to use the wrong style (starts with <!-- and
-ends with -->) you can define >
+ends with -->) you can define >vim
 	:let html_wrong_comments=1
 
 JavaScript and Visual Basic embedded inside HTML documents are highlighted as
@@ -1587,7 +1587,7 @@ the preprocessor language to the cluster htmlPreproc.
 
 							*html-folding*
 The HTML syntax file provides syntax |folding| (see |:syn-fold|) between start
-and end tags.  This can be turned on by >
+and end tags.  This can be turned on by >vim
 
 	:let g:html_syntax_folding = 1
 	:set foldmethod=syntax
@@ -1603,14 +1603,14 @@ The coloring scheme for HTML/OS works as follows:
 Functions and variable names are the same color by default, because VIM
 doesn't specify different colors for Functions and Identifiers.  To change
 this (which is recommended if you want function names to be recognizable in a
-different color) you need to add the following line to your vimrc: >
+different color) you need to add the following line to your vimrc: >vim
   :hi Function cterm=bold ctermfg=LightGray
 
 Of course, the ctermfg can be a different color if you choose.
 
 Another issues that HTML/OS runs into is that there is no special filetype to
 signify that it is a file with HTML/OS coding.  You can change this by opening
-a file and turning on HTML/OS syntax by doing the following: >
+a file and turning on HTML/OS syntax by doing the following: >vim
   :set syntax=htmlos
 
 Lastly, it should be noted that the opening and closing characters to begin a
@@ -1622,7 +1622,7 @@ IA64					*intel-itanium* *ft-ia64-syntax*
 Highlighting for the Intel Itanium 64 assembly language.  See |ft-asm-syntax|
 for how to recognize this filetype.
 
-To have `*.inc` files be recognized as IA64, add this to your vimrc file: >
+To have `*.inc` files be recognized as IA64, add this to your vimrc file: >vim
 	:let g:filetype_inc = "ia64"
 
 
@@ -1645,13 +1645,13 @@ INFORM							*ft-inform-syntax*
 
 Inform highlighting includes symbols provided by the Inform Library, as
 most programs make extensive use of it.  If do not wish Library symbols
-to be highlighted add this to your vim startup: >
+to be highlighted add this to your vim startup: >vim
 	:let inform_highlight_simple=1
 
 By default it is assumed that Inform programs are Z-machine targeted,
 and highlights Z-machine assembly language symbols appropriately.  If
 you intend your program to be targeted to a Glulx/Glk environment you
-need to add this to your startup sequence: >
+need to add this to your startup sequence: >vim
 	:let inform_highlight_glulx=1
 
 This will highlight Glulx opcodes instead, and also adds glk() to the
@@ -1660,13 +1660,13 @@ set of highlighted system functions.
 The Inform compiler will flag certain obsolete keywords as errors when
 it encounters them.  These keywords are normally highlighted as errors
 by Vim.  To prevent such error highlighting, you must add this to your
-startup sequence: >
+startup sequence: >vim
 	:let inform_suppress_obsolete=1
 
 By default, the language features highlighted conform to Compiler
 version 6.30 and Library version 6.11.  If you are using an older
 Inform development environment, you may with to add this to your
-startup sequence: >
+startup sequence: >vim
 	:let inform_highlight_old=1
 
 IDL								*idl-syntax*
@@ -1699,11 +1699,11 @@ The java.vim syntax highlighting file offers several options.
 In Java 1.0.2, it was never possible to have braces inside parens, so this was
 flagged as an error.  Since Java 1.1, this is possible (with anonymous
 classes); and, therefore, is no longer marked as an error.  If you prefer the
-old way, put the following line into your Vim startup file: >
+old way, put the following line into your Vim startup file: >vim
 	:let g:java_mark_braces_in_parens_as_errors = 1
 
 All (exported) public types declared in `java.lang` are always automatically
-imported and available as simple names.  To highlight them, use: >
+imported and available as simple names.  To highlight them, use: >vim
 	:let g:java_highlight_java_lang_ids = 1
 You can also generate syntax items for other public and protected types and
 opt in to highlight some of their names; see |java-package-info-url|.
@@ -1714,7 +1714,7 @@ you write Java code.  Two formats are recognized:
 
 1. If you write function declarations that are consistently indented by either
    a tab, or a space . . . or eight space character(s), you may want to set
-   one of >
+   one of >vim
 	:let g:java_highlight_functions = "indent"
 	:let g:java_highlight_functions = "indent1"
 	:let g:java_highlight_functions = "indent2"
@@ -1729,10 +1729,10 @@ Note that in terms of 'shiftwidth', this is the leftmost step of indentation.
 
 2. However, if you follow the Java guidelines about how functions and types
    are supposed to be named (with respect to upper- and lowercase) and there is
-   any amount of indentation, you may want to set >
+   any amount of indentation, you may want to set >vim
 	:let g:java_highlight_functions = "style"
 
-In addition, you can combine any value of "g:java_highlight_functions" with >
+In addition, you can combine any value of "g:java_highlight_functions" with >vim
 	:let g:java_highlight_signature = 1
 to have the name of a function with its parameter list parens distinctly
 highlighted from its type parameters, return type, and formal parameters; and
@@ -1745,12 +1745,12 @@ or compose new ones.
 
 Higher-order function types can be hard to parse by eye, so uniformly toning
 down some of their components may be of value.  Provided that such type names
-conform to the Java naming guidelines, you may arrange it with >
+conform to the Java naming guidelines, you may arrange it with >vim
 	:let g:java_highlight_generics = 1
 
 In Java 1.1, the functions `System.out.println()` and `System.err.println()`
 should only be used for debugging.  Consider adding the following definition
-in your startup file: >
+in your startup file: >vim
 	:let g:java_highlight_debug = 1
 to have the bulk of those statements colored as `*Debug` debugging statements,
 and to make some of their own items further grouped and linked:
@@ -1779,9 +1779,9 @@ rendering diverge as follows:
      `*Function` function names.
 
 To turn this feature off for both HTML and Markdown, add the following line to
-your startup file: >
+your startup file: >vim
 	:let g:java_ignore_javadoc = 1
-Alternatively, only suppress HTML comments or Markdown comments: >
+Alternatively, only suppress HTML comments or Markdown comments: >vim
 	:let g:java_ignore_html = 1
 	:let g:java_ignore_markdown = 1
 See |ft-java-plugin| for additional support available for Markdown comments.
@@ -1789,56 +1789,56 @@ See |ft-java-plugin| for additional support available for Markdown comments.
 If you use the special Javadoc comment highlighting described above, you can
 also turn on special highlighting for JavaScript, Visual Basic scripts, and
 embedded CSS (stylesheets).  This only makes sense if any of these languages
-actually appear in Javadoc comments.  The variables to use are >
+actually appear in Javadoc comments.  The variables to use are >vim
 	:let g:java_javascript = 1
 	:let g:java_css = 1
 	:let g:java_vb = 1
 Note that these three variables are maintained in the HTML syntax file.
 
-Numbers and strings can be recognized in non-Javadoc comments with >
+Numbers and strings can be recognized in non-Javadoc comments with >vim
 	:let g:java_comment_strings = 1
 
 When 'foldmethod' is set to "syntax", multi-line blocks of code ("b"), plain
 comments ("c"), Javadoc comments ("d"), and adjacent "import" declarations
 ("i") will be folded by default.  Syntax items of any supported kind will
-remain NOT foldable when its abbreviated name is delisted with >
+remain NOT foldable when its abbreviated name is delisted with >vim
 	:let g:java_ignore_folding = "bcdi"
 No text is usually written in the first line of a multi-line comment, making
 folded contents of Javadoc comments less informative with the default
 'foldtext' value; you may opt for showing the contents of a second line for
 any comments written in this way, and showing the contents of a first line
-otherwise, with >
+otherwise, with >vim
 	:let g:java_foldtext_show_first_or_second_line = 1
 HTML tags in Javadoc comments can additionally be folded by following the
-instructions listed under |html-folding| and giving explicit consent with >
+instructions listed under |html-folding| and giving explicit consent with >vim
 	:let g:java_consent_to_html_syntax_folding = 1
 Do not default to this kind of folding unless ALL start tags and optional end
 tags are balanced in Javadoc comments; otherwise, put up with creating runaway
 folds that break syntax highlighting.
 
 Trailing whitespace characters or a run of space characters before a tab
-character can be marked as an error with >
+character can be marked as an error with >vim
 	:let g:java_space_errors = 1
-but either kind of an error can be suppressed by also defining one of >
+but either kind of an error can be suppressed by also defining one of >vim
 	:let g:java_no_trail_space_error = 1
 	:let g:java_no_tab_space_error = 1
 
 In order to highlight nested parens with different colors, define colors for
-`javaParen`, `javaParen1`, and `javaParen2`.  For example, >
+`javaParen`, `javaParen1`, and `javaParen2`.  For example, >vim
 	:hi link javaParen Comment
-or >
+or >vim
 	:hi javaParen ctermfg=blue guifg=#0000ff
 
 Certain modifiers are incompatible with each other, e.g. `abstract` and
-`final`: >
+`final`: >vim
 	:syn list javaConceptKind
-and can be differently highlighted as a group than other modifiers with >
+and can be differently highlighted as a group than other modifiers with >vim
 	:hi link javaConceptKind NonText
 
 All instances of variable-width lookbehind assertions (|/\@<!| and |/\@<=|),
 resorted to in syntax item definitions, are confined to arbitrary byte counts.
 Another arbitrary value can be selected for a related group of definitions.
-For example: >
+For example: >vim
 	:let g:java_lookbehind_byte_counts = {'javaMarkdownCommentTitle': 240}
 Where each key name of this dictionary is the name of a syntax item.  The use
 of these assertions in syntax items may vary among revisions, so no definitive
@@ -1846,7 +1846,7 @@ set of supported key names is committed to.
 
 If you notice highlighting errors while scrolling backwards, which are fixed
 when redrawing with CTRL-L, try setting the "g:java_minlines" variable to
-a larger number: >
+a larger number: >vim
 	:let g:java_minlines = 50
 This will make the syntax synchronization start 50 lines before the first
 displayed line.  The default value is 10.  The disadvantage of using a larger
@@ -1858,7 +1858,7 @@ offered as its preview features.  It may take several JEPs and a few release
 cycles for such a feature to become either integrated into the platform or
 withdrawn from this effort.  To cater for early adopters, there is optional
 support in Vim for syntax related preview features that are implemented.  You
-can request it by specifying a list of preview feature numbers as follows: >
+can request it by specifying a list of preview feature numbers as follows: >vim
 	:let g:java_syntax_previews = [532]
 
 The supported JEP numbers are to be drawn from this table:
@@ -1907,7 +1907,7 @@ LACE							*ft-lace-syntax*
 
 Lace (Language for Assembly of Classes in Eiffel) is case insensitive, but the
 style guide lines are not.  If you prefer case insensitive highlighting, just
-define the vim variable 'lace_case_insensitive' in your startup file: >
+define the vim variable 'lace_case_insensitive' in your startup file: >vim
 	:let lace_case_insensitive=1
 
 
@@ -1928,7 +1928,7 @@ The default 'include' command search pattern is 'syntax/sh.vim'.
 LEX							*ft-lex-syntax*
 
 Lex uses brute-force synchronizing as the "^%%$" section delimiter
-gives no clue as to what section follows.  Consequently, the value for >
+gives no clue as to what section follows.  Consequently, the value for >vim
 	:syn sync minlines=300
 may be changed by the user if they are experiencing synchronization
 difficulties (such as may happen with large lex files).
@@ -1936,7 +1936,7 @@ difficulties (such as may happen with large lex files).
 
 LIFELINES					*ft-lifelines-syntax*
 
-To highlight deprecated functions as errors, add in your vimrc: >
+To highlight deprecated functions as errors, add in your vimrc: >vim
 
 	:let g:lifelines_deprecated = 1
 <
@@ -1964,12 +1964,12 @@ LITE							*ft-lite-syntax*
 
 There are two options for the lite syntax highlighting.
 
-If you like SQL syntax highlighting inside Strings, use this: >
+If you like SQL syntax highlighting inside Strings, use this: >vim
 
 	:let lite_sql_query = 1
 
 For syncing, minlines defaults to 100.  If you prefer another value, you can
-set "lite_minlines" to the value you desire.  Example: >
+set "lite_minlines" to the value you desire.  Example: >vim
 
 	:let lite_minlines = 200
 
@@ -1978,7 +1978,7 @@ LOG							*ft-log-syntax*
 Vim comes with a simplistic generic log syntax highlighter.  Because the log
 file format is so generic, highlighting is not enabled by default, since it
 can be distracting.  If you want to enable this, simply set the "log" filetype
-manually: >
+manually: >vim
 
 	:set ft=log
 
@@ -1995,7 +1995,7 @@ LPC							*ft-lpc-syntax*
 LPC stands for a simple, memory-efficient language: Lars Pensjö C.  The
 file name of LPC is usually `*.c`.  Recognizing these files as LPC would bother
 users writing only C programs.  If you want to use LPC syntax in Vim, you
-should set a variable in your vimrc file: >
+should set a variable in your vimrc file: >vim
 
 	:let lpc_syntax_for_c = 1
 
@@ -2014,15 +2014,15 @@ There are several implementations for LPC, we intend to support most widely
 used ones.  Here the default LPC syntax is for MudOS series, for MudOS v22
 and before, you should turn off the sensible modifiers, and this will also
 assert the new efuns after v22 to be invalid, don't set this variable when
-you are using the latest version of MudOS: >
+you are using the latest version of MudOS: >vim
 
 	:let lpc_pre_v22 = 1
 
-For LpMud 3.2 series of LPC: >
+For LpMud 3.2 series of LPC: >vim
 
 	:let lpc_compat_32 = 1
 
-For LPC4 series of LPC: >
+For LPC4 series of LPC: >vim
 
 	:let lpc_use_lpc4_syntax = 1
 
@@ -2051,7 +2051,7 @@ only if the text is quoted with ">" (optionally followed by one space).
 
 By default mail.vim synchronises syntax to 100 lines before the first
 displayed line.  If you have a slow machine, and generally deal with emails
-with short headers, you can change this to a smaller value: >
+with short headers, you can change this to a smaller value: >vim
 
 	:let mail_minlines = 30
 
@@ -2060,11 +2060,11 @@ MAKE							*ft-make-syntax*
 
 In makefiles, commands are usually highlighted to make it easy for you to spot
 errors.  However, this may be too much coloring for you.  You can turn this
-feature off by using: >
+feature off by using: >vim
 
 	:let make_no_commands = 1
 
-Comments are also highlighted by default.  You can turn this off by using: >
+Comments are also highlighted by default.  You can turn this off by using: >vim
 
 	:let make_no_comments = 1
 
@@ -2073,7 +2073,7 @@ POSIX specification and thus are mutually incompatible.  If the filename is
 BSDmakefile or GNUmakefile, the corresponding implementation is automatically
 determined; otherwise vim tries to detect it by the file contents.  If you see
 any wrong highlights because of this, you can enforce a flavor by setting one
-of the following: >
+of the following: >vim
 
 	:let g:make_flavor = 'bsd'  " or
 	:let g:make_flavor = 'gnu'  " or
@@ -2086,7 +2086,7 @@ Maple V, by Waterloo Maple Inc, supports symbolic algebra.  The language
 supports many packages of functions which are selectively loaded by the user.
 The standard set of packages' functions as supplied in Maple V release 4 may
 be highlighted at the user's discretion.  Users may place in their vimrc
-file: >
+file: >vim
 
 	:let mvpkg_all= 1
 
@@ -2111,16 +2111,16 @@ MARKDOWN			*ft-markdown-syntax* *g:markdown_minlines*
 
 If you have long regions there may be incorrect highlighting.  At the cost of
 slowing down displaying, you can have the engine look further back to sync on
-the start of a region, for example 500 lines (default is 50): >
+the start of a region, for example 500 lines (default is 50): >vim
 
 	:let g:markdown_minlines = 500
 
 If you want to enable fenced code block syntax highlighting in your Markdown
-documents, set the following variable: >
+documents, set the following variable: >vim
 
 	:let g:markdown_fenced_languages = ['html', 'python', 'bash=sh']
 
-To disable Markdown syntax concealing, add the following to your vimrc: >
+To disable Markdown syntax concealing, add the following to your vimrc: >vim
 
 	:let g:markdown_syntax_conceal = 0
 
@@ -2209,34 +2209,34 @@ MOO							*ft-moo-syntax*
 
 If you use C-style comments inside expressions and find it mangles your
 highlighting, you may want to use extended (slow!) matches for C-style
-comments: >
+comments: >vim
 
 	:let moo_extended_cstyle_comments = 1
 
-To disable highlighting of pronoun substitution patterns inside strings: >
+To disable highlighting of pronoun substitution patterns inside strings: >vim
 
 	:let moo_no_pronoun_sub = 1
 
 To disable highlighting of the regular expression operator "%|", and matching
-"%(" and "%)" inside strings: >
+"%(" and "%)" inside strings: >vim
 
 	:let moo_no_regexp = 1
 
-Unmatched double quotes can be recognized and highlighted as errors: >
+Unmatched double quotes can be recognized and highlighted as errors: >vim
 
 	:let moo_unmatched_quotes = 1
 
-To highlight builtin properties (.name, .location, .programmer etc.): >
+To highlight builtin properties (.name, .location, .programmer etc.): >vim
 
 	:let moo_builtin_properties = 1
 
 Unknown builtin functions can be recognized and highlighted as errors.  If you
 use this option, add your own extensions to the mooKnownBuiltinFunction group.
-To enable this option: >
+To enable this option: >vim
 
 	:let moo_unknown_builtin_functions = 1
 
-An example of adding sprintf() to the list of known builtin functions: >
+An example of adding sprintf() to the list of known builtin functions: >vim
 
 	:syn keyword mooKnownBuiltinFunction sprintf contained
 
@@ -2245,12 +2245,12 @@ MSQL							*ft-msql-syntax*
 
 There are two options for the msql syntax highlighting.
 
-If you like SQL syntax highlighting inside Strings, use this: >
+If you like SQL syntax highlighting inside Strings, use this: >vim
 
 	:let msql_sql_query = 1
 
 For syncing, minlines defaults to 100.  If you prefer another value, you can
-set "msql_minlines" to the value you desire.  Example: >
+set "msql_minlines" to the value you desire.  Example: >vim
 
 	:let msql_minlines = 200
 
@@ -2258,7 +2258,7 @@ set "msql_minlines" to the value you desire.  Example: >
 NEOMUTT						*ft-neomuttrc-syntax*
 					*ft-neomuttlog-syntax*
 
-To disable the default NeoMutt log colors: >
+To disable the default NeoMutt log colors: >vim
 
 	:let g:neolog_disable_default_colors = 1
 
@@ -2277,7 +2277,7 @@ NCF							*ft-ncf-syntax*
 There is one option for NCF syntax highlighting.
 
 If you want to have unrecognized (by ncf.vim) statements highlighted as
-errors, use this: >
+errors, use this: >vim
 
 	:let ncf_highlight_unknowns = 1
 
@@ -2289,7 +2289,7 @@ NROFF							*ft-nroff-syntax*
 The nroff syntax file works with AT&T n/troff as-is.  To support GNU troff
 (groff), which Linux and BSD distributions use as their default typesetting
 package, arrange for files to be recognized as groff input (see
-|ft-groff-syntax|) or add the following option to your start-up files: >
+|ft-groff-syntax|) or add the following option to your start-up files: >vim
 
   :let nroff_is_groff = 1
 
@@ -2330,7 +2330,7 @@ user-configurable registers so that pages lay out consistently.
 Unlike TeX, troff fills text line-by-line, not paragraph-by-paragraph.  If you
 desire consistent spacing between words and sentences in formatted output, you
 must maintain consistent spacing in the input text.  To mark both trailing
-spaces and two or more spaces after a punctuation as an error, use: >
+spaces and two or more spaces after a punctuation as an error, use: >vim
 
   :let nroff_space_errors = 1
 
@@ -2358,12 +2358,12 @@ syntax highlighting either on a per-file basis or globally by default.
 OCAML							*ft-ocaml-syntax*
 
 The OCaml syntax file handles files having the following prefixes: .ml,
-.mli, .mll and .mly.  By setting the following variable >
+.mli, .mll and .mly.  By setting the following variable >vim
 
 	:let ocaml_revised = 1
 
 you can switch from standard OCaml-syntax to revised syntax as supported
-by the camlp4 preprocessor.  Setting the variable >
+by the camlp4 preprocessor.  Setting the variable >vim
 
 	:let ocaml_noend_error = 1
 
@@ -2374,15 +2374,15 @@ PANDOC						*ft-pandoc-syntax*
 
 By default, markdown files will be detected as filetype "markdown".
 Alternatively, you may want them to be detected as filetype "pandoc" instead.
-To do so, set the *g:filetype_md* var: >
+To do so, set the *g:filetype_md* var: >vim
 
 	:let g:filetype_md = 'pandoc'
 
-The pandoc syntax plugin uses |conceal| for pretty highlighting.  Default is 1 >
+The pandoc syntax plugin uses |conceal| for pretty highlighting.  Default is 1 >vim
 
 	:let g:pandoc#syntax#conceal#use = 1
 
-To specify elements that should not be concealed, set the following variable: >
+To specify elements that should not be concealed, set the following variable: >vim
 
 	:let g:pandoc#syntax#conceal#blacklist = []
 
@@ -2408,53 +2408,53 @@ This is a list of the rules which can be used here:
   - inlinemath
 
 You can customize the way concealing works.  For example, if you prefer to
-mark footnotes with the `*` symbol: >
+mark footnotes with the `*` symbol: >vim
 
 	:let g:pandoc#syntax#conceal#cchar_overrides = {"footnote" : "*"}
 
-To conceal the urls in links, use: >
+To conceal the urls in links, use: >vim
 
 	:let g:pandoc#syntax#conceal#urls = 1
 
 Prevent highlighting specific codeblock types so that they remain Normal.
 Codeblock types include "definition" for codeblocks inside definition blocks
-and "delimited" for delimited codeblocks. Default = [] >
+and "delimited" for delimited codeblocks. Default = [] >vim
 
 	:let g:pandoc#syntax#codeblocks#ignore = ['definition']
 
 Use embedded highlighting for delimited codeblocks where a language is
-specified. Default = 1 >
+specified. Default = 1 >vim
 
 	:let g:pandoc#syntax#codeblocks#embeds#use = 1
 
 For specify what languages and using what syntax files to highlight embeds.
 This is a list of language names.  When the language pandoc and vim use don't
-match, you can use the "PANDOC=VIM" syntax.  For example: >
+match, you can use the "PANDOC=VIM" syntax.  For example: >vim
 
 	:let g:pandoc#syntax#codeblocks#embeds#langs = ["ruby", "bash=sh"]
 
-To use italics and strong in emphases. Default = 1 >
+To use italics and strong in emphases. Default = 1 >vim
 
 	:let g:pandoc#syntax#style#emphases = 1
 
 "0" will add "block" to g:pandoc#syntax#conceal#blacklist, because otherwise
 you couldn't tell where the styles are applied.
 
-To add underline subscript, superscript and strikeout text styles. Default = 1 >
+To add underline subscript, superscript and strikeout text styles. Default = 1 >vim
 
 	:let g:pandoc#syntax#style#underline_special = 1
 
 Detect and highlight definition lists.  Disabling this can improve
-performance. Default = 1 (i.e., enabled by default) >
+performance. Default = 1 (i.e., enabled by default) >vim
 
 	:let g:pandoc#syntax#style#use_definition_lists = 1
 
-The pandoc syntax script also comes with the following commands: >
+The pandoc syntax script also comes with the following commands: >vim
 
 	:PandocHighlight LANG
 
 Enables embedded highlighting for language LANG in codeblocks.  Uses the
-syntax for items in g:pandoc#syntax#codeblocks#embeds#langs. >
+syntax for items in g:pandoc#syntax#codeblocks#embeds#langs. >vim
 
 	:PandocUnhighlight LANG
 
@@ -2466,7 +2466,7 @@ The PApp syntax file handles .papp files and, to a lesser extent, .pxml
 and .pxsl files which are all a mixture of perl/xml/html/other using xml
 as the top-level file format.  By default everything inside phtml or pxml
 sections is treated as a string with embedded preprocessor commands.  If
-you set the variable: >
+you set the variable: >vim
 
 	:let papp_include_html=1
 
@@ -2482,7 +2482,7 @@ PASCAL							*ft-pascal-syntax*
 
 Files matching "*.p" could be Progress or Pascal and those matching "*.pp"
 could be Puppet or Pascal.  If the automatic detection doesn't work for you,
-or you only edit Pascal files, use this in your startup vimrc: >
+or you only edit Pascal files, use this in your startup vimrc: >vim
 
    :let filetype_p  = "pascal"
    :let filetype_pp = "pascal"
@@ -2491,43 +2491,43 @@ The Pascal syntax file has been extended to take into account some extensions
 provided by Turbo Pascal, Free Pascal Compiler and GNU Pascal Compiler.
 Delphi keywords are also supported.  By default, Turbo Pascal 7.0 features are
 enabled.  If you prefer to stick with the standard Pascal keywords, add the
-following line to your startup file: >
+following line to your startup file: >vim
 
    :let pascal_traditional=1
 
 To switch on Delphi specific constructions (such as one-line comments,
-keywords, etc): >
+keywords, etc): >vim
 
    :let pascal_delphi=1
 
 
 The option pascal_symbol_operator controls whether symbol operators such as +,
 `*`, .., etc. are displayed using the Operator color or not.  To colorize symbol
-operators, add the following line to your startup file: >
+operators, add the following line to your startup file: >vim
 
    :let pascal_symbol_operator=1
 
-Some functions are highlighted by default.  To switch it off: >
+Some functions are highlighted by default.  To switch it off: >vim
 
    :let pascal_no_functions=1
 
 Furthermore, there are specific variables for some compilers.  Besides
 pascal_delphi, there are pascal_gpc and pascal_fpc.  Default extensions try to
-match Turbo Pascal. >
+match Turbo Pascal. >vim
 
    :let pascal_gpc=1
 
-or >
+or >vim
 
    :let pascal_fpc=1
 
 To ensure that strings are defined on a single line, you can define the
-pascal_one_line_string variable. >
+pascal_one_line_string variable. >vim
 
    :let pascal_one_line_string=1
 
 If you dislike <Tab> chars, you can set the pascal_no_tabs variable.  Tabs
-will be highlighted as Error. >
+will be highlighted as Error. >vim
 
    :let pascal_no_tabs=1
 
@@ -2539,7 +2539,7 @@ There are a number of possible options to the perl syntax highlighting.
 
 Inline POD highlighting is now turned on by default.  If you don't wish
 to have the added complexity of highlighting POD embedded within Perl
-files, you may set the 'perl_include_pod' option to 0: >
+files, you may set the 'perl_include_pod' option to 0: >vim
 
 	:let perl_include_pod = 0
 
@@ -2547,14 +2547,14 @@ To reduce the complexity of parsing (and increase performance) you can switch
 off two elements in the parsing of variable names and contents.
 
 To handle package references in variable and function names not differently
-from the rest of the name (like 'PkgName::' in '$PkgName::VarName'): >
+from the rest of the name (like 'PkgName::' in '$PkgName::VarName'): >vim
 
 	:let perl_no_scope_in_variables = 1
 
 (In Vim 6.x it was the other way around: "perl_want_scope_in_variables"
 enabled it.)
 
-If you do not want complex things like `@{${"foo"}}` to be parsed: >
+If you do not want complex things like `@{${"foo"}}` to be parsed: >vim
 
 	:let perl_no_extended_vars = 1
 
@@ -2576,36 +2576,36 @@ If while scrolling all of a sudden the whole screen changes color completely
 then you should try and switch off one of those.  Let the developer know if
 you can figure out the line that causes the mistake.
 
-One triggers on "^\s*sub\s*" and the other on "^[$@%]" more or less. >
+One triggers on "^\s*sub\s*" and the other on "^[$@%]" more or less. >vim
 
 	:let perl_no_sync_on_sub
 	:let perl_no_sync_on_global_var
 
 Below you can set the maximum distance VIM should look for starting points for
-its attempts in syntax highlighting. >
+its attempts in syntax highlighting. >vim
 
 	:let perl_sync_dist = 100
 
-If you want to use folding with perl, set perl_fold: >
+If you want to use folding with perl, set perl_fold: >vim
 
 	:let perl_fold = 1
 
-If you want to fold blocks in if statements, etc. as well set the following: >
+If you want to fold blocks in if statements, etc. as well set the following: >vim
 
 	:let perl_fold_blocks = 1
 
 Subroutines are folded by default if 'perl_fold' is set.  If you do not want
-this, you can set 'perl_nofold_subs': >
+this, you can set 'perl_nofold_subs': >vim
 
 	:let perl_nofold_subs = 1
 
 Anonymous subroutines are not folded by default; you may enable their folding
-via 'perl_fold_anonymous_subs': >
+via 'perl_fold_anonymous_subs': >vim
 
 	:let perl_fold_anonymous_subs = 1
 
 Packages are also folded by default if 'perl_fold' is set.  To disable this
-behavior, set 'perl_nofold_packages': >
+behavior, set 'perl_nofold_packages': >vim
 
 	:let perl_nofold_packages = 1
 
@@ -2699,12 +2699,12 @@ PHTML							*ft-phtml-syntax*
 
 There are two options for the phtml syntax highlighting.
 
-If you like SQL syntax highlighting inside Strings, use this: >
+If you like SQL syntax highlighting inside Strings, use this: >vim
 
 	:let phtml_sql_query = 1
 
 For syncing, minlines defaults to 100.  If you prefer another value, you can
-set "phtml_minlines" to the value you desire.  Example: >
+set "phtml_minlines" to the value you desire.  Example: >vim
 
 	:let phtml_minlines = 200
 
@@ -2719,7 +2719,7 @@ and base version, and includes all extensions prior to the release of level 2.
 Level 2 is the most common version around, and includes its own set of
 extensions prior to the release of level 3.  Level 3 is currently the highest
 level supported.  You select which level of the PostScript language you want
-highlighted by defining the postscr_level variable as follows: >
+highlighted by defining the postscr_level variable as follows: >vim
 
 	:let postscr_level=2
 
@@ -2732,13 +2732,13 @@ PS files does NOT mean the PostScript present is level 3 PostScript!
 
 If you are working with Display PostScript, you can include highlighting of
 Display PS language features by defining the postscr_display variable as
-follows: >
+follows: >vim
 
 	:let postscr_display=1
 
 If you are working with Ghostscript, you can include highlighting of
 Ghostscript specific language features by defining the variable
-postscr_ghostscript as follows: >
+postscr_ghostscript as follows: >vim
 
 	:let postscr_ghostscript=1
 
@@ -2747,7 +2747,7 @@ useful to have all these elements highlighted, on slower machines this can
 cause Vim to slow down.  In an attempt to be machine friendly font names and
 character encodings are not highlighted by default.  Unless you are working
 explicitly with either of these this should be ok.  If you want them to be
-highlighted you should set one or both of the following variables: >
+highlighted you should set one or both of the following variables: >vim
 
 	:let postscr_fonts=1
 	:let postscr_encodings=1
@@ -2759,7 +2759,7 @@ if they are integers then they are binary operators.  As binary and logical
 operators can be highlighted differently they have to be highlighted one way
 or the other.  By default they are treated as logical operators.  They can be
 highlighted as binary operators by defining the variable
-postscr_andornot_binary as follows: >
+postscr_andornot_binary as follows: >vim
 
 	:let postscr_andornot_binary=1
 <
@@ -2776,14 +2776,14 @@ patterns, you must set the variable "b:ptcap_type" to either "print" or
 "term", and then the 'filetype' option to ptcap.
 
 For example, to make Vim identify all files in /etc/termcaps/ as termcap
-files, add the following: >
+files, add the following: >vim
 
    :au BufNewFile,BufRead /etc/termcaps/* let b:ptcap_type = "term" |
 				       \ set filetype=ptcap
 
 If you notice highlighting errors while scrolling backwards, which
 are fixed when redrawing with CTRL-L, try setting the "ptcap_minlines"
-internal variable to a larger number: >
+internal variable to a larger number: >vim
 
    :let ptcap_minlines = 50
 
@@ -2794,10 +2794,10 @@ PROGRESS					*ft-progress-syntax*
 
 Files matching "*.w" could be Progress or cweb.  If the automatic detection
 doesn't work for you, or you don't edit cweb at all, use this in your
-startup vimrc: >
+startup vimrc: >vim
    :let filetype_w = "progress"
 The same happens for "*.i", which could be assembly, and "*.p", which could be
-Pascal.  Use this if you don't use assembly and Pascal: >
+Pascal.  Use this if you don't use assembly and Pascal: >vim
    :let filetype_i = "progress"
    :let filetype_p = "progress"
 
@@ -2806,35 +2806,35 @@ PYTHON							*ft-python-syntax*
 
 There are seven options to control Python syntax highlighting.
 
-For highlighted numbers: >
+For highlighted numbers: >vim
 	:let python_no_number_highlight = 1
 
-For highlighted builtin functions: >
+For highlighted builtin functions: >vim
 	:let python_no_builtin_highlight = 1
 
-For highlighted standard exceptions: >
+For highlighted standard exceptions: >vim
 	:let python_no_exception_highlight = 1
 
-For highlighted doctests and code inside: >
+For highlighted doctests and code inside: >vim
 	:let python_no_doctest_highlight = 1
-or >
+or >vim
 	:let python_no_doctest_code_highlight = 1
 The first option implies the second one.
 
-For highlighted trailing whitespace and mix of spaces and tabs: >
+For highlighted trailing whitespace and mix of spaces and tabs: >vim
 	:let python_space_error_highlight = 1
 
-For highlighted built-in constants distinguished from other keywords: >
+For highlighted built-in constants distinguished from other keywords: >vim
 	:let python_constant_highlight = 1
 
-If you want all possible Python highlighting: >
+If you want all possible Python highlighting: >vim
 	:let python_highlight_all = 1
 This has the same effect as setting python_space_error_highlight,
 python_constant_highlight and unsetting all the other ones.
 
 If you use Python 2 or straddling code (Python 2 and 3 compatible),
 you can enforce the use of an older syntax file with support for
-Python 2 and up to Python 3.5. >
+Python 2 and up to Python 3.5. >vim
 	:let python_use_python2_syntax = 1
 This option will exclude all modern Python 3.6 or higher features.
 
@@ -2851,13 +2851,13 @@ definition checks for the existence of three global variables to allow users
 to specify what commands are legal in their files.  The three variables can
 be set for the following effects:
 
-set to highlight commands only available in Quake: >
+set to highlight commands only available in Quake: >vim
 	:let quake_is_quake1 = 1
 
-set to highlight commands only available in Quake 2: >
+set to highlight commands only available in Quake 2: >vim
 	:let quake_is_quake2 = 1
 
-set to highlight commands only available in Quake 3 Arena: >
+set to highlight commands only available in Quake 3 Arena: >vim
 	:let quake_is_quake3 = 1
 
 Any combination of these three variables is legal, but might highlight more
@@ -2975,7 +2975,7 @@ REXX							*ft-rexx-syntax*
 
 If you notice highlighting errors while scrolling backwards, which are fixed
 when redrawing with CTRL-L, try setting the "rexx_minlines" internal variable
-to a larger number: >
+to a larger number: >vim
 	:let rexx_minlines = 50
 This will make the syntax synchronization start 50 lines before the first
 displayed line.  The default value is 10.  The disadvantage of using a larger
@@ -2984,7 +2984,7 @@ number is that redrawing can become slow.
 Vim tries to guess what type a ".r" file is.  If it can't be detected (from
 comment lines), the default is "r".  To make the default rexx add this line to
 your vimrc:							*g:filetype_r*
->
+>vim
 	:let g:filetype_r = "r"
 
 
@@ -3000,14 +3000,14 @@ RUBY							*ft-ruby-syntax*
 						*ruby_operators*
  Ruby: Operator highlighting ~
 
-Operators can be highlighted by defining "ruby_operators": >
+Operators can be highlighted by defining "ruby_operators": >vim
 
 	:let ruby_operators = 1
 <
 						*ruby_space_errors*
  Ruby: Whitespace errors ~
 
-Whitespace errors can be highlighted by defining "ruby_space_errors": >
+Whitespace errors can be highlighted by defining "ruby_space_errors": >vim
 
 	:let ruby_space_errors = 1
 <
@@ -3019,7 +3019,7 @@ spaces respectively.
 					*ruby_fold* *ruby_foldable_groups*
  Ruby: Folding ~
 
-Folding can be enabled by defining "ruby_fold": >
+Folding can be enabled by defining "ruby_fold": >vim
 
 	:let ruby_fold = 1
 <
@@ -3030,7 +3030,7 @@ filetypes.
 Default folding is rather detailed, i.e., small syntax units like "if", "do",
 "%w[]" may create corresponding fold levels.
 
-You can set "ruby_foldable_groups" to restrict which groups are foldable: >
+You can set "ruby_foldable_groups" to restrict which groups are foldable: >vim
 
 	:let ruby_foldable_groups = 'if case %'
 <
@@ -3063,7 +3063,7 @@ The value is a space-separated list of keywords: >
 By default, the "end" keyword is colorized according to the opening statement
 of the block it closes.  While useful, this feature can be expensive; if you
 experience slow redrawing (or you are on a terminal with poor color support)
-you may want to turn it off by defining the "ruby_no_expensive" variable: >
+you may want to turn it off by defining the "ruby_no_expensive" variable: >vim
 
 	:let ruby_no_expensive = 1
 <
@@ -3073,7 +3073,7 @@ In this case the same color will be used for all control keywords.
 
 If you do want this feature enabled, but notice highlighting errors while
 scrolling backwards, which are fixed when redrawing with CTRL-L, try setting
-the "ruby_minlines" variable to a value larger than 50: >
+the "ruby_minlines" variable to a value larger than 50: >vim
 
 	:let ruby_minlines = 100
 <
@@ -3084,7 +3084,7 @@ largest class or module.
  Ruby: Spellchecking strings ~
 
 Ruby syntax will perform spellchecking of strings if you define
-"ruby_spellcheck_strings": >
+"ruby_spellcheck_strings": >vim
 
 	:let ruby_spellcheck_strings = 1
 <
@@ -3105,11 +3105,11 @@ of them it's almost impossibly to cope.
 The new standard, SDL-2000, specifies that all identifiers are
 case-sensitive (which was not so before), and that all keywords can be
 used either completely lowercase or completely uppercase.  To have the
-highlighting reflect this, you can set the following variable: >
+highlighting reflect this, you can set the following variable: >vim
 	:let sdl_2000=1
 
 This also sets many new keywords.  If you want to disable the old
-keywords, which is probably a good idea, use: >
+keywords, which is probably a good idea, use: >vim
 	:let SDL_no_96=1
 
 
@@ -3120,7 +3120,7 @@ satisfied with it for my own projects.
 SED							*ft-sed-syntax*
 
 To make tabs stand out from regular blanks (accomplished by using Todo
-highlighting on the tabs), define "g:sed_highlight_tabs" by putting >
+highlighting on the tabs), define "g:sed_highlight_tabs" by putting >vim
 
 	:let g:sed_highlight_tabs = 1
 <
@@ -3132,7 +3132,7 @@ you can easily count the number of tabs in a string.
 
 GNU sed allows comments after text on the same line.  BSD sed only allows
 comments where "#" is the first character of the line.  To enforce BSD-style
-comments, i.e. mark end-of-line comments as errors, use: >
+comments, i.e. mark end-of-line comments as errors, use: >vim
 
 	:let g:sed_dialect = "bsd"
 <
@@ -3363,13 +3363,13 @@ This covers the shell named "tcsh".  It is a superset of csh.  See
 
 Tcsh does not allow \" in strings unless the "backslash_quote" shell variable
 is set.  If you want VIM to assume that no backslash quote constructs exist
-add this line to your vimrc: >
+add this line to your vimrc: >vim
 
 	:let tcsh_backslash_quote = 0
 
 If you notice highlighting errors while scrolling backwards, which are fixed
 when redrawing with CTRL-L, try setting the "tcsh_minlines" internal variable
-to a larger number: >
+to a larger number: >vim
 
 	:let tcsh_minlines = 1000
 
@@ -3454,7 +3454,7 @@ texMathZone.
 					*tex-slow* *tex-sync*
  Tex: Slow Syntax Highlighting? ~
 
-If you have a slow computer, you may wish to reduce the values for >
+If you have a slow computer, you may wish to reduce the values for >vim
 	:syn sync maxlines=200
 	:syn sync minlines=50
 (especially the latter).  If your computer is fast, you may wish to
@@ -3466,7 +3466,7 @@ Another cause of slow highlighting is due to syntax-driven folding; see
 
 					*g:tex_fast*
 
-Finally, if syntax highlighting is still too slow, you may set >
+Finally, if syntax highlighting is still too slow, you may set >vim
 
 	:let g:tex_fast= ""
 
@@ -3541,7 +3541,7 @@ has a starred form (ie. eqnarray*).
 One may use "\makeatletter" in `*.tex` files, thereby making the use of "@" in
 commands available.  However, since the `*.tex` file doesn't have one of the
 following suffices: sty cls clo dtx ltx, the syntax highlighting will flag
-such use of @ as an error.  To solve this: >
+such use of @ as an error.  To solve this: >vim
 
 	:let b:tex_stylish = 1
 	:set ft=tex
@@ -3734,7 +3734,7 @@ The syntax of XF86Config file differs in XFree86 v3.x and v4.x.  Both
 variants are supported.  Automatic detection is used, but is far from perfect.
 You may need to specify the version manually.  Set the variable
 xf86conf_xfree86_version to 3 or 4 according to your XFree86 version in
-your vimrc.  Example: >
+your vimrc.  Example: >vim
 	:let xf86conf_xfree86_version=3
 When using a mix of versions, set the b:xf86conf_xfree86_version variable.
 
@@ -3746,13 +3746,13 @@ highlighted.
 XML							*ft-xml-syntax*
 
 Xml namespaces are highlighted by default.  This can be inhibited by
-setting a global variable: >
+setting a global variable: >vim
 
 	:let g:xml_namespace_transparent=1
 <
 							*xml-folding*
 The xml syntax file provides syntax |folding| (see |:syn-fold|) between
-start and end tags.  This can be turned on by >
+start and end tags.  This can be turned on by >vim
 
 	:let g:xml_syntax_folding = 1
 	:set foldmethod=syntax
@@ -3783,7 +3783,7 @@ This turns the right button into a pipette and the left button into a pen.
 It will work with XPM files that have one character per pixel only and you
 must not click outside of the pixel strings, but feel free to improve it.
 
-It will look much better with a font in a quadratic cell size, e.g. for X: >
+It will look much better with a font in a quadratic cell size, e.g. for X: >vim
 	:set guifont=-*-clean-medium-r-*-*-8-*-*-*-*-80-*
 
 
@@ -3815,7 +3815,7 @@ difference defined in the syntax file.
 
 ZSH							       *ft-zsh-syntax*
 
-The syntax script for zsh allows for syntax-based folding: >
+The syntax script for zsh allows for syntax-based folding: >vim
 
 	:let g:zsh_fold_enable = 1
 
@@ -3876,10 +3876,10 @@ DEFINING CASE						*:syn-case* *E390*
 >
 	:sy[ntax] case [match | ignore]
 <
-	This defines if the following ":syntax" commands will work with
+	This defines if the following `:syntax` commands will work with
 	matching case, when using "match", or with ignoring case, when using
 	"ignore".  Note that any items before this are not affected, and all
-	items until the next `:syntax case" command are affected.
+	items until the next `:syntax case` command are affected.
 
 >
 	:sy[ntax] case
@@ -3949,7 +3949,7 @@ SYNTAX ISKEYWORD SETTING				*:syn-iskeyword*
 			buffer-local 'iskeyword' setting is used.
 	{option}	Set the syntax 'iskeyword' option to a new value.
 
-	Example: >
+	Example: >vim
   :syntax iskeyword @,48-57,192-255,$,_
 <
 	This would set the syntax specific iskeyword option to include all
@@ -4012,7 +4012,7 @@ DEFINING KEYWORDS					*:syn-keyword*
 	The same keyword can be defined multiple times, when its containment
 	differs.  For example, you can define the keyword once not contained
 	and use one highlight group, and once contained, and use a different
-	highlight group.  Example: >
+	highlight group.  Example: >vim
   :syn keyword vimCommand tag
   :syn keyword vimSetting contained tag
 <	When finding "tag" outside of any syntax item, the "vimCommand"
@@ -4047,7 +4047,7 @@ DEFINING MATCHES					*:syn-match*
 				Vim starts searching for the pattern.  You
 				need to make sure syncing takes care of this.
 
-	Example (match a character constant): >
+	Example (match a character constant): >vim
   :syntax match Character /'.'/hs=s+1,he=e-1
 <
 
@@ -4124,12 +4124,12 @@ DEFINING REGIONS	*:syn-region* *:syn-start* *:syn-skip* *:syn-end*
 
 	Note: The decision to start a region is only based on a matching start
 	pattern.  There is no check for a matching end pattern.  This does NOT
-	work: >
+	work: >vim
 		:syn region First  start="("  end=":"
 		:syn region Second start="("  end=";"
 <	The Second always matches before the First (last defined pattern has
 	higher priority).  The Second region then continues until the next
-	';', no matter if there is a ':' before it.  Using a match does work: >
+	';', no matter if there is a ':' before it.  Using a match does work: >vim
 		:syn match First  "(\_.\{-}:"
 		:syn match Second "(\_.\{-};"
 <	This pattern matches any character or line break with "\_." and
@@ -4148,7 +4148,7 @@ DEFINING REGIONS	*:syn-region* *:syn-start* *:syn-skip* *:syn-end*
 	of an end pattern of the outer region also end any contained item.
 	This makes it impossible to nest the same region, but allows for
 	contained items to highlight parts of the end pattern, without causing
-	that to skip the match with the end pattern.  Example: >
+	that to skip the match with the end pattern.  Example: >vim
   :syn match  vimComment +"[^"]\+$+
   :syn region vimCommand start="set" end="$" contains=vimComment keepend
 <	The "keepend" makes the vimCommand always end at the end of the line,
@@ -4164,7 +4164,7 @@ DEFINING REGIONS	*:syn-region* *:syn-start* *:syn-skip* *:syn-end*
 	"keepend", the "keepend" is ignored and the containing region will be
 	extended.
 	This can be used to have some contained items extend a region while
-	others don't.  Example: >
+	others don't.  Example: >vim
 
    :syn region htmlRef start=+<a>+ end=+</a>+ keepend contains=htmlItem,htmlScript
    :syn match htmlItem +<[^>]*>+ contained
@@ -4174,7 +4174,7 @@ DEFINING REGIONS	*:syn-region* *:syn-start* *:syn-skip* *:syn-end*
 	further, it is only used to highlight the <> items.  The htmlScript
 	item does extend the htmlRef item.
 
-	Another example: >
+	Another example: >vim
    :syn region xmlFold start="<a>" end="</a>" fold transparent keepend extend
 <	This defines a region with "keepend", so that its end cannot be
 	changed by contained items, like when the "</a>" is matched to
@@ -4214,7 +4214,7 @@ DEFINING REGIONS	*:syn-region* *:syn-start* *:syn-skip* *:syn-end*
 	match that is highlighted with "matchgroup".
 
 	Here is an example, which highlights three levels of parentheses in
-	different colors: >
+	different colors: >vim
    :sy region par1 matchgroup=par1 start=/(/ end=/)/ contains=par2
    :sy region par2 matchgroup=par2 start=/(/ end=/)/ contains=par3 contained
    :sy region par3 matchgroup=par3 start=/(/ end=/)/ contains=par1 contained
@@ -4278,7 +4278,7 @@ The "cchar" argument defines the character shown in place of the item
 when it is concealed (setting "cchar" only makes sense when the conceal
 argument is given.) If "cchar" is not set then the default conceal
 character defined in the 'listchars' option is used.  The character cannot be
-a control character such as Tab.  Example: >
+a control character such as Tab.  Example: >vim
    :syntax match Entity "&amp;" conceal cchar=&
 See |hl-Conceal| for highlighting.
 
@@ -4387,7 +4387,7 @@ line break.
 fold							*:syn-fold*
 
 The "fold" argument makes the fold level increase by one for this item.
-Example: >
+Example: >vim
    :syn region myFold start="{" end="}" transparent fold
    :syn sync fromstart
    :set foldmethod=syntax
@@ -4436,7 +4436,7 @@ The matching will be done at moment the syntax command is executed.  Groups
 that are defined later will not be matched.  Also, if the current syntax
 command defines a new group, it is not matched.  Be careful: When putting
 syntax commands in a file you can't rely on groups NOT being defined, because
-the file may have been sourced before, and ":syn clear` doesn't remove the
+the file may have been sourced before, and `:syn clear` doesn't remove the
 group names.
 
 The contained groups will also match in the start and end patterns of a
@@ -4464,7 +4464,7 @@ The {group-name},... can be used just like for "contains", as explained above.
 This is useful when adding a syntax item afterwards.  An item can be told to
 be included inside an already existing item, without changing the definition
 of that item.  For example, to highlight a word in a C comment after loading
-the C syntax: >
+the C syntax: >vim
 	:syn keyword myword HELP containedin=cComment contained
 Note that "contained" is also used, to avoid that the item matches at the top
 level.
@@ -4486,7 +4486,7 @@ tried for a match, after the match or region ends.  If none of the groups have
 a match, highlighting continues normally.  If there is a match, this group
 will be used, even when it is not mentioned in the "contains" field of the
 current group.  This is like giving the mentioned group priority over all
-other groups.  Example: >
+other groups.  Example: >vim
    :syntax match  ccFoobar  "Foo.\{-}Bar"  contains=ccFoo
    :syntax match  ccFoo     "Foo"	    contained nextgroup=ccFiller
    :syntax region ccFiller  start="."  matchgroup=ccBar  end="Bar"  contained
@@ -4544,9 +4544,9 @@ IMPLICIT CONCEAL					*:syn-conceal-implicit*
 >
 	:sy[ntax] conceal [on|off]
 <
-	This defines if the following ":syntax" commands will define keywords,
+	This defines if the following `:syntax` commands will define keywords,
 	matches or regions with the "conceal" flag set.  After ":syn conceal
-	on", all subsequent `:syn keyword", ":syn match" or ":syn region`
+	on", all subsequent `:syn keyword`, `:syn match` or `:syn region`
 	defined will have the "conceal" flag set implicitly. ":syn conceal
 	off" returns to the normal state where the "conceal" flag must be
 	given explicitly.
@@ -4560,7 +4560,7 @@ IMPLICIT CONCEAL					*:syn-conceal-implicit*
 8. Syntax patterns				*:syn-pattern* *E401* *E402*
 
 In the syntax commands, a pattern must be surrounded by two identical
-characters.  This is like it works for the ":s" command.  The most common to
+characters.  This is like it works for the `:s` command.  The most common to
 use is the double quote.  But if the pattern contains a double quote, you can
 use another character that is not used in the pattern.  Examples: >
   :syntax region Comment  start="/\*"  end="\*/"
@@ -4617,7 +4617,7 @@ region item start	yes	-	yes	-	yes	-	yes
 region item skip	-	yes	-	-	-	-	yes
 region item end		-	yes	-	yes	-	yes	yes
 
-Offsets can be concatenated, with a ',' in between.  Example: >
+Offsets can be concatenated, with a ',' in between.  Example: >vim
   :syn match String  /"[^"]*"/hs=s+1,he=e-1
 < >
     some "string" text
@@ -4660,7 +4660,7 @@ be present, but is not considered part of the match.  An offset of "lc=n" will
 cause Vim to step back n columns before attempting the pattern match, allowing
 characters which have already been matched in previous patterns to also be
 used as leading context for this match.  This can be used, for instance, to
-specify that an "escaping" character must not precede the match: >
+specify that an "escaping" character must not precede the match: >vim
 
   :syn match ZNoBackslash "[^\\]z"ms=s+1
   :syn match WNoBackslash "[^\\]w"lc=1
@@ -4716,14 +4716,14 @@ sub-expression.  A common example is the "here" document in Perl and many Unix
 shells.  This effect can be achieved with the "\z" special regular expression
 items, which marks a sub-expression as "external", in the sense that it can be
 referenced from outside the pattern in which it is defined.  The here-document
-example, for instance, can be done like this: >
+example, for instance, can be done like this: >vim
   :syn region hereDoc start="<<\z(\I\i*\)" end="^\z1$"
 
 As can be seen here, the \z actually does double duty.  In the start pattern,
 it marks the "\(\I\i*\)" sub-expression as external; in the end pattern, it
 changes the \z1 back-reference into an external reference referring to the
 first external sub-expression in the start pattern.  External references can
-also be used in skip patterns: >
+also be used in skip patterns: >vim
   :syn region foo start="start \z(\I\i*\)" skip="not end \z1" end="end \z1"
 
 Note that normal and external sub-expressions are completely orthogonal and
@@ -4759,13 +4759,13 @@ A cluster so defined may be referred to in a contains=..., containedin=...,
 nextgroup=..., add=... or remove=... list with a "@" prefix.  You can also use
 this notation to implicitly declare a cluster before specifying its contents.
 
-Example: >
+Example: >vim
    :syntax match Thing "# [^#]\+ #" contains=@ThingMembers
    :syntax cluster ThingMembers contains=ThingMember1,ThingMember2
 
 As the previous example suggests, modifications to a cluster are effectively
 retroactive; the membership of the cluster is checked at the last minute, so
-to speak: >
+to speak: >vim
    :syntax keyword A aaa
    :syntax keyword B bbb
    :syntax cluster AandB contains=A
@@ -4793,7 +4793,7 @@ two different ways:
 
 	- If top-level syntax items in the included syntax file are to be
 	  allowed at the top level in the including syntax, you can simply use
-	  the |:runtime| command: >
+	  the |:runtime| command: >vim
 
   " In cpp.vim:
   :runtime! syntax/c.vim
@@ -4801,14 +4801,14 @@ two different ways:
 
 <	- If top-level syntax items in the included syntax file are to be
 	  contained within a region in the including syntax, you can use the
-	  `:syntax include" command:
+	  `:syntax include` command:
 
 :sy[ntax] include [@{grouplist-name}] {file-name}
 
 	  All syntax items declared in the included file will have the
 	  "contained" flag added.  In addition, if a group list is specified,
 	  all top-level syntax items in the included file will be added to
-	  that list. >
+	  that list. >vim
 
    " In perl.vim:
    :syntax include @Pod <script>:p:h/pod.vim
@@ -4820,7 +4820,7 @@ two different ways:
 	  All matching files are loaded.  Using a relative path is
 	  recommended, because it allows a user to replace the included file
 	  with their own version, without replacing the file that does the
-	  ":syn include`.
+	  `:syn include`.
 
 						*E847*
 The maximum number of includes is 999.
@@ -4856,7 +4856,7 @@ lines before it's correct, or when it's not possible to use syncing.
 If the "maxlines={N}" argument is given, the number of lines that are searched
 for a comment or syncing pattern is restricted to N lines backwards (after
 adding "minlines").  This is useful if you have few things to sync on and a
-slow machine.  Example: >
+slow machine.  Example: >vim
    :syntax sync maxlines=500 ccomment
 <
 						*:syn-sync-linebreaks*
@@ -4864,7 +4864,7 @@ When using a pattern that matches multiple lines, a change in one line may
 cause a pattern to no longer match in a previous line.  This means has to
 start above where the change was made.  How many lines can be specified with
 the "linebreaks" argument.  For example, when a pattern may include one line
-break use this: >
+break use this: >vim
    :syntax sync linebreaks=1
 The result is that redrawing always starts at least one line before where a
 change was made.  The default value for "linebreaks" is zero.  Usually the
@@ -4872,7 +4872,7 @@ value for "minlines" is bigger than "linebreaks".
 
 
 First syncing method:			*:syn-sync-first*
->
+>vim
    :syntax sync fromstart
 
 The file will be parsed from the start.  This makes syntax highlighting
@@ -4887,13 +4887,13 @@ Using "fromstart" is equivalent to using "minlines" with a very large number.
 Second syncing method:			*:syn-sync-second* *:syn-sync-ccomment*
 
 For the second method, only the "ccomment" argument needs to be given.
-Example: >
+Example: >vim
    :syntax sync ccomment
 
 When Vim finds that the line where displaying starts is inside a C-style
 comment, the last region syntax item with the group-name "Comment" will be
 used.  This requires that there is a region with the group-name "Comment"!
-An alternate group name can be specified, for example: >
+An alternate group name can be specified, for example: >vim
    :syntax sync ccomment javaComment
 This means that the last item specified with "syn region javaComment" will be
 used for the detected C comment region.  This only works properly if that
@@ -4916,7 +4916,7 @@ Third syncing method:				*:syn-sync-third*
 For the third method, only the "minlines={N}" argument needs to be given.
 Vim will subtract {N} from the line number and start parsing there.  This
 means {N} extra lines need to be parsed, which makes this method a bit slower.
-Example: >
+Example: >vim
    :syntax sync minlines=50
 
 "lines" is equivalent to "minlines" (used by older versions).
@@ -5009,10 +5009,10 @@ faster.]
 
 If the "maxlines={N}" argument is given too, the number of lines that are
 searched for a match is restricted to N.  This is useful if you have very
-few things to sync on and a slow machine.  Example: >
+few things to sync on and a slow machine.  Example: >vim
    :syntax sync maxlines=100
 
-You can clear all sync settings with: >
+You can clear all sync settings with: >vim
    :syntax sync clear
 
 You can clear specific sync patterns with: >
@@ -5033,9 +5033,9 @@ To list the syntax groups in one cluster: *E392* >
 
     :sy[ntax] list @{cluster-name}
 
-See above for other arguments for the ":syntax" command.
+See above for other arguments for the `:syntax` command.
 
-Note that the ":syntax" command can be abbreviated to ":sy", although ":syn"
+Note that the `:syntax` command can be abbreviated to `:sy`, although `:syn`
 is mostly used, because it looks better.
 
 ==============================================================================
@@ -5058,7 +5058,7 @@ colorscheme.
 
 :colo[rscheme]						*:colo*
 			Output the name of the currently active color scheme.
-			This is basically the same as >
+			This is basically the same as >vim
 				:echo g:colors_name
 <			In case g:colors_name has not been defined :colo will
 			output "default".
@@ -5072,7 +5072,7 @@ colorscheme.
 			"start" and then under "opt".
 
 			Doesn't work recursively, thus you can't use
-			":colorscheme" in a color scheme script.
+			`:colorscheme` in a color scheme script.
 
 			To customize a color scheme use another name, e.g.
 			"~/.config/nvim/colors/mine.vim", and use `:runtime` to
@@ -5084,7 +5084,7 @@ colorscheme.
 			|ColorSchemePre| autocommand event is triggered.
 			After the color scheme has been loaded the
 			|ColorScheme| autocommand event is triggered.
-			For info about writing a color scheme file: >
+			For info about writing a color scheme file: >vim
 				:edit $VIMRUNTIME/colors/README.txt
 
 :hi[ghlight]
@@ -5120,7 +5120,7 @@ values.  The value "NONE" can be used to switch the value off or go back to
 the default value.
 
 A simple way to change colors is with the |:colorscheme| command.  This loads
-a file with ":highlight" commands such as this: >
+a file with `:highlight` commands such as this: >
 
    :hi Comment	gui=bold
 
@@ -5136,7 +5136,7 @@ also tell where it was last set.  Example: >
 	Comment        xxx ctermfg=4 guifg=Blue
 	   Last set from /home/mool/vim/vim7/runtime/syntax/syncolor.vim
 <
-When `:hi clear" is used then the script where this command is used will be
+When `:hi clear` is used then the script where this command is used will be
 mentioned for the default values.  See |:verbose-cmd| for more information.
 
 					*highlight-args* *E416* *E417* *E423*
@@ -5255,7 +5255,7 @@ ctermbg={color-nr}				*ctermbg*
 							*:hi-normal-cterm*
 	When setting the "ctermfg" or "ctermbg" colors for the Normal group,
 	these will become the colors used for the non-highlighted text.
-	Example: >
+	Example: >vim
 		:highlight Normal ctermfg=grey ctermbg=darkblue
 <	When setting the "ctermbg" color for the Normal group, the
 	'background' option will be adjusted automatically, under the
@@ -5274,7 +5274,7 @@ ctermbg={color-nr}				*ctermbg*
 	When Vim knows the normal foreground and background colors, "fg" and
 	"bg" can be used as color names.  This only works after setting the
 	colors for the Normal group and for the MS-Windows console.  Example,
-	for reverse video: >
+	for reverse video: >vim
 	    :highlight Visual ctermfg=bg ctermbg=fg
 <	Note that the colors are used that are valid at the moment this
 	command are given.  If the Normal group colors are changed later, the
@@ -5308,7 +5308,7 @@ font={font-name}					*highlight-font*
 	occur.
 	To use a font name with an embedded space or other special character,
 	put it in single quotes.  The single quote cannot be used then.
-	Example: >
+	Example: >vim
 	    :hi comment font='Monospace 10'
 
 guifg={color-name}					*guifg*
@@ -5328,7 +5328,7 @@ guisp={color-name}					*guisp*
 
 	To use a color name with an embedded space or other special character,
 	put it in single quotes.  The single quote cannot be used then.
-	Example: >
+	Example: >vim
 	    :hi comment guifg='salmon pink'
 <
 							*gui-colors*
@@ -5363,7 +5363,7 @@ guisp={color-name}					*guisp*
 	- "gg" is the Green value
 	- "bb" is the Blue value
 
-	All values are hexadecimal, range from "00" to "ff".  Examples: >
+	All values are hexadecimal, range from "00" to "ff".  Examples: >vim
 	    :highlight Comment guifg=#11f0c3 guibg=#ff00ff
 <
 blend={integer}					*highlight-blend* *opacity*
@@ -5376,7 +5376,7 @@ blend={integer}					*highlight-blend* *opacity*
 					*highlight-groups* *highlight-default*
 These are the builtin highlighting groups.  Note that the highlighting depends
 on the value of 'background'.  You can see the current settings with the
-":highlight" command.
+`:highlight` command.
 ColorColumn						*hl-ColorColumn*
 		Used for the columns set with 'colorcolumn'.
 Conceal							*hl-Conceal*
@@ -5436,11 +5436,11 @@ SignColumn						*hl-SignColumn*
 		Column where |signs| are displayed.
 IncSearch						*hl-IncSearch*
 		'incsearch' highlighting; also used for the text replaced with
-		":s///c".
+		`:s///c`.
 Substitute						*hl-Substitute*
 		|:substitute| replacement text highlighting.
 LineNr							*hl-LineNr*
-		Line number for ":number" and ":#" commands, and when 'number'
+		Line number for `:number` and ":#" commands, and when 'number'
 		or 'relativenumber' option is set.
 LineNrAbove						*hl-LineNrAbove*
 		Line number for when the 'relativenumber'
@@ -5576,7 +5576,7 @@ TabLineSel						*hl-TabLineSel*
 		Tabpages line, active tabpage label.
 		Combined with |hl-TabLineFill|.
 Title							*hl-Title*
-		Titles for output from ":set all", ":autocmd" etc.
+		Titles for output from `:set all`, `:autocmd` etc.
 Visual							*hl-Visual*
 		Visual mode selection.
 VisualNOS						*hl-VisualNOS*
@@ -5632,10 +5632,10 @@ To remove a link:
 Notes:							*E414*
 - If the {from-group} and/or {to-group} doesn't exist, it is created.  You
   don't get an error message for a non-existing group.
-- As soon as you use a ":highlight" command for a linked group, the link is
+- As soon as you use a `:highlight` command for a linked group, the link is
   removed.
 - If there are already highlight settings for the {from-group}, the link is
-  not made, unless the '!' is given.  For a ":highlight link` command in a
+  not made, unless the '!' is given.  For a `:highlight link` command in a
   sourced file, you don't get an error message.  This can be used to skip
   links for groups that already have settings.
 
@@ -5645,9 +5645,9 @@ group.  If highlighting has already been specified for the group the command
 will be ignored.  Also when there is an existing link.
 
 Using [default] is especially useful to overrule the highlighting of a
-specific syntax file.  For example, the C syntax file contains: >
+specific syntax file.  For example, the C syntax file contains: >vim
 	:highlight default link cComment Comment
-If you like Question highlighting for C comments, put this in your vimrc file: >
+If you like Question highlighting for C comments, put this in your vimrc file: >vim
 	:highlight link cComment Question
 Without the "default" in the C syntax file, the highlighting would be
 overruled when the syntax file is loaded.
@@ -5662,7 +5662,7 @@ another color scheme, put a command like this in the
 15. Cleaning up						*:syn-clear* *E391*
 
 If you want to clear the syntax stuff for the current buffer, you can use this
-command: >
+command: >vim
   :syntax clear
 
 This command should be used when you want to switch off syntax highlighting,
@@ -5682,17 +5682,17 @@ This sets {grouplist-name}'s contents to an empty list.
 
 						*:syntax-off* *:syn-off*
 If you want to disable syntax highlighting for all buffers, you need to remove
-the autocommands that load the syntax files: >
+the autocommands that load the syntax files: >vim
   :syntax off
 
-What this command actually does, is executing the command >
+What this command actually does, is executing the command >vim
   :source $VIMRUNTIME/syntax/nosyntax.vim
 See the "nosyntax.vim" file for details.  Note that for this to work
 $VIMRUNTIME must be valid.  See |$VIMRUNTIME|.
 
 						*:syntax-reset* *:syn-reset*
 If you have changed the colors and messed them up, use this command to get the
-defaults back: >
+defaults back: >vim
 
   :syntax reset
 
@@ -5749,7 +5749,7 @@ And put these lines in your vimrc: >
 
 							*colortest.vim*
 To test your color setup, a file has been included in the Vim distribution.
-To use it, execute this command: >
+To use it, execute this command: >vim
    :runtime syntax/colortest.vim
 
 Nvim uses 256-color and |true-color| terminal capabilities wherever possible.
@@ -5784,7 +5784,7 @@ it took to match them against the text.
 			Set all the counters to zero, restart measuring.
 
 :synti[me] report
-			Show the syntax items used since `:syntime on" in the
+			Show the syntax items used since `:syntime on` in the
 			current window.  Use a wider display to see more of
 			the output.
 

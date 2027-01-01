@@ -16,7 +16,7 @@ manual.
 1. Key mapping				*keybind* *key-mapping* *mapping*
 
 Key mapping is used to change the meaning of typed keys.  The most common use
-is to define a sequence of commands for a function key.  Example: >
+is to define a sequence of commands for a function key.  Example: >vim
 
 	:map <F2> a<C-R>=strftime("%c")<CR><Esc>
 
@@ -132,7 +132,7 @@ Command			Modes ~
 :tma[p]			|mapmode-t|
 
 			List all key mappings for the modes where the map
-			command applies.  Note that ":map" and ":map!" are
+			command applies.  Note that `:map` and `:map!` are
 			used most often, because they include the other modes.
 
 Command			Modes ~
@@ -158,7 +158,7 @@ restore the current mappings.
 
 							*map-ambiguous*
 When two mappings start with the same sequence of characters, they are
-ambiguous.  Example: >
+ambiguous.  Example: >vim
 	:imap aa foo
 	:imap aaa bar
 When Vim has read "aa", it will need to get another character to be able to
@@ -169,7 +169,7 @@ type "a", then "bar" will get inserted.
 
 Trailing white space ~
 							*map-trailing-white*
-This unmap command does NOT work: >
+This unmap command does NOT work: >vim
 	:map @@ foo
 	:unmap @@ | print
 
@@ -195,13 +195,13 @@ command, before any other arguments.
 					*:map-local* *:map-<buffer>* *:map-buffer*
 					*E224* *E225*
 If the first argument to one of these commands is "<buffer>" the mapping will
-be effective in the current buffer only.  Example: >
+be effective in the current buffer only.  Example: >vim
 	:map <buffer>  ,w  /[.,;]<CR>
-Then you can map ",w" to something else in another buffer: >
+Then you can map ",w" to something else in another buffer: >vim
 	:map <buffer>  ,w  /[#&!]<CR>
 The local buffer mappings are used before the global ones.  See <nowait> below
 to make a short local mapping take effect when a longer global one exists.
-The "<buffer>" argument can also be used to clear mappings: >
+The "<buffer>" argument can also be used to clear mappings: >vim
 	:unmap <buffer> ,w
 	:mapclear <buffer>
 Local mappings are also cleared when a buffer is deleted, but not when it is
@@ -224,11 +224,11 @@ before any partial matches.  This works when:
 
 						*:map-<silent>* *:map-silent*
 To define a mapping which will not be echoed on the command line, add
-"<silent>" as the first argument.  Example: >
+"<silent>" as the first argument.  Example: >vim
 	:map <silent> ,h /Header<CR>
 The search string will not be echoed when using this mapping.  Messages from
 the executed command are still given though.  To shut them up too, add a
-":silent" in the executed command: >
+`:silent` in the executed command: >vim
 	:map <silent> ,h :exe ":silent normal /Header\r"<CR>
 Note that the effect of a command might also be silenced, e.g., when the
 mapping selects another entry for command line completion it won't be
@@ -244,18 +244,18 @@ in the {rhs} using mappings that were defined local to a script, starting with
 "<SID>".  This can be used to avoid that mappings from outside a script
 interfere (e.g., when CTRL-V is remapped in mswin.vim), but do use other
 mappings defined in the script.
-Note: ":map <script>" and ":noremap <script>" do the same thing.  The
-"<script>" overrules the command name.  Using ":noremap <script>" is
+Note: `:map <script>` and `:noremap <script>` do the same thing.  The
+"<script>" overrules the command name.  Using `:noremap <script>` is
 preferred, because it's clearer that remapping is (mostly) disabled.
 
 				*:map-<unique>* *:map-unique* *E226* *E227*
 If the first argument to one of these commands is "<unique>" and it is used to
 define a new mapping or abbreviation, the command will fail if the mapping or
-abbreviation already exists.  Example: >
+abbreviation already exists.  Example: >vim
 	:map <unique> ,w  /[#&!]<CR>
 When defining a local mapping, there will also be a check if a global map
 already exists which is equal.
-Example of what will fail: >
+Example of what will fail: >vim
 	:map ,w  /[#&!]<CR>
 	:map <buffer> <unique> ,w  /[.,;]<CR>
 If you want to map a key and then have it do what it was originally mapped to,
@@ -264,7 +264,7 @@ have a look at |maparg()|.
 						*:map-<expr>* *:map-expression*
 If the first argument to one of these commands is "<expr>" and it is used to
 define a new mapping or abbreviation, the argument is an expression.  The
-expression is evaluated to obtain the {rhs} that is used.  Example: >
+expression is evaluated to obtain the {rhs} that is used.  Example: >vim
 	:inoremap <expr> . <SID>InsertDot()
 The result of the s:InsertDot() function will be inserted.  It could check the
 text before the cursor and start omni completion when some condition is met.
@@ -454,13 +454,13 @@ COMMANDS				Insert	Command-line	Lang-Arg ~
 
 The original Vi did not have separate mappings for
 Normal/Visual/Operator-pending mode and for Insert/Command-line mode.
-Therefore the ":map" and ":map!" commands enter and display mappings for
-several modes.  In Vim you can use the ":nmap", ":vmap", ":omap", ":cmap" and
-":imap" commands to enter mappings for each mode separately.
+Therefore the `:map` and `:map!` commands enter and display mappings for
+several modes.  In Vim you can use the `:nmap`, `:vmap`, `:omap`, `:cmap` and
+`:imap` commands to enter mappings for each mode separately.
 
 							*omap-info*
 Operator-pending mappings can be used to define a movement command that can be
-used with any operator.  Simple example: >
+used with any operator.  Simple example: >vim
 	:omap { w
 makes "y{" work like "yw" and "d{" like "dw".
 
@@ -483,7 +483,7 @@ Likewise for a mapping for Visual and Operator-pending mode or Normal and
 Operator-pending mode.
 
 						*language-mapping*
-":lmap" defines a mapping that applies to:
+`:lmap` defines a mapping that applies to:
 - Insert mode
 - Command-line mode
 - when entering a search pattern
@@ -525,7 +525,7 @@ When listing mappings the characters in the first two columns are:
 	o	Operator-pending
 	!	Insert and Command-line
 	i	Insert
-	l	":lmap" mappings for Insert, Command-line and Lang-Arg
+	l	`:lmap` mappings for Insert, Command-line and Lang-Arg
 	c	Command-line
 	t	Terminal-Job
 
@@ -597,14 +597,14 @@ have to type CTRL-V two times).  Unfortunately, you cannot do this in a vimrc
 file.
 
 An easier way to get a mapping that doesn't produce anything, is to use
-"<Nop>" |<Nop>| for the {rhs}.  For example, to disable function key 8: >
+"<Nop>" |<Nop>| for the {rhs}.  For example, to disable function key 8: >vim
 	:map  <F8>  <Nop>
 	:map! <F8>  <Nop>
 <
 							*map-multibyte*
 It is possible to map multibyte characters, but only the whole character.  You
 cannot map the first byte only.  This was done to prevent problems in this
-scenario: >
+scenario: >vim
 	:set encoding=latin1
 	:imap <M-C> foo
 	:set encoding=utf-8
@@ -633,7 +633,7 @@ mappings.
 					*<LocalLeader>* *maplocalleader*
 <LocalLeader> is just like <Leader>, except that it uses "maplocalleader"
 instead of "mapleader".  <LocalLeader> is to be used for mappings which are
-local to a buffer.  Example: >
+local to a buffer.  Example: >vim
       :map <buffer> <LocalLeader>A  oanother line<Esc>
 <
 In a global plugin <Leader> should be used and in a filetype plugin
@@ -697,7 +697,7 @@ illogical when compared to other commands.
 						*map_return* *map-return*
 When you have a mapping that contains an Ex command, you need to put a line
 terminator after it to have it executed.  The use of <CR> is recommended for
-this (see |<>|).  Example: >
+this (see |<>|).  Example: >vim
    :map  _ls  :!ls -l %:S<CR>:echo "the end"<CR>
 
 To avoid mapping of the characters you type in insert or Command-line mode,
@@ -730,7 +730,7 @@ suggestions:
   useful in scripts. |mapleader|
 
 See the file "index" for keys that are not used and thus can be mapped without
-losing any builtin function.  You can also use `:help {key}^D" to find out if
+losing any builtin function.  You can also use `:help {key}^D` to find out if
 a key is used for some command.  ({key} is the specific key you want to find
 out about, ^D is CTRL-D).
 
@@ -748,10 +748,10 @@ A few examples (as you type them: for "<CR>" you type four characters). >
 Multiplying a count
 
 When you type a count before triggering a mapping, it's like the count was
-typed before the {lhs}.  For example, with this mapping: >
+typed before the {lhs}.  For example, with this mapping: >vim
    :map <F4>  3w
 Typing 2<F4> will result in "23w".  Thus not moving 2 * 3 words but 23 words.
-If you want to multiply counts use the expression register: >
+If you want to multiply counts use the expression register: >vim
    :map <F4>  @='3w'<CR>
 The part between quotes is the expression being executed. |@=|
 
@@ -801,7 +801,7 @@ mapping fails.  There are two actions needed to avoid this problem:
   the actual keys, not the literal text.
 
 Another solution is to use the actual key code in the mapping for the second
-special key: >
+special key: >vim
 	:map <F1><Esc>OP :echo "yes"<CR>
 Don't type a real <Esc>, Vim will recognize the key code and replace it with
 <F1> anyway.
@@ -815,19 +815,19 @@ only problem is that the only way to stop this is by causing an error.  The
 macros to solve a maze uses this, look there for an example.  There is one
 exception: If the {rhs} starts with {lhs}, the first character is not mapped
 again (this is Vi compatible).
-For example: >
+For example: >vim
    :map ab abcd
 will execute the "a" command and insert "bcd" in the text.  The "ab" in the
 {rhs} will not be mapped again.
 
 If you want to exchange the meaning of two keys you should use the :noremap
-command.  For example: >
+command.  For example: >vim
    :noremap k j
    :noremap j k
 This will exchange the cursor up and down commands.
 
 With the normal :map command mapping takes place until the text is found not
-to be a part of a {lhs}.  For example, if you use: >
+to be a part of a {lhs}.  For example, if you use: >vim
    :map x y
    :map y x
 Vim will replace x with y, and then y with x, etc.  When this has happened
@@ -868,7 +868,7 @@ Note that mapping <M-a> actually is for using the Alt key.  That can be
 confusing!  It cannot be changed, it would not be backwards compatible.
 
 For the Meta modifier the "T" character is used.  For example, to map Meta-b
-in Insert mode: >
+in Insert mode: >vim
 	:imap <T-b> terrible
 
 1.12 MAPPING SUPER-KEYS or COMMAND-KEYS		*:map-super-keys* *:map-cmd-key*
@@ -876,7 +876,7 @@ in Insert mode: >
 The Super / Command modifier is available if the terminal or GUI supports it.
 The character "D" is used for the Super / Command modifier.
 
-For example, to map Command-b in Insert mode: >
+For example, to map Command-b in Insert mode: >vim
 	:imap <D-b> barritone
 
 1.13 MAPPING AN OPERATOR				*:map-operator*
@@ -1062,13 +1062,13 @@ Examples: ({CURSOR} is where you type a non-keyword character) >
 - " foobar{CURSOR}" is not expanded
 - "barfoo{CURSOR}" is not expanded
 
->
+>vim
    :ab #i #include
 <
 - "#i{CURSOR}" is expanded to "#include"
 - ">#i{CURSOR}" is not expanded
 
->
+>vim
    :ab ;; <endofline>
 <
 - "test;;" is not expanded
@@ -1083,7 +1083,7 @@ To avoid the abbreviation in Command-line mode: Type CTRL-V twice somewhere in
 the abbreviation to avoid it to be replaced.  A CTRL-V in front of a normal
 character is mostly ignored otherwise.
 
-It is possible to move the cursor after an abbreviation: >
+It is possible to move the cursor after an abbreviation: >vim
    :iab if if ()<Left>
 
 You can even do more complicated things.  For example, to consume the space
@@ -1096,12 +1096,12 @@ typed after an abbreviation: >
 
 There are no default abbreviations.
 
-Abbreviations are never recursive.  You can use ":ab f f-o-o" without any
+Abbreviations are never recursive.  You can use `:ab f f-o-o` without any
 problem.  But abbreviations can be mapped.
 
 				*:abbreviate-local* *:abbreviate-<buffer>*
 Just like mappings, abbreviations can be local to a buffer.  This is mostly
-used in a |filetype-plugin| file.  Example for a C plugin file: >
+used in a |filetype-plugin| file.  Example for a C plugin file: >vim
 	:abb <buffer> FF  for (i = 0; i < ; ++i)
 <
 :ab[breviate]						*:ab* *:abbreviate*
@@ -1142,26 +1142,26 @@ See |:verbose-cmd| for more information.
 			expansion insert a CTRL-V (type it twice).
 
 :norea[bbrev] [<expr>] [<buffer>] [lhs] [rhs]		*:norea* *:noreabbrev*
-			same as ":ab", but no remapping for this {rhs}
+			same as `:ab`, but no remapping for this {rhs}
 
 :ca[bbrev] [<expr>] [<buffer>] [lhs] [rhs]		*:ca* *:cab* *:cabbrev*
-			same as ":ab", but for Command-line mode only.
+			same as `:ab`, but for Command-line mode only.
 
 :cuna[bbrev] [<buffer>] {lhs}				*:cuna* *:cunabbrev*
-			Same as ":una", but for Command-line mode only.
+			Same as `:una`, but for Command-line mode only.
 
 :cnorea[bbrev] [<expr>] [<buffer>] [lhs] [rhs]		*:cnorea* *:cnoreabbrev*
-			same as ":ab", but for Command-line mode only and no
+			same as `:ab`, but for Command-line mode only and no
 			remapping for this {rhs}
 
 :ia[bbrev] [<expr>] [<buffer>] [lhs] [rhs]		*:ia* *:iabbrev*
-			same as ":ab", but for Insert mode only.
+			same as `:ab`, but for Insert mode only.
 
 :iuna[bbrev] [<buffer>] {lhs}				*:iuna* *:iunabbrev*
-			Same as ":una", but for insert mode only.
+			Same as `:una`, but for insert mode only.
 
 :inorea[bbrev] [<expr>] [<buffer>] [lhs] [rhs]		*:inorea* *:inoreabbrev*
-			same as ":ab", but for Insert mode only and no
+			same as `:ab`, but for Insert mode only and no
 			remapping for this {rhs}
 
 :abc[lear] [<buffer>]					*:abc* *:abclear*
@@ -1180,7 +1180,7 @@ characters.  How many CTRL-Vs need to be typed depends on how you enter the
 abbreviation.  This also applies to mappings.  Let's use an example here.
 
 Suppose you want to abbreviate "esc" to enter an <Esc> character.  When you
-type the ":ab" command in Vim, you have to enter this: (here ^V is a CTRL-V
+type the `:ab` command in Vim, you have to enter this: (here ^V is a CTRL-V
 and ^[ is <Esc>)
 
 You type: >
@@ -1235,7 +1235,7 @@ script.
 
 When executing the map command, Vim will replace "<SID>" with the special
 key code <SNR>, followed by a number that's unique for the script, and an
-underscore.  Example: >
+underscore.  Example: >vim
 	:map <SID>Add
 would define a mapping "<SNR>23_Add".
 
@@ -1292,8 +1292,8 @@ They cannot be used for a user defined command.
 
 The other characters of the user command can be uppercase letters, lowercase
 letters or digits.  When using digits, note that other commands that take a
-numeric argument may become ambiguous.  For example, the command ":Cc2" could
-be the user command ":Cc2" without an argument, or the command ":Cc" with
+numeric argument may become ambiguous.  For example, the command `:Cc2` could
+be the user command `:Cc2` without an argument, or the command `:Cc` with
 argument "2".  It is advised to put a space between the command name and the
 argument to avoid these problems.
 
@@ -1409,11 +1409,11 @@ the argument. The difference between the "-nargs=1" and "-nargs=_": >
 	:command -nargs=1 -complete=customlist,MyComplete MyCmd1 echo <q-args>
 	:command -nargs=_ -complete=customlist,MyComplete MyCmd2 echo <q-args>
 
-Completing ":MyCmd1 two va<tab>" will complete with: >
+Completing `:MyCmd1 two va<tab>` will complete with: >vim
 
 	:MyCmd1 two one value
 
-Completing ":MyCmd2 two va<tab>" will complete with: >
+Completing `:MyCmd2 two va<tab>` will complete with: >vim
 
 	:MyCmd2 two values
 
@@ -1421,10 +1421,10 @@ Completing ":MyCmd2 two va<tab>" will complete with: >
 Note that arguments are used as text, not as expressions.  Specifically,
 "s:var" will use the script-local variable in the script where the command was
 defined, not where it is invoked!  Example:
-- script1.vim: >
+- script1.vim: >vim
 	:let s:error = "None"
 	:command -nargs=1 Error echoerr <args>
-- script2.vim: >
+- script2.vim: >vim
 	:source script1.vim
 	:let s:error = "Wrong!"
 	:Error s:error
@@ -1497,7 +1497,7 @@ Custom completion ~
 				*:command-completion-customlist* *E467* *E468*
 It is possible to define customized completion schemes via the "custom,{func}"
 or the "customlist,{func}" completion argument.  The {func} part should be a
-function with the following signature: >
+function with the following signature: >vim
 
 	:function {func}(ArgLead, CmdLine, CursorPos)
 
@@ -1861,12 +1861,12 @@ Examples for user commands: >
    :com! -range -nargs=0 Lines  echo <line2> - <line1> + 1 "lines"
 
 <						*f-args-example*
-Call a user function (example of <f-args>) >
+Call a user function (example of <f-args>) >vim
    :com -nargs=* Mycmd call Myfunc(<f-args>)
 
-When executed as: >
+When executed as: >vim
 	:Mycmd arg1 arg2
-This will invoke: >
+This will invoke: >vim
 	:call Myfunc("arg1","arg2")
 
 <						*q-args-example*
@@ -1885,9 +1885,9 @@ A more substantial example: >
 
 The command Allargs takes any Vim command(s) as argument and executes it on
 all files in the argument list.  Usage example (note use of the "e" flag to
-ignore errors and the "update" command to write modified buffers): >
+ignore errors and the "update" command to write modified buffers): >vim
 	:Allargs %s/foo/bar/ge|update
-This will invoke: >
+This will invoke: >vim
 	:call Allargs("%s/foo/bar/ge|update")
 <
 

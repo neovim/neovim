@@ -247,7 +247,7 @@ how the horizontal scrollbar works).
 
 You can control the number of lines / columns to scroll by using the
 'mousescroll' option. You can also modify the default behavior by mapping
-the keys. For example, to scroll a page at a time in normal mode: >
+the keys. For example, to scroll a page at a time in normal mode: >vim
    :map <ScrollWheelUp> <C-B>
    :map <ScrollWheelDown> <C-F>
 Scroll keys can also be combined with modifiers such as Shift, Ctrl, and Alt.

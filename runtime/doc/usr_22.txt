@@ -20,7 +20,7 @@ before.
 ==============================================================================
 *22.1*	The file browser
 
-Nvim can edit a directory.  Try this: >
+Nvim can edit a directory.  Try this: >vim
 
 	:edit .
 
@@ -38,20 +38,20 @@ Directories end in "/".
 
 You can use Normal mode Vim commands to move around in the text.  For example,
 move the cursor atop a file and press <Enter>; you will then be editing that
-file.  To go back to the listing use ":edit ." again.  CTRL-O also works.
+file.  To go back to the listing use `:edit .` again.  CTRL-O also works.
 
 Try using <Enter> while the cursor is atop a directory name.  The result is
 that the file browser moves into that directory and displays the items found
 there.  Pressing "-" moves you one level higher, to the parent directory.  "R"
 reloads the listing.
 
-The directory listing opened by ":edit ." is a viewer, not a file manager.  For
-netrw's browser, file operations, and remote directories, use ":Explore": >
+The directory listing opened by `:edit .` is a viewer, not a file manager.  For
+netrw's browser, file operations, and remote directories, use `:Explore`: >vim
 
 	:Explore .
 <
 
-The netrw browser may also use URLs such as: >
+The netrw browser may also use URLs such as: >vim
 
 	:Explore ftp://somehost/path/to/dir/
 	:e scp://somehost/path/to/dir/
@@ -65,21 +65,21 @@ See |netrw-browse| for more.
 
 Just like the shell, Vim has the concept of a current directory.  Suppose you
 are in your home directory and want to edit several files in a directory
-"VeryLongFileName".  You could do: >
+"VeryLongFileName".  You could do: >vim
 
 	:edit VeryLongFileName/file1.txt
 	:edit VeryLongFileName/file2.txt
 	:edit VeryLongFileName/file3.txt
 
-To avoid much of the typing, do this: >
+To avoid much of the typing, do this: >vim
 
 	:cd VeryLongFileName
 	:edit file1.txt
 	:edit file2.txt
 	:edit file3.txt
 
-The ":cd" command changes the current directory.  You can see what the current
-directory is with the ":pwd" command: >
+The `:cd` command changes the current directory.  You can see what the current
+directory is with the `:pwd` command: >
 
 	:pwd
 	/home/Bram/VeryLongFileName
@@ -160,14 +160,14 @@ option to find the file.  This option is a list of directory names where to
 look for your file.
 
 Suppose you have your include files located in "c:/prog/include".  This
-command will add it to the 'path' option: >
+command will add it to the 'path' option: >vim
 
 	:set path+=c:/prog/include
 
 This directory is an absolute path.  No matter where you are, it will be the
 same place.  What if you have located files in a subdirectory, below where the
 file is?  Then you can specify a relative path name.  This starts with a dot:
->
+>vim
 	:set path+=./proto
 
 This tells Vim to look in the directory "proto", below the directory where the
@@ -186,15 +186,15 @@ file name, and which ones are not (e.g., the " character in the example
 above).
 
 When you know the file name, but it's not to be found in the file, you can
-type it: >
+type it: >vim
 
 	:find inits.h
 
 Vim will then use the 'path' option to try and locate the file.  This is the
-same as the ":edit" command, except for the use of 'path'.
+same as the `:edit` command, except for the use of 'path'.
 
 To open the found file in a new window use CTRL-W f instead of "gf", or use
-":sfind" instead of ":find".
+`:sfind` instead of `:find`.
 
 
 A nice way to directly start Vim to edit a file somewhere in the 'path': >
@@ -217,9 +217,9 @@ other stuff that goes with it.
 HIDDEN BUFFERS
 
 Suppose you are editing the file one.txt and need to edit the file two.txt.
-You could simply use ":edit two.txt", but since you made changes to one.txt
+You could simply use `:edit two.txt`, but since you made changes to one.txt
 that won't work.  You also don't want to write one.txt yet.  Vim has a
-solution for you: >
+solution for you: >vim
 
 	:hide edit two.txt
 
@@ -227,7 +227,7 @@ The buffer "one.txt" disappears from the screen, but Vim still knows that you
 are editing this buffer, so it keeps the modified text.  This is called a
 hidden buffer: The buffer contains text, but you can't see it.
 
-The argument of ":hide" is another command.  ":hide" makes that command
+The argument of `:hide` is another command.  `:hide` makes that command
 behave as if the 'hidden' option was set.  You could also set this option
 yourself.  The effect is that when any buffer is abandoned, it becomes hidden.
 
@@ -253,12 +253,12 @@ which files you have edited.  And edit them again.
 
 LISTING BUFFERS
 
-View the buffer list with this command: >
+View the buffer list with this command: >vim
 
 	:buffers
 
 A command which does the same, is not so obvious to list buffers, but is much
-shorter to type: >
+shorter to type: >vim
 
 	:ls
 
@@ -289,19 +289,19 @@ The flags that can appear are these (from left to right):
 EDITING A BUFFER
 
 You can edit a buffer by its number.  That avoids having to type the file
-name: >
+name: >vim
 
 	:buffer 2
 
 But the only way to know the number is by looking in the buffer list.  You can
-use the name, or part of it, instead: >
+use the name, or part of it, instead: >vim
 
 	:buffer help
 
 Vim will find the best match for the name you type.  If there is only one
 buffer that matches the name, it will be used.  In this case "help.txt".
 
-To open a buffer in a new window: >
+To open a buffer in a new window: >vim
 
 	:sbuffer 3
 
@@ -318,7 +318,7 @@ You can move around in the buffer list with these commands:
 	:bfirst		go to the first buffer
 	:blast		go to the last buffer
 
-To remove a buffer from the list, use this command: >
+To remove a buffer from the list, use this command: >vim
 
 	:bdelete 3
 
@@ -329,11 +329,11 @@ will be closed.  If you delete the current buffer, the current window will be
 closed.  If it was the last window, Vim will find another buffer to edit.  You
 can't be editing nothing!
 
-	Note: Even after removing the buffer with ":bdelete" Vim still
+	Note: Even after removing the buffer with `:bdelete` Vim still
 	remembers it.  It's actually made "unlisted", it no longer appears in
-	the list from ":buffers".  The ":buffers!" command will list unlisted
+	the list from `:buffers`.  The `:buffers!` command will list unlisted
 	buffers (yes, Vim can do the impossible).  To really make Vim forget
-	about a buffer, use ":bwipe".  Also see the 'buflisted' option.
+	about a buffer, use `:bwipe`.  Also see the 'buflisted' option.
 
 Next chapter: |usr_23.txt|  Editing other files
 

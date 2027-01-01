@@ -24,7 +24,7 @@ By default, Vim's searches are case sensitive.  Therefore, "include",
 "INCLUDE", and "Include" are three different words and a search will match
 only one of them.
 
-Now switch on the 'ignorecase' option: >
+Now switch on the 'ignorecase' option: >vim
 
 	:set ignorecase
 
@@ -32,12 +32,12 @@ Search for "include" again, and now it will match "Include", "INCLUDE" and
 "InClUDe".  (Set the 'hlsearch' option to quickly see where a pattern
 matches.)
 
-You can switch this off again with: >
+You can switch this off again with: >vim
 
 	:set noignorecase
 
 But let's keep it set, and search for "INCLUDE".  It will match exactly the
-same text as "include" did.  Now set the 'smartcase' option: >
+same text as "include" did.  Now set the 'smartcase' option: >vim
 
 	:set ignorecase smartcase
 
@@ -102,7 +102,7 @@ message: >
 	search hit TOP, continuing at BOTTOM
 
 Still, you don't know when you are back at the first match.  One way to see
-this is by switching on the 'ruler' option: >
+this is by switching on the 'ruler' option: >vim
 
 	:set ruler
 
@@ -117,7 +117,7 @@ where you started, so that you can check if you passed this position again.
 
 NOT WRAPPING
 
-To turn off search wrapping, use the following command: >
+To turn off search wrapping, use the following command: >vim
 
 	:set nowrapscan
 

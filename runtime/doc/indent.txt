@@ -130,7 +130,7 @@ If you really want to reindent when you type 'o', 'O', 'e', '0', '<', '>',
 "<!>", respectively, for those keys.
 
 For an emacs-style indent mode where lines aren't indented every time you
-press <Enter> but only if you press <Tab>, I suggest: >
+press <Enter> but only if you press <Tab>, I suggest: >vim
 	:set cinkeys=0{,0},:,0#,!<Tab>,!^F
 You might also want to switch off 'autoindent' then.
 
@@ -417,7 +417,7 @@ The examples below assume a 'shiftwidth' of 4.
 		  /********		    /********
 		    text.		    text.
 		  ********/		    ********/
-<	      (Example uses ":set comments& comments-=s1:/* comments^=s0:/*")
+<	      (Example uses `:set comments& comments-=s1:/* comments^=s0:/*`)
 
 	/N						*cino-/*
 	      Indent comment lines N characters extra.  (default 0). >
@@ -776,7 +776,7 @@ HTML				*ft-html-indent* *html-indent* *html-indenting*
 This is about variables you can set in your vimrc to customize HTML indenting.
 
 You can set the indent for the first line after <script> and <style>
-"blocktags" (default "zero"): >
+"blocktags" (default "zero"): >vim
 
       :let g:html_indent_script1 = "inc"
       :let g:html_indent_style1 = "inc"
@@ -786,7 +786,7 @@ You can set the indent for the first line after <script> and <style>
       "auto"	auto indent (same indent as the blocktag)
       "inc"	auto indent + one indent step
 
-You can set the indent for attributes after an open <tag line: >
+You can set the indent for attributes after an open <tag line: >vim
 
       :let g:html_indent_attribute = 1
 <
@@ -796,11 +796,11 @@ You can set the indent for attributes after an open <tag line: >
       > 2	auto indent, more indent steps
 
 Many tags increase the indent for what follows per default (see "Add Indent
-Tags" in the script).  You can add further tags with: >
+Tags" in the script).  You can add further tags with: >vim
 
       :let g:html_indent_inctags = "html,body,head,tbody"
 
-You can also remove such tags with: >
+You can also remove such tags with: >vim
 
       :let g:html_indent_autotags = "th,td,tr,tfoot,thead"
 
@@ -809,7 +809,7 @@ only defined once per Vim session.
 
 User variables are only read when the script is sourced.  To enable your
 changes during a session, without reloading the HTML file, you can manually
-do: >
+do: >vim
 
       :call HtmlIndent_CheckUserSettings()
 
@@ -871,7 +871,7 @@ NOTE: PHP files will be indented correctly only if PHP |syntax| is active.
 
 If you are editing a file in Unix 'fileformat' and '\r' characters are present
 before new lines, indentation won't proceed correctly ; you have to remove
-those useless characters first with a command like: >
+those useless characters first with a command like: >vim
 
     :%s /\r$//g
 
@@ -885,7 +885,7 @@ global variables:
 
 					*php-comment* *PHP_autoformatcomment*
 To not enable auto-formatting of comments by default (if you want to use your
-own 'formatoptions'): >
+own 'formatoptions'): >vim
     :let g:PHP_autoformatcomment = 0
 
 Else, 't' will be removed from the 'formatoptions' string and "qrowcb" will be
@@ -893,7 +893,7 @@ added, see |fo-table| for more information.
 
 
 							*PHP_outdentSLComments*
-To add extra indentation to single-line comments: >
+To add extra indentation to single-line comments: >vim
     :let g:PHP_outdentSLComments = N
 
 With N being the number of 'shiftwidth' to add.
@@ -906,7 +906,7 @@ Only single-line comments will be affected such as: >
 
 							*PHP_default_indenting*
 To add extra indentation to every PHP lines with N being the number of
-'shiftwidth' to add: >
+'shiftwidth' to add: >vim
     :let g:PHP_default_indenting = N
 
 For example, with N = 1, this will give:
@@ -925,17 +925,17 @@ For example, with N = 1, this will give:
 
 							*PHP_outdentphpescape*
 To indent PHP escape tags as the surrounding non-PHP code (only affects the
-PHP escape tags): >
+PHP escape tags): >vim
     :let g:PHP_outdentphpescape = 0
 <
 
 							*PHP_removeCRwhenUnix*
-To automatically remove '\r' characters when the 'fileformat' is set to Unix: >
+To automatically remove '\r' characters when the 'fileformat' is set to Unix: >vim
     :let g:PHP_removeCRwhenUnix = 1
 <
 
 							*PHP_BracesAtCodeLevel*
-To indent braces at the same level than the code they contain: >
+To indent braces at the same level than the code they contain: >vim
     :let g:PHP_BracesAtCodeLevel = 1
 
 This will give the following result: >
@@ -953,7 +953,7 @@ NOTE: Indenting will be a bit slower if this option is used because some
 optimizations won't be available.
 
 					*PHP_vintage_case_default_indent*
-To indent 'case:' and 'default:' statements in switch() blocks: >
+To indent 'case:' and 'default:' statements in switch() blocks: >vim
     :let g:PHP_vintage_case_default_indent = 1
 
 In PHP braces are not required inside 'case/default' blocks therefore 'case:'
@@ -969,7 +969,7 @@ the position of the '->': >
                         ->age()
                         ->info();
 <
-You can revert to the classic way of indenting by setting this option to 1: >
+You can revert to the classic way of indenting by setting this option to 1: >vim
     :let g:PHP_noArrowMatching = 1
 <
 You will obtain the following result: >
@@ -1127,7 +1127,7 @@ setting a variable in the vimrc as follows: >
 
   let b:verilog_indent_modules = 1
 
-then the module blocks will be indented.  To stop this, remove the variable: >
+then the module blocks will be indented.  To stop this, remove the variable: >vim
 
   :unlet b:verilog_indent_modules
 
@@ -1150,7 +1150,7 @@ In addition, you can turn the verbose mode for debug issue: >
 
   let b:verilog_indent_verbose = 1
 
-Make sure to do ":set cmdheight=2" first to allow the display of the message.
+Make sure to do `:set cmdheight=2` first to allow the display of the message.
 
 
 VHDL							*ft-vhdl-indent*
@@ -1263,7 +1263,7 @@ full-line comments will be indented according to the correctly indented code.
 VIM							*ft-vim-indent*
 							*g:vim_indent_cont*
 For indenting Vim scripts there is one variable that specifies the amount of
-indent for a continuation line, a line that starts with a backslash: >
+indent for a continuation line, a line that starts with a backslash: >vim
 
 	:let g:vim_indent_cont = shiftwidth() * 3
 

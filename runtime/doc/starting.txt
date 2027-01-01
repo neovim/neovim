@@ -168,8 +168,8 @@ argument.
                 be prevented from accidentally overwriting a file.  If you
                 forgot that you are in View mode and did make some changes,
                 you can overwrite a file by adding an exclamation mark to
-                the Ex command, as in ":w!".  The 'readonly' option can be
-                reset with ":set noro" (see the options chapter, |options|).
+                the Ex command, as in `:w!`.  The 'readonly' option can be
+                reset with `:set noro` (see the options chapter, |options|).
                 Subsequent edits will not be done in readonly mode.
                 The 'updatecount' option will be set to 10000, meaning that
                 the swap file will not be updated automatically very often.
@@ -297,11 +297,11 @@ argument.
                 a very slow medium (usb drive, network share).
 
                 Enable it again by setting 'updatecount' to some value, e.g.
-                ":set updatecount=100".
+                `:set updatecount=100`.
 
                 To reduce accesses to the disk, don't use "-n", but set
                 'updatetime' and 'updatecount' to very big numbers, and type
-                ":preserve" when you want to save your work.  This way you
+                `:preserve` when you want to save your work.  This way you
                 keep the possibility for crash recovery.
 
 -o[N]                                                   *-o*
@@ -349,11 +349,11 @@ argument.
                 The file {shada} is used instead of the default ShaDa
                 file.  If the name "NONE" is used (all uppercase), no ShaDa
                 file is read or written, even if 'shada' is set or when
-                ":rsh" or ":wsh" are used.  See also |shada-file|.
+                `:rsh` or `:wsh` are used.  See also |shada-file|.
 
 -s {scriptin}                                           *-s*
                 Read script file {scriptin}, interpreting characters as
-                Normal-mode input.  The same can be done with ":source!": >
+                Normal-mode input.  The same can be done with `:source!`: >vim
                         :source! {scriptin}
 <                Reads from stdin if {scriptin} is "-": >
                         echo "ifoo" | nvim -s -
@@ -368,7 +368,7 @@ argument.
 -w {scriptout}                                          *-w*
                 All keys that you type are recorded in the file "scriptout",
                 until you exit Vim.  Useful to create a script file to be used
-                with "vim -s" or ":source!".  Appends to the "scriptout" file
+                with "vim -s" or `:source!`.  Appends to the "scriptout" file
                 if it already exists. {scriptout} cannot start with a digit.
                 See also |vim.on_key()|.
                 See also |complex-repeat|.
@@ -468,7 +468,7 @@ accordingly, proceeding as follows:
 
 7. Enable filetype and indent plugins.
    Skipped if the "-u NONE" command line argument was given.
-   This does the same as: >
+   This does the same as: >vim
         :runtime! ftplugin.vim indent.vim
 
 8. Load user config (execute Ex commands from files, environment, …).
@@ -514,13 +514,13 @@ accordingly, proceeding as follows:
         - ".exrc"
 
 9. Enable filetype detection.
-   Skipped if ":filetype off" was called or if the "-u NONE" command line
-   argument was given. This does the same as: >
+   Skipped if `:filetype off` was called or if the "-u NONE" command line
+   argument was given. This does the same as: >vim
         :runtime! filetype.lua
 
 10. Enable syntax highlighting.
-   Skipped if ":syntax off" was called or if the "-u NONE" command line
-   argument was given. This does the same as: >
+   Skipped if `:syntax off` was called or if the "-u NONE" command line
+   argument was given. This does the same as: >vim
         :runtime! syntax/syntax.vim
 
 11. Set the |v:vim_did_init| variable to 1.
@@ -594,8 +594,8 @@ commands can be disabled for security reasons by setting the 'secure' option.
 This is always done when executing the command from a tags file.  Otherwise,
 it would be possible that you accidentally use a vimrc or tags file that
 somebody else created and contains nasty commands.  The disabled commands are
-the ones that start a shell, the ones that write to a file, and ":autocmd".
-The ":map" commands are echoed, so you can see which keys are being mapped.
+the ones that start a shell, the ones that write to a file, and `:autocmd`.
+The `:map` commands are echoed, so you can see which keys are being mapped.
 
 If you want Vim to execute all commands in a local vimrc file, you can reset
 the 'secure' option in the EXINIT or VIMINIT environment variable or in the
@@ -623,7 +623,7 @@ out what happens.
 If you have 'shada' enabled, the loading of the ShaDa file may take a
 while.  You can find out if this is the problem by disabling ShaDa for a
 moment (use the Vim argument "-i NONE", |-i|).  Try reducing the number of
-lines stored in a register with ":set shada='20,<50,s10".  |shada-file|.
+lines stored in a register with `:set shada='20,<50,s10`.  |shada-file|.
 
 
 Troubleshooting broken configurations ~
@@ -644,7 +644,7 @@ Intro message ~
                                                         *:intro*
 When Vim starts without a file name, an introductory message is displayed.  It
 is removed as soon as the display is redrawn.  To see the message again, use
-the ":intro" command.  To avoid the intro message on startup, add the "I" flag
+the `:intro` command.  To avoid the intro message on startup, add the "I" flag
 to 'shortmess'.
 
 ==============================================================================
@@ -662,7 +662,7 @@ Nvim will try to get the value for $VIM in this order:
    name ("help.txt", etc.) is removed.  Trailing directory names are removed,
    in this order: "doc", "runtime".
 3. Path derived from the location of the `nvim` executable.
-4. Compile-time defined installation directory (see output of ":version").
+4. Compile-time defined installation directory (see output of `:version`).
 
 After doing this once, Nvim sets the $VIM environment variable.
 
@@ -692,7 +692,7 @@ greps in the help files) you might be able to use this: >
 Suspending                                              *suspend*
 
 CTRL-Z                                                  *CTRL-Z* *v_CTRL-Z*
-                        Suspend Nvim, like ":stop".
+                        Suspend Nvim, like `:stop`.
                         Works in Normal and in Visual mode.  In Insert and
                         Command-line mode, the CTRL-Z is inserted as a normal
                         character.  In Visual mode Nvim goes back to Normal
@@ -752,11 +752,11 @@ vimrc file.
                         directory).
 
 :mkv[imrc][!] [file]                            *:mkv* *:mkvi* *:mkvimrc*
-                        Like ":mkexrc", but the default is ".nvimrc" in the
-                        current directory.  The ":version" command is also
+                        Like `:mkexrc`, but the default is ".nvimrc" in the
+                        current directory.  The `:version` command is also
                         written to the file.
 
-These commands will write ":map" and ":set" commands to a file, in such a way
+These commands will write `:map` and `:set` commands to a file, in such a way
 that when these commands are executed, the current key mappings and options
 will be set to the same values.  The options 'columns', 'endofline',
 'fileformat', 'lines', 'modified', and 'scroll' are not included, because
@@ -772,9 +772,9 @@ can be used with different terminals.
 Only global mappings are stored, not mappings local to a buffer.
 
 A common method is to use a default |config| file, make some modifications
-with ":map" and ":set" commands and write the modified file.  First read the
-default vimrc in with a command like ":source ~piet/.vimrc.Cprogs", change
-the settings and then save them in the current directory with ":mkvimrc!".  If
+with `:map` and `:set` commands and write the modified file.  First read the
+default vimrc in with a command like `:source ~piet/.vimrc.Cprogs`, change
+the settings and then save them in the current directory with `:mkvimrc!`.  If
 you want to make this file your default |config|, move it to
 $XDG_CONFIG_HOME/nvim.  You could also use autocommands |autocommand| and/or
 modelines |modeline|.
@@ -821,9 +821,9 @@ You can quickly start editing with a previously saved View or Session with the
                         When [!] is included, an existing file is overwritten.
                         When [file] is omitted, "Session.vim" is used.
 
-The output of ":mksession" is like ":mkvimrc", but additional commands are
+The output of `:mksession` is like `:mkvimrc`, but additional commands are
 added to the file.  Which ones depends on the 'sessionoptions' option.  The
-resulting file, when executed with a ":source" command:
+resulting file, when executed with a `:source` command:
 1. Restores global mappings and options, if 'sessionoptions' contains
    "options".  Lua functions, and script-local mappings, will not be written.
 2. Restores global variables that start with an uppercase letter and contain
@@ -857,7 +857,7 @@ resulting file, when executed with a ":source" command:
 
 After restoring the Session, the full filename of your current Session is
 available in the internal variable |v:this_session|.
-An example mapping: >
+An example mapping: >vim
   :nmap <F2> :wa<Bar>exe "mksession! " .. v:this_session<CR>:so ~/sessions/
 This saves the current Session, and starts off the command to load another.
 
@@ -886,7 +886,7 @@ use this to postpone some work until the SessionLoadPost event is triggered.
                         used), a command to edit the file is added to the
                         generated file.
 
-The output of ":mkview" contains these items:
+The output of `:mkview` contains these items:
 1. The argument list used in the window.  When the global argument list is
    used, it is reset to the global list.
    The index in the argument list is also restored.
@@ -907,7 +907,7 @@ The output of ":mkview" contains these items:
 
 Note that Views and Sessions are not perfect:
 - They don't restore everything.  For example, defined functions, autocommands
-  and ":syntax on" are not included.  Things like register contents and
+  and `:syntax on` are not included.  Things like register contents and
   command line history are in ShaDa, not in Sessions or Views.
 - Global option values are only set when they differ from the default value.
   When the current value is not the default value, loading a Session will not
@@ -922,11 +922,11 @@ Note that Views and Sessions are not perfect:
 
 :lo[adview] [nr]                                        *:lo* *:loadview*
                         Load the view for the current file.  When [nr] is
-                        omitted, the view stored with ":mkview" is loaded.
+                        omitted, the view stored with `:mkview` is loaded.
                         When [nr] is specified, the view stored with ":mkview
                         [nr]" is loaded.
 
-The combination of ":mkview" and ":loadview" can be used to store up to ten
+The combination of `:mkview` and `:loadview` can be used to store up to ten
 different views of a file.  These are remembered in the directory specified
 with the 'viewdir' option.  The views are stored using the file name.  If a
 file is renamed or accessed through a (symbolic) link, the view will not be
@@ -998,8 +998,8 @@ Marks are stored for each file separately.  When a file is read and 'shada'
 is non-empty, the marks for that file are read from the ShaDa file.  NOTE:
 The marks are only written when exiting Vim, which is fine because marks are
 remembered for all the files you have opened in the current editing session,
-unless ":bdel" is used.  If you want to save the marks for a file that you are
-about to abandon with ":bdel", use ":wsh".  The '[' and ']' marks are not
+unless `:bdel` is used.  If you want to save the marks for a file that you are
+about to abandon with `:bdel`, use `:wsh`.  The '[' and ']' marks are not
 stored, but the '"' mark is.  The '"' mark is very useful for jumping to the
 cursor position when the file was last exited.  No marks are saved for files
 that start with any string given with the "r" flag in 'shada'.  This can be
@@ -1119,8 +1119,8 @@ MANUALLY READING AND WRITING                            *shada-read-write*
 
 Two commands can be used to read and write the ShaDa file manually.  This
 can be used to exchange registers between two running Vim programs: First
-type ":wsh" in one and then ":rsh" in the other.  Note that if the register
-already contained something, then ":rsh!" would be required.  Also note,
+type `:wsh` in one and then `:rsh` in the other.  Note that if the register
+already contained something, then `:rsh!` would be required.  Also note,
 however, that this means everything will be overwritten with information from
 the first Vim, including the command line history, etc.
 
@@ -1131,11 +1131,11 @@ do this.  This can be useful in order to create a second file, say
 "~/.my.shada", which could contain certain settings that you always want when
 you first start Nvim.  For example, you can preload registers with
 particular data, or put certain commands in the command line history.  A line
-in your |config| file like >
+in your |config| file like >vim
         :rshada! ~/.my.shada
 can be used to load this information.  You could even have different ShaDa
 files for different types of files (e.g., C code) and load them based on the
-file name, using the ":autocmd" command (see |:autocmd|).  More information on
+file name, using the `:autocmd` command (see |:autocmd|).  More information on
 ShaDa file format is contained in |shada-format| section.
 
                                                  *E136* *shada-error-handling*
@@ -1470,7 +1470,7 @@ To run Nvim without creating any directories or data files: >
 
 LOG FILE                                        *log* *$NVIM_LOG_FILE* *E5430*
 Besides 'debug' and 'verbose', Nvim keeps a general log file for internal
-debugging, plugins and RPC clients. The log file can be viewed with: >
+debugging, plugins and RPC clients. The log file can be viewed with: >vim
         :log nvim
 
 Default location is stdpath("log")/nvim.log ($XDG_STATE_HOME/nvim/logs/nvim.log)

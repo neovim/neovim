@@ -34,12 +34,12 @@ Suppose you have some lines where you want to change "2001" to "2002" and
 			2000		2001
 	income		45,403		66,234
 
-First change "2001" to "2002".  Select the lines in Visual mode, and use: >
+First change "2001" to "2002".  Select the lines in Visual mode, and use: >vim
 
 	:s/2001/2002/g
 
 Now use "gv" to reselect the same text.  It doesn't matter where the cursor
-is.  Then use ":s/2000/2001/g" to make the second change.
+is.  Then use `:s/2000/2001/g` to make the second change.
 
 Obviously, you can repeat these changes several times.
 
@@ -83,7 +83,7 @@ other numbers.
 The CTRL-X command does subtraction in a similar way.
 
 The behavior of CTRL-A and CTRL-X depends on the value of 'nrformats'. For
-example, if you use: >
+example, if you use: >vim
 
         :set nrformats+=octal
 
@@ -97,16 +97,16 @@ Suppose you have a variable called "x_cnt" and you want to change it to
 "x_counter".  This variable is used in several of your C files.  You need to
 change it in all files.  This is how you do it.
 
-Put all the relevant files in the argument list: >
+Put all the relevant files in the argument list: >vim
 
 	:args *.c
 <
 This finds all C files and edits the first one.  Now you can perform a
-substitution command on all these files: >
+substitution command on all these files: >vim
 
 	:argdo %s/\<x_cnt\>/x_counter/ge | update
 
-The ":argdo" command takes an argument that is another command.  That command
+The `:argdo` command takes an argument that is another command.  That command
 will be executed on all files in the argument list.
 
 The "%s" substitute command that follows works on all lines.  It finds the
@@ -115,17 +115,17 @@ word only, and not "px_cnt" or "x_cnt2".
 
 The flags for the substitute command include "g" to replace all occurrences
 of "x_cnt" in the same line.  The "e" flag is used to avoid an error message
-when "x_cnt" does not appear in the file.  Otherwise ":argdo" would abort on
+when "x_cnt" does not appear in the file.  Otherwise `:argdo` would abort on
 the first file where "x_cnt" was not found.
 
 The "|" separates two commands.  The following "update" command writes the
 file only if it was changed.  If no "x_cnt" was changed to "x_counter" nothing
 happens.
 
-There is also the ":windo" command, which executes its argument in all
-windows.  And ":bufdo" executes its argument on all buffers.  Be careful with
+There is also the `:windo` command, which executes its argument in all
+windows.  And `:bufdo` executes its argument on all buffers.  Be careful with
 this, because you might have more files in the buffer list than you think.
-Check this with the ":buffers" command (or ":ls").
+Check this with the `:buffers` command (or `:ls`).
 
 ==============================================================================
 *26.4*	Using Vim from a shell script

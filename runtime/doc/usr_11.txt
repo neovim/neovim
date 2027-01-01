@@ -37,12 +37,12 @@ see these messages (with different file names, of course): >
 	and run diff with the original file to check for changes)
 	You may want to delete the .swp file now.
 
-To be on the safe side, write this file under another name: >
+To be on the safe side, write this file under another name: >vim
 
 	:write help.txt.recovered
 
 Compare the file with the original file to check if you ended up with what you
-expected.  Diff mode is very useful for this |08.7|.  For example: >
+expected.  Diff mode is very useful for this |08.7|.  For example: >vim
 
 	:write help.txt.recovered
 	:edit #
@@ -284,7 +284,7 @@ If dialogs are supported you will be asked to select one of six choices: >
 
 If you do not get the dialog (you are running a version of Vim that does not
 support it), you will have to do it manually.  To recover the file, use this
-command: >
+command: >vim
 
 	:recover
 

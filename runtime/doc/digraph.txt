@@ -28,9 +28,9 @@ An alternative is using the 'keymap' option.
 			Add digraph {char1}{char2} to the list.  {number} is
 			the decimal representation of the character.  Normally
 			it is the Unicode character, see |digraph-encoding|.
-			Example: >
+			Example: >vim
 	:digr e: 235 a: 228
-<			You can use `:exe` to enter a hex number: >
+<			You can use `:exe` to enter a hex number: >vim
 	:exe 'digr += ' .. 0x2A72
 <			Avoid defining a digraph with '_' (underscore) as the
 			first character, it has a special meaning in the
@@ -39,7 +39,7 @@ An alternative is using the 'keymap' option.
 			with a white space.  If you want to add such digraph,
 			you can use |digraph_set()| instead.
 
-Example of the output of ":digraphs": >
+Example of the output of `:digraphs`: >
  TH Þ  222  ss ß  223  a! à  224  a' á  225  a> â  226  a? ã  227  a: ä  228
 
 The first two characters in each column are the characters you have to type to
@@ -85,7 +85,7 @@ Example: >
 	'a' <BS> '>'	will enter an 'a' with a circumflex (226)
 	CTRL-K '-' '-'	will enter a soft hyphen (173)
 
-The current digraphs are listed with the ":digraphs" command.  Some of the
+The current digraphs are listed with the `:digraphs` command.  Some of the
 default ones are listed below |digraph-table|.
 
 For CTRL-K, there is one general digraph: CTRL-K <Space> {char} will enter
@@ -115,7 +115,7 @@ output of >
 ==============================================================================
 3. Default digraphs					*digraphs-default*
 
-Vim comes with a set of default digraphs.  Check the output of ":digraphs" to
+Vim comes with a set of default digraphs.  Check the output of `:digraphs` to
 see them.
 
 On most systems Vim uses the same digraphs.  They work for the Unicode and
@@ -154,7 +154,7 @@ the second character has a standard meaning:
 Example: a: is ä  and o: is ö
 
 These are the RFC1345 digraphs for the one-byte characters.  See the output of
-":digraphs" for the others.
+`:digraphs` for the others.
 
 EURO
 							*euro* *euro-digraph*

@@ -19,13 +19,13 @@ file name and sometimes by inspecting the contents of the file for specific
 text.
 
 							*:filetype* *:filet*
-To enable file type detection, use this command in your vimrc: >
+To enable file type detection, use this command in your vimrc: >vim
 	:filetype on
 Each time a new or existing file is edited, Vim will try to recognize the type
 of the file and set the 'filetype' option.  This will trigger the FileType
 event, which can be used to set the syntax highlighting, set options, etc.
 
-Detail: The ":filetype on" command will load these files:
+Detail: The `:filetype on` command will load these files:
 	- $VIMRUNTIME/filetype.lua
 	- $VIMRUNTIME/filetype.vim
 
@@ -46,21 +46,21 @@ Detail: The ":filetype on" command will load these files:
 
 To add your own file types, see |new-filetype| below.  To search for help on a
 filetype prepend "ft-" and optionally append "-syntax", "-indent" or
-"-plugin".  For example: >
+"-plugin".  For example: >vim
 	:help ft-vim-indent
 	:help ft-vim-syntax
 	:help ft-man-plugin
 
 If the file type is not detected automatically, or it finds the wrong type,
 you can either set the 'filetype' option manually, or add a modeline to your
-file.  Example, for an IDL file use the command: >
+file.  Example, for an IDL file use the command: >vim
 	:set filetype=idl
 
 or add this |modeline| to the file: >
 	/* vim: set filetype=idl : */
 <
 						*:filetype-plugin-on*
-You can enable loading the plugin files for specific file types with: >
+You can enable loading the plugin files for specific file types with: >vim
 	:filetype plugin on
 If filetype detection was not switched on yet, it will be as well.
 This actually loads the file "ftplugin.vim" in 'runtimepath'.
@@ -68,14 +68,14 @@ The result is that when a file is edited its plugin file is loaded (if there
 is one for the detected filetype). |filetype-plugin|
 
 						*:filetype-plugin-off*
-You can disable it again with: >
+You can disable it again with: >vim
 	:filetype plugin off
 The filetype detection is not switched off then.  But if you do switch off
 filetype detection, the plugins will not be loaded either.
 This actually loads the file "ftplugof.vim" in 'runtimepath'.
 
 						*:filetype-indent-on*
-You can enable loading the indent file for specific file types with: >
+You can enable loading the indent file for specific file types with: >vim
 	:filetype indent on
 If filetype detection was not switched on yet, it will be as well.
 This actually loads the file "indent.vim" in 'runtimepath'.
@@ -83,7 +83,7 @@ The result is that when a file is edited its indent file is loaded (if there
 is one for the detected filetype). |indent-expression|
 
 						*:filetype-indent-off*
-You can disable it again with: >
+You can disable it again with: >vim
 	:filetype indent off
 The filetype detection is not switched off then.  But if you do switch off
 filetype detection, the indent files will not be loaded either.
@@ -93,10 +93,10 @@ already opened files.  Reset 'autoindent', 'cindent', 'smartindent' and/or
 'indentexpr' to disable indenting in an opened file.
 
 						*:filetype-off*
-To disable file type detection, use this command: >
+To disable file type detection, use this command: >vim
 	:filetype off
 This will keep the flags for "plugin" and "indent", but since no file types
-are being detected, they won't work until the next ":filetype on".
+are being detected, they won't work until the next `:filetype on`.
 
 
 Overview:					*:filetype-overview*
@@ -111,20 +111,20 @@ command				detection	plugin		indent ~
 :filetype plugin indent on	on		on		on
 :filetype plugin indent off	unchanged	off		off
 
-To see the current status, type: >
+To see the current status, type: >vim
 	:filetype
 The output looks something like this: >
 	filetype detection:ON  plugin:ON  indent:OFF
 
-The file types are also used for syntax highlighting.  If the ":syntax on"
+The file types are also used for syntax highlighting.  If the `:syntax on`
 command is used, the file type detection is installed too.  There is no need
-to do ":filetype on" after ":syntax on".
+to do `:filetype on` after `:syntax on`.
 
 To disable one of the file types, add a line in your filetype file, see
 |remove-filetype|.
 
 							*filetype-detect*
-To detect the file type again: >
+To detect the file type again: >vim
 	:filetype detect
 Use this if you started with an empty file and typed text that makes it
 possible to detect the file type.  For example, when you entered this in a
@@ -196,7 +196,7 @@ not be detected:
 
 							*filetype-ignore*
 To avoid that certain files are being inspected, the g:ft_ignore_pat variable
-is used.  The default value is set like this: >
+is used.  The default value is set like this: >vim
 	:let g:ft_ignore_pat = '\.\(Z\|gz\|bz2\|zip\|tgz\)$'
 This means that the contents of compressed files are not inspected.
 
@@ -214,7 +214,7 @@ A. If you want to overrule all default file type checks.
 							*ftdetect*
    1. Create your user runtime directory.  You would normally use the first
       item of the 'runtimepath' option.  Then create the directory "ftdetect"
-      inside it.  Example for Unix: >
+      inside it.  Example for Unix: >vim
 	:!mkdir -p ~/.config/nvim/ftdetect
 <
    2. Create a file that contains an autocommand to detect the file type.
@@ -224,7 +224,7 @@ A. If you want to overrule all default file type checks.
       when sourcing your file.  You could also use the pattern "*" and then
       check the contents of the file to recognize it.
       Write this file as "mine.vim" in the "ftdetect" directory in your user
-      runtime directory.  For example, for Unix: >
+      runtime directory.  For example, for Unix: >vim
 	:w ~/.config/nvim/ftdetect/mine.vim
 
 <  3. To use the new filetype detection you must restart Vim.
@@ -236,7 +236,7 @@ A. If you want to overrule all default file type checks.
 B. If you want to detect your file after the default file type checks.
 
    This works like A above, but instead of setting 'filetype' unconditionally
-   use ":setfiletype".  This will only set 'filetype' if no file type was
+   use `:setfiletype`.  This will only set 'filetype' if no file type was
    detected yet.  Example: >
 	au BufRead,BufNewFile *.txt		setfiletype text
 <
@@ -247,7 +247,7 @@ B. If you want to detect your file after the default file type checks.
 
 C. If your file type can be detected by the file name or extension.
    1. Create your user runtime directory.  You would normally use the first
-      item of the 'runtimepath' option.  Example for Unix: >
+      item of the 'runtimepath' option.  Example for Unix: >vim
 	:!mkdir -p ~/.config/nvim
 <
    2. Create a file that contains autocommands to detect the file type.
@@ -262,21 +262,21 @@ C. If your file type can be detected by the file name or extension.
 	augroup END
 <
       Write this file as "filetype.vim" in your user runtime directory.  For
-      example, for Unix: >
+      example, for Unix: >vim
 	:w ~/.config/nvim/filetype.vim
 
 <  3. To use the new filetype detection you must restart Vim.
 
    Your filetype.vim will be sourced before the default FileType autocommands
    have been installed.  Your autocommands will match first, and the
-   ":setfiletype" command will make sure that no other autocommands will set
+   `:setfiletype` command will make sure that no other autocommands will set
    'filetype' after this.
 							*new-filetype-scripts*
 D. If your filetype can only be detected by inspecting the contents of the
 file.
 
    1. Create your user runtime directory.  You would normally use the first
-      item of the 'runtimepath' option.  Example for Unix: >
+      item of the 'runtimepath' option.  Example for Unix: >vim
 	:!mkdir -p ~/.config/nvim
 <
    2. Create a Vim script file for doing this.  Example: >
@@ -290,7 +290,7 @@ file.
 	endif
 <     See $VIMRUNTIME/scripts.vim for more examples.
       Write this file as "scripts.vim" in your user runtime directory.  For
-      example, for Unix: >
+      example, for Unix: >vim
 	:w ~/.config/nvim/scripts.vim
 <
    3. The detection will work right away, no need to restart Vim.
@@ -353,12 +353,12 @@ will not be used for other files.
 Defining mappings for a filetype may get in the way of the mappings you
 define yourself.  There are a few ways to avoid this:
 1. Set the "maplocalleader" variable to the key sequence you want the mappings
-   to start with.  Example: >
+   to start with.  Example: >vim
 	:let maplocalleader = ","
 <  All mappings will then start with a comma instead of the default, which
    is a backslash.  Also see |<LocalLeader>|.
 
-2. Define your own mapping.  Example: >
+2. Define your own mapping.  Example: >vim
 	:map ,p <Plug>MailQuote
 <  You need to check the description of the plugin file below for the
    functionality it offers and the string to map to.
@@ -368,10 +368,10 @@ define yourself.  There are a few ways to avoid this:
 					*no_mail_maps* *g:no_mail_maps*
 3. Disable defining mappings for a specific filetype by setting a variable,
    which contains the name of the filetype.  For the "mail" filetype this
-   would be: >
+   would be: >vim
 	:let no_mail_maps = 1
 <					*no_plugin_maps* *g:no_plugin_maps*
-4. Disable defining mappings for all filetypes by setting a variable: >
+4. Disable defining mappings for all filetypes by setting a variable: >vim
 	:let no_plugin_maps = 1
 <
 
@@ -410,11 +410,11 @@ ways to change this:
 					*plugin_exec* *g:plugin_exec*
 Enable executing of external commands.  This was done historically for e.g.
 the perl filetype plugin (and a few others) to set the search path.
-Disabled by default for security reasons: >
+Disabled by default for security reasons: >vim
 	:let g:plugin_exec = 1
-It is also possible to enable this only for certain filetypes: >
+It is also possible to enable this only for certain filetypes: >vim
 	:let g:<filetype>_exec = 1
-So to enable this only for ruby, set the following variable: >
+So to enable this only for ruby, set the following variable: >vim
 	:let g:ruby_exec = 1
 
 If both, the global `plugin_exec` and the `<filetype>_exec` specific variable
@@ -453,7 +453,7 @@ To disable this behavior, set the following variable in your vimrc: >
 AWK							*ft-awk-plugin*
 
 Support for features specific to GNU Awk, like @include, can be enabled by
-setting: >
+setting: >vim
 	:let g:awk_is_gawk = 1
 
 BEANCOUNT						*ft-beancount-plugin*
@@ -689,7 +689,7 @@ The default is 50.  Example: >
 GIT REBASE						*ft-gitrebase-plugin*
 
 The gitrebase filetype defines the following buffer-local commands, to help
-with interactive `git rebase`: >
+with interactive `git rebase`: >vim
 
 	:Drop   " to discard this commit
 	:Edit   " to stop for editing this commit
@@ -699,7 +699,7 @@ with interactive `git rebase`: >
 	:Squash " to squash this commit into the previous one
 
 In addition, the following command can be used to cycle between the different
-possibilities: >
+possibilities: >vim
 
 	:Cycle  " to cycle between the previous commands
 <
@@ -928,7 +928,7 @@ g:ft_man_folding_enable				*g:ft_man_folding_enable*
 
 b:man_default_sects					*b:man_default_sects*
 	Comma-separated, ordered list of preferred sections.  For example in C
-	one usually wants section 3 or 2: >
+	one usually wants section 3 or 2: >vim
 		:let b:man_default_sections = '3,2'
 <
 g:man_hardwrap							*g:man_hardwrap*
@@ -983,12 +983,12 @@ the PDF.  The following are treated as tags:
 - A line of the form "0123456789 00000 n" in the xref table
 - An object reference like "1 0 R" anywhere in the PDF
 
-These maps can be disabled with >
+These maps can be disabled with >vim
 	:let g:no_pdf_maps = 1
 
 PLSQL							*ft-plsql-plugin*
 
-To enable syntax folding in PL/SQL filetypes, set the following variable: >
+To enable syntax folding in PL/SQL filetypes, set the following variable: >vim
 
 	:let g:plsql_fold = 1
 <
@@ -1043,7 +1043,7 @@ The "qf" filetype is used for the quickfix window, see |quickfix-window|.
 
 The quickfix filetype plugin includes configuration for displaying the command
 that produced the quickfix list in the |status-line|.  To disable this setting,
-configure as follows: >
+configure as follows: >vim
 	:let g:qf_disable_statusline = 1
 
 

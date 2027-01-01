@@ -25,7 +25,7 @@ what is called the init.vim file.  Vim executes the commands in this file when
 it starts up.
 
 If you already have a init.vim file (e.g., when your sysadmin has one setup
-for you), you can edit it this way: >
+for you), you can edit it this way: >vim
 
 	:edit $MYVIMRC
 
@@ -52,13 +52,13 @@ to write a Vim script file: |usr_41.txt|.
 ==============================================================================
 *05.2*	Example vimrc contents                          *vimrc_example.vim*
 
-In the first chapter was explained how to create a vimrc file. >
+In the first chapter was explained how to create a vimrc file. >vim
 
 	:exe 'edit' stdpath('config').'/init.vim'
 
 In this section we will explain the various commands that can be specified in
 this file.  This will give you hints about how to set up your own preferences.
-Not everything will be explained though.  Use the ":help" command to find out
+Not everything will be explained though.  Use the `:help` command to find out
 more.
 >
 	set backup
@@ -142,7 +142,7 @@ command line.
 	command DiffOrig vert new | set bt=nofile | r ++edit # | 0d_
 		  \ | diffthis | wincmd p | diffthis
 
-This adds the ":DiffOrig" command.  Use this in a modified buffer to see the
+This adds the `:DiffOrig` command.  Use this in a modified buffer to see the
 differences with the file it was loaded from.  See |diff| and |:DiffOrig|.
 
 >
@@ -159,7 +159,7 @@ A mapping enables you to bind a set of Vim commands to a single key.  Suppose,
 for example, that you need to surround certain words with curly braces.  In
 other words, you need to change a word such as "amount" into "{amount}".  With
 the :map command, you can tell Vim that the F5 key does this job.  The command
-is as follows: >
+is as follows: >vim
 
 	:map <F5> i{<Esc>ea}<Esc>
 <
@@ -178,7 +178,7 @@ Let's break this down:
 	e	Move to the end of the word.
 	a}<Esc>	Append the } to the word.
 
-After you execute the ":map" command, all you have to do to put {} around a
+After you execute the `:map` command, all you have to do to put {} around a
 word is to put the cursor on the first character and press F5.
 
 In this example, the trigger is a single key; it can be any string.  But when
@@ -188,7 +188,7 @@ You better avoid that.
 One key that can be used with mappings is the backslash.  Since you
 probably want to define more than one mapping, add another character.  You
 could map "\p" to add parentheses around a word, and "\c" to add curly braces,
-for example: >
+for example: >vim
 
 	:map \p i(<Esc>ea)<Esc>
 	:map \c i{<Esc>ea}<Esc>
@@ -196,7 +196,7 @@ for example: >
 You need to type the \ and the p quickly after another, so that Vim knows they
 belong together.
 
-The ":map" command (with no arguments) lists your current mappings.  At
+The `:map` command (with no arguments) lists your current mappings.  At
 least the ones for Normal mode.  More about mappings in section |40.1|.
 
 ==============================================================================
@@ -207,7 +207,7 @@ you want to enable only sometimes. To enable `example_package`, use the
 following command: >
        packadd example_package
 
-That's all!  Now you can find help about this plugin: >
+That's all!  Now you can find help about this plugin: >vim
        :help example_package
 
 This works, because when `:packadd` loaded the plugin it also added the
@@ -318,7 +318,7 @@ all your Perl plugins.
 FILETYPE PLUGINS			*add-filetype-plugin* *ftplugins*
 
 The Vim distribution comes with a set of plugins for different filetypes that
-you can start using with this command: >
+you can start using with this command: >vim
 
 	:filetype plugin on
 
@@ -400,20 +400,20 @@ for your new plugin.
 Let us suppose a plugin ("my-plugin"), which comes with a help file in a
 non-standard place (it usually resides in a sub-folder called `doc/`).
 
-First, create a "doc" directory in one of the directories in 'runtimepath': >
+First, create a "doc" directory in one of the directories in 'runtimepath': >vim
 
 	:!mkdir -p ~/.local/share/nvim/site/doc
 
-Now, copy the help file to the "doc" directory: >
+Now, copy the help file to the "doc" directory: >vim
 
 	:!cp my-plugin/my-plugin-doc.txt ~/.local/share/nvim/site/doc
 
 Here comes the trick, which allows you to jump to the subjects in the new help
-file. Generate the local tags file with the |:helptags| command: >
+file. Generate the local tags file with the |:helptags| command: >vim
 
 	:helptags ~/.local/share/nvim/site/doc
 
-You can see an entry for the local help file when you do: >
+You can see an entry for the local help file when you do: >vim
 
 	:help local-additions
 
@@ -427,7 +427,7 @@ For writing a local help file, see |write-local-help|.
 *05.7*	The option window
 
 If you are looking for an option that does what you want, you can search in
-the help files here: |options|.  Another way is by using this command: >
+the help files here: |options|.  Another way is by using this command: >vim
 
 	:options
 
@@ -467,13 +467,13 @@ from the window border where scrolling starts.
 
 There are an awful lot of options.  Most of them you will hardly ever use.
 Some of the more useful ones will be mentioned here.  Don't forget you can
-find more help on these options with the ":help" command, with single quotes
-before and after the option name.  For example: >
+find more help on these options with the `:help` command, with single quotes
+before and after the option name.  For example: >vim
 
 	:help 'wrap'
 
 In case you have messed up an option value, you can set it back to the
-default by putting an ampersand (&) after the option name.  Example: >
+default by putting an ampersand (&) after the option name.  Example: >vim
 
 	:set iskeyword&
 
@@ -483,12 +483,12 @@ NOT WRAPPING LINES
 Vim normally wraps long lines, so that you can see all of the text.  Sometimes
 it's better to let the text continue right of the window.  Then you need to
 scroll the text left-right to see all of a long line.  Switch wrapping off
-with this command: >
+with this command: >vim
 
 	:set nowrap
 
 Vim will automatically scroll the text when you move to text that is not
-displayed.  To see a context of ten characters, do this: >
+displayed.  To see a context of ten characters, do this: >vim
 
 	:set sidescroll=10
 
@@ -499,7 +499,7 @@ WRAPPING MOVEMENT COMMANDS
 
 Most commands for moving around will stop moving at the start and end of a
 line.  You can change that with the 'whichwrap' option.  This sets it to the
-default value: >
+default value: >vim
 
 	:set whichwrap=b,s
 
@@ -507,12 +507,12 @@ This allows the <BS> key, when used in the first position of a line, to move
 the cursor to the end of the previous line.  And the <Space> key moves from
 the end of a line to the start of the next one.
 
-To allow the cursor keys <Left> and <Right> to also wrap, use this command: >
+To allow the cursor keys <Left> and <Right> to also wrap, use this command: >vim
 
 	:set whichwrap=b,s,<,>
 
 This is still only for Normal mode.  To let <Left> and <Right> do this in
-Insert mode as well: >
+Insert mode as well: >vim
 
 	:set whichwrap=b,s,<,>,[,]
 
@@ -522,7 +522,7 @@ There are a few other flags that can be added, see 'whichwrap'.
 VIEWING TABS
 
 When there are tabs in a file, you cannot see where they are.  To make them
-visible: >
+visible: >vim
 
 	:set list
 
@@ -531,7 +531,7 @@ line, so that you can spot trailing spaces that would otherwise go unnoticed.
 
 A disadvantage is that this looks ugly when there are many Tabs in a file.
 If you have a color terminal, or are using the GUI, Vim can show the spaces
-and tabs as highlighted characters.  Use the 'listchars' option: >
+and tabs as highlighted characters.  Use the 'listchars' option: >vim
 
 	:set listchars=tab:>-,trail:-
 
@@ -541,7 +541,7 @@ white space as "-".  Looks a lot better, doesn't it?
 
 KEYWORDS
 
-The 'iskeyword' option specifies which characters can appear in a word: >
+The 'iskeyword' option specifies which characters can appear in a word: >vim
 
 	:set iskeyword
 	" iskeyword=@,48-57,_,192-255
@@ -551,7 +551,7 @@ characters 48 to 57, which are the numbers 0 to 9.  "192-255" are the
 printable latin characters.
 
 Sometimes you will want to include a dash in keywords, so that commands
-like "w" consider "upper-case" to be one word.  You can do it like this: >
+like "w" consider "upper-case" to be one word.  You can do it like this: >vim
 
 	:set iskeyword+=-
 	:set iskeyword
@@ -559,7 +559,7 @@ like "w" consider "upper-case" to be one word.  You can do it like this: >
 
 If you look at the new value, you will see that Vim has added a comma for you.
 
-To remove a character use "-=".  For example, to remove the underscore: >
+To remove a character use "-=".  For example, to remove the underscore: >vim
 
 	:set iskeyword-=_
 	:set iskeyword
@@ -575,7 +575,7 @@ When a message is long, it is either truncated, thus you can only see part of
 it, or the text scrolls and you have to press <Enter> to continue.
 
 You can set the 'cmdheight' option to the number of lines used for
-messages.  Example: >
+messages.  Example: >vim
 
 	:set cmdheight=3
 

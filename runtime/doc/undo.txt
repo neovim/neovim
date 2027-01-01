@@ -30,9 +30,9 @@ u							*u* *undo*
 			Undo one change and remove it from undo history.
 
 :u[ndo]! {N}							*E5767*
-			Like ":u[ndo] {N}", but forget all changes in the
+			Like `:u[ndo] {N}`, but forget all changes in the
 			current undo branch up until {N}. You may only use
-			":undo! {N}" to move backwards in the same undo
+			`:undo! {N}` to move backwards in the same undo
 			branch, not to redo or switch to a different undo
 			branch.
 
@@ -108,7 +108,7 @@ For example in a function that calls |getchar()|.  Do make sure that there was
 a related change before this that you must join with.
 
 This doesn't work by itself, because the next key press will start a new
-change again.  But you can do something like this: >
+change again.  But you can do something like this: >vim
 
 	:undojoin | delete
 
@@ -185,11 +185,11 @@ g-							*g-*
 :ea[rlier] {N}f
 			Go to older text state {N} file writes before.
 			When changes were made since the last write
-			":earlier 1f" will revert the text to the state when
+			`:earlier 1f` will revert the text to the state when
 			it was written.  Otherwise it will go to the write
 			before that.
 			When at the state of the first file write, or when
-			the file was not written, ":earlier 1f" will go to
+			the file was not written, `:earlier 1f` will go to
 			before the first change.
 
 g+							*g+*
@@ -206,7 +206,7 @@ g+							*g+*
 
 :lat[er] {N}f
 			Go to newer text state {N} file writes later.
-			When at the state of the last file write, ":later 1f"
+			When at the state of the last file write, `:later 1f`
 			will go to the newest text state.
 
 
@@ -248,10 +248,10 @@ You are now back in the first undo branch, after deleting "one".  Repeating
 	ne two three
 	one two three
 <
-Jump to the last change with ":later 1h": >
+Jump to the last change with `:later 1h`: >
 	one  three
 <
-And back to the start again with ":earlier 1h": >
+And back to the start again with `:earlier 1h`: >
 	one two three
 <
 
@@ -283,7 +283,7 @@ message about that when opening a file.
 Location of the undo files is controlled by the 'undodir' option, by default
 they are saved to the dedicated directory in the application data folder.
 
-You can also save and restore undo histories by using ":wundo" and ":rundo"
+You can also save and restore undo histories by using `:wundo` and `:rundo`
 respectively:
 
 :wu[ndo][!] {file}					*:wu* *:wundo*
@@ -373,7 +373,7 @@ undo is possible.  Use this if you are running out of memory.
 							*clear-undo*
 When you set 'undolevels' to -1 the undo information is not immediately
 cleared, this happens at the next change.  To force clearing the undo
-information you can use these commands: >
+information you can use these commands: >vim
 	:let old_undolevels = &l:undolevels
 	:setlocal undolevels=-1
 	:exe "normal a \<BS>\<Esc>"
@@ -393,9 +393,9 @@ Marks for the buffer ('a to 'z) are also saved and restored, together with the
 text.
 
 When all changes have been undone, the buffer is not considered to be changed.
-It is then possible to exit Vim with ":q" instead of ":q!".
+It is then possible to exit Vim with `:q` instead of `:q!`.
 Note that this is relative to the last write of the file.  Typing "u" after
-":w" actually changes the buffer, compared to what was written, so the buffer
+`:w` actually changes the buffer, compared to what was written, so the buffer
 is considered changed then.
 
 When manual |folding| is being used, the folds are not saved and restored.

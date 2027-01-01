@@ -99,7 +99,7 @@ processing a quickfix or location list command, it will be aborted.
 :ll[!] [nr]						*:ll*
 :[nr]ll[!]
 
-			Same as ":cc", except the location list for the
+			Same as `:cc`, except the location list for the
 			current window is used instead of the quickfix list.
 
 :[count]cn[ext][!]				*:cn* *:cne* *:cnext* *E553*
@@ -125,7 +125,7 @@ processing a quickfix or location list command, it will be aborted.
 			Mapped to |:cprevious|. |default-mappings|
 
 :[count]lne[xt][!]					*:lne* *:lnext*
-			Same as ":cnext", except the location list for the
+			Same as `:cnext`, except the location list for the
 			current window is used instead of the quickfix list.
 
 ]l							*]l*
@@ -134,7 +134,7 @@ processing a quickfix or location list command, it will be aborted.
 
 :[count]lN[ext][!]					*:lN* *:lNext*
 :[count]lp[revious][!]					*:lp* *:lprevious* *:lprev*
-			Same as ":cNext" and ":cprevious", except the location
+			Same as `:cNext` and `:cprevious`, except the location
 			list for the current window is used instead of the
 			quickfix list.
 
@@ -153,7 +153,7 @@ processing a quickfix or location list command, it will be aborted.
 			then the first error in the file is selected.
 
 :[count]lab[ove]					*:lab* *:labove*
-			Same as ":cabove", except the location list for the
+			Same as `:cabove`, except the location list for the
 			current window is used instead of the quickfix list.
 
 :[count]cbel[ow]					*:cbel* *:cbelow*
@@ -168,7 +168,7 @@ processing a quickfix or location list command, it will be aborted.
 			then the last error in the file is selected.
 
 :[count]lbel[ow]					*:lbel* *:lbelow*
-			Same as ":cbelow", except the location list for the
+			Same as `:cbelow`, except the location list for the
 			current window is used instead of the quickfix list.
 
 :[count]cbe[fore]					*:cbe* *:cbefore*
@@ -182,7 +182,7 @@ processing a quickfix or location list command, it will be aborted.
 			the first error in the file is selected.
 
 :[count]lbe[fore]					*:lbe* *:lbefore*
-			Same as ":cbefore", except the location list for the
+			Same as `:cbefore`, except the location list for the
 			current window is used instead of the quickfix list.
 
 :[count]caf[ter]					*:caf* *:cafter*
@@ -196,7 +196,7 @@ processing a quickfix or location list command, it will be aborted.
 			the last error in the file is selected.
 
 :[count]laf[ter]					*:laf* *:lafter*
-			Same as ":cafter", except the location list for the
+			Same as `:cafter`, except the location list for the
 			current window is used instead of the quickfix list.
 
 :[count]cnf[ile][!]					*:cnf* *:cnfile*
@@ -210,7 +210,7 @@ processing a quickfix or location list command, it will be aborted.
 			Mapped to |:cnfile|. |default-mappings|
 
 :[count]lnf[ile][!]					*:lnf* *:lnfile*
-			Same as ":cnfile", except the location list for the
+			Same as `:cnfile`, except the location list for the
 			current window is used instead of the quickfix list.
 
 ]_CTRL-L						*]_CTRL-L*
@@ -230,7 +230,7 @@ processing a quickfix or location list command, it will be aborted.
 
 :[count]lNf[ile][!]					*:lNf* *:lNfile*
 :[count]lpf[ile][!]					*:lpf* *:lpfile*
-			Same as ":cNfile" and ":cpfile", except the location
+			Same as `:cNfile` and `:cpfile`, except the location
 			list for the current window is used instead of the
 			quickfix list.
 
@@ -245,17 +245,17 @@ processing a quickfix or location list command, it will be aborted.
 			Mapped to |:crewind|. |default-mappings|
 
 :lr[ewind][!] [nr]					*:lrewind* *:lr*
-			Same as ":crewind", except the location list for the
+			Same as `:crewind`, except the location list for the
 			current window is used instead of the quickfix list.
 
 [L							*[L*
 			Mapped to |:lrewind|. |default-mappings|
 
 :cfir[st][!] [nr]					*:cfirst* *:cfir*
-			Same as ":crewind".
+			Same as `:crewind`.
 
 :lfir[st][!] [nr]					*:lfirst* *:lfir*
-			Same as ":lrewind".
+			Same as `:lrewind`.
 
 :cla[st][!] [nr]					*:clast* *:cla*
 			Display error [nr].  If [nr] is omitted, the LAST
@@ -265,7 +265,7 @@ processing a quickfix or location list command, it will be aborted.
 			Mapped to |:clast|.
 
 :lla[st][!] [nr]					*:llast* *:lla*
-			Same as ":clast", except the location list for the
+			Same as `:clast`, except the location list for the
 			current window is used instead of the quickfix list.
 
 ]L							*]L*
@@ -297,14 +297,14 @@ processing a quickfix or location list command, it will be aborted.
 			option to specify the encoding.
 
 :lf[ile][!] [errorfile]					*:lf* *:lfi* *:lfile*
-			Same as ":cfile", except the location list for the
+			Same as `:cfile`, except the location list for the
 			current window is used instead of the quickfix list.
 			You can not use the -q command-line option to set
 			the location list.
 
 
 :cg[etfile] [errorfile]					*:cg* *:cgetfile*
-			Read the error file.  Just like ":cfile" but don't
+			Read the error file.  Just like `:cfile` but don't
 			jump to the first error.
 			If the encoding of the error file differs from the
 			'encoding' option, you can use the 'makeencoding'
@@ -312,7 +312,7 @@ processing a quickfix or location list command, it will be aborted.
 
 
 :lg[etfile] [errorfile]					*:lg* *:lge* *:lgetfile*
-			Same as ":cgetfile", except the location list for the
+			Same as `:cgetfile`, except the location list for the
 			current window is used instead of the quickfix list.
 
 :caddf[ile] [errorfile]					*:caddf* *:caddfile*
@@ -324,7 +324,7 @@ processing a quickfix or location list command, it will be aborted.
 			option to specify the encoding.
 
 :laddf[ile] [errorfile]					*:laddf* *:laddfile*
-			Same as ":caddfile", except the location list for the
+			Same as `:caddfile`, except the location list for the
 			current window is used instead of the quickfix list.
 
 The following commands read error messages from a buffer:
@@ -344,15 +344,15 @@ prefix use the location list.
 			See |:cc| for [!].
 
 :[range]lb[uffer][!] [bufnr]				*:lb* *:lbuffer*
-			Same as ":cbuffer", except the location list for the
+			Same as `:cbuffer`, except the location list for the
 			current window is used instead of the quickfix list.
 
 :[range]cgetb[uffer] [bufnr]				*:cgetb* *:cgetbuffer*
 			Read the error list from the current buffer.  Just
-			like ":cbuffer" but don't jump to the first error.
+			like `:cbuffer` but don't jump to the first error.
 
 :[range]lgetb[uffer] [bufnr]				*:lgetb* *:lgetbuffer*
-			Same as ":cgetbuffer", except the location list for
+			Same as `:cgetbuffer`, except the location list for
 			the current window is used instead of the quickfix
 			list.
 
@@ -360,10 +360,10 @@ prefix use the location list.
 			Read the error list from the current buffer and add
 			the errors to the current quickfix list.  If a
 			quickfix list is not present, then a new list is
-			created.  Otherwise, same as ":cbuffer".
+			created.  Otherwise, same as `:cbuffer`.
 
 :[range]laddb[uffer] [bufnr]				*:laddb* *:laddbuffer*
-			Same as ":caddbuffer", except the location list for
+			Same as `:caddbuffer`, except the location list for
 			the current window is used instead of the quickfix
 			list.
 
@@ -384,7 +384,7 @@ use the location list.
 			is processed and added to the quickfix list.  Non
 			String items in the List are ignored.
 			See |:cc| for [!].
-			Examples: >
+			Examples: >vim
 				:cexpr system('grep -n xyz *')
 				:cexpr getline(1, '$')
 <
@@ -406,11 +406,11 @@ use the location list.
 			present, then a new list is created.  The current
 			cursor position will not be changed.  See |:cexpr| for
 			more information.
-			Example: >
+			Example: >vim
     :g/mypattern/caddexpr expand("%") .. ":" .. line(".") ..  ":" .. getline(".")
 <
 :lad[dexpr] {expr}				*:lad* *:ladd* *:laddexpr*
-			Same as ":caddexpr", except the location list for the
+			Same as `:caddexpr`, except the location list for the
 			current window is used instead of the quickfix list.
 
 :cl[ist] [from] [, [to]]				*:cl* *:clist*
@@ -428,7 +428,7 @@ use the location list.
 
 :cl[ist] +{count}
 			List the current and next {count} valid errors.  This
-			is similar to ":clist from from+count", where "from"
+			is similar to `:clist from from+count`, where "from"
 			is the current error position.
 
 :cl[ist]! [from] [, [to]]
@@ -437,16 +437,16 @@ use the location list.
 :cl[ist]! +{count}
 			List the current and next {count} error lines.  This
 			is useful to see unrecognized lines after the current
-			one.  For example, if ":clist" shows: >
+			one.  For example, if `:clist` shows: >
       8384 testje.java:252: error: cannot find symbol
-<			Then using ":cl! +3" shows the reason: >
+<			Then using `:cl! +3` shows the reason: >
       8384 testje.java:252: error: cannot find symbol
       8385:   ZexitCode = Fmainx();
       8386:               ^
       8387:   symbol:   method Fmainx()
 <
 :lli[st] [from] [, [to]]				*:lli* *:llist*
-			Same as ":clist", except the location list for the
+			Same as `:clist`, except the location list for the
 			current window is used instead of the quickfix list.
 
 :lli[st]! [from] [, [to]]
@@ -571,7 +571,7 @@ EXECUTE A COMMAND IN ALL THE BUFFERS IN QUICKFIX OR LOCATION LIST
 			{cmd} can contain '|' to concatenate several commands.
 
 			Only valid entries in the quickfix list are used.
-			A range can be used to select entries, e.g.: >
+			A range can be used to select entries, e.g.: >vim
 				:10,$cdo cmd
 <			To skip entries 1 to 9.
 
@@ -622,7 +622,7 @@ plugin to reduce the number of entries.  Load the plugin with: >vim
 
     packadd cfilter
 
-Then you can use the following commands to filter a quickfix/location list: >
+Then you can use the following commands to filter a quickfix/location list: >vim
 
     :Cfilter[!] /{pat}/
     :Lfilter[!] /{pat}/
@@ -676,7 +676,7 @@ can go back to the unfiltered list using the |:colder|/|:lolder| command.
 			current window.  Works only when the location list for
 			the current window is present.  You can have more than
 			one location window opened at a time.  Otherwise, it
-			acts the same as ":copen".
+			acts the same as `:copen`.
 
 :ccl[ose]						*:ccl* *:cclose*
 			Close the quickfix window.
@@ -695,7 +695,7 @@ can go back to the unfiltered list using the |:colder|/|:lolder| command.
 			[height] is omitted the window is made ten lines high.
 
 :lw[indow] [height]					*:lw* *:lwindow*
-			Same as ":cwindow", except use the window showing the
+			Same as `:cwindow`, except use the window showing the
 			location list for the current window.
 
 :cbo[ttom]						*:cbo* *:cbottom*
@@ -706,7 +706,7 @@ can go back to the unfiltered list using the |:colder|/|:lolder| command.
 			updates to avoid a lot of redrawing.
 
 :lbo[ttom]						*:lbo* *:lbottom*
-			Same as ":cbottom", except use the window showing the
+			Same as `:cbottom`, except use the window showing the
 			location list for the current window.
 
 Normally the quickfix window is at the bottom of the screen.
@@ -719,10 +719,10 @@ height manually (e.g., by dragging the status line above it with the mouse).
 
 In the quickfix window, each line is one error.  The line number is equal to
 the error number.  The current entry is highlighted with the QuickFixLine
-highlighting.  You can change it to your liking, e.g.: >
+highlighting.  You can change it to your liking, e.g.: >vim
 	:hi QuickFixLine ctermbg=Yellow guibg=Yellow
 
-You can use ":.cc" to jump to the error under the cursor.
+You can use `:.cc` to jump to the error under the cursor.
 Hitting the <Enter> key or double-clicking the mouse on a line has the same
 effect.  The file containing the error is opened in the window above the
 quickfix window.  If there already is a window for that file, it is used
@@ -772,7 +772,7 @@ on the listed errors.  Example: >
 		\ | silent exe 'g/^/s//\=line(".") .. " "/'
 		\ | setlocal nomodifiable
 This prepends the line number to each line.  Note the use of "\=" in the
-substitute string of the ":s" command, which is used to evaluate an
+substitute string of the `:s` command, which is used to evaluate an
 expression.
 The BufWinEnter event is also triggered, again using "quickfix" for the buffer
 name.
@@ -784,7 +784,7 @@ Note: Making changes in the quickfix window has no effect on the list of
 errors.  'modifiable' is off to avoid making changes.  If you delete or insert
 lines anyway, the relation between the text and the error number is messed up.
 If you really want to do this, you could write the contents of the quickfix
-window to a file and use ":cfile" to have it parsed and used as the new error
+window to a file and use `:cfile` to have it parsed and used as the new error
 list.
 
 						*location-list-window*
@@ -825,7 +825,7 @@ present).  Examples: >
 The |getqflist()| and |getloclist()| functions can be used to get the various
 attributes of a quickfix and location list respectively.  Some examples for
 using these functions are below:
->
+>vim
     " get the title of the current quickfix list
     :echo getqflist({'title' : 0}).title
 
@@ -891,7 +891,7 @@ using these functions are below:
 The |setqflist()| and |setloclist()| functions can be used to set the various
 attributes of a quickfix and location list respectively.  Some examples for
 using these functions are below:
->
+>vim
     " create an empty quickfix list with a title and a context
     :let t = 'Search results'
     :let c = {'cmd' : 'grep'}
@@ -973,7 +973,7 @@ existing error lists as the current one.
 			  error list 3 of 3; 15 errors   :grep ex_help *.c
 <
 			When [count] is given, then the count'th quickfix
-			list is made the current list.  Example: >
+			list is made the current list.  Example: >vim
 				" Make the 4th quickfix list current
 				:4chistory
 <
@@ -983,10 +983,10 @@ existing error lists as the current one.
 
 When adding a new error list, it becomes the current list.
 
-When ":colder" has been used and ":make" or ":grep" is used to add a new error
+When `:colder` has been used and `:make` or `:grep` is used to add a new error
 list, one newer list is overwritten.  This is especially useful if you are
-browsing with ":grep" |grep|.  If you want to keep the more recent error
-lists, use ":cnewer 99" first.
+browsing with `:grep` |grep|.  If you want to keep the more recent error
+lists, use `:cnewer 99` first.
 
 To get the number of lists in the quickfix and location list stack, you can
 use the |getqflist()| and |getloclist()| functions respectively with the list
@@ -1027,7 +1027,7 @@ To get the number of the current list in the stack: >
 			option to specify the encoding.
 
 :lmak[e][!] [arguments]					*:lmak* *:lmake*
-			Same as ":make", except the location list for the
+			Same as `:make`, except the location list for the
 			current window is used instead of the quickfix list.
 
 In short, `:make` runs 'makeprg', reads its output using 'errorformat',
@@ -1037,30 +1037,30 @@ if the program manages its own output file, this cleanup does not apply to
 that program's file.  Use |:cnext| and related commands to move through the
 resulting list.
 
-The ":make" command executes the command given with the 'makeprg' option.
+The `:make` command executes the command given with the 'makeprg' option.
 This is done by passing the command to the shell given with the 'shell'
 option.  This works almost like typing
 
-	":!{makeprg} [arguments] {shellpipe} {errorfile}".
+	`:!{makeprg} [arguments] {shellpipe} {errorfile}`.
 
 {makeprg} is the string given with the 'makeprg' option.  Any command can be
 used, not just "make".  Characters '%' and '#' are expanded as usual on a
 command-line.  You can use "%<" to insert the current file name without
 extension, or "#<" to insert the alternate file name without extension, for
-example: >
+example: >vim
    :set makeprg=make\ #<.o
 
-[arguments] is anything that is typed after ":make".
+[arguments] is anything that is typed after `:make`.
 {shellpipe} is the 'shellpipe' option.
 {errorfile} is the 'makeef' option, with ## replaced to make it unique.
 
 The placeholder "$*" can be used for the argument list in {makeprg} if the
 command needs some additional characters after its arguments.  The $* is
-replaced then by all arguments.  Example: >
+replaced then by all arguments.  Example: >vim
    :set makeprg=latex\ \\\\nonstopmode\ \\\\input\\{$*}
-or simpler >
+or simpler >vim
    :let &mp = 'latex \\nonstopmode \\input\{$*}'
-"$*" can be given multiple times, for example: >
+"$*" can be given multiple times, for example: >vim
    :set makeprg=gcc\ -o\ $*\ $*
 
 The 'shellpipe' option defaults to "2>&1| tee" for Win32.
@@ -1119,7 +1119,7 @@ in the same files a lot faster.
 
 Note that |:copen| (or |:lopen| for |:lgrep|) may be used to open a buffer
 containing the search results in linked form.  The |:silent| command may be
-used to suppress the default full screen grep output.  The ":grep!" form of
+used to suppress the default full screen grep output.  The `:grep!` form of
 the |:grep| command doesn't jump to the first match automatically.  These
 commands can be combined to create a NewGrep command: >
 
@@ -1167,13 +1167,13 @@ commands can be combined to create a NewGrep command: >
 :{count}vim[grep] ...
 			When a number is put before the command this is used
 			as the maximum number of matches to find.  Use
-			":1vimgrep pattern file" to find only the first.
+			`:1vimgrep pattern file` to find only the first.
 			Useful if you only want to check if there is a match
 			and quit quickly when it's found.
 
 			Every second or so the searched file name is displayed
 			to give you an idea of the progress made.
-			Examples: >
+			Examples: >vim
 				:vimgrep /an error/ *.c
 				:vimgrep /\<FileName\>/ *.h include/*
 				:vimgrep /myfunc/ **/*.c
@@ -1183,23 +1183,23 @@ commands can be combined to create a NewGrep command: >
 			Like above, but instead of enclosing the pattern in a
 			non-ID character use a white space separated pattern.
 			The pattern must start with an ID character.
-			Example: >
+			Example: >vim
 				:vimgrep Error *.c
 <
 :lv[imgrep][!] /{pattern}/[g][j][f] {file} ...		*:lv*
 :lv[imgrep][!] {pattern} {file} ...			*:lvimgrep*
-			Same as ":vimgrep", except the location list for the
+			Same as `:vimgrep`, except the location list for the
 			current window is used instead of the quickfix list.
 
 :vimgrepa[dd][!] /{pattern}/[g][j][f] {file} ...	*:vimgrepa*
 :vimgrepa[dd][!] {pattern} {file} ...			*:vimgrepadd*
-			Just like ":vimgrep", but instead of making a new list
+			Just like `:vimgrep`, but instead of making a new list
 			of errors the matches are appended to the current
 			list.
 
 :lvimgrepa[dd][!] /{pattern}/[g][j][f] {file} ...	*:lvimgrepa*
 :lvimgrepa[dd][!] {pattern} {file} ...			*:lvimgrepadd*
-			Same as ":vimgrepadd", except the location list for
+			Same as `:vimgrepadd`, except the location list for
 			the current window is used instead of the quickfix
 			list.
 
@@ -1208,11 +1208,11 @@ commands can be combined to create a NewGrep command: >
 Vim can interface with "grep" and grep-like programs (such as the GNU
 id-utils) in a similar way to its compiler integration (see |:make| above).
 
-[Unix trivia: The name for the Unix "grep" command comes from ":g/re/p", where
+[Unix trivia: The name for the Unix "grep" command comes from `:g/re/p`, where
 "re" stands for Regular Expression.]
 
 :gr[ep][!] [arguments]					*:gr* *:grep*
-			Just like ":make", but use 'grepprg' instead of
+			Just like `:make`, but use 'grepprg' instead of
 			'makeprg' and 'grepformat' instead of 'errorformat'.
 			When 'grepprg' is "internal" this works like
 			|:vimgrep|.  Note that the pattern needs to be
@@ -1222,22 +1222,22 @@ id-utils) in a similar way to its compiler integration (see |:make| above).
 			option to specify the encoding.
 
 :lgr[ep][!] [arguments]					*:lgr* *:lgrep*
-			Same as ":grep", except the location list for the
+			Same as `:grep`, except the location list for the
 			current window is used instead of the quickfix list.
 
 :grepa[dd][!] [arguments]				*:grepa* *:grepadd*
-			Just like ":grep", but instead of making a new list of
+			Just like `:grep`, but instead of making a new list of
 			errors the matches are appended to the current list.
-			Example: >
+			Example: >vim
 				:call setqflist([])
 				:bufdo grepadd! something %
 <			The first command makes a new error list which is
 			empty.  The second command executes "grepadd" for each
 			listed buffer.  Note the use of ! to avoid that
-			":grepadd" jumps to the first error, which is not
+			`:grepadd` jumps to the first error, which is not
 			allowed with |:bufdo|.
 			An example that uses the argument list and avoids
-			errors for files without matches: >
+			errors for files without matches: >vim
 				:silent argdo try
 				  \ | grepadd! something %
 				  \ | catch /E480:/
@@ -1248,13 +1248,13 @@ id-utils) in a similar way to its compiler integration (see |:make| above).
 			option to specify the encoding.
 
 :lgrepa[dd][!] [arguments]				*:lgrepa* *:lgrepadd*
-			Same as ":grepadd", except the location list for the
+			Same as `:grepadd`, except the location list for the
 			current window is used instead of the quickfix list.
 
 5.3 Setting up external grep
 
 If you have a standard "grep" program installed, the :grep command may work
-well with the defaults.  The syntax is very similar to the standard command: >
+well with the defaults.  The syntax is very similar to the standard command: >vim
 
 	:grep foo *.c
 
@@ -1285,12 +1285,12 @@ commands to see the other matches.
 
 5.4 Using :grep with id-utils
 
-You can set up :grep to work with the GNU id-utils like this: >
+You can set up :grep to work with the GNU id-utils like this: >vim
 
 	:set grepprg=lid\ -Rgrep\ -s
 	:set grepformat=%f:%l:%m
 
-then >
+then >vim
 	:grep (regexp)
 
 works just as you'd expect.
@@ -1301,27 +1301,27 @@ works just as you'd expect.
 
 Using the stack of error lists that Vim keeps, you can browse your files to
 look for functions and the functions they call.  For example, suppose that you
-have to add an argument to the read_file() function.  You enter this command: >
+have to add an argument to the read_file() function.  You enter this command: >vim
 
 	:vimgrep /\<read_file\>/ *.c
 
-You use ":cn" to go along the list of matches and add the argument.  At one
+You use `:cn` to go along the list of matches and add the argument.  At one
 place you have to get the new argument from a higher level function msg(), and
-need to change that one too.  Thus you use: >
+need to change that one too.  Thus you use: >vim
 
 	:vimgrep /\<msg\>/ *.c
 
 While changing the msg() functions, you find another function that needs to
-get the argument from a higher level.  You can again use ":vimgrep" to find
-these functions.  Once you are finished with one function, you can use >
+get the argument from a higher level.  You can again use `:vimgrep` to find
+these functions.  Once you are finished with one function, you can use >vim
 
 	:colder
 
 to go back to the previous one.
 
-This works like browsing a tree: ":vimgrep" goes one level deeper, creating a
-list of branches.  ":colder" goes back to the previous level.  You can mix
-this use of ":vimgrep" and "colder" to browse all the locations in a tree-like
+This works like browsing a tree: `:vimgrep` goes one level deeper, creating a
+list of branches.  `:colder` goes back to the previous level.  You can mix
+this use of `:vimgrep` and "colder" to browse all the locations in a tree-like
 way.  If you do this consistently, you will find all locations without the
 need to write down a "todo" list.
 
@@ -1333,8 +1333,8 @@ need to write down a "todo" list.
 				Without the "!" options are set for the
 				current buffer.  With "!" global options are
 				set.
-				If you use ":compiler foo" in "file.foo" and
-				then ":compiler! bar" in another buffer, Vim
+				If you use `:compiler foo` in "file.foo" and
+				then `:compiler! bar` in another buffer, Vim
 				will keep on using "foo" in "file.foo".
 
 
@@ -1357,9 +1357,9 @@ To support older Vim versions, the plugins always use "current_compiler" and
 not "b:current_compiler".  What the command actually does is the following:
 
 - Delete the "current_compiler" and "b:current_compiler" variables.
-- Define the "CompilerSet" user command.  With "!" it does ":set", without "!"
-  it does ":setlocal".
-- Execute ":runtime! compiler/{name}.{vim,lua}".  The plugins are expected to
+- Define the "CompilerSet" user command.  With "!" it does `:set`, without "!"
+  it does `:setlocal`.
+- Execute `:runtime! compiler/{name}.{vim,lua}`.  The plugins are expected to
   set options with "CompilerSet" and set the "current_compiler" variable to the
   name of the compiler.
 - Delete the "CompilerSet" user command.
@@ -1794,11 +1794,11 @@ processing your input.  If b:tex_flavor or g:tex_flavor (in this precedence)
 variable exists, it defines TeX flavor for :make (actually, this is the name
 of executed command), and if both variables do not exist, it defaults to
 "latex".  For example, while editing chapter2.tex \input-ed from mypaper.tex
-written in AMS-TeX: >
+written in AMS-TeX: >vim
 
 	:let b:tex_flavor = 'amstex'
 	:compiler tex
-<	[editing...] >
+<	[editing...] >vim
 	:make mypaper
 
 Note that you must specify a name of the file to process as an argument (to
@@ -2001,7 +2001,7 @@ Example: Your compiler happens to write out errors in the following format
      3	column 3
      4	' ' expected after '--'
 <
-The appropriate error format string has to look like this: >
+The appropriate error format string has to look like this: >vim
    :set efm=%EError\ %n,%Cline\ %l,%Ccolumn\ %c,%Z%m
 
 And the |:clist| error message generated for this error is:
@@ -2029,7 +2029,7 @@ Say you want |:clist| write the relevant information of this message only,
 namely: >
  5 unittests/dbfacadeTest.py:89:  AssertionError: 34 != 33
 
-Then the error format string could be defined as follows: >
+Then the error format string could be defined as follows: >vim
   :set efm=%C\ %.%#,%A\ \ File\ \"%f\"\\,\ line\ %l%.%#,%Z%[%^\ ]%\\@=%m
 
 Note that the %C string is given before the %A here: since the expression
@@ -2086,7 +2086,7 @@ leading line numbers): >
     11	(67,3)  warning: 's' already defined
 
 This logfile lists several messages for each file enclosed in [...] which are
-properly parsed by an error format like this: >
+properly parsed by an error format like this: >vim
   :set efm=%+P[%f],(%l\\,%c)%*[\ ]%t%*[^:]:\ %m,%-Q
 
 A call of |:clist| writes them accordingly with their correct filenames: >
@@ -2135,7 +2135,7 @@ be escaped), meta symbols have to be written with leading '%':
 
 	Item		Meaning ~
 	%\		The single '\' character.  Note that this has to be
-			escaped ("%\\") in ":set errorformat=" definitions.
+			escaped ("%\\") in `:set errorformat=` definitions.
 	%.		The single '.' character.
 	%#		The single "*"(!) character.
 	%^		The single '^' character.  Note that this is not
@@ -2164,17 +2164,17 @@ there is a pattern that may match output from several compilers (but not in a
 right way), put it after one that is more restrictive.
 
 To include a comma in a pattern precede it with a backslash (you have to type
-two in a ":set" command).  To include a backslash itself give two backslashes
-(you have to type four in a ":set" command).  You also need to put a backslash
-before a space for ":set".
+two in a `:set` command).  To include a backslash itself give two backslashes
+(you have to type four in a `:set` command).  You also need to put a backslash
+before a space for `:set`.
 
 
 Valid matches						*quickfix-valid*
 
 If a line does not completely match one of the entries in 'errorformat', the
 whole line is put in the error message and the entry is marked "not valid"
-These lines are skipped with the ":cn" and ":cp" commands (unless there is
-no valid line at all).  You can use ":cl!" to display all the error messages.
+These lines are skipped with the `:cn` and `:cp` commands (unless there is
+no valid line at all).  You can use `:cl!` to display all the error messages.
 
 If the error format does not contain a file name Vim cannot switch to the
 correct file.  You will have to do this by hand.
@@ -2222,8 +2222,8 @@ Filtering messages
 
 If you have a compiler that produces error messages that do not fit in the
 format string, you could write a program that translates the error messages
-into this format.  You can use this program with the ":make" command by
-changing the 'makeprg' option.  For example: >
+into this format.  You can use this program with the `:make` command by
+changing the 'makeprg' option.  For example: >vim
    :set mp=make\ \\\|&\ error_filter
 The backslashes before the pipe character are required to avoid it to be
 recognized as a command separator.  The backslash before each space is
@@ -2336,19 +2336,19 @@ additionally to the default. >
 	\%C%m
 <
 Jikes(TM) produces a single-line error message when invoked with the option
-"+E", and can be matched with the following: >
+"+E", and can be matched with the following: >vim
 
   :setl efm=%f:%l:%v:%*\\d:%*\\d:%*\\s%m
 <
 						*errorformat-javac*
 This 'errorformat' has been reported to work well for javac, which outputs a
-line with "^" to indicate the column of the error: >
+line with "^" to indicate the column of the error: >vim
   :setl efm=%A%f:%l:\ %m,%-Z%p^,%-C%.%#
-or: >
+or: >vim
   :setl efm=%A%f:%l:\ %m,%+Z%p^,%+C%.%#,%-G%.%#
 <
 Here is an alternative from Michael F. Lamb for Unix that filters the errors
-first: >
+first: >vim
   :setl errorformat=%Z%f:%l:\ %m,%A%p^,%-G%*[^sl]%.%#
   :setl makeprg=javac\ %:S\ 2>&1\ \\\|\ vim-javac-filter
 
@@ -2366,7 +2366,7 @@ In English, that sed script:
 
 						*errorformat-ant*
 For ant (https://jakarta.apache.org/) the above errorformat has to be modified
-to honour the leading [javac] in front of each javac output line: >
+to honour the leading [javac] in front of each javac output line: >vim
   :set efm=%A\ %#[javac]\ %f:%l:\ %m,%-Z\ %#[javac]\ %p^,%-C%.%#
 
 The 'errorformat' can also be configured to handle ant together with either
@@ -2381,13 +2381,13 @@ The 'errorformat' which handles ant with both javac and jikes is: >
 	   \%A\ %#[javac]\ %f:%l:\ %m,%-Z\ %#[javac]\ %p^,%-C%.%#
 <
 						*errorformat-jade*
-parsing jade (see http://www.jclark.com/) errors is simple: >
+parsing jade (see http://www.jclark.com/) errors is simple: >vim
   :set efm=jade:%f:%l:%c:%t:%m
 <
 						*errorformat-LaTeX*
 The following is an example how an 'errorformat' string can be specified
 for the (La)TeX typesetting system which displays error messages over
-multiple lines.  The output of ":clist" and ":cc" etc. commands displays
+multiple lines.  The output of `:clist` and `:cc` etc. commands displays
 multi-lines in a single line, leading white space is removed.
 It should be easy to adopt the above LaTeX errorformat to any compiler output
 consisting of multi-line errors.
@@ -2400,7 +2400,7 @@ remove the comment lines.  For the '\' notation at the start of some lines see
 |line-continuation|.
 
 		First prepare 'makeprg' such that LaTeX will report multiple
-		errors; do not stop when the first error has occurred: >
+		errors; do not stop when the first error has occurred: >vim
  :set makeprg=latex\ \\\\nonstopmode\ \\\\input\\{$*}
 <
 		Start of multi-line error messages: >

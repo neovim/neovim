@@ -43,7 +43,7 @@ characters to display them in.  When the last sign is unplaced the column
 disappears again.  This behavior can be changed with the 'signcolumn' option.
 
 The color of the column is set with the SignColumn highlight group
-|hl-SignColumn|.  Example to set the color: >
+|hl-SignColumn|.  Example to set the color: >vim
 
 	:highlight SignColumn guibg=darkgrey
 <
@@ -82,14 +82,14 @@ with it.
 2. Commands					*sign-commands* *:sig* *:sign*
 
 Here is an example that places a sign "piet", displayed with the text ">>", in
-line 23 of the current file: >
+line 23 of the current file: >vim
 	:sign define piet text=>> texthl=Search
 	:exe ":sign place 2 line=23 name=piet file=" .. expand("%:p")
 
-And here is the command to delete it again: >
+And here is the command to delete it again: >vim
 	:sign unplace 2
 
-Note that the ":sign" command cannot be followed by another command or a
+Note that the `:sign` command cannot be followed by another command or a
 comment.  If you do need that, use the |:execute| command.
 
 
@@ -133,7 +133,7 @@ See |sign_define()| for the equivalent Vim script function.
   - `culhl={group}`: Highlighting group used for the text item when the cursor
     is on the same line as the sign and 'cursorline' is enabled.
 
-	Example: >
+	Example: >vim
 		:sign define MySign text=>> texthl=Search linehl=DiffText
 <
 
@@ -145,7 +145,7 @@ See |sign_undefine()| for the equivalent Vim script function.
 		Deletes a previously defined sign.  If signs with this {name}
 		are still placed this will cause trouble.
 
-		Example: >
+		Example: >vim
 			:sign undefine MySign
 <
 
@@ -190,7 +190,7 @@ See |sign_place()| for the equivalent Vim script function.
 		value.  The priority is used to determine the sign that is
 		displayed when multiple signs are placed on the same line.
 
-		Examples: >
+		Examples: >vim
 			:sign place 5 line=3 name=sign1 file=a.py
 			:sign place 6 group=g2 line=2 name=sign2 file=x.py
 			:sign place 9 group=g2 priority=50 line=5
@@ -200,7 +200,7 @@ See |sign_place()| for the equivalent Vim script function.
 		Same, but use buffer {nr}.  If the buffer argument is not
 		given, place the sign in the current buffer.
 
-		Example: >
+		Example: >vim
 			:sign place 10 line=99 name=sign3
 			:sign place 10 line=99 name=sign3 buffer=3
 <
@@ -215,14 +215,14 @@ See |sign_place()| for the equivalent Vim script function.
 		"priority={prio}" attribute can be used to change the priority
 		of an existing sign.
 
-		Example: >
+		Example: >vim
 			:sign place 23 name=sign1 file=/path/to/edit.py
 <
 :sig[n] place {id} name={name} [buffer={nr}]
 		Same, but use buffer {nr}.  If the buffer argument is not
 		given, use the current buffer.
 
-		Example: >
+		Example: >vim
 			:sign place 23 name=sign1
 			:sign place 23 name=sign1 buffer=7
 <

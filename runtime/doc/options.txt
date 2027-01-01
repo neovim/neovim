@@ -134,7 +134,7 @@ options come in three forms:
 			See |complete-set-option|.
 			Also see |:set-args| above.
 
-The {option} arguments to ":set" may be repeated.  For example: >
+The {option} arguments to `:set` may be repeated.  For example: >vim
 	:set ai nosi sw=3 ts=3
 If you make an error in one of the arguments, an error message will be given
 and the following arguments will be ignored.
@@ -149,7 +149,7 @@ was last set.  Example: >
 	  Last set from /usr/local/share/vim/vim60/ftplugin/c.vim line 30
 <
 This is only done when specific option values are requested, not for ":verbose
-set all" or ":verbose set" without an argument.
+set all" or `:verbose set` without an argument.
 When the option was set by hand there is no "Last set" message.
 When the option was set while executing a function, user command or
 autocommand, the script in which it was defined is reported.
@@ -191,16 +191,16 @@ A few examples: >
    :set tags=tags\\,file	    results in "tags\,file"
    :let &tags='tags\,file'	    (same as above)
 
-The "|" character separates a ":set" command from a following command.  To
+The "|" character separates a `:set` command from a following command.  To
 include the "|" in the option value, use "\|" instead.  This example sets the
-'titlestring' option to "hi|there": >
+'titlestring' option to "hi|there": >vim
    :set titlestring=hi\|there
-This sets the 'titlestring' option to "hi" and 'iconstring' to "there": >
+This sets the 'titlestring' option to "hi" and 'iconstring' to "there": >vim
    :set titlestring=hi|set iconstring=there
 
 Similarly, the double quote character starts a comment.  To include the '"' in
 the option value, use '\"' instead.  This example sets the 'titlestring'
-option to "hi "there"": >
+option to "hi "there"": >vim
    :set titlestring=hi\ \"there\"
 
 For Win32 backslashes in file names are mostly not removed.  More precise: For
@@ -208,7 +208,7 @@ options that expect a file name (those where environment variables are
 expanded) a backslash before a normal file name character is not removed.  But
 a backslash before a special character (space, backslash, comma, etc.) is used
 like explained above.
-There is one special situation, when the value starts with "\\": >
+There is one special situation, when the value starts with "\\": >vim
    :set dir=\\machine\path	    results in "\\machine\path"
    :set dir=\\\\machine\\path	    results in "\\machine\path"
    :set dir=\\path\\file	    results in "\\path\file" (wrong!)
@@ -220,9 +220,9 @@ result which is probably not what you want.  Avoid it.
 				*add-option-flags* *remove-option-flags*
 				*E539*
 Some options are a list of flags.  When you want to add a flag to such an
-option, without changing the existing ones, you can do it like this: >
+option, without changing the existing ones, you can do it like this: >vim
    :set guioptions+=a
-Remove a flag from an option like this: >
+Remove a flag from an option like this: >vim
    :set guioptions-=a
 This removes the 'a' flag from 'guioptions'.
 Note that you should add or remove one flag at a time.  If 'guioptions' has
@@ -235,10 +235,10 @@ environment variable exists the '$' and the following environment variable
 name is replaced with its value.  If it does not exist the '$' and the name
 are not modified.  Any non-id character (not a letter, digit or '_') may
 follow the environment variable name.  That character and what follows is
-appended to the value of the environment variable.  Examples: >
+appended to the value of the environment variable.  Examples: >vim
    :set term=$TERM.new
    :set path=/usr/$INCLUDE,$HOME/include,.
-When adding or removing a string from an option with ":set opt-=val" or ":set
+When adding or removing a string from an option with `:set opt-=val` or ":set
 opt+=val" the expansion is done before the adding or removing.
 
 
@@ -262,7 +262,7 @@ right after the split the contents of the two windows look the same.
 When editing a new buffer, its local option values must be initialized.  Since
 the local options of the current buffer might be specifically for that buffer,
 these are not used.  Instead, for each buffer-local option there also is a
-global value, which is used for new buffers.  With ":set" both the local and
+global value, which is used for new buffers.  With `:set` both the local and
 global value is changed.  With "setlocal" only the local value is changed,
 thus this value is not used when editing a new buffer.
 
@@ -271,24 +271,24 @@ that was last closed are used again.  If this buffer has been edited in this
 window, the values from back then are used.  Otherwise the values from the
 last closed window where the buffer was edited last are used.
 
-":setlocal" can be used to set a local window option specifically for a type
+`:setlocal` can be used to set a local window option specifically for a type
 of buffer.  When you edit another buffer in the same window, you don't want to
-keep using these local window options.  Meanwhile ":set" also sets a global
+keep using these local window options.  Meanwhile `:set` also sets a global
 value of a local window option, which is used when editing another buffer.
 Each window has its own copy of these global values, making them local to the
-window, but global to all buffers in the window.  With this you can do: >
+window, but global to all buffers in the window.  With this you can do: >vim
 	:e one
 	:set list
 	:e two
-Now the 'list' option will also be set in "two", since with the ":set list"
-command you have also set the global value. >
+Now the 'list' option will also be set in "two", since with the `:set list`
+command you have also set the global value. >vim
 	:set nolist
 	:e one
 	:setlocal list
 	:e two
-Now the 'list' option is not set, because ":set nolist" resets the global
-value, ":setlocal list" only changes the local value and ":e two" gets the
-global value.  Note that if you do this next: >
+Now the 'list' option is not set, because `:set nolist` resets the global
+value, `:setlocal list` only changes the local value and `:e two` gets the
+global value.  Note that if you do this next: >vim
 	:e one
 You will get back the 'list' value as it was the last time you edited "one".
 The options local to a window are remembered for each buffer.  This also
@@ -322,7 +322,7 @@ created, thus they behave slightly differently:
 	'modified'	will be detected automatically
 
 :setl[ocal][!] ...					*:setl* *:setlocal*
-			Like ":set" but set only the value local to the
+			Like `:set` but set only the value local to the
 			current buffer or window.  Not all options have a
 			local value.  If the option does not have a local
 			value the global value is set.
@@ -353,7 +353,7 @@ Note that the behaviour for |global-local| options is slightly different
 between string and number-based options.
 
 :setg[lobal][!] ...					*:setg* *:setglobal*
-			Like ":set" but set only the global value for a local
+			Like `:set` but set only the global value for a local
 			option without changing the local value.
 			When displaying an option, the global value is shown.
 			With the "all" argument: display global values for all
@@ -377,33 +377,33 @@ Global options with a local value			*global-local*
 
 Options are global when you mostly use one value for all buffers and windows.
 For some global options it's useful to sometimes have a different local value.
-You can set the local value with ":setlocal".  That buffer or window will then
+You can set the local value with `:setlocal`.  That buffer or window will then
 use the local value, while other buffers and windows continue using the global
 value.
 
 For example, you have two windows, both on C source code.  They use the global
-'makeprg' option.  If you do this in one of the two windows: >
+'makeprg' option.  If you do this in one of the two windows: >vim
 	:set makeprg=gmake
 then the other window will switch to the same value.  There is no need to set
 the 'makeprg' option in the other C source window too.
 However, if you start editing a Perl file in a new window, you want to use
 another 'makeprg' for it, without changing the value used for the C source
-files.  You use this command: >
+files.  You use this command: >vim
 	:setlocal makeprg=perlmake
-You can switch back to using the global value by making the local value empty: >
+You can switch back to using the global value by making the local value empty: >vim
 	:setlocal makeprg=
 This only works for a string option.  For a number or boolean option you need
-to use the "<" flag, like this: >
+to use the "<" flag, like this: >vim
 	:setlocal autoread<
 Note that for non-boolean and non-number options using "<" copies the global
 value to the local value, it doesn't switch back to using the global value
-(that matters when the global value changes later).  You can also use: >
+(that matters when the global value changes later).  You can also use: >vim
 	:set path<
 This will make the local value of 'path' empty, so that the global value is
-used.  Thus it does the same as: >
+used.  Thus it does the same as: >vim
 	:setlocal path=
 Note: In the future more global options can be made |global-local|.  Using
-":setlocal" on a global option might work differently then.
+`:setlocal` on a global option might work differently then.
 
 						*option-value-function*
 Some options ('completefunc', 'findfunc', 'omnifunc', 'operatorfunc',
@@ -478,7 +478,7 @@ Setting the filetype
 			Set the 'filetype' option to {filetype}, unless it was
 			already set (non-empty) in a sequence of (nested)
 			autocommands.
-			This is short for: >
+			This is short for: >vim
 				:if !did_filetype()
 				:  setlocal filetype={filetype}
 				:endif
@@ -512,15 +512,15 @@ Using "~" is like using "$HOME", but it is only recognized at the start of an
 option and after a space or comma.
 
 On Unix systems "~user" can be used too.  It is replaced by the home directory
-of user "user".  Example: >
+of user "user".  Example: >vim
     :set path=~mool/include,/usr/include,.
 
 On Unix systems the form "${HOME}" can be used too.  The name between {} can
 contain non-id characters then.  Note that if you want to use this for the
 "gf" command, you need to add the '{' and '}' characters to 'isfname'.
 
-NOTE: expanding environment variables and "~/" is only done with the ":set"
-command, not when assigning a value to an option with ":let".
+NOTE: expanding environment variables and "~/" is only done with the `:set`
+command, not when assigning a value to an option with `:let`.
 
 							*$HOME-windows*
 On MS-Windows, if $HOME is not defined as an environment variable, then
@@ -528,9 +528,9 @@ at runtime Vim will set it to the expansion of $HOMEDRIVE$HOMEPATH.
 If $HOMEDRIVE is not set then $USERPROFILE is used.
 
 This expanded value is not exported to the environment, this matters when
-running an external command: >
+running an external command: >vim
 	:echo system('set | findstr ^HOME=')
-and >
+and >vim
 	:echo luaeval('os.getenv("HOME")')
 should echo nothing (an empty string) despite exists('$HOME') being true.
 When setting $HOME to a non-empty string it will be exported to the
@@ -543,7 +543,7 @@ the system, mostly it is something like 256 or 1024 characters.
 ==============================================================================
 2. Automatically setting options			*auto-setting*
 
-Besides changing options with the ":set" command, you can set options
+Besides changing options with the `:set` command, you can set options
 automatically in various ways:
 
 1. With a |config| file or a |startup| argument. You can create an
@@ -566,7 +566,7 @@ Part			Meaning ~
 [white]			optional white space
 {options}		a list of option settings, separated with white space
 			or ':', where each part between ':' is the argument
-			for a ":set" command (can be empty)
+			for a `:set` command (can be empty)
 
 Examples: >
    vi:noai:sw=3 ts=6
@@ -585,7 +585,7 @@ Part			Meaning ~
 se[t]			the string "set " or "se " (note the space); When
 			"Vim" is used it must be "set".
 {options}		a list of options, separated with white space, which
-			is the argument for a ":set" command
+			is the argument for a `:set` command
 :			a colon
 [text]			any text or empty
 
@@ -610,7 +610,7 @@ after modeline deactivation, if any, are still evaluated (but you would
 normally not have any).
 
 							*modeline-local*
-The options are set like with ":setlocal": The new value only applies to the
+The options are set like with `:setlocal`: The new value only applies to the
 buffer and window that contain the file.  Although it's possible to set global
 options from a modeline, this is unusual.  If you have two windows open and
 the files in it set the same global option to a different value, the result
@@ -678,8 +678,8 @@ And define a function SetVar() that does something with the line containing
 In the list below all the options are mentioned with their full name and with
 an abbreviation if there is one.  Both forms may be used.
 
-In this document when a boolean option is "set" that means that ":set option"
-is entered.  When an option is "reset", ":set nooption" is used.
+In this document when a boolean option is "set" that means that `:set option`
+is entered.  When an option is "reset", `:set nooption` is used.
 
 Most options are the same in all windows and buffers.  There are a few that
 are specific to how the text is presented in a window.  These can be set to a
@@ -893,7 +893,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	"nowrite", "nofile", "terminal" or "prompt".
 	USE WITH CARE: If you make temporary changes to a buffer that you
 	don't want to be saved this option may cause it to be saved anyway.
-	Renaming the buffer with `:file {name}" may help avoid this.
+	Renaming the buffer with `:file {name}` may help avoid this.
 
 'autowriteall' 'awa'             *'autowriteall'* *'awa'* *'noautowriteall'* *'noawa'*
 	boolean, global (default off)
@@ -1189,7 +1189,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	'bin' is switched from on to off.  Each buffer has its own set of
 	saved option values.
 	To edit a file with 'binary' set you can use the |++bin| argument.
-	This avoids you have to do ":set bin", which would have effect for all
+	This avoids you have to do `:set bin`, which would have effect for all
 	files you edit.
 	When writing a file the <EOL> for the last line is only written if
 	there was one in the original file (normally Vim appends an <EOL> to
@@ -1289,10 +1289,10 @@ A jump table for the options with a short description can be found at |Q_op|.
 	boolean, local to buffer (default on)
 
 	When this option is set, the buffer shows up in the buffer list.  If
-	it is reset it is not used for ":bnext", "ls", the Buffers menu, etc.
+	it is reset it is not used for `:bnext`, "ls", the Buffers menu, etc.
 	This option is reset by Vim for buffers that are only used to remember
 	a file name or marks.  Vim sets it when starting to edit a buffer.
-	But not when moving to a buffer with ":buffer".
+	But not when moving to a buffer with `:buffer`.
 
 'buftype' 'bt'                                             *'buftype'* *'bt'* *E382*
 	string, local to buffer |local-noglobal| (default "")
@@ -1326,8 +1326,8 @@ A jump table for the options with a short description can be found at |Q_op|.
 	"nofile" and "nowrite" buffers are similar:
 
 	Buffer		Behavior ~
-	both		The buffer is not to be written to disk, ":w" doesn't
-			work (":w filename" does work though).
+	both		The buffer is not to be written to disk, `:w` doesn't
+			work (`:w filename` does work though).
 	both		The buffer is never considered to be 'modified'.
 			There is no warning when the changes will be lost, for
 			example when you quit Vim.
@@ -1337,14 +1337,14 @@ A jump table for the options with a short description can be found at |Q_op|.
 	nofile only	The buffer name is fixed, it is not handled like a
 			file name.  It is not modified in response to a |:cd|
 			command.
-	both		When using ":e bufname` and already editing "bufname"
+	both		When using `:e bufname` and already editing "bufname"
 			the buffer is made empty and autocommands are
 			triggered as usual for |:edit|.
 
 							*E676*
 	"acwrite" implies that the buffer name is not related to a file, like
 	"nofile", but it will be written.  Thus, in contrast to "nofile" and
-	"nowrite", ":w" does work and a modified buffer can't be abandoned
+	"nowrite", `:w` does work and a modified buffer can't be abandoned
 	without saving.  For writing there must be matching |BufWriteCmd|,
 	|FileWriteCmd| or |FileAppendCmd| autocommands.
 
@@ -1851,7 +1851,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	boolean, global (default off)
 
 	When 'confirm' is on, certain operations that would normally
-	fail because of unsaved changes to a buffer, e.g. ":q" and ":e",
+	fail because of unsaved changes to a buffer, e.g. `:q` and `:e`,
 	instead raise a dialog asking if you wish to save the current
 	file(s).  You can still use a ! to unconditionally |abandon| a buffer.
 	If 'confirm' is off you can still activate confirmation for one
@@ -1881,18 +1881,18 @@ A jump table for the options with a short description can be found at |Q_op|.
 	'cpoptions' stands for "compatible-options".
 	Commas can be added for readability.
 	To avoid problems with flags that are added in the future, use the
-	"+=" and "-=" feature of ":set" |add-option-flags|.
+	"+=" and "-=" feature of `:set` |add-option-flags|.
 
 		a						*cpo-a*
-			When included, a ":read" command with a file name
+			When included, a `:read` command with a file name
 			argument will set the alternate file name for the
 			current window.
 		A						*cpo-A*
-			When included, a ":write" command with a file name
+			When included, a `:write` command with a file name
 			argument will set the alternate file name for the
 			current window.
 		b						*cpo-b*
-			"\|" in a ":map" command is recognized as the end of
+			"\|" in a `:map` command is recognized as the end of
 			the map command.  The '\' is included in the mapping,
 			the text after the '|' is interpreted as the next
 			command.  Use a CTRL-V instead of a backslash to
@@ -1904,7 +1904,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 			abbreviations, user commands and the "to" part of the
 			menu commands.  Remove this flag to be able to use a
 			backslash like a CTRL-V.  For example, the command
-			`:map X \<Esc>" results in X being mapped to:
+			`:map X \<Esc>` results in X being mapped to:
 			- 'B' included: "\^["  (^[ is a real <Esc>)
 			- 'B' excluded: "<Esc>"  (5 characters)
 
@@ -1927,7 +1927,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 			commands with a character argument, like |r|, |f| and
 			|t|.
 		e						*cpo-e*
-			When executing a register with ":@r", always add a
+			When executing a register with `:@r`, always add a
 			<CR> to the last line, also when the register is not
 			linewise.  If this flag is not present, the register
 			is not linewise and the last line does not end in a
@@ -1939,12 +1939,12 @@ A jump table for the options with a short description can be found at |Q_op|.
 			at least one character is to be operated on.  Example:
 			This makes "y0" fail in the first column.
 		f						*cpo-f*
-			When included, a ":read" command with a file name
+			When included, a `:read` command with a file name
 			argument will set the file name for the current
 			buffer, if the current buffer doesn't have a file name
 			yet.
 		F						*cpo-F*
-			When included, a ":write" command with a file name
+			When included, a `:write` command with a file name
 			argument will set the file name for the current
 			buffer, if the current buffer doesn't have a file name
 			yet.  Also see |cpo-P|.
@@ -1998,7 +1998,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 			protection against a file unexpectedly created by
 			someone else.  Vi didn't complain about this.
 		P						*cpo-P*
-			When included, a ":write" command that appends to a
+			When included, a `:write` command that appends to a
 			file will set the file name for the current buffer, if
 			the current buffer doesn't have a file name yet and
 			the 'F' flag is also included |cpo-F|.
@@ -2045,7 +2045,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 			screen newly typed text overwrites backspaced
 			characters.
 		W						*cpo-W*
-			Don't overwrite a readonly file.  When omitted, ":w!"
+			Don't overwrite a readonly file.  When omitted, `:w!`
 			overwrites a readonly file, if possible.
 		x						*cpo-x*
 			<Esc> on the command-line executes the command-line.
@@ -2091,7 +2091,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 			This flag is also used for other features, such as
 			C-indenting.
 		+						*cpo-+*
-			When included, a ":write file` command will reset the
+			When included, a `:write file` command will reset the
 			'modified' flag of the buffer, even though the buffer
 			itself may still be different from its file.
 		>						*cpo->*
@@ -2551,7 +2551,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	Name of the errorfile for the QuickFix mode (see |:cf|).
 	When the "-q" command-line argument is used, 'errorfile' is set to the
 	following argument.  See |-q|.
-	NOT used for the ":make" command.  See 'makeef' for that.
+	NOT used for the `:make` command.  See 'makeef' for that.
 	Environment variables are expanded |:set_env|.
 	See |option-backslash| about including spaces and backslashes.
 
@@ -2737,7 +2737,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	Keep in mind that changing 'fenc' from a modeline happens
 	AFTER the text has been read, thus it applies to when the file will be
 	written.  If you do set 'fenc' in a modeline, you might want to set
-	'nomodified' to avoid not being able to ":q".
+	'nomodified' to avoid not being able to `:q`.
 
 	This option cannot be changed when 'modifiable' is off.
 
@@ -3180,11 +3180,11 @@ A jump table for the options with a short description can be found at |Q_op|.
 		jump		far jumps: "G", "gg", etc.
 		mark		jumping to a mark: "'m", CTRL-O, etc.
 		percent		"%"
-		quickfix	":cn", ":crew", ":make", etc.
+		quickfix	`:cn`, `:crew`, `:make`, etc.
 		search		search for a pattern: "/", "n", "*", "gd", etc.
 				(not for a search pattern in a ":" command)
 				Also for |[s| and |]s|.
-		tag		jumping to a tag: ":ta", CTRL-T, etc.
+		tag		jumping to a tag: `:ta`, CTRL-T, etc.
 		undo		undo or redo: "u" and CTRL-R
 
 	When a movement command is used for an operator (e.g., "dl" or "y%")
@@ -3285,7 +3285,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	See |fo-table| for possible values and |gq| for how to format text.
 	Commas can be inserted for readability.
 	To avoid problems with flags that are added in the future, use the
-	"+=" and "-=" feature of ":set" |add-option-flags|.
+	"+=" and "-=" feature of `:set` |add-option-flags|.
 
 'formatprg' 'fp'                                              *'formatprg'* *'fp'*
 	string, global or local to buffer |global-local| (default "").
@@ -3324,7 +3324,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	string, global or local to buffer |global-local|
 	(default "%f:%l:%m,%f:%l%m,%f  %l%m")
 
-	Format to recognize for the ":grep" command output.
+	Format to recognize for the `:grep` command output.
 	This is a scanf-like string that uses the same format as the
 	'errorformat' option: see |errorformat|.
 
@@ -3537,7 +3537,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	number, global (default 20)
 
 	Minimal initial height of the help window when it is opened with the
-	":help" command.  The initial height of the help window is half of the
+	`:help` command.  The initial height of the help window is half of the
 	current window, or (when the 'ea' option is on) the same as other
 	windows.  When the height is less than 'helpheight', the height is
 	set to 'helpheight'.  Set to zero to disable.
@@ -3991,10 +3991,10 @@ A jump table for the options with a short description can be found at |Q_op|.
 	expanded |:set_env|.
 
 	Special cases:
-	- ":help" opens the |word| at cursor using |:help|.  (Note that
+	- `:help` opens the |word| at cursor using |:help|.  (Note that
 	  previously setting the global option to the empty value did this,
 	  which is now deprecated.)
-	- ":help!" performs |:help!| (DWIM) on the |WORD| at cursor.
+	- `:help!` performs |:help!| (DWIM) on the |WORD| at cursor.
 	- If the value starts with ":", it is invoked as an Ex command
 	  and [count] is passed as the first argument, if present.
 	- If "man" or "man -s", [count] is the manpage section number.
@@ -4341,9 +4341,9 @@ A jump table for the options with a short description can be found at |Q_op|.
 	and the |:grep| command.
 	When it is empty, an internally generated temp file will be used.
 	When "##" is included, it is replaced by a number to make the name
-	unique.  This makes sure that the ":make" command doesn't overwrite an
+	unique.  This makes sure that the `:make` command doesn't overwrite an
 	existing file.
-	NOT used for the ":cf" command.  See 'errorfile' for that.
+	NOT used for the `:cf` command.  See 'errorfile' for that.
 	Environment variables are expanded |:set_env|.
 	See |option-backslash| about including spaces and backslashes.
 
@@ -4366,13 +4366,13 @@ A jump table for the options with a short description can be found at |Q_op|.
 	string, global or local to buffer |global-local| (default "make").
 	Disallowed in |modeline|. |no-modeline-option|
 
-	Program to use for the ":make" command.  See |:make_makeprg|.
+	Program to use for the `:make` command.  See |:make_makeprg|.
 	This option may contain '%' and '#' characters (see  |:_%| and |:_#|),
 	which are expanded to the current and alternate file name.  Use |::S|
 	to escape file names in case they contain special characters.
 	Environment variables are expanded |:set_env|.  See |option-backslash|
 	about including spaces and backslashes.
-	Note that a '|' must be escaped twice: once for ":set" and once for
+	Note that a '|' must be escaped twice: once for `:set` and once for
 	the interpretation of a command.  When you use a filter called
 	"myfilter" do it like this: >vim
 	    set makeprg=gmake\ \\\|\ myfilter
@@ -4423,7 +4423,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 
 	Maximum number of times a mapping is done without resulting in a
 	character to be used.  This normally catches endless mappings, like
-	`:map x y" with ":map y x".  It still does not catch ":map g wg",
+	`:map x y` with `:map y x`.  It still does not catch `:map g wg`,
 	because the 'w' is used before the next mapping is done.  See also
 	|key-mapping|.
 
@@ -4569,7 +4569,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	   when it was written.
 	2. 'fileformat' or 'fileencoding' is different from its original
 	   value.  The original value is set when the buffer is read or
-	   written.  A ":set nomodified` command also resets the original
+	   written.  A `:set nomodified` command also resets the original
 	   values to the current values and the 'modified' option will be
 	   reset.
 	   Similarly for 'eol' and 'bomb'.
@@ -5098,9 +5098,9 @@ A jump table for the options with a short description can be found at |Q_op|.
 	If on, writes fail unless you use a '!'.  Protects you from
 	accidentally overwriting a file.  Default on when Vim is started
 	in read-only mode ("vim -R") or when the executable is called "view".
-	When using ":w!" the 'readonly' option is reset for the current
+	When using `:w!` the 'readonly' option is reset for the current
 	buffer, unless the 'Z' flag is in 'cpoptions'.
-	When using the ":view" command the 'readonly' option is set for the
+	When using the `:view` command the 'readonly' option is set for the
 	newly edited buffer.
 	See 'modifiable' for disallowing changes to the buffer.
 
@@ -5193,7 +5193,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	Threshold for reporting number of lines changed.  When the number of
 	changed lines is more than 'report' a message will be given for most
 	":" commands.  If you want it always, set 'report' to 0.
-	For the ":substitute" command the number of substitutions is used
+	For the `:substitute` command the number of substitutions is used
 	instead of the number of lines.
 
 'revins' 'ri'                                  *'revins'* *'ri'* *'norevins'* *'nori'*
@@ -5380,7 +5380,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	'tabline' option after setting the 'scroll' option.
 	If you give a count to the CTRL-U or CTRL-D command it will
 	be used as the new value for 'scroll'.  Reset to half the window
-	height with ":set scroll=0".
+	height with `:set scroll=0`.
 
 'scrollback' 'scbk'                                        *'scrollback'* *'scbk'*
 	number, local to buffer (default 10000)
@@ -5408,8 +5408,8 @@ A jump table for the options with a short description can be found at |Q_op|.
 	Behavior is controlled by 'scrollopt'. See |scroll-binding|.
 
 	This option is (usually) reset when splitting a window to edit another
-	file: ":split | edit file" results in two windows with scroll-binding,
-	but ":split file" does not.
+	file: `:split | edit file` results in two windows with scroll-binding,
+	but `:split file` does not.
 
 	Note: Consider calling |:syncbind| on |WinResized|, |WinEnter| events
 	(scoped to relevant buffers).
@@ -5649,7 +5649,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 		cursor position (when exiting or when doing |:wshada|).
 	h						*shada-h*
 		Disable the effect of 'hlsearch' when loading the shada
-		file.  When not included, it depends on whether ":nohlsearch"
+		file.  When not included, it depends on whether `:nohlsearch`
 		has been used since the last search command.
 	n						*shada-n*
 		Name of the shada file.  The name must immediately follow
@@ -5768,7 +5768,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	(default "-c"; Windows, when 'shell' contains "cmd" somewhere: "/s /c").
 	Disallowed in |modeline|. |no-modeline-option|
 
-	Flag passed to the shell to execute "!" and ":!" commands; e.g.,
+	Flag passed to the shell to execute "!" and `:!` commands; e.g.,
 	`bash.exe -c ls` or `cmd.exe /s /c "dir"`.  For MS-Windows, the
 	default is set according to the value of 'shell', to reduce the need
 	to set this option by the user.
@@ -5782,7 +5782,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	string, global (default ">", "| tee", "|& tee" or "2>&1| tee").
 	Disallowed in |modeline|. |no-modeline-option|
 
-	String to be used to put the output of the ":make" command in the
+	String to be used to put the output of the `:make` command in the
 	error file.  See also |:make_makeprg|.  See |option-backslash| about
 	including spaces and backslashes.
 	The name of the temporary file can be represented by "%s" if necessary
@@ -5802,7 +5802,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	there, the 'shellpipe' option changes automatically, unless it was
 	explicitly set before.
 	When 'shellpipe' is set to an empty string, no redirection of the
-	":make" output will be done.  This is useful if you use a 'makeprg'
+	`:make` output will be done.  This is useful if you use a 'makeprg'
 	that writes to 'makeef' by itself.  If you want no piping, but do
 	want to include the 'makeef', set 'shellpipe' to a single space.
 	Don't forget to precede the space with a backslash: ":set sp=\ ".
@@ -5810,7 +5810,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	become obsolete (at least for Unix).
 	Note: When using a pipe like "| tee", you'll lose the exit code of the
 	shell command.  This might be configurable by your shell, look for
-	the pipefail option (for bash and zsh, use ":set -o pipefail").
+	the pipefail option (for bash and zsh, use `:set -o pipefail`).
 	Only a single "%s" value is allowed.
 
 'shellquote' 'shq'                                          *'shellquote'* *'shq'*
@@ -5819,7 +5819,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	Disallowed in |modeline|. |no-modeline-option|
 
 	Quoting character(s), put around the command passed to the shell, for
-	the "!" and ":!" commands.  The redirection is kept outside of the
+	the "!" and `:!` commands.  The redirection is kept outside of the
 	quoting.  See 'shellxquote' to include the redirection.  It's
 	probably not useful to set both options.
 	This is an empty string by default.  Only known to be useful for
@@ -5900,7 +5900,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	Disallowed in |modeline|. |no-modeline-option|
 
 	Quoting character(s), put around the command passed to the shell, for
-	the "!" and ":!" commands.  Includes the redirection.  See
+	the "!" and `:!` commands.  Includes the redirection.  See
 	'shellquote' to exclude the redirection.  It's probably not useful
 	to set both options.
 	When the value is '(' then ')' is appended.  When the value is '"('
@@ -5939,10 +5939,10 @@ A jump table for the options with a short description can be found at |Q_op|.
 	  a	all of the above abbreviations                          *shm-a*
 	----------------------------------------------------------------------
 	  o	overwrite message for writing a file with subsequent    *shm-o*
-		message for reading a file (useful for ":wn" or when
+		message for reading a file (useful for `:wn` or when
 		'autowrite' on)
 	  O	message for reading a file overwrites any previous      *shm-O*
-		message;  also for quickfix message (e.g., ":cn")
+		message;  also for quickfix message (e.g., `:cn`)
 	  s	don't give "search hit BOTTOM, continuing at TOP" or    *shm-s*
 		"search hit TOP, continuing at BOTTOM" messages; when using
 		the search count do not show "W" before the count message
@@ -5982,7 +5982,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	This gives you the opportunity to avoid that a change between buffers
 	requires you to hit <Enter>, but still gives as useful a message as
 	possible for the space available.  To get the whole message that you
-	would have got with 'shm' empty, use ":file!"
+	would have got with 'shm' empty, use `:file!`
 	Useful values:
 
 	Value		Meaning ~
@@ -6150,7 +6150,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	Override the 'ignorecase' option if the search pattern contains upper
 	case characters.  Only used when the search pattern is typed and
 	'ignorecase' option is on.  Used for the commands "/", "?", "n", "N",
-	":g" and ":s" and when filtering matches for the completion menu
+	`:g` and `:s` and when filtering matches for the completion menu
 	|compl-states|.
 	Not used for "*", "#", "gd", tag search, etc.  After "*" and "#" you
 	can make 'smartcase' used by doing a "/" command, recalling the search
@@ -6176,7 +6176,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	When typing '#' as the first character in a new line, the indent for
 	that line is removed, the '#' is put in the first column.  The indent
 	is restored for the next line.  If you don't want this, use this
-	mapping: ":inoremap # X^H#", where ^H is entered with CTRL-V CTRL-H.
+	mapping: `:inoremap # X^H#`, where ^H is entered with CTRL-V CTRL-H.
 	When using the ">>" command, lines starting with '#' are not shifted
 	right.
 
@@ -6417,7 +6417,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	  (|operator-resulting-pos|)
 	- "%" with a count
 	- buffer changing commands (CTRL-^, :bnext, :bNext, etc.)
-	- Ex commands that only have a line number, e.g., ":25" or ":+".
+	- Ex commands that only have a line number, e.g., `:25` or `:+`.
 
 	In case of buffer changing commands the cursor is placed at the column
 	where it was the last time the buffer was edited.
@@ -6809,7 +6809,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	string, local to buffer |local-noglobal| (default "")
 
 	When this option is set, the syntax with this name is loaded, unless
-	syntax highlighting has been switched off with ":syntax off".
+	syntax highlighting has been switched off with `:syntax off`.
 	Otherwise this option does not always reflect the current syntax (the
 	b:current_syntax variable does).
 	This option is most useful in a modeline, for a file which syntax is
@@ -6875,7 +6875,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	number, global (default 50)
 
 	Maximum number of tabpages to be opened by the |-p| command line
-	argument or the ":tab all" command. |tabpage|
+	argument or the `:tab all` command. |tabpage|
 
 'tabstop' 'ts'                                                  *'tabstop'* *'ts'*
 	number, local to buffer (default 8)
@@ -7000,12 +7000,12 @@ A jump table for the options with a short description can be found at |Q_op|.
 'tagstack' 'tgst'                      *'tagstack'* *'tgst'* *'notagstack'* *'notgst'*
 	boolean, global (default on)
 
-	When on, the |tagstack| is used normally.  When off, a ":tag" or
-	":tselect" command with an argument will not push the tag onto the
-	tagstack.  A following ":tag" without an argument, a ":pop" command or
+	When on, the |tagstack| is used normally.  When off, a `:tag` or
+	`:tselect` command with an argument will not push the tag onto the
+	tagstack.  A following `:tag` without an argument, a `:pop` command or
 	any other command that uses the tagstack will use the unmodified
 	tagstack, but does change the pointer to the active entry.
-	Resetting this option is useful when using a ":tag" command in a
+	Resetting this option is useful when using a `:tag` command in a
 	mapping which should not change the tagstack.
 
 'termbidi' 'tbidi'                   *'termbidi'* *'tbidi'* *'notermbidi'* *'notbidi'*
@@ -7191,7 +7191,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 
 	On very slow systems this may fail, so e.g. cursor keys may not work
 	consistently (they often start with <Esc>). If you discover this
-	problem you can try ":set ttimeoutlen=9999", then Nvim will wait for
+	problem you can try `:set ttimeoutlen=9999`, then Nvim will wait for
 	the next character to arrive after an <Esc>.
 
 	If 'ttimeout' is disabled, Nvim does not wait (same as 'ttimeoutlen'=0).
@@ -7281,7 +7281,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	number, global (default 10000)
 
 	Save the whole buffer for undo when reloading it.  This applies to the
-	":e!" command and reloading for when the buffer changed outside of
+	`:e!` command and reloading for when the buffer changed outside of
 	Vim. |FileChangedShell|  The save only happens when this option is
 	negative or when the number of lines is smaller than the value of this
 	option.
@@ -7371,7 +7371,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	11	Finding items in a path.
 	12	Vimscript function calls.
 	13	When an exception is thrown, caught, finished, or discarded.
-	14	Anything pending in a ":finally" clause.
+	14	Anything pending in a `:finally` clause.
 	15	Ex commands from a script (truncated at 200 characters).
 	16	Ex commands.
 
@@ -7827,7 +7827,7 @@ A jump table for the options with a short description can be found at |Q_op|.
 	Set 'winheight' to a small number for normal editing.
 	Set it to 999 to make the current window fill most of the screen.
 	Other windows will be only 'winminheight' high.  This has the drawback
-	that ":all" will create only two windows.  To avoid "vim -o 1 2 3 4"
+	that `:all` will create only two windows.  To avoid "vim -o 1 2 3 4"
 	to create only two windows, set the option after startup is done,
 	using the |VimEnter| event: >vim
 		au VimEnter * set winheight=999

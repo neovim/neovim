@@ -112,7 +112,7 @@ If you are in insert mode and you want to see something that is just off the
 screen, you can use CTRL-X CTRL-E and CTRL-X CTRL-Y to scroll the screen.
 |i_CTRL-X_CTRL-E|
 
-To make this easier, you could use these mappings: >
+To make this easier, you could use these mappings: >vim
 	:inoremap <C-E> <C-X><C-E>
 	:inoremap <C-Y> <C-X><C-Y>
 You then lose the ability to copy text from the line above/below the cursor
@@ -126,7 +126,7 @@ scrolled when the cursor is moved up/down.
 ==============================================================================
 Smooth scrolling					*scroll-smooth*
 
-If you like the scrolling to go a bit smoother, you can use these mappings: >
+If you like the scrolling to go a bit smoother, you can use these mappings: >vim
 	:map <C-U> <C-Y><C-Y><C-Y><C-Y><C-Y><C-Y><C-Y><C-Y><C-Y><C-Y><C-Y><C-Y><C-Y><C-Y><C-Y><C-Y>
 	:map <C-D> <C-E><C-E><C-E><C-E><C-E><C-E><C-E><C-E><C-E><C-E><C-E><C-E><C-E><C-E><C-E><C-E>
 
@@ -134,7 +134,7 @@ If you like the scrolling to go a bit smoother, you can use these mappings: >
 Correcting common typing mistakes			*type-mistakes*
 
 When there are a few words that you keep on typing in the wrong way, make
-abbreviations that correct them.  For example: >
+abbreviations that correct them.  For example: >vim
 	:ab teh the
 	:ab fro for
 
@@ -151,7 +151,7 @@ of substitutions is the number of items.  Examples: >
 	:%s/the/&/gn		"the" anywhere
 	:%s/\<the\>/&/gn	"the" as a word
 
-You might want to reset 'hlsearch' or do ":nohlsearch".
+You might want to reset 'hlsearch' or do `:nohlsearch`.
 Add the 'e' flag if you don't want an error when there are no matches.
 
 An alternative is using |v_g_CTRL-G| in Visual mode.
@@ -162,7 +162,7 @@ If you want to find matches in multiple files use |:vimgrep|.
 If you want to count bytes, you can use this:
 - Visually select the characters (block is also possible)
 - Use "y" to yank the characters
-- Use the strlen() function: >
+- Use the strlen() function: >vim
 	:echo strlen(@")
 <
 A line break is counted for one byte.
@@ -172,7 +172,7 @@ Restoring the cursor position				*restore-position*
 
 Sometimes you want to write a mapping that makes a change somewhere in the
 file and restores the cursor position, without scrolling the text.  For
-example, to change the date mark in a file: >
+example, to change the date mark in a file: >vim
    :map <F2> msHmtgg/Last [cC]hange:\s*/e+1<CR>"_D"=strftime("%Y %b %d")<CR>p'tzt`s
 
 Breaking up saving the position:
@@ -216,7 +216,7 @@ Change a name in multiple files				*change-name*
 Example for using a script file to change a name in several files:
 
 	Create a file "subs.vim" containing substitute commands and a :update
-	command: >
+	command: >vim
 		:%s/Jones/Smith/g
 		:%s/Allen/Peter/g
 		:update
@@ -239,7 +239,7 @@ increase the speed.
 If your .cshrc (or other file, depending on the shell used) is very long, you
 should separate it into a section for interactive use and a section for
 non-interactive use (often called secondary shells).  When you execute a
-command from Vim like ":!ls", you do not need the interactive things (for
+command from Vim like `:!ls`, you do not need the interactive things (for
 example, setting the prompt).  Put the stuff that is not needed after these
 lines: >
 
@@ -247,7 +247,7 @@ lines: >
 		exit 0
 	endif
 
-Another way is to include the "-f" flag in the 'shell' option, e.g.: >
+Another way is to include the "-f" flag in the 'shell' option, e.g.: >vim
 
 	:set shell=csh\ -f
 
@@ -260,7 +260,7 @@ Useful mappings						*useful-mappings*
 
 Here are a few mappings that some people like to use.
 
-							*map-backtick*  >
+							*map-backtick*  >vim
 	:map ' `
 Make the single quote work like a backtick.  Puts the cursor on the column of
 a mark, instead of going to the first non-blank character in the line.
@@ -289,7 +289,7 @@ For Emacs-style editing on the command-line: >
 							*format-bullet-list*
 This mapping will format any bullet list.  It requires that there is an empty
 line above and below each list entry.  The expression commands are used to
-be able to give comments to the parts of the mapping. >
+be able to give comments to the parts of the mapping. >vim
 
 	:let m =     ":map _f  :set ai<CR>"   " need 'autoindent' set
 	:let m ..= "{O<Esc>"		      " add empty line above item
@@ -303,10 +303,10 @@ be able to give comments to the parts of the mapping. >
 (<> notation |<>|.  Note that this is all typed literally.  ^W is "^" "W", not
 CTRL-W.)
 
-Note that the last comment starts with `|"`, because the ":execute" command
+Note that the last comment starts with `|"`, because the `:execute` command
 doesn't accept a comment directly.
 
-You also need to set 'textwidth' to a non-zero value, e.g., >
+You also need to set 'textwidth' to a non-zero value, e.g., >vim
 	:set tw=70
 
 A mapping that does about the same, but takes the indent for the list from the
@@ -328,7 +328,7 @@ files a bit slower and requires the "gzip" program.
 
 1. Compress all the help files: "gzip doc/*.txt".
 
-2. Edit "doc/tags" and change the ".txt" to ".txt.gz": >
+2. Edit "doc/tags" and change the ".txt" to ".txt.gz": >vim
 	:%s=\(\t.*\.txt\)\t=\1.gz\t=
 
 3. Add this line to your vimrc: >
@@ -393,7 +393,7 @@ get the <> notation and then call the mapping from the autocmd.  Example:
  autocmd BufNewFile,BufReadPre * nmap i :nunmap i<CR>O<C-R>%<Esc>:.g/\./s/\./\\./g<CR>0"9y$u:menu Buffers.<C-R>9 :buffer <C-R>%<C-V><CR><CR>
  autocmd BufNewFile,BufReadPre * normal i
 
-Another method, perhaps better, is to use the ":execute" command.  In the
+Another method, perhaps better, is to use the `:execute` command.  In the
 string you can use the <> notation by preceding it with a backslash.  Don't
 forget to double the number of existing backslashes and put a backslash before
 '"'.

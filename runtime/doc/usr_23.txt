@@ -35,7 +35,7 @@ different file formats and handles things properly behind your back.
 
 The option 'fileformats' contains the various formats that will be tried
 when a new file is edited.  The following command, for example, tells Vim to
-try Unix format first and MS-DOS format second: >
+try Unix format first and MS-DOS format second: >vim
 
 	:set fileformats=unix,dos
 
@@ -49,7 +49,7 @@ notify you of this: >
 For a Mac file you would see "[mac]".
 
 The detected file format is stored in the 'fileformat' option.  To see
-which format you have, execute the following command: >
+which format you have, execute the following command: >vim
 
 	:set fileformat?
 
@@ -74,7 +74,7 @@ The result is that it's not possible to be 100% sure whether a file
 containing both <CR> and <NL> characters is a Mac or a Unix file.  Therefore,
 Vim assumes that on Unix you probably won't edit a Mac file, and doesn't check
 for this type of file.  To check for this format anyway, add "mac" to
-'fileformats': >
+'fileformats': >vim
 
 	:set fileformats+=mac
 
@@ -87,7 +87,7 @@ OVERRULING THE FORMAT
 If you use the good old Vi and try to edit an MS-DOS format file, you will
 find that each line ends with a ^M character.  (^M is <CR>).  The automatic
 detection avoids this.  Suppose you do want to edit the file that way?  Then
-you need to overrule the format: >
+you need to overrule the format: >vim
 
 	:edit ++ff=unix file.txt
 
@@ -108,7 +108,7 @@ file: >
 	vim README.TXT
 
 Vim will recognize this as a dos format file.  Now change the file format to
-Unix: >
+Unix: >vim
 
 	:set fileformat=unix
 	:write
@@ -155,7 +155,7 @@ to be available on your computer.  On most Unix systems "ftp" and "rcp" will
 be present.  "scp" and "wget" might need to be installed.
 
 Vim detects these URLs for each command that starts editing a new file, also
-with ":edit" and ":split", for example.  Write commands also work, except for
+with `:edit` and `:split`, for example.  Write commands also work, except for
 `http://`.
 
 For more information, also about passwords, see |netrw|.
@@ -181,7 +181,7 @@ Binary mode can be used to change a message in a program.  Be careful not to
 insert or delete any characters, it would stop the program from working.  Use
 "R" to enter replace mode.
 
-Many characters in the file will be unprintable.  To see them in Hex format: >
+Many characters in the file will be unprintable.  To see them in Hex format: >vim
 
 	:set display=uhex
 
@@ -192,7 +192,7 @@ this: >
 	<^[>  27,  Hex 1b,  Octal 033
 
 There might not be many line breaks in the file.  To get some overview switch
-the 'wrap' option off: >
+the 'wrap' option off: >vim
 
 	:set nowrap
 
@@ -227,7 +227,7 @@ First edit the file in binary mode: >
 
 	vim -b datafile
 
-Now convert the file to a hex dump with xxd: >
+Now convert the file to a hex dump with xxd: >vim
 
 	:%!xxd
 
@@ -242,7 +242,7 @@ ordinary text.  Changing the hex does not cause the printable character to be
 changed, or the other way around.
 
 Finally convert it back with:
->
+>vim
 	:%!xxd -r
 
 Only changes in the hex part are used.  Changes in the printable text part on

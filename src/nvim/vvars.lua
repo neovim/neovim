@@ -387,7 +387,7 @@ M.vars = {
 
       [1] When doing conversion for a write command (e.g., ":w
       file") it will be equal to v:fname_in.  When doing conversion
-      for a read command (e.g., ":e file") it will be a temporary
+      for a read command (e.g., `:e file`) it will be a temporary
       file and different from v:fname_in.
     ]=],
   },
@@ -673,7 +673,7 @@ M.vars = {
   profiling = {
     type = 'integer',
     desc = [=[
-      Normally zero.  Set to one after using ":profile start".
+      Normally zero.  Set to one after using `:profile start`.
       See |profiling|.
     ]=],
   },
@@ -853,8 +853,8 @@ M.vars = {
       Normal mode command to be executed after a file has been
       opened.  Can be used for a |SwapExists| autocommand to have
       another Vim open the file and jump to the right place.  For
-      example, when jumping to a tag the value is ":tag tagname\r".
-      For ":edit +cmd file" the value is ":cmd\r".
+      example, when jumping to a tag the value is `:tag tagname\r`.
+      For `:edit +cmd file` the value is `:cmd\r`.
     ]=],
   },
   swapname = {

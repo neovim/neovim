@@ -291,9 +291,9 @@ Additionally the following commands can be used:
   when using CTRL-V.
 - (4): When using CTRL-V operates on the block only.
 
-Note that the ":vmap" command can be used to specifically map keys in Visual
+Note that the `:vmap` command can be used to specifically map keys in Visual
 mode.  For example, if you would like the "/" command not to extend the Visual
-area, but instead take the highlighted text and search for that: >
+area, but instead take the highlighted text and search for that: >vim
 	:vmap / y/<C-R>"<CR>
 (In the <> notation |<>|, when typing it you should type it literally; you
 need to remove the 'B' flag from 'cpoptions'.)
@@ -309,7 +309,7 @@ The {move-around} is any sequence of movement commands.  Note the difference
 with {motion}, which is only ONE movement command.
 
 Another way to operate on the Visual area is using the |/\%V| item in a
-pattern.  For example, to replace all '(' in the Visual area with '#': >
+pattern.  For example, to replace all '(' in the Visual area with '#': >vim
 
 	:'<,'>s/\%V(/#/g
 
@@ -428,11 +428,11 @@ first two lines and typing `@x` produces: >
 
 							*:visual_example*
 Currently the ":" command works on whole lines only.  When you select part of
-a line, doing something like ":!date" will replace the whole line.  If you
+a line, doing something like `:!date` will replace the whole line.  If you
 want only part of the line to be replaced you will have to make a mapping for
 it.  In a future release ":" may work on partial lines.
 
-Here is an example, to replace the selected text with the output of "date": >
+Here is an example, to replace the selected text with the output of "date": >vim
 	:vmap _a <Esc>`>a<CR><Esc>`<i<CR><Esc>!!date<CR>kgJgJ
 
 (In the <> notation |<>|, when typing it you should type it literally; you
@@ -451,7 +451,7 @@ kJJ		Join the lines back together
 
 							*visual-search*
 Here is an idea for a mapping that makes it possible to do a search for the
-selected text: >
+selected text: >vim
 	:vmap X y/<C-R>"<CR>
 
 (In the <> notation |<>|, when typing it you should type it literally; you
@@ -463,7 +463,7 @@ Visual-block Examples					*blockwise-examples*
 With the following text, I will indicate the commands to produce the block and
 the results below.  In all cases, the cursor begins on the 'a' in the first
 line of the test text.
-The following modeline settings are assumed ":ts=8:sw=4:".
+The following modeline settings are assumed `:ts=8:sw=4:`.
 
 It will be helpful to >
 	:set hls
@@ -558,11 +558,11 @@ work both in Visual mode and in Select mode.  When these are used in Select
 mode Vim automatically switches to Visual mode, so that the same behavior as
 in Visual mode is effective.  If you don't want this use |:xmap| or |:smap|.
 
-One particular edge case: >
+One particular edge case: >vim
 	:vnoremap <C-K> <Esc>
 This ends Visual mode when in Visual mode, but in Select mode it does not
 work, because Select mode is restored after executing the mapped keys.  You
-need to use: >
+need to use: >vim
 	:snoremap <C-K> <Esc>
 <
 Users will expect printable characters to replace the selected area.

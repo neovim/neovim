@@ -9,7 +9,7 @@ Arabic Language support (options & mappings) for Vim		*Arabic*
 
 These functions have been created by Nadim Shaikli <nadim-at-arabeyes.org>
 
-It is best to view this file with these settings within VIM's GUI: >
+It is best to view this file with these settings within VIM's GUI: >vim
 
 	:set encoding=utf-8
 	:set arabicshape
@@ -100,7 +100,7 @@ need to be accounted for and invoked.
 -  Setting the Arabic fonts
 
    -  For Vim GUI set the 'guifont' to your_ARABIC_FONT.  This is done
-      by entering the following command in the Vim window. >
+      by entering the following command in the Vim window. >vim
 		:set guifont=your_ARABIC_FONT
 <
       NOTE: the string 'your_ARABIC_FONT' is used to denote a complete
@@ -118,7 +118,7 @@ need to be accounted for and invoked.
 -  Setting the appropriate character Encoding
 
    To enable the correct Arabic encoding the following command needs
-   to be appended, >
+   to be appended, >vim
 		:set encoding=utf-8
 <
    to your vimrc file (entering the command manually into your Vim
@@ -138,7 +138,7 @@ need to be accounted for and invoked.
 
      % vim -A my_utf8_arabic_file ...
 <
-   or enable 'arabic' via the following command within Vim >
+   or enable 'arabic' via the following command within Vim >vim
 		:set arabic
 <
    The two above noted possible invocations are the preferred manner
@@ -154,7 +154,7 @@ need to be accounted for and invoked.
    You may also append the command to your vimrc file and simply
    include ':set arabic' to it.
 
-   You are also capable of disabling Arabic support via >
+   You are also capable of disabling Arabic support via >vim
 		:set noarabic
 <
    which resets everything that the command had enabled without touching
@@ -174,7 +174,7 @@ need to be accounted for and invoked.
 
    For vertical window isolation while setting 'termbidi' an LTR
    vertical separator like "l" or "𝖨" may be used.  It may also be
-   hidden by changing its color to the foreground color: >
+   hidden by changing its color to the foreground color: >vim
 		:set fillchars=vert:l
 		:hi WinSeparator ctermbg=White
 <
@@ -188,7 +188,7 @@ need to be accounted for and invoked.
 
       To activate the Arabic keymap (i.e. to remap your English/Latin
       keyboard to look-n-feel like a standard Arabic one), set the
-      'keymap' option to "arabic".  This is done by entering >
+      'keymap' option to "arabic".  This is done by entering >vim
 		:set keymap=arabic
 <
       in your VIM window.  You can also append the 'keymap' set command to
@@ -209,7 +209,7 @@ need to be accounted for and invoked.
       and still retain the LAM (i.e. it reverts to treating the combined
       character as its natural two characters form -- this also pertains
       to harakat and their combined forms).  You can enable this option
-      by entering >
+      by entering >vim
 		:set delcombine
 <
       in our VIM window.  You can also append the 'delcombine' set command
@@ -238,17 +238,17 @@ need to be accounted for and invoked.
 
       This is controlled with the 'rightleftcmd' option.  The default is
       "search", which means that windows in which 'rightleft' is set will
-      edit search commands in right-left mode.  To disable this behavior, >
+      edit search commands in right-left mode.  To disable this behavior, >vim
 		:set rightleftcmd=
 <
-      To enable right-left editing of search commands again, >
+      To enable right-left editing of search commands again, >vim
 		:set rightleftcmd&
 <
    -  Arabic Shaping Mode
 
       To activate the required visual characters alterations (shaping,
       composing, combining) which the Arabic language requires, enable
-      the 'arabicshape' command.  This is done by entering >
+      the 'arabicshape' command.  This is done by entering >vim
 		:set arabicshape
 <
       in our VIM window.  You can also append the 'arabicshape' set

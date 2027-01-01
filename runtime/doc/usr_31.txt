@@ -19,11 +19,11 @@ between alternatives.  Use keyboard shortcuts to access menu items quickly.
 ==============================================================================
 *31.1*	The file browser
 
-You can open the current directory with: >
+You can open the current directory with: >vim
 
 	:browse edit
 
-The same works when opening a split or tabpage: >
+The same works when opening a split or tabpage: >vim
 
 	:browse split
 	:browse vsplit
@@ -35,7 +35,7 @@ directory browser instead, see |dir-disable|.  Use the dir browser's mappings
 to open a file.
 
 When a file or directory argument is given, the command is executed normally.
-For example: >
+For example: >vim
 
 	:browse edit /etc
 
@@ -50,7 +50,7 @@ To avoid retyping the command with the !, you can make Vim give you a
 dialog.  You can then press "OK" or "Cancel" to tell Vim what you want.
 
 For example, you are editing a file and made changes to it.  You start
-editing another file with: >
+editing another file with: >vim
 
 	:confirm edit foo.txt
 
@@ -68,8 +68,8 @@ you want to lose the changes for ever: "NO".  If you forgot what you were
 doing and want to check what really changed use "CANCEL".  You will be back in
 the same file, with the changes still there.
 
-Just like ":browse", the ":confirm" command can be prepended to most commands
-that edit another file.  They can also be combined: >
+Just like `:browse`, the `:confirm` command can be prepended to most commands
+that edit another file.  They can also be combined: >vim
 
 	:confirm browse edit
 
@@ -82,9 +82,9 @@ pop up a file browser to select the file to edit.
 	Pressing <Enter> selects the choice.  This depends on the system
 	though.
 
-When you are not using the GUI, the ":confirm" command works as well.  Instead
+When you are not using the GUI, the `:confirm` command works as well.  Instead
 of popping up a dialog, Vim will print the message at the bottom of the Vim
-window and ask you to press a key to make a choice. >
+window and ask you to press a key to make a choice. >vim
 
 	:confirm edit main.c
 	" Save changes to "Untitled"?
@@ -128,7 +128,7 @@ The value "yes" means that Vim will use any <Alt> keys for the menus.  Some
 ==============================================================================
 *31.4*	Vim window position and size
 
-To see the current Vim window position on the screen use: >
+To see the current Vim window position on the screen use: >vim
 
 	:winpos
 
@@ -137,7 +137,7 @@ This will only work in the GUI.  The output may look like this: >
 	Window position: X 272, Y 103
 
 The position is given in screen pixels.  Now you can use the numbers to move
-Vim somewhere else.  For example, to move it to the left a hundred pixels: >
+Vim somewhere else.  For example, to move it to the left a hundred pixels: >vim
 
 	:winpos 172 103
 <
@@ -151,11 +151,11 @@ specific position.
 
 The size of the Vim window is computed in characters.  Thus this depends on
 the size of the font being used.  You can see the current size with this
-command: >
+command: >vim
 
 	:set lines columns
 
-To change the size set the 'lines' and/or 'columns' options to a new value: >
+To change the size set the 'lines' and/or 'columns' options to a new value: >vim
 
 	:set lines=50
 	:set columns=80
@@ -196,13 +196,13 @@ DELAYED START OF THE GUI
 
 On Unix it's possible to first start Vim in a terminal.  That's useful if you
 do various tasks in the same shell.  If you are editing a file and decide you
-want to use the GUI after all, you can start it with: >
+want to use the GUI after all, you can start it with: >vim
 
 	:gui
 
 Vim will open the GUI window and no longer use the terminal.  You can continue
 using the terminal for something else.  The "-f" argument is used here to run
-the GUI in the foreground.  You can also use ":gui -f".
+the GUI in the foreground.  You can also use `:gui -f`.
 
 
 Next chapter: |usr_32.txt|  The undo tree

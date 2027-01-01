@@ -91,7 +91,7 @@ pointer to the icon without clicking and don't move it for a second).
 
 The "Edit/Global Settings/Toggle Toolbar" menu item can be used to make the
 toolbar disappear.  If you never want a toolbar, use this command in your
-vimrc file: >
+vimrc file: >vim
 
 	:set guioptions-=T
 
@@ -115,7 +115,7 @@ time to get used to.
 
 When you work with vertically split windows, consider adding a scrollbar on
 the left.  This can be done with a menu item, or with the 'guioptions' option:
->
+>vim
 	:set guioptions+=l
 
 This adds the 'l' flag to 'guioptions'.
@@ -245,7 +245,7 @@ difference: When typing text, the selected text is deleted and the typed text
 replaces it.
 
 To start working with Select mode, you must first enable it (for MS-Windows
-it is probably already enabled, but you can do this anyway): >
+it is probably already enabled, but you can do this anyway): >vim
 
 	:set selectmode+=mouse
 

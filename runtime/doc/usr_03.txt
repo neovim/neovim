@@ -53,7 +53,7 @@ direction.
 A word ends at a non-word character, such as a ".", "-" or ")".  To change
 what Vim considers to be a word, see the 'iskeyword' option.  If you try this
 out in the help directly, 'iskeyword' needs to be reset for the examples to
-work: >
+work: >vim
 	:set iskeyword&
 It is also possible to move by white-space separated WORDs.  This is not a
 word in the normal sense, that's why the uppercase is used.  The commands for
@@ -245,11 +245,11 @@ To see where you are in a file, there are three ways:
     the screen column is 9.
 
 2.  Set the 'number' option.  This will display a line number in front of
-    every line: >
+    every line: >vim
 
 	:set number
 <
-    To switch this off again: >
+    To switch this off again: >vim
 
 	:set nonumber
 <
@@ -262,7 +262,7 @@ To see where you are in a file, there are three ways:
     they are used.
 
 3.  Set the 'ruler' option.  This will display the cursor position in the
-    lower right corner of the Vim window: >
+    lower right corner of the Vim window: >vim
 
 	:set ruler
 
@@ -366,12 +366,12 @@ forwards.
 IGNORING CASE
 
 Normally you have to type exactly what you want to find.  If you don't care
-about upper or lowercase in a word, set the 'ignorecase' option: >
+about upper or lowercase in a word, set the 'ignorecase' option: >vim
 
 	:set ignorecase
 
 If you now search for "word", it will also match "Word" and "WORD".  To match
-case again: >
+case again: >vim
 
 	:set noignorecase
 
@@ -442,16 +442,16 @@ and press "n" to go along all the matches.
 Vim will highlight all matches. That is a very good way to see where the
 variable is used, without the need to type commands.
 
-To switch this off: >
+To switch this off: >vim
 
 	:set nohlsearch
 
 Then you need to switch it on again if you want to use it for the next search
-command: >
+command: >vim
 
 	:set hlsearch
 
-If you only want to remove the highlighting, use this command: >
+If you only want to remove the highlighting, use this command: >vim
 
 	:nohlsearch
 
@@ -464,13 +464,13 @@ TUNING SEARCHES
 
 There are a few options that change how searching works.  These are the
 essential ones:
->
+>vim
 	:set nowrapscan
 
 This stops the search at the end of the file.  Or, when you are searching
 backwards, it stops the search at the start of the file.  The 'wrapscan'
 option is on by default, thus searching wraps around the end of the file.
->
+>vim
 	:set noincsearch
 
 This disables the display of the matches while you are still typing your
@@ -481,7 +481,7 @@ INTERMEZZO
 
 If you like one of the options mentioned before, and set it each time you use
 Vim, you can put the command in your Vim startup file.  Edit the file, for
-example with: >
+example with: >vim
 
 	:edit ~/.config/nvim/init.vim
 
@@ -491,7 +491,7 @@ Vim.  Example: >
 	Go:set hlsearch<Esc>
 
 "G" moves to the end of the file.  "o" starts a new line, where you type the
-":set" command.  You end insert mode with <Esc>.  Then write and close the
+`:set` command.  You end insert mode with <Esc>.  Then write and close the
 file: >
 
 	ZZ
@@ -612,7 +612,7 @@ to the match for "The" with another CTRL-I. >
 	Note:
 	CTRL-I is the same as <Tab>.
 
-The ":jumps" command gives a list of positions you jumped to.  The entry which
+The `:jumps` command gives a list of positions you jumped to.  The entry which
 you used last is marked with a ">".
 
 
@@ -654,7 +654,7 @@ you were working on at the end.
 There is nothing special about using s for start and e for end, they are
 just easy to remember.
 
-You can use this command to get a list of marks: >
+You can use this command to get a list of marks: >vim
 
 	:marks
 

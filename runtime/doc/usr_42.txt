@@ -23,25 +23,25 @@ The menus that Vim uses are defined in the file "$VIMRUNTIME/menu.vim".  If
 you want to write your own menus, you might first want to look through that
 file.
 
-To define a menu item, use the ":menu" command.  The basic form of this
-command is as follows: >
+To define a menu item, use the `:menu` command.  The basic form of this
+command is as follows: >vim
 
 	:menu {menu-item} {keys}
 
 The {menu-item} describes where on the menu to put the item.  A typical
 {menu-item} is "File.Save", which represents the item "Save" under the
-"File" menu.  A dot is used to separate the names.  Example: >
+"File" menu.  A dot is used to separate the names.  Example: >vim
 
 	:menu File.Save  :update<CR>
 
-The ":update" command writes the file when it was modified.
+The `:update` command writes the file when it was modified.
 
 You can add another level: "Edit.Settings.Shiftwidth" defines a submenu
 "Settings" under the "Edit" menu, with an item "Shiftwidth".  You could use
 even deeper levels.  Don't use this too much, you need to move the mouse quite
 a bit to use such an item.
 
-The ":menu" command is very similar to the ":map" command: the left side
+The `:menu` command is very similar to the `:map` command: the left side
 specifies how the item is triggered and the right hand side defines the
 characters that are executed.  {keys} are characters, they are used just like
 you would have typed them.  Thus in Insert mode, when {keys} is plain text,
@@ -62,7 +62,7 @@ you for this.
 
 PRIORITIES
 
-The actual definition of the File.Save menu item is as follows: >
+The actual definition of the File.Save menu item is as follows: >vim
 
 	:menu 10.340 &File.&Save<Tab>:w  :confirm w<CR>
 
@@ -117,18 +117,18 @@ SPECIAL CHARACTERS
 The {menu-item} in this example is "&File.&Save<Tab>:w".  This brings up an
 important point: {menu-item} must be one word.  If you want to put a dot,
 space or tabs in the name, you either use the <> notation (<Space> and <Tab>,
-for instance) or use the backslash (\) escape. >
+for instance) or use the backslash (\) escape. >vim
 
 	:menu 10.305 &File.&Do\ It\.\.\. :exit<CR>
 
 In this example, the name of the menu item "Do It..." contains a space and the
-command is ":exit<CR>".
+command is `:exit<CR>`.
 
 The <Tab> character in a menu name is used to separate the part that defines
 the menu name from the part that gives a hint to the user.  The part after the
 <Tab> is displayed right aligned in the menu.  In the File.Save menu the name
 used is "&File.&Save<Tab>:w".  Thus the menu name is "File.Save" and the hint
-is ":w".
+is `:w`.
 
 
 SEPARATORS
@@ -139,7 +139,7 @@ using several separators the names must be different.  Otherwise the names
 don't matter.
 
 The command from a separator will never be executed, but you have to define
-one anyway.  A single colon will do.  Example: >
+one anyway.  A single colon will do.  Example: >vim
 
 	:amenu 20.510 Edit.-sep3- :
 
@@ -147,7 +147,7 @@ one anyway.  A single colon will do.  Example: >
 *42.2*	Menu commands
 
 You can define menu items that exist for only certain modes.  This works just
-like the variations on the ":map" command:
+like the variations on the `:map` command:
 
 	Command		Modes ~
 	:menu		Normal, Visual and Operator-pending mode
@@ -161,16 +161,16 @@ like the variations on the ":map" command:
 	:amenu		All modes (except for Terminal mode)
 
 To avoid that the commands of a menu item are being mapped, use the command
-":noremenu", ":nnoremenu", ":anoremenu", etc.
+`:noremenu`, `:nnoremenu`, `:anoremenu`, etc.
 
 
 USING :AMENU
 
-The ":amenu" command is a bit different.  It assumes that the {keys} you
+The `:amenu` command is a bit different.  It assumes that the {keys} you
 give are to be executed in Normal mode.  When Vim is in Visual or Insert mode
-when the menu is used, Vim first has to go back to Normal mode.  ":amenu"
+when the menu is used, Vim first has to go back to Normal mode.  `:amenu`
 inserts a CTRL-C or CTRL-O for you.  For example, if you use this command:
->
+>vim
 	:amenu  90.100 Mine.Find\ Word  *
 
 Then the resulting menu commands will be:
@@ -187,7 +187,7 @@ In Visual and Operator-pending mode CTRL-C will stop the mode.  The CTRL-O in
 Insert mode will execute the command and then return to Insert mode.
 
 CTRL-O only works for one command.  If you need to use two or more
-commands, put them in a function and call that function.  Example: >
+commands, put them in a function and call that function.  Example: >vim
 
 	:amenu  Mine.Next\ File  :call <SID>NextFile()<CR>
 	:function <SID>NextFile()
@@ -195,7 +195,7 @@ commands, put them in a function and call that function.  Example: >
 	:  1/^Code
 	:endfunction
 
-This menu entry goes to the next file in the argument list with ":next".  Then
+This menu entry goes to the next file in the argument list with `:next`.  Then
 it searches for the line that starts with "Code".
 
 The <SID> before the function name is the script ID.  This makes the
@@ -216,7 +216,7 @@ When you use this menu, you will see this on the command line: >
 	:call <SNR>34_NextFile()
 
 To avoid this text on the command line, insert "<silent>" as the first
-argument: >
+argument: >vim
 
 	:amenu <silent> Mine.Next\ File :call <SID>NextFile()<CR>
 
@@ -229,17 +229,17 @@ LISTING MENUS
 
 When a menu command is used without a {keys} part, it lists the already
 defined menus.  You can specify a {menu-item}, or part of it, to list specific
-menus.  Example: >
+menus.  Example: >vim
 
 	:amenu
 
 This lists all menus.  That's a long list!  Better specify the name of a menu
-to get a shorter list: >
+to get a shorter list: >vim
 
 	:amenu Edit
 
 This lists only the "Edit" menu items for all modes.  To list only one
-specific menu item for Insert mode: >
+specific menu item for Insert mode: >vim
 
 	:imenu Edit.Undo
 
@@ -251,13 +251,13 @@ left out as well.
 DELETING MENUS
 
 To delete a menu, the same command is used as for listing, but with "menu"
-changed to "unmenu".  Thus ":menu" becomes, ":unmenu", ":nmenu" becomes
-":nunmenu", etc.  To delete the "Tools.Make" item for Insert mode: >
+changed to "unmenu".  Thus `:menu` becomes, `:unmenu`, `:nmenu` becomes
+`:nunmenu`, etc.  To delete the "Tools.Make" item for Insert mode: >vim
 
 	:iunmenu Tools.Make
 
 You can delete a whole menu, with all its items, by using the menu name.
-Example: >
+Example: >vim
 
 	:aunmenu Syntax
 
@@ -268,7 +268,7 @@ This deletes the Syntax menu and all the items in it.
 
 You can change the appearance of the menus with flags in 'guioptions'.  In the
 default value they are all included, except "M".  You can remove a flag with a
-command like: >
+command like: >vim
 
 	:set guioptions-=m
 <
@@ -282,14 +282,14 @@ command like: >
 For translating menu items, see |:menutrans|.
 
 Since the mouse has to be used to select a menu item, it is a good idea to use
-the ":browse" command for selecting a file.  And ":confirm" to get a dialog
+the `:browse` command for selecting a file.  And `:confirm` to get a dialog
 instead of an error message, e.g., when the current buffer contains changes.
-These two can be combined: >
+These two can be combined: >vim
 
 	:amenu File.Open  :browse confirm edit<CR>
 
-The ":browse" makes a file browser appear to select the file to edit.  The
-":confirm" will pop up a dialog when the current buffer has changes.  You can
+The `:browse` makes a file browser appear to select the file to edit.  The
+`:confirm` will pop up a dialog when the current buffer has changes.  You can
 then select to save the changes, throw them away or cancel the command.
 
 For more complicated items, the confirm() and inputdialog() functions can
@@ -316,7 +316,7 @@ The Vim editor has 28 built-in icons.  You can find a table here:
 redefine what these items do (after the default menus are setup).
 
 You can add another bitmap for a toolbar item.  Or define a new toolbar
-item with a bitmap.  For example, define a new toolbar item with: >
+item with a bitmap.  For example, define a new toolbar item with: >vim
 
 	:tmenu ToolBar.Compile  Compile the current file
 	:amenu ToolBar.Compile  :!cc %:S -o %:r:S<CR>
@@ -333,7 +333,7 @@ You can define tooltips for the items in the toolbar.  A tooltip is a short
 text that explains what a toolbar item will do.  For example "Open file".  It
 appears when the mouse pointer is on the item, without moving for a moment.
 This is very useful if the meaning of the picture isn't that obvious.
-Example: >
+Example: >vim
 
 	:tmenu ToolBar.Make  Run make in the current directory
 <

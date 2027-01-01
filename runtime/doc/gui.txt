@@ -45,7 +45,7 @@ For GUI-specific configuration Nvim provides the |UIEnter| event.  This
 happens after other |initialization|s, or whenever a UI attaches (multiple UIs
 can connect to any Nvim instance).
 
-Example: this sets "g:gui" to the value of the UI's "rgb" field: >
+Example: this sets "g:gui" to the value of the UI's "rgb" field: >vim
         :autocmd UIEnter * let g:gui = filter(nvim_list_uis(),{k,v-> v.chan==v:event.chan})[0].rgb
 <
 								*ui-lifecycle*
@@ -107,11 +107,11 @@ Restart Nvim
                 5. Attaches all UIs to the new Nvim server and runs `[command]`
                    on it.
 
-                Example: discard changes and stop with `:qall!`, then restart: >
+                Example: discard changes and stop with `:qall!`, then restart: >vim
                     :restart +qall!
-<                Example: restart and (manually) restore the session: >
+<                Example: restart and (manually) restore the session: >vim
                     :mksession! Session.vim | restart! source Session.vim
-<                Example: restart and update plugins: >
+<                Example: restart and update plugins: >vim
                     :restart packupdate
 <
                 Note:
@@ -137,7 +137,7 @@ Connect UI to a different server
 :connect {address}                                      *E6102*
                 Attaches the UI to another Nvim instance: detaches from the
                 current server, then attaches to {address}. Stops the current
-                server if this is its only UI and ":qall" succeeds, unless the
+                server if this is its only UI and `:qall` succeeds, unless the
                 current UI is |detachable|. If {address} is an `ssh://` URI,
                 see |remote-ssh|.
 
@@ -214,7 +214,7 @@ GUI commands
 
 :win[size] {width} {height}			*:wi* *:win* *:winsize* *E465*
                 Set the window height to {width} by {height} characters.
-                Obsolete, use ":set lines=11 columns=22".
+                Obsolete, use `:set lines=11 columns=22`.
 
 ==============================================================================
 Using the mouse                                         *mouse-using*
@@ -374,7 +374,7 @@ would be done at the cursor position). >vim
         :noremap <LeftRelease> <LeftRelease>y
 Immediately yank the selection, when using Visual mode.
 
-Note the use of ":noremap" instead of "map" to avoid a recursive mapping. >vim
+Note the use of `:noremap` instead of "map" to avoid a recursive mapping. >vim
         :map <X1Mouse> <C-O>
         :map <X2Mouse> <C-I>
 Map the X1 and X2 buttons to go forwards and backwards in the jump list, see
@@ -510,13 +510,13 @@ The default menus are read from the file "$VIMRUNTIME/menu.vim".  See
 Starting off with the default set is a good idea.  You can add more items, or,
 if you don't like the defaults at all, start with removing all menus
 |:unmenu-all|.  You can also avoid the default menus being loaded by adding
-this line to your vimrc file (NOT your gvimrc file!): >
+this line to your vimrc file (NOT your gvimrc file!): >vim
         :let did_install_default_menus = 1
-If you also want to avoid the Syntax menu: >
+If you also want to avoid the Syntax menu: >vim
         :let did_install_syntax_menu = 1
 The first item in the Syntax menu can be used to show all available filetypes
 in the menu (which can take a bit of time to load).  If you want to have all
-filetypes already present at startup, add: >
+filetypes already present at startup, add: >vim
         :let do_syntax_sel_menu = 1
 
 Note that the menu.vim is sourced when `:syntax on` or `:filetype on` is
@@ -529,7 +529,7 @@ Although this documentation is in the GUI section, you can actually use menus
 in console mode too.  You will have to load |menu.vim| explicitly then, it is
 not done by default.  You can use the |:emenu| command and command-line
 completion with 'wildmenu' to access the menu entries almost like a real menu
-system.  To do this, put these commands in your vimrc file: >
+system.  To do this, put these commands in your vimrc file: >vim
         :source $VIMRUNTIME/menu.vim
         :set wildmenu
         :set cpo-=<
@@ -543,10 +543,10 @@ Creating New Menus                                      *creating-menus*
                                 *:me*  *:menu*  *:noreme*  *:noremenu*
                                 *E330* *E327* *E331* *E336* *E333*
                                 *E328* *E329* *E337* *E792* *E1310*
-To create a new menu item, use the ":menu" commands.  They are mostly like
-the ":map" set of commands (see |map-modes|), but the first argument is a menu
+To create a new menu item, use the `:menu` commands.  They are mostly like
+the `:map` set of commands (see |map-modes|), but the first argument is a menu
 item name, given as a path of menus and submenus with a '.' between them,
-e.g.: >
+e.g.: >vim
 
    :menu File.Save  :w<CR>
    :inoremenu File.Save  <C-O>:w<CR>
@@ -573,7 +573,7 @@ Special characters in a menu name:
   convenience.  If you are using a real tab, don't forget to put a backslash
   before it!
 
-Example: >
+Example: >vim
 
    :amenu &File.&Open<Tab>:e  :browse e<CR>
 
@@ -582,11 +582,11 @@ Example: >
 With the shortcut "F" (while keeping the <Alt> key pressed), and then "O",
 this menu can be used.  The second part is shown as: >
     Open     :e
-The ":e" is right aligned, and the "O" is underlined, to indicate it is the
+The `:e` is right aligned, and the "O" is underlined, to indicate it is the
 shortcut.
 
                                         *:am*  *:amenu*  *:an*      *:anoremenu*
-The ":amenu" command can be used to define menu entries for all modes at once,
+The `:amenu` command can be used to define menu entries for all modes at once,
 except for Terminal mode.  To make the command work correctly, a character is
 automatically inserted for some modes: >
     mode            inserted        appended
@@ -610,13 +610,13 @@ is equal to: >
 
 Careful: In Insert mode this only works for a SINGLE Normal mode command,
 because of the CTRL-O.  If you have two or more commands, you will need to use
-the ":imenu" command.  For inserting text in any mode, you can use the
-expression register: >
+the `:imenu` command.  For inserting text in any mode, you can use the
+expression register: >vim
 
     :amenu Insert.foobar   "='foobar'<CR>P
 
 The special text <Cmd> begins a "command menu", it executes the command
-directly without changing modes.  Where you might use ":...<CR>" you can
+directly without changing modes.  Where you might use `:...<CR>` you can
 instead use "<Cmd>...<CR>".  See |<Cmd>| for more info.  Example: >
     anoremenu File.Next <Cmd>next<CR>
 
@@ -649,24 +649,24 @@ Menu commands starting with "tl" work in Terminal mode. |mapmode-t|
 
                                                 *:menu-<silent>* *:menu-silent*
 To define a menu which will not be echoed on the command line, add
-"<silent>" as the first argument.  Example: >
+"<silent>" as the first argument.  Example: >vim
         :menu <silent> Settings.Ignore\ case  :set ic<CR>
-The ":set ic" will not be echoed when using this menu.  Messages from the
-executed command are still given though.  To shut them up too, add a ":silent"
-in the executed command: >
+The `:set ic` will not be echoed when using this menu.  Messages from the
+executed command are still given though.  To shut them up too, add a `:silent`
+in the executed command: >vim
         :menu <silent> Search.Header :exe ":silent normal /Header\r"<CR>
 "<silent>" may also appear just after "<script>".
 
                                                 *:menu-<script>* *:menu-script*
 The "to" part of the menu will be inspected for mappings.  If you don't want
-this, use the ":noremenu" command (or the similar one for a specific mode).
+this, use the `:noremenu` command (or the similar one for a specific mode).
 If you do want to use script-local mappings, add "<script>" as the very first
-argument to the ":menu" command or just after "<silent>".
+argument to the `:menu` command or just after "<silent>".
 
                                                         *menu-priority*
 You can give a priority to a menu.  Menus with a higher priority go more to
-the right.  The priority is given as a number before the ":menu" command.
-Example: >
+the right.  The priority is given as a number before the `:menu` command.
+Example: >vim
         :80menu Buffer.next :bn<CR>
 
 The default menus have these priorities: >
@@ -687,15 +687,15 @@ about 32000.  The lowest is 1.
 
                                                         *sub-menu-priority*
 The same mechanism can be used to position a sub-menu.  The priority is then
-given as a dot-separated list of priorities, before the menu name: >
+given as a dot-separated list of priorities, before the menu name: >vim
         :menu 80.500 Buffer.next :bn<CR>
 Giving the sub-menu priority is only needed when the item is not to be put
-in a normal position.  For example, to put a sub-menu before the other items: >
+in a normal position.  For example, to put a sub-menu before the other items: >vim
         :menu 80.100 Buffer.first :brew<CR>
 Or to put a sub-menu after the other items, and further items with default
-priority will be put before it: >
+priority will be put before it: >vim
         :menu 80.900 Buffer.last :blast<CR>
-When a number is missing, the default value 500 will be used: >
+When a number is missing, the default value 500 will be used: >vim
         :menu .900 myMenu.test :echo "text"<CR>
 The menu priority is only used when creating a new menu.  When it already
 existed, e.g., in another mode, the priority will not change.  Thus, the
@@ -731,23 +731,23 @@ level.  Vim interprets the items in this menu as follows:
 - 1 If an "icon=" argument was specified, the file with this name is used.
     The file can either be specified with the full path or with the base name.
     In the last case it is searched for in the "bitmaps" directory in
-    'runtimepath', like in point 3.  Examples: >
+    'runtimepath', like in point 3.  Examples: >vim
         :amenu icon=/usr/local/pixmaps/foo_icon.xpm ToolBar.Foo :echo "Foo"<CR>
         :amenu icon=FooIcon ToolBar.Foo :echo "Foo"<CR>
 <   Note that in the first case the extension is included, while in the second
     case it is omitted.
     If the file cannot be opened the next points are tried.
     A space in the file name must be escaped with a backslash.
-    A menu priority must come _after_ the icon argument: >
+    A menu priority must come _after_ the icon argument: >vim
         :amenu icon=foo 1.42 ToolBar.Foo :echo "42!"<CR>
 - 2 An item called 'BuiltIn##', where ## is a number, is taken as number ## of
     the built-in bitmaps available in Vim.  Currently there are 31 numbered
-    from 0 to 30 which cover most common editing operations |builtin-tools|. >
+    from 0 to 30 which cover most common editing operations |builtin-tools|. >vim
         :amenu ToolBar.BuiltIn22 :call SearchNext("back")<CR>
 - 3 An item with another name is first searched for in the directory
     "bitmaps" in 'runtimepath'.  If found, the bitmap file is used as the
     toolbar button image.  Note that the exact filename is OS-specific: For
-    example, under Win32 the command >
+    example, under Win32 the command >vim
         :amenu ToolBar.Hello :echo "hello"<CR>
 <   would find the file 'hello.bmp'.  Under X11 it is 'Hello.xpm'.
     For MS-Windows and the bitmap is scaled to fit the button.  For
@@ -758,7 +758,7 @@ level.  Vim interprets the items in this menu as follows:
     depending on your system.
 - 4 If the bitmap is still not found, Vim checks for a match against its list
     of built-in names.  Each built-in button image has a name.
-    So the command >
+    So the command >vim
         :amenu ToolBar.Open :e
 <   will show the built-in "open a file" button image if no open.bmp exists.
     All the built-in names can be seen used in menu.vim.
@@ -833,7 +833,7 @@ The default "PopUp" menu is: >vim
 Showing What Menus Are Mapped To                        *showing-menus*
 
 To see what an existing menu is mapped to, use just one argument after the
-menu commands (just like you would with the ":map" commands).  If the menu
+menu commands (just like you would with the `:map` commands).  If the menu
 specified is a submenu, then all menus under that hierarchy will be shown.
 If no argument is given after :menu at all, then ALL menu items are shown
 for the appropriate mode (e.g., Command-line mode for :cmenu).
@@ -857,7 +857,7 @@ Executing Menus                                         *execute-menus*
                                 menu.  If a range is specified, it executes
                                 the Visual mode menu.
                                 If used from <c-o>, it executes the
-                                insert-mode menu Eg: >
+                                insert-mode menu Eg: >vim
         :emenu File.Exit
 
 :[range]em[enu] {mode} {menu}
@@ -884,7 +884,7 @@ Deleting Menus                                          *delete-menus*
                                                 *:unme*  *:unmenu*
                                                 *:aun*   *:aunmenu*
 To delete a menu item or a whole submenu, use the unmenu commands, which are
-analogous to the unmap commands.  Eg: >
+analogous to the unmap commands.  Eg: >vim
     :unmenu! Edit.Paste
 
 This will remove the Paste item from the Edit menu for Insert and
@@ -894,14 +894,14 @@ Note that hitting <Tab> while entering a menu name after an umenu command
 may be used to complete the name of the menu item for the appropriate mode.
 
                                                 *:unmenu-all*
-To remove all menus use: >
+To remove all menus use: >vim
         :unmenu *       " remove all menus in Normal and visual mode
         :unmenu! *      " remove all menus in Insert and Command-line mode
         :aunmenu *      " remove all menus in all modes, except for Terminal
                         " mode
         :tlunmenu *     " remove all menus in Terminal mode
 
-If you want to get rid of the menu bar: >
+If you want to get rid of the menu bar: >vim
         :set guioptions-=m
 
 
@@ -909,8 +909,8 @@ Disabling Menus                                         *disable-menus*
 
                                                 *:menu-disable* *:menu-enable*
 If you do not want to remove a menu, but disable it for a moment, this can be
-done by adding the "enable" or "disable" keyword to a ":menu" command.
-Examples: >
+done by adding the "enable" or "disable" keyword to a `:menu` command.
+Examples: >vim
         :menu disable &File.&Open\.\.\.
         :amenu enable *
         :amenu disable &Tools.*
@@ -964,18 +964,18 @@ mouse pauses over that button, in the usual fashion.  Use the |hl-Tooltip|
 highlight group to change its colors.
 
 A "tip" can be defined for each menu item.  For example, when defining a menu
-item like this: >
+item like this: >vim
         :amenu MyMenu.Hello :echo "Hello"<CR>
-The tip is defined like this: >
+The tip is defined like this: >vim
         :tmenu MyMenu.Hello Displays a greeting.
-And delete it with: >
+And delete it with: >vim
         :tunmenu MyMenu.Hello
 
 Tooltips are currently only supported for the X11 and Win32 GUI.  However,
 they should appear for the other gui platforms in the not too distant future.
 
-The ":tmenu" command works just like other menu commands, it uses the same
-arguments.  ":tunmenu" deletes an existing menu tip, in the same way as the
+The `:tmenu` command works just like other menu commands, it uses the same
+arguments.  `:tunmenu` deletes an existing menu tip, in the same way as the
 other unmenu commands.
 
 If a menu item becomes invalid (i.e. its actions in all modes are deleted) Vim
@@ -997,7 +997,7 @@ PopUp menus except that any menu tree can be popped up.
                                 Like above, but use the position of the mouse
                                 pointer instead of the cursor.
 
-Example: >
+Example: >vim
         :popup File
 will make the "File" menu (if there is one) appear at the text cursor (mouse
 pointer if ! was used). >

@@ -19,7 +19,7 @@ downloading Ruby there.
 1. Commands						*ruby-commands*
 
 :rub[y] {cmd}						*:ruby* *:rub*
-			Execute Ruby command {cmd}.  A command to try it out: >
+			Execute Ruby command {cmd}.  A command to try it out: >vim
 				:ruby print "Hello"
 
 >
@@ -54,7 +54,7 @@ Example Vim script: >
 	EOF
 	endfunction
 <
-To see what version of Ruby you have: >
+To see what version of Ruby you have: >vim
 	:ruby print RUBY_VERSION
 <
 
@@ -106,7 +106,7 @@ VIM::message({msg})					*ruby-message*
 	Displays the message {msg}.
 
 VIM::set_option({arg})					*ruby-set_option*
-	Sets a vim option.  {arg} can be any argument that the ":set" command
+	Sets a vim option.  {arg} can be any argument that the `:set` command
 	accepts.  Note that this means that no spaces are allowed in the
 	argument!  See |:set|.
 

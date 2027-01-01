@@ -227,7 +227,7 @@ Tag		Char	      Note Normal-mode action	~
  		CTRL-\ others	   not used
 |CTRL-]|	CTRL-]		   :ta to ident under cursor
 |CTRL-^|	CTRL-^		   edit Nth alternate file (equivalent to
-				   ":e #N")
+				   `:e #N`)
 |CTRL-<Tab>|	CTRL-<Tab>	   same as `g<Tab>` : go to last accessed tab
 				   page
  		CTRL-_		   not used
@@ -384,8 +384,8 @@ Tag		Char	      Note Normal-mode action	~
 				   insert
 |d|		["x]d{motion}	2  delete Nmove text [into register x]
 |dd|		["x]dd		2  delete N lines [into register x]
-|do|		do		2  same as ":diffget"
-|dp|		dp		2  same as ":diffput"
+|do|		do		2  same as `:diffget`
+|dp|		dp		2  same as `:diffput`
 |e|		e		1  cursor forward to the end of word N
 |f|		f{char}		1  cursor to Nth occurrence of {char} to the
 				   right
@@ -719,7 +719,7 @@ Tag		Char	      Note Normal-mode action	~
 				   the current line that is on the screen;
 				   when 'wrap' on go to the rightmost character
 				   of the current screen line
-|g&|		g&		2  repeat last ":s" on all lines
+|g&|		g&		2  repeat last `:s` on all lines
 |g'|		g'{mark}	1  like |'| but without changing the jumplist
 |g`|		g`{mark}	1  like |`| but without changing the jumplist
 |gstar|		g*		1  like "*", but without using "\<" and "\>"
@@ -800,7 +800,7 @@ Tag		Char	      Note Normal-mode action	~
 |g<End>|	g<End>		1  same as "g$" but go to the rightmost
 				   non-blank character instead
 |g<Home>|	g<Home>		1  same as "g0"
-|g<LeftMouse>|	g<LeftMouse>	   ":tag" on the keyword at mouse-click
+|g<LeftMouse>|	g<LeftMouse>	   `:tag` on the keyword at mouse-click
  		g<MiddleMouse>	   same as <C-MiddleMouse>
 |g<RightMouse>|	g<RightMouse>	   same as <C-RightMouse>
 |g<Tab>|	g<Tab>		   go to last accessed tabpage
@@ -1140,15 +1140,15 @@ Tag		Command		Action ~
 |:|		:		nothing
 |:range|	:{range}	go to last line in {range}
 |:!|		:!		filter lines or execute an external command
-|:!!|		:!!		repeat last ":!" command
-|:#|		:#		same as ":number"
-|:&|		:&		repeat last ":substitute"
-|:star|		:*		use the last Visual area, like ":'<,'>"
+|:!!|		:!!		repeat last `:!` command
+|:#|		:#		same as `:number`
+|:&|		:&		repeat last `:substitute`
+|:star|		:*		use the last Visual area, like `:'<,'>`
 |:<|		:<		shift lines one 'shiftwidth' left
 |:=|		:=		print the last line number
 |:>|		:>		shift lines one 'shiftwidth' right
 |:@|		:@		execute contents of a register
-|:@@|		:@@		repeat the previous ":@"
+|:@@|		:@@		repeat the previous `:@`
 |:2match|	:2mat[ch]	define a second match to highlight
 |:3match|	:3mat[ch]	define a third match to highlight
 |:Next|		:N[ext]		go to previous file in the argument list
@@ -1178,7 +1178,7 @@ Tag		Command		Action ~
 |:bNext|	:bN[ext]	go to previous buffer in the buffer list
 |:ball|		:ba[ll]		open a window for each buffer in the buffer list
 |:badd|		:bad[d]		add buffer to the buffer list
-|:balt|		:balt		like ":badd" but also set the alternate file
+|:balt|		:balt		like `:badd` but also set the alternate file
 |:bcd|		:bc[d]		change directory for buffer
 |:bchdir|	:bch[dir]	change directory for buffer
 |:bdelete|	:bd[elete]	remove a buffer from the buffer list
@@ -1203,7 +1203,7 @@ Tag		Command		Action ~
 |:change|	:c[hange]	replace a line or series of lines
 |:cNext|	:cN[ext]	go to previous error
 |:cNfile|	:cNf[ile]	go to last error in previous file
-|:cabbrev|	:ca[bbrev]	like ":abbreviate" but for Command-line mode
+|:cabbrev|	:ca[bbrev]	like `:abbreviate` but for Command-line mode
 |:cabclear|	:cabc[lear]	clear all abbreviations for Command-line mode
 |:cabove|	:cabo[ve]	go to error above current line
 |:caddbuffer|	:cad[dbuffer]	add errors from buffer
@@ -1238,15 +1238,15 @@ Tag		Command		Action ~
 |:clearjumps|	:cle[arjumps]	clear the jump list
 |:clist|	:cl[ist]	list all errors
 |:close|	:clo[se]	close current window
-|:cmap|		:cm[ap]		like ":map" but for Command-line mode
+|:cmap|		:cm[ap]		like `:map` but for Command-line mode
 |:cmapclear|	:cmapc[lear]	clear all mappings for Command-line mode
 |:cmenu|	:cme[nu]	add menu for Command-line mode
 |:cnext|	:cn[ext]	go to next error
 |:cnewer|	:cnew[er]	go to newer error list
 |:cnfile|	:cnf[ile]	go to first error in next file
-|:cnoremap|	:cno[remap]	like ":noremap" but for Command-line mode
-|:cnoreabbrev|	:cnorea[bbrev]	like ":noreabbrev" but for Command-line mode
-|:cnoremenu|	:cnoreme[nu]	like ":noremenu" but for Command-line mode
+|:cnoremap|	:cno[remap]	like `:noremap` but for Command-line mode
+|:cnoreabbrev|	:cnorea[bbrev]	like `:noreabbrev` but for Command-line mode
+|:cnoremenu|	:cnoreme[nu]	like `:noremenu` but for Command-line mode
 |:copy|		:co[py]		copy lines
 |:colder|	:col[der]	go to older error list
 |:colorscheme|	:colo[rscheme]	load a specific color scheme
@@ -1261,8 +1261,8 @@ Tag		Command		Action ~
 |:cpfile|	:cpf[ile]	go to last error in previous file
 |:cquit|	:cq[uit]	quit Vim with an error code
 |:crewind|	:cr[ewind]	go to the specified error, default first one
-|:cunmap|	:cu[nmap]	like ":unmap" but for Command-line mode
-|:cunabbrev|	:cuna[bbrev]	like ":unabbrev" but for Command-line mode
+|:cunmap|	:cu[nmap]	like `:unmap` but for Command-line mode
+|:cunabbrev|	:cuna[bbrev]	like `:unabbrev` but for Command-line mode
 |:cunmenu|	:cunme[nu]	remove menu for Command-line mode
 |:cwindow|	:cw[indow]	open or close quickfix window
 |:delete|	:d[elete]	delete lines
@@ -1309,9 +1309,9 @@ Tag		Command		Action ~
 |:endwhile|	:endw[hile]	end previous :while
 |:enew|		:ene[w]		edit a new, unnamed buffer
 |:eval|		:ev[al]		evaluate an expression and discard the result
-|:ex|		:ex		same as ":edit"
+|:ex|		:ex		same as `:edit`
 |:execute|	:exe[cute]	execute result of expressions
-|:exit|		:exi[t]		same as ":xit"
+|:exit|		:exi[t]		same as `:xit`
 |:exmode|	:exm[ode]	switch to |Ex-mode|
 |:exusage|	:exu[sage]	overview of Ex commands
 |:fclose|	:fc[lose]	close floating window
@@ -1338,32 +1338,32 @@ Tag		Command		Action ~
 |:gvim|		:gv[im]		start the GUI
 |:help|		:h[elp]		open a help window
 |:helpclose|	:helpc[lose]	close one help window
-|:helpgrep|	:helpg[rep]	like ":grep" but searches help files
+|:helpgrep|	:helpg[rep]	like `:grep` but searches help files
 |:helptags|	:helpt[ags]	generate help tags for a directory
 |:highlight|	:hi[ghlight]	specify highlighting methods
 |:hide|		:hid[e]		hide current buffer for a command
 |:history|	:his[tory]	print a history list
 |:horizontal|	:hor[izontal]	following window command work horizontally
 |:insert|	:i[nsert]	insert text
-|:iabbrev|	:ia[bbrev]	like ":abbrev" but for Insert mode
-|:iabclear|	:iabc[lear]	like ":abclear" but for Insert mode
+|:iabbrev|	:ia[bbrev]	like `:abbrev` but for Insert mode
+|:iabclear|	:iabc[lear]	like `:abclear` but for Insert mode
 |:if|		:if		execute commands when condition met
 |:ijump|	:ij[ump]	jump to definition of identifier
 |:ilist|	:il[ist]	list lines where identifier matches
-|:imap|		:im[ap]		like ":map" but for Insert mode
-|:imapclear|	:imapc[lear]	like ":mapclear" but for Insert mode
+|:imap|		:im[ap]		like `:map` but for Insert mode
+|:imapclear|	:imapc[lear]	like `:mapclear` but for Insert mode
 |:imenu|	:ime[nu]	add menu for Insert mode
-|:inoremap|	:ino[remap]	like ":noremap" but for Insert mode
-|:inoreabbrev|	:inorea[bbrev]	like ":noreabbrev" but for Insert mode
-|:inoremenu|	:inoreme[nu]	like ":noremenu" but for Insert mode
+|:inoremap|	:ino[remap]	like `:noremap` but for Insert mode
+|:inoreabbrev|	:inorea[bbrev]	like `:noreabbrev` but for Insert mode
+|:inoremenu|	:inoreme[nu]	like `:noremenu` but for Insert mode
 |:intro|	:int[ro]	print the introductory message
 |:iput|		:ip[ut]		like |:put|, but adjust the indent to the
 				current line
 |:isearch|	:is[earch]	list one line where identifier matches
 |:isplit|	:isp[lit]	split window and jump to definition of
 				identifier
-|:iunmap|	:iu[nmap]	like ":unmap" but for Insert mode
-|:iunabbrev|	:iuna[bbrev]	like ":unabbrev" but for Insert mode
+|:iunmap|	:iu[nmap]	like `:unmap` but for Insert mode
+|:iunabbrev|	:iuna[bbrev]	like `:unabbrev` but for Insert mode
 |:iunmenu|	:iunme[nu]	remove menu for Insert mode
 |:join|		:j[oin]		join lines
 |:jumps|	:ju[mps]	print the jump list
@@ -1403,19 +1403,19 @@ Tag		Command		Action ~
 |:lgetfile|	:lg[etfile]	read file with locations
 |:lgrep|	:lgr[ep]	run 'grepprg' and jump to first match
 |:lgrepadd|	:lgrepa[dd]	like :grep, but append to current list
-|:lhelpgrep|	:lh[elpgrep]	like ":helpgrep" but uses location list
+|:lhelpgrep|	:lh[elpgrep]	like `:helpgrep` but uses location list
 |:lhistory|	:lhi[story]	list the location lists
 |:ll|		:ll		go to specific location
 |:llast|	:lla[st]	go to the specified location, default last one
 |:llist|	:lli[st]	list all locations
 |:lmake|	:lmak[e]	execute external command 'makeprg' and parse
 				error messages
-|:lmap|		:lm[ap]		like ":map!" but includes Lang-Arg mode
-|:lmapclear|	:lmapc[lear]	like ":mapclear!" but includes Lang-Arg mode
+|:lmap|		:lm[ap]		like `:map!` but includes Lang-Arg mode
+|:lmapclear|	:lmapc[lear]	like `:mapclear!` but includes Lang-Arg mode
 |:lnext|	:lne[xt]	go to next location
 |:lnewer|	:lnew[er]	go to newer location list
 |:lnfile|	:lnf[ile]	go to first location in next file
-|:lnoremap|	:ln[oremap]	like ":noremap!" but includes Lang-Arg mode
+|:lnoremap|	:ln[oremap]	like `:noremap!` but includes Lang-Arg mode
 |:loadkeymap|	:loadk[eymap]	load the following keymaps until EOF
 |:loadview|	:lo[adview]	load view for current window from a file
 |:lockmarks|	:loc[kmarks]	following command keeps marks where they are
@@ -1430,7 +1430,7 @@ Tag		Command		Action ~
 |:lsp|		:lsp		language server protocol
 |:ltag|		:lt[ag]		jump to tag and add matching tags to the
 				location list
-|:lunmap|	:lu[nmap]	like ":unmap!" but includes Lang-Arg mode
+|:lunmap|	:lu[nmap]	like `:unmap!` but includes Lang-Arg mode
 |:lua|		:lua		execute |Lua| command
 |:luado|	:luad[o]	execute Lua command for each line
 |:luafile|	:luaf[ile]	execute |Lua| script file
@@ -1456,11 +1456,11 @@ Tag		Command		Action ~
 |:mode|		:mod[e]		show or change the screen mode
 |:next|		:n[ext]		go to next file in the argument list
 |:new|		:new		create a new empty window
-|:nmap|		:nm[ap]		like ":map" but for Normal mode
+|:nmap|		:nm[ap]		like `:map` but for Normal mode
 |:nmapclear|	:nmapc[lear]	clear all mappings for Normal mode
 |:nmenu|	:nme[nu]	add menu for Normal mode
-|:nnoremap|	:nn[oremap]	like ":noremap" but for Normal mode
-|:nnoremenu|	:nnoreme[nu]	like ":noremenu" but for Normal mode
+|:nnoremap|	:nn[oremap]	like `:noremap` but for Normal mode
+|:nnoremenu|	:nnoreme[nu]	like `:noremenu` but for Normal mode
 |:noautocmd|	:noa[utocmd]	following commands don't trigger autocommands
 |:noremap|	:no[remap]	enter a mapping that will not be remapped
 |:nohlsearch|	:noh[lsearch]	suspend 'hlsearch' highlighting
@@ -1470,17 +1470,17 @@ Tag		Command		Action ~
 |:normal|	:norm[al]	execute Normal mode commands
 |:noswapfile|	:nos[wapfile]	following commands don't create a swap file
 |:number|	:nu[mber]	print lines with line number
-|:nunmap|	:nun[map]	like ":unmap" but for Normal mode
+|:nunmap|	:nun[map]	like `:unmap` but for Normal mode
 |:nunmenu|	:nunme[nu]	remove menu for Normal mode
 |:oldfiles|	:ol[dfiles]	list files that have marks in the |shada| file
-|:omap|		:om[ap]		like ":map" but for Operator-pending mode
+|:omap|		:om[ap]		like `:map` but for Operator-pending mode
 |:omapclear|	:omapc[lear]	remove all mappings for Operator-pending mode
 |:omenu|	:ome[nu]	add menu for Operator-pending mode
 |:only|		:on[ly]		close all windows except the current one
-|:onoremap|	:ono[remap]	like ":noremap" but for Operator-pending mode
-|:onoremenu|	:onoreme[nu]	like ":noremenu" but for Operator-pending mode
+|:onoremap|	:ono[remap]	like `:noremap` but for Operator-pending mode
+|:onoremenu|	:onoreme[nu]	like `:noremenu` but for Operator-pending mode
 |:options|	:opt[ions]	open the options-window
-|:ounmap|	:ou[nmap]	like ":unmap" but for Operator-pending mode
+|:ounmap|	:ou[nmap]	like `:unmap` but for Operator-pending mode
 |:ounmenu|	:ounme[nu]	remove menu for Operator-pending mode
 |:packadd|	:pa[ckadd]	add a plugin from 'packpath'
 |:packdel|	:packd[el]	remove |vim.pack| plugins
@@ -1497,10 +1497,10 @@ Tag		Command		Action ~
 |:profile|	:prof[ile]	profiling functions and scripts
 |:pop|		:po[p]		jump to older entry in tag stack
 |:popup|	:popu[p]	popup a menu by name
-|:ppop|		:pp[op]		":pop" in preview window
+|:ppop|		:pp[op]		`:pop` in preview window
 |:preserve|	:pre[serve]	write all text to swap file
 |:previous|	:prev[ious]	go to previous file in argument list
-|:psearch|	:ps[earch]	like ":ijump" but shows match in preview window
+|:psearch|	:ps[earch]	like `:ijump` but shows match in preview window
 |:ptag|		:pt[ag]		show tag in preview window
 |:ptNext|	:ptN[ext]	|:tNext| in preview window
 |:ptfirst|	:ptf[irst]	|:trewind| in preview window
@@ -1590,14 +1590,14 @@ Tag		Command		Action ~
 |:slast|	:sla[st]	split window and go to last file in the
 				argument list
 |:smagic|	:sm[agic]	:substitute with 'magic'
-|:smap|		:smap		like ":map" but for Select mode
+|:smap|		:smap		like `:map` but for Select mode
 |:smapclear|	:smapc[lear]	remove all mappings for Select mode
 |:smenu|	:sme[nu]	add menu for Select mode
 |:snext|	:sn[ext]	split window and go to next file in the
 				argument list
 |:snomagic|	:sno[magic]	:substitute with 'nomagic'
-|:snoremap|	:snor[emap]	like ":noremap" but for Select mode
-|:snoremenu|	:snoreme[nu]	like ":noremenu" but for Select mode
+|:snoremap|	:snor[emap]	like `:noremap` but for Select mode
+|:snoremenu|	:snoreme[nu]	like `:noremenu` but for Select mode
 |:sort|		:sor[t]		sort lines
 |:source|	:so[urce]	read Vim or Ex commands from a file
 |:spelldump|	:spelld[ump]	split window and fill with all correct words
@@ -1618,18 +1618,18 @@ Tag		Command		Action ~
 |:startgreplace|	:startg[replace]	start Virtual Replace mode
 |:startreplace|	:startr[eplace]	start Replace mode
 |:stopinsert|	:stopi[nsert]	stop Insert mode
-|:stjump|	:stj[ump]	do ":tjump" and split window
-|:stselect|	:sts[elect]	do ":tselect" and split window
-|:sunhide|	:sun[hide]	same as ":unhide"
-|:sunmap|	:sunm[ap]	like ":unmap" but for Select mode
+|:stjump|	:stj[ump]	do `:tjump` and split window
+|:stselect|	:sts[elect]	do `:tselect` and split window
+|:sunhide|	:sun[hide]	same as `:unhide`
+|:sunmap|	:sunm[ap]	like `:unmap` but for Select mode
 |:sunmenu|	:sunme[nu]	remove menu for Select mode
-|:suspend|	:sus[pend]	same as ":stop"
+|:suspend|	:sus[pend]	same as `:stop`
 |:sview|	:sv[iew]	split window and edit file read-only
 |:swapname|	:sw[apname]	show the name of the current swap file
 |:syntax|	:sy[ntax]	syntax highlighting
 |:syntime|	:synti[me]	measure syntax highlighting speed
 |:syncbind|	:sync[bind]	sync scroll binding
-|:t|		:t		same as ":copy"
+|:t|		:t		same as `:copy`
 |:tNext|	:tN[ext]	jump to previous matching tag
 |:tabNext|	:tabN[ext]	go to previous tabpage
 |:tabclose|	:tabc[lose]	close current tabpage
@@ -1653,24 +1653,24 @@ Tag		Command		Action ~
 |:terminal|	:te[rminal]	open a terminal buffer
 |:tfirst|	:tf[irst]	jump to first matching tag
 |:throw|	:th[row]	throw an exception
-|:tjump|	:tj[ump]	like ":tselect", but jump directly when there
+|:tjump|	:tj[ump]	like `:tselect`, but jump directly when there
 				is only one match
 |:tlast|	:tl[ast]	jump to last matching tag
 |:tlmenu|	:tlm[enu]	add menu for |Terminal-mode|
-|:tlnoremenu|	:tln[oremenu]	like ":noremenu" but for |Terminal-mode|
+|:tlnoremenu|	:tln[oremenu]	like `:noremenu` but for |Terminal-mode|
 |:tlunmenu|	:tlu[nmenu]	remove menu for |Terminal-mode|
 |:tmapclear|	:tmapc[lear]	remove all mappings for |Terminal-mode|
-|:tmap|		:tma[p]		like ":map" but for |Terminal-mode|
+|:tmap|		:tma[p]		like `:map` but for |Terminal-mode|
 |:tmenu|	:tm[enu]	define menu tooltip
 |:tnext|	:tn[ext]	jump to next matching tag
-|:tnoremap|	:tno[remap]	like ":noremap" but for |Terminal-mode|
+|:tnoremap|	:tno[remap]	like `:noremap` but for |Terminal-mode|
 |:topleft|	:to[pleft]	make split window appear at top or far left
 |:tprevious|	:tp[revious]	jump to previous matching tag
 |:trewind|	:tr[ewind]	jump to first matching tag
 |:trust|	:trust		add or remove file from trust database
 |:try|		:try		execute commands, abort on error or exception
 |:tselect|	:ts[elect]	list matching tags and select one
-|:tunmap|	:tunma[p]	like ":unmap" but for |Terminal-mode|
+|:tunmap|	:tunma[p]	like `:unmap` but for |Terminal-mode|
 |:tunmenu|	:tu[nmenu]	remove menu tooltip
 |:undo|		:u[ndo]		undo last change(s)
 |:undojoin|	:undoj[oin]	join next change with previous undo block
@@ -1692,17 +1692,17 @@ Tag		Command		Action ~
 |:vertical|	:vert[ical]	make following command split vertically
 |:vimgrep|	:vim[grep]	search for pattern in files
 |:vimgrepadd|	:vimgrepa[dd]	like :vimgrep, but append to current list
-|:visual|	:vi[sual]	same as ":edit", but turns off "Ex" mode
+|:visual|	:vi[sual]	same as `:edit`, but turns off "Ex" mode
 |:viusage|	:viu[sage]	overview of Normal mode commands
 |:view|		:vie[w]		edit a file read-only
-|:vmap|		:vm[ap]		like ":map" but for Visual+Select mode
+|:vmap|		:vm[ap]		like `:map` but for Visual+Select mode
 |:vmapclear|	:vmapc[lear]	remove all mappings for Visual+Select mode
 |:vmenu|	:vme[nu]	add menu for Visual+Select mode
 |:vnew|		:vne[w]		create a new empty window, vertically split
-|:vnoremap|	:vn[oremap]	like ":noremap" but for Visual+Select mode
-|:vnoremenu|	:vnoreme[nu]	like ":noremenu" but for Visual+Select mode
+|:vnoremap|	:vn[oremap]	like `:noremap` but for Visual+Select mode
+|:vnoremenu|	:vnoreme[nu]	like `:noremenu` but for Visual+Select mode
 |:vsplit|	:vs[plit]	split current window vertically
-|:vunmap|	:vu[nmap]	like ":unmap" but for Visual+Select mode
+|:vunmap|	:vu[nmap]	like `:unmap` but for Visual+Select mode
 |:vunmenu|	:vunme[nu]	remove menu for Visual+Select mode
 |:windo|	:wind[o]	execute command in each window
 |:write|	:w[rite]	write to a file
@@ -1722,17 +1722,17 @@ Tag		Command		Action ~
 |:wshada|	:wsh[ada]	write to ShaDa file
 |:wundo|	:wu[ndo]	write undo information to a file
 |:xit|		:x[it]		write if buffer changed and close window
-|:xall|		:xa[ll]		same as ":wqall"
+|:xall|		:xa[ll]		same as `:wqall`
 |:xmapclear|	:xmapc[lear]	remove all mappings for Visual mode
-|:xmap|		:xm[ap]		like ":map" but for Visual mode
+|:xmap|		:xm[ap]		like `:map` but for Visual mode
 |:xmenu|	:xme[nu]	add menu for Visual mode
-|:xnoremap|	:xn[oremap]	like ":noremap" but for Visual mode
-|:xnoremenu|	:xnoreme[nu]	like ":noremenu" but for Visual mode
-|:xunmap|	:xu[nmap]	like ":unmap" but for Visual mode
+|:xnoremap|	:xn[oremap]	like `:noremap` but for Visual mode
+|:xnoremenu|	:xnoreme[nu]	like `:noremenu` but for Visual mode
+|:xunmap|	:xu[nmap]	like `:unmap` but for Visual mode
 |:xunmenu|	:xunme[nu]	remove menu for Visual mode
 |:yank|		:y[ank]		yank lines into a register
 |:z|		:z		print some lines
-|:~|		:~		repeat last ":substitute"
+|:~|		:~		repeat last `:substitute`
 
 
  vim:tw=78:ts=8:noet:ft=help:norl:

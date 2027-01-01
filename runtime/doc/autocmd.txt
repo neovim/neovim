@@ -62,32 +62,32 @@ Vimscript commands are described below.
 The special pattern <buffer> or <buffer=N> defines a buffer-local autocommand.
 See |autocmd-buflocal|.
 
-Note: The ":autocmd" command can only be followed by another command when the
-"|" appears where the pattern is expected.  This works: >
+Note: The `:autocmd` command can only be followed by another command when the
+"|" appears where the pattern is expected.  This works: >vim
 	:augroup mine | au! BufRead | augroup END
-But this sees "augroup" as part of the defined command: >
+But this sees "augroup" as part of the defined command: >vim
 	:augroup mine | au! BufRead * | augroup END
 	:augroup mine | au BufRead * set tw=70 | augroup END
-Instead you can put the group name into the command: >
+Instead you can put the group name into the command: >vim
 	:au! mine BufRead *
 	:au mine BufRead * set tw=70
-Or use `:execute`: >
+Or use `:execute`: >vim
 	:augroup mine | exe "au! BufRead *" | augroup END
 	:augroup mine | exe "au BufRead * set tw=70" | augroup END
 
 <							*autocmd-expand*
-Note that special characters (e.g., "%", "<cword>") in the ":autocmd"
+Note that special characters (e.g., "%", "<cword>") in the `:autocmd`
 arguments are not expanded when the autocommand is defined.  These will be
 expanded when the Event is recognized, and the {cmd} is executed.  The only
 exception is that "<sfile>" (unlike "<script>") is expanded when the autocmd
 is defined.  Example:
->
+>vim
 	:au BufNewFile,BufRead *.html so <sfile>:h/html.vim
 
 Here Vim expands <sfile> to the name of the file containing this line.
 However, <sfile> works differently in a function, in which case it's better to
 use `:execute` with <script> to achieve the same purpose:
->
+>vim
 	:exe $'au BufNewFile,BufRead *.html so {expand("<script>:h")}/html.vim'
 
 `:autocmd` adds to the list of autocommands regardless of whether they are
@@ -102,7 +102,7 @@ that you can easily clear them: >
 	augroup END
 
 If you don't want to remove all autocommands, you can instead use a variable
-to ensure that Vim includes the autocommands only once: >
+to ensure that Vim includes the autocommands only once: >vim
 
 	:if !exists("autocommands_loaded")
 	:  let autocommands_loaded = 1
@@ -110,11 +110,11 @@ to ensure that Vim includes the autocommands only once: >
 	:endif
 
 When the [group] argument is not given, Vim uses the current group (as defined
-with ":augroup"); otherwise, Vim uses the group defined with [group].  Note
+with `:augroup`); otherwise, Vim uses the group defined with [group].  Note
 that [group] must have been defined before.  You cannot define a new group
-with ":au group ..."; use ":augroup" for that.
+with `:au group ...`; use `:augroup` for that.
 
-While testing autocommands, you might find the 'verbose' option to be useful: >
+While testing autocommands, you might find the 'verbose' option to be useful: >vim
 	:set verbose=9
 This setting makes Vim echo the autocommands as it executes them.
 
@@ -167,7 +167,7 @@ Vimscript commands are described below.
 			group, it breaks plugins, syntax highlighting, etc.
 
 When the [group] argument is not given, Vim uses the current group (as defined
-with ":augroup"); otherwise, Vim uses the group defined with [group].
+with `:augroup`); otherwise, Vim uses the group defined with [group].
 
 ==============================================================================
 4. Listing autocommands					*autocmd-list*
@@ -276,18 +276,18 @@ BufEnter						*BufEnter*
 
 BufFilePost						*BufFilePost*
 				After changing the name of the current buffer
-				with the ":file" or ":saveas" command.
+				with the `:file` or `:saveas` command.
 
 BufFilePre						*BufFilePre*
 				Before changing the name of the current buffer
-				with the ":file" or ":saveas" command.
+				with the `:file` or `:saveas` command.
 
 BufHidden						*BufHidden*
 				Before a buffer becomes hidden: when there are
 				no longer windows that show the buffer, but
 				the buffer is not unloaded or deleted.
 
-				Not used for ":qa" or ":q" when exiting Vim.
+				Not used for `:qa` or `:q` when exiting Vim.
 				NOTE: Current buffer "%" is not the target
 				buffer "<afile>", "<abuf>". |<buffer=abuf>|
 
@@ -296,7 +296,7 @@ BufLeave						*BufLeave*
 				leaving or closing the current window and the
 				new current window is not for the same buffer.
 
-				Not used for ":qa" or ":q" when exiting Vim.
+				Not used for `:qa` or `:q` when exiting Vim.
 
 BufNew							*BufNew*
 				After creating a new buffer (except during
@@ -321,7 +321,7 @@ BufRead or BufReadPost				*BufRead* *BufReadPost*
 				Also triggered:
 				- after successfully recovering a file
 				- for the filetypedetect group when executing
-				  ":filetype detect" or when writing an
+				  `:filetype detect` or when writing an
 				  unnamed buffer in a way that it gets a name
 
 				Not triggered:
@@ -360,7 +360,7 @@ BufWinEnter						*BufWinEnter*
 				Not triggered for |:split| without arguments,
 				since the buffer does not change, or :split
 				with a file already open in a window.
-				Triggered for ":split" with the name of the
+				Triggered for `:split` with the name of the
 				current buffer, since it reloads that buffer.
 
 BufWinLeave						*BufWinLeave*
@@ -429,7 +429,7 @@ CmdAtom							*CmdAtom*
 				After a user action (an "atom" of input): any
 				normal command, motion, operator, insert
 				session, Visual sequence, Ex cmdline
-				(":cnext<CR>"), mapping (and subatoms), macro,
+				(`:cnext<CR>`), mapping (and subatoms), macro,
 				or scroll/mouse.
 
 				<amatch> is the atom "type" (see below).
@@ -496,7 +496,7 @@ CmdAtom							*CmdAtom*
 				  like `keys`.
 				  Examples:
 				    - typed "iab<Esc>" → text="ab"
-				    - typed ":cnext<CR>" → text="cnext"
+				    - typed `:cnext<CR>` → text="cnext"
 				    - typed "<Cmd>cnext<CR>" → text="cnext"
 				    - typed "iab<Left>c<Esc>" → text="c"
 				- type:
@@ -671,7 +671,7 @@ CursorHold						*CursorHold*
 				Note: In the future there will probably be
 				another option to set the time.
 				Hint: to force an update of the status lines
-				use: >
+				use: >vim
 					:let &ro = &ro
 <
 CursorHoldI						*CursorHoldI*
@@ -814,17 +814,17 @@ FileChangedShellPost					*FileChangedShellPost*
 				of Vim.  Can be used to update the statusline.
 
 FileReadCmd						*FileReadCmd*
-				Before reading a file with a ":read" command.
+				Before reading a file with a `:read` command.
 				Should do the reading of the file. |Cmd-event|
 
 FileReadPost						*FileReadPost*
-				After reading a file with a ":read" command.
+				After reading a file with a `:read` command.
 				Note that Vim sets the '[ and '] marks to the
 				first and last line of the read.  This can be
 				used to operate on the lines just read.
 
 FileReadPre						*FileReadPre*
-				Before reading a file with a ":read" command.
+				Before reading a file with a `:read` command.
 
 FileType						*FileType*
 				When the 'filetype' option has been set.  The
@@ -1198,7 +1198,7 @@ ShellCmdPost						*ShellCmdPost*
 
 ShellFilterPost						*ShellFilterPost*
 				After executing a shell command with
-				":{range}!cmd", ":w !cmd" or ":r !cmd".
+				`:{range}!cmd`, `:w !cmd` or `:r !cmd`.
 				Can be used to check for any changed files.
 
 Signal							*Signal*
@@ -1480,7 +1480,7 @@ UILeave							*UILeave*
 User							*User*
 				Not executed automatically.  Use |:doautocmd|
 				to trigger this, typically for "custom events"
-				in a plugin.  Example: >
+				in a plugin.  Example: >vim
 				    :autocmd User MyPlugin echom 'got MyPlugin event'
 				    :doautocmd User MyPlugin
 
@@ -1516,7 +1516,7 @@ VimLeavePre						*VimLeavePre*
 				Before exiting Vim, just before writing the
 				|shada| file.  Executed only once, if the
 				pattern matches the current buffer on exit.
-				Mostly useful with a "*" pattern. >
+				Mostly useful with a "*" pattern. >vim
 				   :autocmd VimLeavePre * call CleanupStuff()
 <				Use |v:dying| to detect an abnormal exit.
 				Use |v:exiting| to get the exit code.
@@ -1527,7 +1527,7 @@ VimResized						*VimResized*
 				'columns' changed.  But not during |startup|.
 
 				To ensure the window layout is always
-				"equalized" on resize: >
+				"equalized" on resize: >vim
 				    :autocmd VimResized * wincmd =
 <
 VimResume						*VimResume*
@@ -1560,8 +1560,8 @@ WinLeave						*WinLeave*
 				Before leaving a window.  If the window to be
 				entered next is for a different buffer, Vim
 				executes the BufLeave autocommands before the
-				WinLeave autocommands (but not for ":new").
-				Not used for ":qa" or ":q" when exiting Vim.
+				WinLeave autocommands (but not for `:new`).
+				Not used for `:qa` or `:q` when exiting Vim.
 				Before WinClosed.
 
 WinNewPre						*WinNewPre*
@@ -1631,9 +1631,9 @@ WinScrolled						*WinScrolled*
 6. Patterns					*autocmd-pattern* *{aupat}*
 
 The {aupat} argument of `:autocmd` can be a comma-separated list.  This works as
-if the command was given with each pattern separately.  Thus this command: >
+if the command was given with each pattern separately.  Thus this command: >vim
 	:autocmd BufRead *.txt,*.info set et
-Is equivalent to: >
+Is equivalent to: >vim
 	:autocmd BufRead *.txt set et
 	:autocmd BufRead *.info set et
 
@@ -1668,7 +1668,7 @@ This autocommand will for example be executed for "/tmp/doc/xx.txt" and
 
 
 The file name that the pattern is matched against is after expanding
-wildcards.  Thus if you issue this command: >
+wildcards.  Thus if you issue this command: >vim
 	:e $ROOTDIR/main.$EXT
 The argument is first expanded to: >
 	/usr/root/main.py
@@ -1677,7 +1677,7 @@ when using events like FileReadCmd, the value of <amatch> may not be what you
 expect.
 
 
-Environment variables can be used in a pattern: >
+Environment variables can be used in a pattern: >vim
 	:autocmd BufRead $VIMRUNTIME/doc/*.txt  set expandtab
 And ~ can be used for the home directory (if $HOME is defined): >
 	:autocmd BufWritePost ~/.config/nvim/init.vim   so <afile>
@@ -1747,13 +1747,13 @@ Instead of a pattern buffer-local autocommands use one of these forms:
 	<buffer=abuf>	using <abuf> (only when executing autocommands)
 			|<abuf>|
 
-Examples: >
+Examples: >vim
     :au CursorHold <buffer>  echo 'hold'
     :au CursorHold <buffer=33>  echo 'hold'
     :au BufNewFile * au CursorHold <buffer=abuf>  echo 'hold'
 
 All the commands for autocommands also work with buffer-local autocommands,
-simply use the special string instead of the pattern.  Examples: >
+simply use the special string instead of the pattern.  Examples: >vim
     :au! * <buffer>		     " remove buffer-local autocommands for
 				     " current buffer
     :au! * <buffer=33>		     " remove buffer-local autocommands for
@@ -1769,14 +1769,14 @@ number of the current buffer.  You will see this when listing autocommands,
 for example.
 
 To test for presence of buffer-local autocommands use the |exists()| function
-as follows: >
+as follows: >vim
     :if exists("#CursorHold#<buffer=12>") | ... | endif
     :if exists("#CursorHold#<buffer>") | ... | endif    " for current buffer
 
 When a buffer is wiped out its buffer-local autocommands are also gone, of
-course.  Note that when deleting a buffer, e.g., with ":bdel", it is only
+course.  Note that when deleting a buffer, e.g., with `:bdel`, it is only
 unlisted, the autocommands are still present.  In order to see the removal of
-buffer-local autocommands: >
+buffer-local autocommands: >vim
     :set verbose=6
 
 It is not possible to define buffer-local autocommands for a non-existent
@@ -1788,7 +1788,7 @@ buffer.
 Autocommands can be put together in a group.  This is useful for removing or
 executing a group of autocommands.  For example, all the autocommands for
 syntax highlighting are put in the "highlight" group, to be able to execute
-":doautoall highlight BufRead" when the GUI starts.
+`:doautoall highlight BufRead` when the GUI starts.
 
 When no specific group is selected, Vim uses the default group.  The default
 group does not have a name.  You cannot execute the autocommands from the
@@ -1797,7 +1797,7 @@ for all groups.
 
 Normally, when executing autocommands automatically, Vim uses the autocommands
 for all groups.  The group only matters when executing autocommands with
-":doautocmd" or ":doautoall", or when defining or deleting autocommands.
+`:doautocmd` or `:doautoall`, or when defining or deleting autocommands.
 
 The group name can contain any characters except white space.  The group name
 "end" is reserved (also in uppercase).
@@ -1807,7 +1807,7 @@ name!
 
 :aug[roup] {name}					*:aug* *:augroup*
 				Define the autocmd group name for the
-				following ":autocmd" commands.  The name "end"
+				following `:autocmd` commands.  The name "end"
 				or "END" selects the default group.
 				To avoid confusion, the name should be
 				different from existing {event} names, as this
@@ -1821,8 +1821,8 @@ name!
 				group you will get error E936.
 
 To enter autocommands for a specific group, use this method:
-1. Select the group with ":augroup {name}".
-2. Delete any old autocommands with ":au!".
+1. Select the group with `:augroup {name}`.
+2. Delete any old autocommands with `:au!`.
 3. Define the autocommands.
 4. Go back to the default group with "augroup END".
 
@@ -1861,7 +1861,7 @@ option will not cause any commands to be executed.
 			to execute autocommands for a certain event.
 			It's possible to use this inside an autocommand too,
 			so you can base the autocommands for one extension on
-			another extension.  Example: >
+			another extension.  Example: >vim
 				:au BufEnter *.cpp so ~/.config/nvim/init_cpp.vim
 				:au BufEnter *.cpp doau BufEnter x.c
 <			Be careful to avoid endless loops.  |autocmd-nested|
@@ -1882,7 +1882,7 @@ option will not cause any commands to be executed.
 			autocommands were executed.
 
 :doautoa[ll] [<nomodeline>] [group] {event} [fname]  *:doautoa* *:doautoall*
-			Like ":doautocmd", but apply the autocommands to each
+			Like `:doautocmd`, but apply the autocommands to each
 			loaded buffer.  The current buffer is done last.
 
 			Note that [fname] is used to select the autocommands,
@@ -1944,7 +1944,7 @@ In commands which expect a file name, you can use "<afile>" for the file name
 that is being read |:<afile>| (you can also use "%" for the current file
 name).  "<abuf>" can be used for the buffer number of the currently effective
 buffer.  This also works for buffers that don't have a name.  But it doesn't
-work for files without a buffer (e.g., with ":r file").
+work for files without a buffer (e.g., with `:r file`).
 
 							*gzip-example*
 Examples for reading and writing compressed files: >
@@ -1964,45 +1964,45 @@ Examples for reading and writing compressed files: >
   :augroup END
 
 The "gzip" group is used to be able to delete any existing autocommands with
-":autocmd!", for when the file is sourced twice.
+`:autocmd!`, for when the file is sourced twice.
 
 ("<afile>:r" is the file name without the extension, see |:_%:|)
 
 The commands executed for the BufNewFile, BufRead/BufReadPost, BufWritePost,
 FileAppendPost and VimLeave events do not set or reset the changed flag of the
 buffer.  When you decompress the buffer with the BufReadPost autocommands, you
-can still exit with ":q".  When you use ":undo" in BufWritePost to undo the
-changes made by BufWritePre commands, you can still do ":q" (this also makes
+can still exit with `:q`.  When you use `:undo` in BufWritePost to undo the
+changes made by BufWritePre commands, you can still do `:q` (this also makes
 "ZZ" work).  If you do want the buffer to be marked as modified, set the
 'modified' option.
 
-To execute Normal mode commands from an autocommand, use the ":normal"
+To execute Normal mode commands from an autocommand, use the `:normal`
 command.  Use with care!  If the Normal mode command is not finished, the user
-needs to type characters (e.g., after ":normal m" you need to type a mark
+needs to type characters (e.g., after `:normal m` you need to type a mark
 name).
 
 If you want the buffer to be unmodified after changing it, reset the
-'modified' option.  This makes it possible to exit the buffer with ":q"
-instead of ":q!".
+'modified' option.  This makes it possible to exit the buffer with `:q`
+instead of `:q!`.
 
 							*autocmd-nested* *E218*
-By default, autocommands do not nest.  For example, if you use ":e" or ":w" in
+By default, autocommands do not nest.  For example, if you use `:e` or `:w` in
 an autocommand, Vim does not execute the BufRead and BufWrite autocommands for
 those commands.  If you do want this, use the "++nested" flag for those
-commands in which you want nesting.  For example: >
+commands in which you want nesting.  For example: >vim
   :autocmd FileChangedShell *.c ++nested e!
 The nesting is limited to 10 levels to get out of recursive loops.
 
-It's possible to use the ":au" command in an autocommand.  This can be a
+It's possible to use the `:au` command in an autocommand.  This can be a
 self-modifying command!  This can be useful for an autocommand that should
 execute only once.
 
 If you want to skip autocommands for one command, use the |:noautocmd| command
 modifier or the 'eventignore' option.
 
-Note: When reading a file (with ":read file" or with a filter command) and the
+Note: When reading a file (with `:read file` or with a filter command) and the
 last line in the file does not have an <EOL>, Vim remembers this.  At the next
-write (with ":write file" or with a filter command), if the same line is
+write (with `:write file` or with a filter command), if the same line is
 written again as the last line in a file AND 'binary' is set, Vim does not
 supply an <EOL>.  This makes a filter command on the just read lines write the
 same file as was read, and makes a write command on just filtered lines write
@@ -2066,10 +2066,10 @@ same line after it) with the current date and time.  Explanation:
 	's		return the cursor to the old position
 
 The LastMod() function checks if the file is shorter than 20 lines, and then
-uses the ":g" command to find lines that contain "Last modified: ".  For those
-lines the ":s" command is executed to replace the existing date with the
-current one.  The ":execute" command is used to be able to use an expression
-for the ":g" and ":s" commands.  The date is obtained with the strftime()
+uses the `:g` command to find lines that contain "Last modified: ".  For those
+lines the `:s` command is executed to replace the existing date with the
+current one.  The `:execute` command is used to be able to use an expression
+for the `:g` and `:s` commands.  The date is obtained with the strftime()
 function.  You can change its argument to get another date string.
 
 When entering :autocmd on the command-line, completion of events and command
@@ -2091,8 +2091,8 @@ autocommands finish.  This means that autocommands do not affect the strings
 highlighted with the 'hlsearch' option.  Within autocommands, you can still
 use search patterns normally, e.g., with the "n" command.
 If you want an autocommand to set the search pattern, such that it is used
-after the autocommand finishes, use the ":let @/ =" command.
-The search-highlighting cannot be switched off with ":nohlsearch" in an
+after the autocommand finishes, use the `:let @/ =` command.
+The search-highlighting cannot be switched off with `:nohlsearch` in an
 autocommand.  Use the 'h' flag in the 'shada' option to disable search-
 highlighting when starting Vim.
 
@@ -2130,9 +2130,9 @@ To disable autocmds indefinitely in a specific window use the 'eventignorewin'
 option.  This can only be used to ignore window and buffer related events.
 
 							*:noautocmd* *:noa*
-To disable autocommands for just one command use the ":noautocmd" command
+To disable autocommands for just one command use the `:noautocmd` command
 modifier.  This will set 'eventignore' to "all" for the duration of the
-following command.  Example: >
+following command.  Example: >vim
 
 	:noautocmd w fname.gz
 

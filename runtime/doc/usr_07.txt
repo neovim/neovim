@@ -20,7 +20,7 @@ from one file and put it in another one.
 *07.1*	Edit another file
 
 So far you had to start Vim for every file you wanted to edit.  There is a
-simpler way.  To start editing another file, use this command: >
+simpler way.  To start editing another file, use this command: >vim
 
 	:edit foo.txt
 
@@ -33,22 +33,22 @@ Vim displays an error message and does not open the new file: >
 	Note:
 	Vim puts an error ID at the start of each error message.  If you do
 	not understand the message or what caused it, look in the help system
-	for this ID.  In this case: >
+	for this ID.  In this case: >vim
 
 		:help E37
 
 At this point, you have a number of alternatives.  You can write the file
-using this command: >
+using this command: >vim
 
 	:write
 
 Or you can force Vim to discard your changes and edit the new file, using the
-force (!) character: >
+force (!) character: >vim
 
 	:edit! foo.txt
 
 If you want to edit another file, but not write the changes in the current
-file yet, you can make it hidden: >
+file yet, you can make it hidden: >vim
 
 	:hide edit foo.txt
 
@@ -64,22 +64,22 @@ You can start Vim to edit a sequence of files.  For example: >
 
 This command starts Vim and tells it that you will be editing three files.
 Vim displays just the first file.  After you have done your thing in this
-file, to edit the next file you use this command: >
+file, to edit the next file you use this command: >vim
 
 	:next
 
 If you have unsaved changes in the current file, you will get an error
-message and the ":next" will not work.  This is the same problem as with
-":edit" mentioned in the previous section.  To abandon the changes: >
+message and the `:next` will not work.  This is the same problem as with
+`:edit` mentioned in the previous section.  To abandon the changes: >vim
 
 	:next!
 
 But mostly you want to save the changes and move on to the next file.  There
-is a special command for this: >
+is a special command for this: >vim
 
 	:wnext
 
-This does the same as using two separate commands: >
+This does the same as using two separate commands: >vim
 
 	:write
 	:next
@@ -91,7 +91,7 @@ To see which file in the argument list you are editing, look in the window
 title.  It should show something like "(2 of 3)".  This means you are editing
 the second file out of three files.
 
-If you want to see the list of files, use this command: >
+If you want to see the list of files, use this command: >vim
 
 	:args
 
@@ -105,27 +105,27 @@ These are the files you started Vim with.  The one you are currently editing,
 
 MOVING TO OTHER ARGUMENTS
 
-To go back one file: >
+To go back one file: >vim
 
 	:previous
 
-This is just like the ":next" command, except that it moves in the other
+This is just like the `:next` command, except that it moves in the other
 direction.  Again, there is a shortcut command for when you want to write the
-file first: >
+file first: >vim
 
 	:wprevious
 
-To move to the very last file in the list: >
+To move to the very last file in the list: >vim
 
 	:last
 
-And to move back to the first one again: >
+And to move back to the first one again: >vim
 
 	:first
 
-There is no ":wlast" or ":wfirst" command though!
+There is no `:wlast` or `:wfirst` command though!
 
-You can use a count for ":next" and ":previous".  To skip two files forward: >
+You can use a count for `:next` and `:previous`.  To skip two files forward: >vim
 
 	:2next
 
@@ -133,14 +133,14 @@ You can use a count for ":next" and ":previous".  To skip two files forward: >
 AUTOMATIC WRITING
 
 When moving around the files and making changes, you have to remember to use
-":write".  Otherwise you will get an error message.  If you are sure you
+`:write`.  Otherwise you will get an error message.  If you are sure you
 always want to write modified files, you can tell Vim to automatically write
-them: >
+them: >vim
 
 	:set autowrite
 
 When you are editing a file which you may not want to write, switch it off
-again: >
+again: >vim
 
 	:set noautowrite
 
@@ -148,16 +148,16 @@ again: >
 EDITING ANOTHER LIST OF FILES
 
 You can redefine the list of files without the need to exit Vim and start it
-again.  Use this command to edit three other files: >
+again.  Use this command to edit three other files: >vim
 
 	:args five.c six.c seven.h
 
-Or use a wildcard, like it's used in the shell: >
+Or use a wildcard, like it's used in the shell: >vim
 
 	:args *.txt
 
 Vim will take you to the first file in the list.  Again, if the current file
-has changes, you can either write the file first, or use ":args!" (with !
+has changes, you can either write the file first, or use `:args!` (with !
 added) to abandon the changes.
 
 
@@ -176,23 +176,23 @@ you did other commands in between).
 *07.3*	Jumping from file to file
 
 To quickly jump between two files, press CTRL-^ (on English-US keyboards the ^
-is above the 6 key).  Example: >
+is above the 6 key).  Example: >vim
 
 	:args one.c two.c three.c
 
-You are now in one.c. >
+You are now in one.c. >vim
 
 	:next
 
 Now you are in two.c.  Now use CTRL-^ to go back to one.c.  Another CTRL-^ and
 you are back in two.c.  Another CTRL-^ and you are in one.c again.  If you now
-do: >
+do: >vim
 
 	:next
 
 You are in three.c.  Notice that the CTRL-^ command does not change the idea
-of where you are in the list of files.  Only commands like ":next" and
-":previous" do that.
+of where you are in the list of files.  Only commands like `:next` and
+`:previous` do that.
 
 The file you were previously editing is called the "alternate" file.  When you
 just started Vim CTRL-^ will not work, since there isn't a previous file.
@@ -213,8 +213,8 @@ change: >
 
 Suppose you are editing the file "one.txt".  Somewhere halfway through the
 file you use "x" to delete a character.  Then you go to the last line with "G"
-and write the file with ":w".  You edit several other files, and then use
-":edit one.txt" to come back to "one.txt".  If you now use `" Vim jumps to the
+and write the file with `:w`.  You edit several other files, and then use
+`:edit one.txt` to come back to "one.txt".  If you now use `" Vim jumps to the
 last line of the file.  Using `. takes you to the position where you deleted
 the character.  Even when you move around in the file `" and `. will take you
 to the remembered position.  At least until you make another change or leave
@@ -250,11 +250,11 @@ It's often useful to think of a simple connection between the mark letter
 and where it is placed.  For example, use the H mark in a header file, M in
 a Makefile and C in a C code file.
 
-To see where a specific mark is, give an argument to the ":marks" command: >
+To see where a specific mark is, give an argument to the `:marks` command: >vim
 
 	:marks M
 
-You can also give several arguments: >
+You can also give several arguments: >vim
 
 	:marks MCP
 
@@ -265,7 +265,7 @@ positions without placing marks there.
 *07.4*	Backup files
 
 Usually Vim does not produce a backup file.  If you want to have one, all you
-need to do is execute the following command: >
+need to do is execute the following command: >vim
 
 	:set backup
 
@@ -274,7 +274,7 @@ If your file is named data.txt, for example, the backup file name is
 data.txt~.
 
 If you do not like the fact that the backup files end with ~, you can
-change the extension: >
+change the extension: >vim
 
 	:set backupext=.bak
 
@@ -301,7 +301,7 @@ the file.  Thus it only contains the previous version, not the first one.
 
 To make Vim keep the original file, set the 'patchmode' option.  This
 specifies the extension used for the first backup of a changed file.  Usually
-you would do this: >
+you would do this: >vim
 
 	:set patchmode=.orig
 
@@ -399,7 +399,7 @@ Again, the register specification comes before the delete command "d".
 
 APPENDING TO A FILE
 
-When collecting lines of text into one file, you can use this command: >
+When collecting lines of text into one file, you can use this command: >vim
 
 	:write >> logfile
 
@@ -409,13 +409,13 @@ and put them there.  Thus you save two steps.  But you can only append to the
 end of a file.
 
 To append only a few lines, select them in Visual mode before typing
-":write".  In chapter 10 you will learn other ways to select a range of lines.
+`:write`.  In chapter 10 you will learn other ways to select a range of lines.
 
 ==============================================================================
 *07.6*	Viewing a file
 
 Sometimes you only want to see what a file contains, without the intention to
-ever write it back.  There is the risk that you type ":w" without thinking and
+ever write it back.  There is the risk that you type `:w` without thinking and
 overwrite the original file anyway.  To avoid this, edit the file read-only.
 
 To start Vim in readonly mode, use this command: >
@@ -426,7 +426,7 @@ On Unix this command should do the same thing: >
 
 	view file
 
-You are now editing "file" in read-only mode.  When you try using ":w" you
+You are now editing "file" in read-only mode.  When you try using `:w` you
 will get an error message and the file won't be written.
 
 When you try to make a change to the file Vim will give you a warning: >
@@ -449,7 +449,7 @@ for example.  If you try to make a change you get this error message: >
 	E21: Cannot make changes, 'modifiable' is off
 
 You could use the -M argument to setup Vim to work in a viewer mode.  This is
-only voluntary though, since these commands will remove the protection: >
+only voluntary though, since these commands will remove the protection: >vim
 
 	:set modifiable
 	:set write
@@ -460,21 +460,21 @@ only voluntary though, since these commands will remove the protection: >
 A clever way to start editing a new file is by using an existing file that
 contains most of what you need.  For example, you start writing a new program
 to move a file.  You know that you already have a program that copies a file,
-thus you start with: >
+thus you start with: >vim
 
 	:edit copy.c
 
 You can delete the stuff you don't need.  Now you need to save the file under
-a new name.  The ":saveas" command can be used for this: >
+a new name.  The `:saveas` command can be used for this: >vim
 
 	:saveas move.c
 
 Vim will write the file under the given name, and edit that file.  Thus the
-next time you do ":write", it will write "move.c".  "copy.c" remains
+next time you do `:write`, it will write "move.c".  "copy.c" remains
 unmodified.
 
 When you want to change the name of the file you are editing, but don't
-want to write the file, you can use this command: >
+want to write the file, you can use this command: >vim
 
 	:file move.c
 

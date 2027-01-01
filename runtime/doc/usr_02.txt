@@ -76,7 +76,7 @@ now have two lines of text in your Vim window:
 
 WHAT IS THE MODE?
 
-To be able to see what mode you are in, type this command: >
+To be able to see what mode you are in, type this command: >vim
 
 	:set showmode
 
@@ -349,7 +349,7 @@ DISCARDING CHANGES
 
 Sometimes you will make a sequence of changes and suddenly realize you were
 better off before you started.  Not to worry; Vim has a
-quit-and-throw-things-away command.  It is: >
+quit-and-throw-things-away command.  It is: >vim
 
 	:q!
 
@@ -360,14 +360,14 @@ are the colon (:), which enters Command-line mode; the q command, which tells
 the editor to quit; and the override command modifier (!).
 
 The override command modifier is needed because Vim is reluctant to throw
-away changes.  If you were to just type ":q", Vim would display an error
+away changes.  If you were to just type `:q`, Vim would display an error
 message and refuse to exit: >
 	E37: No write since last change (use ! to override)
 <
 By specifying the override, you are in effect telling Vim, "I know that what
 I'm doing looks stupid, but I really want to do this."
 
-If you want to continue editing with Vim: The ":e!" command reloads the
+If you want to continue editing with Vim: The `:e!` command reloads the
 original version of the file.
 
 ==============================================================================
@@ -383,14 +383,14 @@ a certain style guide.
 Also the help has the advantage of belonging to your particular Vim version.
 You won't see help for commands added later.  These would not work for you.
 
-To get generic help use this command: >
+To get generic help use this command: >vim
 
 	:help
 
 You could also use the first function key <F1>.  If your keyboard has a <Help>
 key it might work as well.
 
-If you don't supply a subject, ":help" displays the general help window.
+If you don't supply a subject, `:help` displays the general help window.
 The creators of Vim did something very clever (or very lazy) with the help
 system: They made the help window a normal editing window.  You can use all
 the normal Vim commands to move through the help information.  Therefore h, j,
@@ -416,63 +416,63 @@ name between "*" characters is used by the help system to define a tag
 
 See |29.1| for details about using tags.
 
-To get help on a given subject, use the following command: >
+To get help on a given subject, use the following command: >vim
 
 	:help {subject}
 
-To get help on the "x" command, for example, enter the following: >
+To get help on the "x" command, for example, enter the following: >vim
 
 	:help x
 
-To find out how to delete text, use this command: >
+To find out how to delete text, use this command: >vim
 
 	:help deleting
 
-To get a complete index of all Vim commands, use the following command: >
+To get a complete index of all Vim commands, use the following command: >vim
 
 	:help index
 
 When you need to get help for a control character command (for example,
-CTRL-A), you need to spell it with the prefix "CTRL-". >
+CTRL-A), you need to spell it with the prefix "CTRL-". >vim
 
 	:help CTRL-A
 
 The Vim editor has many different modes.  By default, the help system displays
 the normal-mode commands.  For example, the following command displays help
-for the normal-mode CTRL-H command: >
+for the normal-mode CTRL-H command: >vim
 
 	:help CTRL-H
 
 To identify other modes, use a mode prefix.  If you want the help for the
 insert-mode version of a command, use "i_".  For CTRL-H this gives you the
-following command: >
+following command: >vim
 
 	:help i_CTRL-H
 
 When you start the Vim editor, you can use several command-line arguments.
 These all begin with a dash (-).  To find what the -t argument does, for
-example, use the command: >
+example, use the command: >vim
 
 	:help -t
 
 The Vim editor has a number of options that enable you to configure and
 customize the editor.  If you want help for an option, you need to enclose it
 in single quotation marks.  To find out what the 'number' option does, for
-example, use the following command: >
+example, use the following command: >vim
 
 	:help 'number'
 
 The table with all mode prefixes can be found below: |help-summary|.
 
 Special keys are enclosed in angle brackets.  To find help on the up-arrow key
-in Insert mode, for instance, use this command: >
+in Insert mode, for instance, use this command: >vim
 
 	:help i_<Up>
 
 If you see an error message that you don't understand, for example: >
 	E37: No write since last change (use ! to override)
 <
-You can use the error ID at the start to find help about it: >
+You can use the error ID at the start to find help about it: >vim
 
 	:help E37
 
@@ -480,70 +480,70 @@ You can use the error ID at the start to find help about it: >
 Summary:					*help-summary*
 
 1. Use Ctrl-D after typing a topic and let Vim show all available topics.
-   Or press Tab to complete: >
+   Or press Tab to complete: >vim
 	:help some<Tab>
-<   More information on how to use the help: >
+<   More information on how to use the help: >vim
 	:help helphelp
 
 2. Follow the links in bars to related help.  You can go from the detailed
    help to the user documentation, which describes certain commands more from
-   a user perspective and less detailed.  E.g. after: >
+   a user perspective and less detailed.  E.g. after: >vim
 	:help pattern.txt
 <   You can see the user guide topics |03.9| and |usr_27.txt| in the
    introduction.
 
 3. Options are enclosed in single apostrophes.  To go to the help topic for
-   the list option: >
+   the list option: >vim
 	:help 'list'
-<   If you only know you are looking for a certain option, you can also do: >
+<   If you only know you are looking for a certain option, you can also do: >vim
 	:help options.txt
 <   to open the help page which describes all option handling and then search
    using regular expressions, e.g. textwidth.
-   Certain options have their own namespace, e.g.: >
+   Certain options have their own namespace, e.g.: >vim
 	:help cpo-<letter>
 <   for the corresponding flag of the 'cpoptions' settings, substitute <letter>
-   by a specific flag, e.g.: >
+   by a specific flag, e.g.: >vim
 	:help cpo-;
-<   And for the 'guioptions' flags: >
+<   And for the 'guioptions' flags: >vim
 	:help go-<letter>
 
 4. Normal mode commands do not have a prefix.  To go to the help page for the
-   "gt" command: >
+   "gt" command: >vim
 	:help gt
 
-5. Insert mode commands start with i_.  Help for deleting a word: >
+5. Insert mode commands start with i_.  Help for deleting a word: >vim
 	:help i_CTRL-W
 
 6. Visual mode commands start with v_.  Help for jumping to the other side of
-   the Visual area: >
+   the Visual area: >vim
 	:help v_o
 
 7. Command line editing and arguments start with c_.  Help for using the
-   command argument %: >
+   command argument %: >vim
 	:help c_%
 
-8. Ex-commands always start with ":", so to go to the ":s" command help: >
+8. Ex-commands always start with ":", so to go to the `:s` command help: >vim
 	:help :s
 
 9. Commands specifically for debugging start with ">".  To go to the help
-   for the "cont" debug command: >
+   for the "cont" debug command: >vim
 	:help >cont
 
 10. Key combinations.  They usually start with a single letter indicating
-    the mode for which they can be used.  E.g.: >
+    the mode for which they can be used.  E.g.: >vim
 	:help i_CTRL-X
 <    takes you to the family of CTRL-X commands for insert mode which can be
     used to auto-complete different things.  Note, that certain keys will
     always be written the same, e.g. Control will always be CTRL.
     For normal mode commands there is no prefix and the topic is available at
-    :h CTRL-<Letter>. E.g.  >
+    :h CTRL-<Letter>. E.g.  >vim
 	:help CTRL-W
-<    In contrast >
+<    In contrast >vim
 	:help c_CTRL-R
 <    will describe what the CTRL-R does when entering commands in the Command
-    line and >
+    line and >vim
 	:help v_CTRL-A
-<    talks about incrementing numbers in visual mode and >
+<    talks about incrementing numbers in visual mode and >vim
 	:help g_CTRL-A
 <    talks about the "g<C-A>" command (e.g. you have to press "g" then
     <CTRL-A>).  Here the "g" stands for the normal command "g" which always
@@ -551,95 +551,95 @@ Summary:					*help-summary*
     starting with "z".
 
 11. Regexp items always start with /.  So to get help for the "\+" quantifier
-    in Vim regexes: >
+    in Vim regexes: >vim
 	:help /\+
 <    If you need to know everything about regular expressions, start reading
-    at: >
+    at: >vim
 	:help pattern.txt
 
 12. Registers always start with "quote".  To find out about the special ":"
-    register: >
+    register: >vim
 	:help quote:
 
-13. Vim script is available at >
+13. Vim script is available at >vim
 	:help vimeval.txt
 <    Certain aspects of the language are available at :h expr-X where "X" is a
-    single letter. E.g.  >
+    single letter. E.g.  >vim
 	:help expr-!
 <    will take you to the topic describing the "!" (Not) operator for Vim
     Script.
-    Also important is >
+    Also important is >vim
 	:help function-list
 <    to find a short description of all functions available.  Help topics for
-    Vim script functions always include the "()", so: >
+    Vim script functions always include the "()", so: >vim
 	:help append()
 <    talks about the append Vim script function rather than how to append text
     in the current buffer.
 
-14. Mappings are talked about in the help page :h |map.txt|.  Use >
+14. Mappings are talked about in the help page :h |map.txt|.  Use >vim
 	:help mapmode-i
 <    to find out about the |:imap| command.  Also use :map-topic
-    to find out about certain subtopics particular for mappings.  e.g: >
+    to find out about certain subtopics particular for mappings.  e.g: >vim
 	:help :map-local
-<    for buffer-local mappings or >
+<    for buffer-local mappings or >vim
 	:help map-bar
 <    for how the '|' is handled in mappings.
 
-15. Command definitions are talked about :h command-topic, so use >
+15. Command definitions are talked about :h command-topic, so use >vim
 	:help command-bang
 <    to find out about the '!' argument for custom commands.
 
 16. Window management commands always start with CTRL-W, so you find the
-    corresponding help at :h CTRL-W_letter.  E.g. >
+    corresponding help at :h CTRL-W_letter.  E.g. >vim
 	:help CTRL-W_p
-<    for moving the previous accessed window.  You can also access >
+<    for moving the previous accessed window.  You can also access >vim
 	:help windows.txt
 <    and read your way through if you are looking for window handling
     commands.
 
 17. Use |:helpgrep| to search in all help pages (and also of any installed
     plugins).  See |:helpgrep| for how to use it.
-    To search for a topic: >
+    To search for a topic: >vim
 	:helpgrep topic
-<    This takes you to the first match.  To go to the next one: >
+<    This takes you to the first match.  To go to the next one: >vim
 	:cnext
 <    All matches are available in the quickfix window which can be opened
-    with: >
+    with: >vim
 	:copen
 <    Move around to the match you like and press Enter to jump to that help.
 
 18. The user manual.  This describes help topics for beginners in a rather
     friendly way.  Start at |usr_toc.txt| to find the table of content (as you
-    might have guessed): >
+    might have guessed): >vim
 	:help usr_toc.txt
 <    Skim over the contents to find interesting topics.  The "Digraphs" and
     "Entering special characters" items are in chapter 24, so to go to that
-    particular help page: >
+    particular help page: >vim
 	:help usr_24.txt
 <    Also if you want to access a certain chapter in the help, the chapter
-    number can be accessed directly like this: >
+    number can be accessed directly like this: >vim
 	:help 10.1
 <    which goes to chapter 10.1 in |usr_10.txt| and talks about recording
     macros.
 
-19. Highlighting groups.  Always start with hl-groupname.  E.g. >
+19. Highlighting groups.  Always start with hl-groupname.  E.g. >vim
 	:help hl-WarningMsg
 <    talks about the WarningMsg highlighting group.
 
-20. Syntax highlighting is namespaced to :syn-topic.  E.g. >
+20. Syntax highlighting is namespaced to :syn-topic.  E.g. >vim
 	:help :syn-conceal
-<    talks about the conceal argument for the ":syn" command.
+<    talks about the conceal argument for the `:syn` command.
 
 21. Quickfix commands usually start with :c while location list commands
     usually start with :l
 
-22. Autocommand events can be found by their name: >
+22. Autocommand events can be found by their name: >vim
 	:help BufWinLeave
-<    To see all possible events: >
+<    To see all possible events: >vim
 	:help events
 
 23. Command-line switches always start with "-".  So for the help of the -f
-    command switch of Vim use: >
+    command switch of Vim use: >vim
 	:help -f
 
 24. Lua language and Nvim's Lua standard library are available at >vim
@@ -650,27 +650,27 @@ Summary:					*help-summary*
 	:help luaref.txt
 <
 25. Documentation for included filetype specific functionality is usually
-    available  in the form ft-<filetype>-<functionality>.  So >
+    available  in the form ft-<filetype>-<functionality>.  So >vim
 	:help ft-c-syntax
 <    talks about the C syntax file and the option it provides.  Sometimes,
-    additional sections for omni completion >
+    additional sections for omni completion >vim
 	:help ft-php-omni
-<    or filetype plugins >
+<    or filetype plugins >vim
 	:help ft-tex-plugin
 <    are available.
 
-26. Error and Warning codes can be looked up directly in the help.  So >
+26. Error and Warning codes can be looked up directly in the help.  So >vim
 	:help E297
-<    takes you exactly to the description of the swap error message and >
+<    takes you exactly to the description of the swap error message and >vim
 	:help W10
 <    talks about the warning "Changing a readonly file".
     Sometimes, however, those error codes are not described, but rather are
-    listed at the Vim command that usually causes this.  So: >
+    listed at the Vim command that usually causes this.  So: >vim
 	:help E128
 <    takes you to the |:function| command
 
 27. Documentation for packages distributed with Vim have the form
-     package-<name>. So >
+     package-<name>. So >vim
 	:help package-termdebug
 <
     will bring you to the help section for the included termdebug plugin and

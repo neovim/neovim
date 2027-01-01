@@ -34,7 +34,7 @@ script file.  You can think of other uses yourself.
 	And if you are familiar with JavaScript:
 	https://w0rp.com/blog/post/vim-script-for-the-javascripter/
 
-Let's start with a simple example: >
+Let's start with a simple example: >vim
 
 	:let i = 1
 	:while i < 5
@@ -58,21 +58,21 @@ The output of the example code is: >
 	count is 3
 	count is 4
 
-In the first line the ":let" command assigns a value to a variable.  The
-generic form is: >
+In the first line the `:let` command assigns a value to a variable.  The
+generic form is: >vim
 
 	:let {variable} = {expression}
 
 In this case the variable name is "i" and the expression is a simple value,
 the number one.
 
-The ":while" command starts a loop.  The generic form is: >
+The `:while` command starts a loop.  The generic form is: >
 
 	:while {condition}
 	:  {statements}
 	:endwhile
 
-The statements until the matching ":endwhile" are executed for as long as the
+The statements until the matching `:endwhile` are executed for as long as the
 condition is true.  The condition used here is the expression "i < 5".  This
 is true when the variable i is smaller than five.
 
@@ -80,17 +80,17 @@ is true when the variable i is smaller than five.
 	If you happen to write a while loop that keeps on running, you can
 	interrupt it by pressing CTRL-C.
 
-The ":echo" command prints its arguments.  In this case the string "count is"
+The `:echo` command prints its arguments.  In this case the string "count is"
 and the value of the variable i.  Since i is one, this will print: >
 
 	count is 1
 
-Then there is the ":let i += 1" command.  This does the same thing as
-":let i = i + 1".  This adds one to the variable i and assigns the new value
+Then there is the `:let i += 1` command.  This does the same thing as
+`:let i = i + 1`.  This adds one to the variable i and assigns the new value
 to the same variable.
 
 The example was given to explain the commands, but would you really want to
-make such a loop, it can be written much more compact: >
+make such a loop, it can be written much more compact: >vim
 
 	:for i in range(1, 4)
 	:  echo "count is" i
@@ -115,14 +115,14 @@ A binary number starts with "0b" or "0B".  For example "0b101" is decimal 5.
 A decimal number is just digits.  Careful: don't put a zero before a decimal
 number, it will be interpreted as an octal number!
 
-The ":echo" command always prints decimal numbers.  Example: >
+The `:echo` command always prints decimal numbers.  Example: >vim
 
 	:echo 0x7f 0o36
 	" 127 30
 
 A number is made negative with a minus sign.  This also works for hexadecimal,
 octal and binary numbers.  A minus sign is also used for subtraction.  Compare
-this with the previous example: >
+this with the previous example: >vim
 
 	:echo 0x7f -0o36
 	" 97
@@ -130,7 +130,7 @@ this with the previous example: >
 White space in an expression is ignored.  However, it's recommended to use it
 for separating items, to make the expression easier to read.  For example, to
 avoid the confusion with a negative number above, put a space between the
-minus sign and the following number: >
+minus sign and the following number: >vim
 
 	:echo 0x7f - 0o36
 
@@ -149,7 +149,7 @@ cannot start with a digit.  Valid variable names are:
 Invalid names are "foo.bar" and "6var".
 
 These variables are global.  To see a list of currently defined variables
-use this command: >
+use this command: >vim
 
 	:let
 
@@ -157,7 +157,7 @@ You can use global variables everywhere.  This also means that when the
 variable "count" is used in one script file, it might also be used in another
 file.  This leads to confusion at least, and real problems at worst.  To avoid
 this, you can use a variable local to a script file by prepending "s:".  For
-example, one script contains this code: >
+example, one script contains this code: >vim
 
 	:let s:count = 1
 	:while s:count < 5
@@ -182,14 +182,14 @@ used ones are:
 
 DELETING VARIABLES
 
-Variables take up memory and show up in the output of the ":let" command.  To
-delete a variable use the ":unlet" command.  Example: >
+Variables take up memory and show up in the output of the `:let` command.  To
+delete a variable use the `:unlet` command.  Example: >vim
 
 	:unlet s:count
 
 This deletes the script-local variable "s:count" to free up the memory it
 uses.  If you are not sure if the variable exists, and don't want an error
-message when it doesn't, append !: >
+message when it doesn't, append !: >vim
 
 	:unlet! s:count
 
@@ -205,7 +205,7 @@ Example: >vim
 
 The "exists()" function checks if a variable has already been defined.  Its
 argument is the name of the variable you want to check.  Not the variable
-itself!  If you would do this: >
+itself!  If you would do this: >vim
 
 	:if !exists(s:call_count)
 
@@ -221,7 +221,7 @@ What Vim calls true is anything that is not zero.  Zero is false.
 	Note:
 	Vim automatically converts a string to a number when it is looking for
 	a number.  When using a string that doesn't start with a digit the
-	resulting number is zero.  Thus look out for this: >
+	resulting number is zero.  Thus look out for this: >vim
 		:if "true"
 <	The "true" will be interpreted as a zero, thus as false!
 
@@ -231,23 +231,23 @@ STRING VARIABLES AND CONSTANTS
 So far only numbers were used for the variable value.  Strings can be used as
 well.  Numbers and strings are the basic types of variables that Vim supports.
 The type is dynamic, it is set each time when assigning a value to the
-variable with ":let".  More about types in |41.8|.
+variable with `:let`.  More about types in |41.8|.
 
 To assign a string value to a variable, you need to use a string constant.
-There are two types of these.  First the string in double quotes: >
+There are two types of these.  First the string in double quotes: >vim
 
 	:let name = "peter"
 	:echo name
 	" peter
 
 If you want to include a double quote inside the string, put a backslash in
-front of it: >
+front of it: >vim
 
 	:let name = "\"peter\""
 	:echo name
 	" "peter"
 
-To avoid the need for a backslash, you can use a string in single quotes: >
+To avoid the need for a backslash, you can use a string in single quotes: >vim
 
 	:let name = '"peter"'
 	:echo name
@@ -293,14 +293,14 @@ string or variable.  Other basic items in an expression are:
 	&name		option
 	@r		register
 
-Examples: >
+Examples: >vim
 
 	:echo "The value of 'tabstop' is" &ts
 	:echo "Your home directory is" $HOME
 	:if @a > 5
 
 The &name form can be used to save an option value, set it to a new value,
-do something and restore the old value.  Example: >
+do something and restore the old value.  Example: >vim
 
 	:let save_ic = &ic
 	:set noic
@@ -324,22 +324,22 @@ mathematics on numbers:
 	a / b		divide
 	a % b		modulo
 
-The usual precedence is used.  Example: >
+The usual precedence is used.  Example: >vim
 
 	:echo 10 + 5 * 2
 	" 20
 
-Grouping is done with parentheses.  No surprises here.  Example: >
+Grouping is done with parentheses.  No surprises here.  Example: >vim
 
 	:echo (10 + 5) * 2
 	" 30
 
-Strings can be concatenated with ".." (see |expr6|).  Example: >
+Strings can be concatenated with ".." (see |expr6|).  Example: >vim
 
 	:echo "foo" .. "bar"
 	" foobar
 
-When the ":echo" command gets multiple arguments, it separates them with a
+When the `:echo` command gets multiple arguments, it separates them with a
 space.  In the example the argument is a single expression, thus no space is
 inserted.
 
@@ -347,7 +347,7 @@ Borrowed from the C language is the conditional expression: >
 
 	a ? b : c
 
-If "a" evaluates to true "b" is used, otherwise "c" is used.  Example: >
+If "a" evaluates to true "b" is used, otherwise "c" is used.  Example: >vim
 
 	:let i = 4
 	:echo i > 5 ? "i is big" : "i is small"
@@ -361,8 +361,8 @@ see it work as: >
 ==============================================================================
 *41.4*	Conditionals
 
-The ":if" commands executes the following statements, until the matching
-":endif", only when a condition is met.  The generic form is: >
+The `:if` commands executes the following statements, until the matching
+`:endif`, only when a condition is met.  The generic form is: >
 
 	:if {condition}
 	   {statements}
@@ -370,9 +370,9 @@ The ":if" commands executes the following statements, until the matching
 
 Only when the expression {condition} evaluates to true (non-zero) will the
 {statements} be executed.  These must still be valid commands.  If they
-contain garbage, Vim won't be able to find the ":endif".
+contain garbage, Vim won't be able to find the `:endif`.
 
-You can also use ":else".  The generic form for this is: >
+You can also use `:else`.  The generic form for this is: >
 
 	:if {condition}
 	   {statements}
@@ -382,7 +382,7 @@ You can also use ":else".  The generic form for this is: >
 
 The second {statements} is only executed if the first one isn't.
 
-Finally, there is ":elseif": >
+Finally, there is `:elseif`: >
 
 	:if {condition}
 	   {statements}
@@ -390,11 +390,11 @@ Finally, there is ":elseif": >
 	   {statements}
 	:endif
 
-This works just like using ":else" and then "if", but without the need for an
-extra ":endif".
+This works just like using `:else` and then "if", but without the need for an
+extra `:endif`.
 
 A useful example for your vimrc file is checking the 'term' option and
-doing something depending upon its value: >
+doing something depending upon its value: >vim
 
 	:if &term == "xterm"
 	:  " Do stuff for xterm
@@ -418,7 +418,7 @@ ones:
 	a <  b		less than
 	a <= b		less than or equal to
 
-The result is one if the condition is met and zero otherwise.  An example: >
+The result is one if the condition is met and zero otherwise.  An example: >vim
 
 	:if v:version >= 700
 	:  echo "congratulations"
@@ -437,7 +437,7 @@ which may not be right for some languages.
 
 When comparing a string with a number, the string is first converted to a
 number.  This is a bit tricky, because when a string doesn't look like a
-number, the number zero is used.  Example: >
+number, the number zero is used.  Example: >vim
 
 	:if 0 == "one"
 	:  echo "yes"
@@ -453,7 +453,7 @@ For strings there are two more items:
 	a !~ b		does not match with
 
 The left item "a" is used as a string.  The right item "b" is used as a
-pattern, like what's used for searching.  Example: >
+pattern, like what's used for searching.  Example: >vim
 
 	:if str =~ " "
 	:  echo "str contains a space"
@@ -475,13 +475,13 @@ doesn't match, also checking the case of letters.  For the full table see
 
 MORE LOOPING
 
-The ":while" command was already mentioned.  Two more statements can be used
-in between the ":while" and the ":endwhile":
+The `:while` command was already mentioned.  Two more statements can be used
+in between the `:while` and the `:endwhile`:
 
 	Command			Action ~
 	:continue		Jump back to the start of the while loop; the
 				loop continues.
-	:break			Jump forward to the ":endwhile"; the loop is
+	:break			Jump forward to the `:endwhile`; the loop is
 				discontinued.
 
 Example: >
@@ -497,46 +497,46 @@ Example: >
 	:  sleep 50m
 	:endwhile
 
-The ":sleep" command makes Vim take a nap.  The "50m" specifies fifty
-milliseconds.  Another example is ":sleep 4", which sleeps for four seconds.
+The `:sleep` command makes Vim take a nap.  The "50m" specifies fifty
+milliseconds.  Another example is `:sleep 4`, which sleeps for four seconds.
 
-Even more looping can be done with the ":for" command, see below in |41.8|.
+Even more looping can be done with the `:for` command, see below in |41.8|.
 
 ==============================================================================
 *41.5*	Executing an expression
 
 So far the commands in the script were executed by Vim directly.  The
-":execute" command allows executing the result of an expression.  This is a
+`:execute` command allows executing the result of an expression.  This is a
 very powerful way to build commands and execute them.
 
-An example is to jump to a tag, which is contained in a variable: >
+An example is to jump to a tag, which is contained in a variable: >vim
 
 	:execute "tag " .. tag_name
 
 The ".." is used to concatenate the string "tag " with the value of variable
 "tag_name".  Suppose "tag_name" has the value "get_cmd", then the command that
-will be executed is: >
+will be executed is: >vim
 
 	:tag get_cmd
 
-The ":execute" command can only execute colon commands.  The ":normal" command
+The `:execute` command can only execute colon commands.  The `:normal` command
 executes Normal mode commands.  However, its argument is not an expression but
-the literal command characters.  Example: >
+the literal command characters.  Example: >vim
 
 	:normal gg=G
 
 This jumps to the first line and formats all lines with the "=" operator.
 
-To make ":normal" work with an expression, combine ":execute" with it.
-Example: >
+To make `:normal` work with an expression, combine `:execute` with it.
+Example: >vim
 
 	:execute "normal " .. normal_commands
 
 The variable "normal_commands" must contain the Normal mode commands.
 
-Make sure that the argument for ":normal" is a complete command.  Otherwise
+Make sure that the argument for `:normal` is a complete command.  Otherwise
 Vim will run into the end of the argument and abort the command.  For example,
-if you start Insert mode, you must leave Insert mode as well.  This works: >
+if you start Insert mode, you must leave Insert mode as well.  This works: >vim
 
 	:execute "normal Inew text \<Esc>"
 
@@ -545,7 +545,7 @@ key "\<Esc>".  This avoids having to enter a real <Esc> character in your
 script.
 
 If you don't want to execute a string but evaluate it to get its expression
-value, you can use the eval() function: >
+value, you can use the eval() function: >vim
 
 	:let optname = "path"
 	:let optval = eval('&' .. optname)
@@ -553,7 +553,7 @@ value, you can use the eval() function: >
 A "&" character is prepended to "path", thus the argument to eval() is
 "&path".  The result will then be the value of the 'path' option.
 
-The same thing can be done with: >
+The same thing can be done with: >vim
 	:exe 'let optval = &' .. optname
 
 ==============================================================================
@@ -563,8 +563,8 @@ Vim defines many functions and provides a large amount of functionality that
 way.  A few examples will be given in this section.  You can find the whole
 list below: |function-list|.
 
-A function is called with the ":call" command.  The parameters are passed in
-between parentheses separated by commas.  Example: >
+A function is called with the `:call` command.  The parameters are passed in
+between parentheses separated by commas.  Example: >vim
 
 	:call search("Date: ", "W")
 
@@ -573,7 +573,7 @@ search() function uses its first argument as a search pattern and the second
 one as flags.  The "W" flag means the search doesn't wrap around the end of
 the file.
 
-A function can be called in an expression.  Example: >
+A function can be called in an expression.  Example: >vim
 
 	:let line = getline(".")
 	:let repl = substitute(line, '\a', "*", "g")
@@ -583,7 +583,7 @@ The getline() function obtains a line from the current buffer.  Its argument
 is a specification of the line number.  In this case "." is used, which means
 the line where the cursor is.
 
-The substitute() function does something similar to the ":substitute"
+The substitute() function does something similar to the `:substitute`
 command.  The first argument is the string on which to perform the
 substitution.  The second argument is the pattern, the third the replacement
 string.  Finally, the last arguments are the flags.
@@ -591,7 +591,7 @@ string.  Finally, the last arguments are the flags.
 The setline() function sets the line, specified by the first argument, to a
 new string, the second argument.  In this example the line under the cursor is
 replaced with the result of the substitute().  Thus the effect of the three
-statements is equal to: >
+statements is equal to: >vim
 
 	:substitute/\a/*/g
 
@@ -648,7 +648,7 @@ String manipulation:					*string-functions*
 	getcellwidths()	get character cell width overrides
 	reverse()		reverse the order of characters in a string
 	substitute()		substitute a pattern match with a string
-	submatch()		get a specific match in ":s" and substitute()
+	submatch()		get a specific match in `:s` and substitute()
 	strpart()		get part of a string using byte index
 	strcharpart()		get part of a string using char index
 	slice()		take a slice of a string, using char index in
@@ -1214,14 +1214,14 @@ begins as follows: >
 	Function names must begin with a capital letter.
 
 Let's define a short function to return the smaller of two numbers.  It starts
-with this line: >
+with this line: >vim
 
 	:function Min(num1, num2)
 
 This tells Vim that the function is named "Min" and it takes two arguments:
 "num1" and "num2".
 
-The first thing you need to do is to check to see which number is smaller: >
+The first thing you need to do is to check to see which number is smaller: >vim
 
 	:  if a:num1 < a:num2
 
@@ -1243,8 +1243,8 @@ are local unless prefixed by something like "g:", "a:", or "s:".
 	variable "today", and "today" is another variable, local to the
 	function.
 
-You now use the ":return" statement to return the smallest number to the user.
-Finally, you end the function: >
+You now use the `:return` statement to return the smallest number to the user.
+Finally, you end the function: >vim
 
 	:  return smaller
 	:endfunction
@@ -1271,7 +1271,7 @@ For people who like short functions, this does the same thing: >
 
 A user defined function is called in exactly the same way as a built-in
 function.  Only the name is different.  The Min function can be used like
-this: >
+this: >vim
 
 	:echo Min(5, 8)
 
@@ -1280,18 +1280,18 @@ If there are mistakes, like using an undefined variable or function, you will
 now get an error message.  When defining the function these errors are not
 detected.
 
-When a function reaches ":endfunction" or ":return" is used without an
+When a function reaches `:endfunction` or `:return` is used without an
 argument, the function returns zero.
 
-To redefine a function that already exists, use the ! for the ":function"
-command: >
+To redefine a function that already exists, use the ! for the `:function`
+command: >vim
 
 	:function!  Min(num1, num2, num3)
 
 
 USING A RANGE
 
-The ":call" command can be given a line range.  This can have one of two
+The `:call` command can be given a line range.  This can have one of two
 meanings.  When a function has been defined with the "range" keyword, it will
 take care of the line range itself.
 
@@ -1309,7 +1309,7 @@ Example: >
 	:  echo "found " .. n .. " words"
 	:endfunction
 
-You can call this function with: >
+You can call this function with: >vim
 
 	:10,30call Count_words()
 
@@ -1317,13 +1317,13 @@ It will be executed once and echo the number of words.
 
 The other way to use a line range is by defining a function without the
 "range" keyword.  The function will be called once for every line in the
-range, with the cursor in that line.  Example: >
+range, with the cursor in that line.  Example: >vim
 
 	:function  Number()
 	:  echo "line " .. line(".") .. " contains: " .. getline(".")
 	:endfunction
 
-If you call this function with: >
+If you call this function with: >vim
 
 	:10,15call Number()
 
@@ -1334,7 +1334,7 @@ VARIABLE NUMBER OF ARGUMENTS
 
 Vim enables you to define functions that have a variable number of arguments.
 The following command, for instance, defines a function that must have 1
-argument (start) and can have up to 20 additional arguments: >
+argument (start) and can have up to 20 additional arguments: >vim
 
 	:function Show(start, ...)
 
@@ -1355,9 +1355,9 @@ For example: >
 	:  echo ""
 	:endfunction
 
-This uses the ":echohl" command to specify the highlighting used for the
-following ":echo" command.  ":echohl None" stops it again.  The ":echon"
-command works like ":echo", but doesn't output a line break.
+This uses the `:echohl` command to specify the highlighting used for the
+following `:echo` command.  `:echohl None` stops it again.  The `:echon`
+command works like `:echo`, but doesn't output a line break.
 
 You can also use the a:000 variable, it is a List of all the "..." arguments.
 See |a:000|.
@@ -1365,15 +1365,15 @@ See |a:000|.
 
 LISTING FUNCTIONS
 
-The ":function" command lists the names and arguments of all user-defined
-functions: >
+The `:function` command lists the names and arguments of all user-defined
+functions: >vim
 
 	:function
 	" function Show(start, ...)
 	" function GetVimIndent()
 	" function SetSyn(name)
 
-To see what a function does, use its name as an argument for ":function": >
+To see what a function does, use its name as an argument for `:function`: >
 
 	:function SetSyn
 	" 1     if &syntax == ''
@@ -1393,7 +1393,7 @@ calls.  Set it to 15 or higher to see every executed line.
 
 DELETING A FUNCTION
 
-To delete the Show() function: >
+To delete the Show() function: >vim
 
 	:delfunction Show
 
@@ -1443,16 +1443,16 @@ composite types: List and Dictionary.
 
 A List is an ordered sequence of things.  The things can be any kind of value,
 thus you can make a List of numbers, a List of Lists and even a List of mixed
-items.  To create a List with three strings: >
+items.  To create a List with three strings: >vim
 
 	:let alist = ['aap', 'mies', 'noot']
 
 The List items are enclosed in square brackets and separated by commas.  To
-create an empty List: >
+create an empty List: >vim
 
 	:let alist = []
 
-You can add items to a List with the add() function: >
+You can add items to a List with the add() function: >vim
 
 	:let alist = []
 	:call add(alist, 'foo')
@@ -1460,19 +1460,19 @@ You can add items to a List with the add() function: >
 	:echo alist
 	" ['foo', 'bar']
 
-List concatenation is done with +: >
+List concatenation is done with +: >vim
 
 	:echo alist + ['foo', 'bar']
 	" ['foo', 'bar', 'foo', 'bar']
 
-Or, if you want to extend a List directly: >
+Or, if you want to extend a List directly: >vim
 
 	:let alist = ['one']
 	:call extend(alist, ['two', 'three'])
 	:echo alist
 	" ['one', 'two', 'three']
 
-Notice that using add() will have a different effect: >
+Notice that using add() will have a different effect: >vim
 
 	:let alist = ['one']
 	:call add(alist, ['two', 'three'])
@@ -1484,7 +1484,7 @@ The second argument of add() is added as a single item.
 
 FOR LOOP
 
-One of the nice things you can do with a List is iterate over it: >
+One of the nice things you can do with a List is iterate over it: >vim
 
 	:let alist = ['one', 'two', 'three']
 	:for n in alist
@@ -1502,7 +1502,7 @@ variable "n".  The generic form of a for loop is: >
 	:endfor
 
 To loop a certain number of times you need a List of a specific length.  The
-range() function creates one for you: >
+range() function creates one for you: >vim
 
 	:for a in range(3)
 	:  echo a
@@ -1514,7 +1514,7 @@ range() function creates one for you: >
 Notice that the first item of the List that range() produces is zero, thus the
 last item is one less than the length of the list.
 
-You can also specify the maximum value, the stride and even go backwards: >
+You can also specify the maximum value, the stride and even go backwards: >vim
 
 	:for a in range(8, 4, -2)
 	:  echo a
@@ -1537,11 +1537,11 @@ This looks into lines 1 to 20 (inclusive) and echoes any date found in there.
 DICTIONARIES
 
 A Dictionary stores key-value pairs.  You can quickly lookup a value if you
-know the key.  A Dictionary is created with curly braces: >
+know the key.  A Dictionary is created with curly braces: >vim
 
 	:let uk2nl = {'one': 'een', 'two': 'twee', 'three': 'drie'}
 
-Now you can lookup words by putting the key in square brackets: >
+Now you can lookup words by putting the key in square brackets: >vim
 
 	:echo uk2nl['two']
 	" twee
@@ -1556,7 +1556,7 @@ An empty Dictionary is one without any keys: >
 
 The possibilities with Dictionaries are numerous.  There are various functions
 for them as well.  For example, you can obtain a list of the keys and loop
-over them: >
+over them: >vim
 
 	:for key in keys(uk2nl)
 	:  echo key
@@ -1566,7 +1566,7 @@ over them: >
 	" two
 
 You will notice the keys are not ordered.  You can sort the list to get a
-specific order: >
+specific order: >vim
 
 	:for key in sort(keys(uk2nl))
 	:  echo key
@@ -1582,36 +1582,36 @@ need to use a List, it stores items in an ordered sequence.
 DICTIONARY FUNCTIONS
 
 The items in a Dictionary can normally be obtained with an index in square
-brackets: >
+brackets: >vim
 
 	:echo uk2nl['one']
 	" een
 
-A method that does the same, but without so many punctuation characters: >
+A method that does the same, but without so many punctuation characters: >vim
 
 	:echo uk2nl.one
 	" een
 
 This only works for a key that is made of ASCII letters, digits and the
-underscore.  You can also assign a new value this way: >
+underscore.  You can also assign a new value this way: >vim
 
 	:let uk2nl.four = 'vier'
 	:echo uk2nl
 	" {'three': 'drie', 'four': 'vier', 'one': 'een', 'two': 'twee'}
 
 And now for something special: you can directly define a function and store a
-reference to it in the dictionary: >
+reference to it in the dictionary: >vim
 
 	:function uk2nl.translate(line) dict
 	:  return join(map(split(a:line), 'get(self, v:val, "???")'))
 	:endfunction
 
-Let's first try it out: >
+Let's first try it out: >vim
 
 	:echo uk2nl.translate('three two five one')
 	" drie twee ??? een
 
-The first special thing you notice is the "dict" at the end of the ":function"
+The first special thing you notice is the "dict" at the end of the `:function`
 line.  This marks the function as being used from a Dictionary.  The "self"
 local variable will then refer to that Dictionary.
 
@@ -1620,18 +1620,18 @@ Now let's break up the complicated return command: >
 	split(a:line)
 
 The split() function takes a string, chops it into whitespace separated words
-and returns a list with these words.  Thus in the example it returns: >
+and returns a list with these words.  Thus in the example it returns: >vim
 
 	:echo split('three two five one')
 	" ['three', 'two', 'five', 'one']
 
 This list is the first argument to the map() function.  This will go through
 the list, evaluating its second argument with "v:val" set to the value of each
-item.  This is a shortcut to using a for loop.  This command: >
+item.  This is a shortcut to using a for loop.  This command: >vim
 
 	:let alist = map(split(a:line), 'get(self, v:val, "???")')
 
-Is equivalent to: >
+Is equivalent to: >vim
 
 	:let alist = split(a:line)
 	:for idx in range(len(alist))
@@ -1657,7 +1657,7 @@ actually use a Dictionary like an object.
 
 Above we used a Dictionary for translating Dutch to English.  We might want
 to do the same for other languages.  Let's first make an object (aka
-Dictionary) that has the translate function, but no words to translate: >
+Dictionary) that has the translate function, but no words to translate: >vim
 
 	:let transdict = {}
 	:function transdict.translate(line) dict
@@ -1668,14 +1668,14 @@ It's slightly different from the function above, using 'self.words' to lookup
 word translations.  But we don't have a self.words.  Thus you could call this
 an abstract class.
 
-Now we can instantiate a Dutch translation object: >
+Now we can instantiate a Dutch translation object: >vim
 
 	:let uk2nl = copy(transdict)
 	:let uk2nl.words = {'one': 'een', 'two': 'twee', 'three': 'drie'}
 	:echo uk2nl.translate('three one')
 	" drie een
 
-And a German translator: >
+And a German translator: >vim
 
 	:let uk2de = copy(transdict)
 	:let uk2de.words = {'one': 'eins', 'two': 'zwei', 'three': 'drei'}
@@ -1686,7 +1686,7 @@ You see that the copy() function is used to make a copy of the "transdict"
 Dictionary and then the copy is changed to add the words.  The original
 remains the same, of course.
 
-Now you can go one step further, and use your preferred translator: >
+Now you can go one step further, and use your preferred translator: >vim
 
 	:if $LANG =~ "de"
 	:  let trans = uk2de
@@ -1701,7 +1701,7 @@ made.  More about List and Dictionary identity can be found at |list-identity|
 and |dict-identity|.
 
 Now you might use a language that isn't supported.  You can overrule the
-translate() function to do nothing: >
+translate() function to do nothing: >vim
 
 	:let uk2uk = copy(transdict)
 	:function! uk2uk.translate(line)
@@ -1711,7 +1711,7 @@ translate() function to do nothing: >
 	" three one wladiwostok
 
 Notice that a ! was used to overwrite the existing function reference.  Now
-use "uk2uk" when no recognized language is found: >
+use "uk2uk" when no recognized language is found: >vim
 
 	:if $LANG =~ "de"
 	:  let trans = uk2de
@@ -1736,17 +1736,17 @@ Let's start with an example: >
 	:   echo "Sorry, the Pascal template file cannot be found."
 	:endtry
 
-The ":read" command will fail if the file does not exist.  Instead of
+The `:read` command will fail if the file does not exist.  Instead of
 generating an error message, this code catches the error and gives the user a
 nice message.
 
-For the commands in between ":try" and ":endtry" errors are turned into
+For the commands in between `:try` and `:endtry` errors are turned into
 exceptions.  An exception is a string.  In the case of an error the string
 contains the error message.  And every error message has a number.  In this
 case, the error we catch contains "E484:".  This number is guaranteed to stay
 the same (the text may change, e.g., it may be translated).
 
-When the ":read" command causes another error, the pattern "E484:" will not
+When the `:read` command causes another error, the pattern "E484:" will not
 match in it.  Thus this exception will not be caught and result in the usual
 error message and execution is aborted.
 
@@ -1761,7 +1761,7 @@ You might be tempted to do this: >
 This means all errors are caught.  But then you will not see errors that are
 useful, such as "E21: Cannot make changes, 'modifiable' is off".
 
-Another useful mechanism is the ":finally" command: >
+Another useful mechanism is the `:finally` command: >
 
 	:let tmp = tempname()
 	:try
@@ -1775,7 +1775,7 @@ Another useful mechanism is the ":finally" command: >
 
 This filters the lines from the cursor until the end of the file through the
 "filter" command, which takes a file name argument.  No matter if the
-filtering works, something goes wrong in between ":try" and ":finally" or the
+filtering works, something goes wrong in between `:try` and `:finally` or the
 user cancels the filtering by pressing CTRL-C, the "call delete(tmp)" is
 always executed.  This makes sure you don't leave the temporary file behind.
 
@@ -1792,7 +1792,7 @@ The end-of-line character depends on the system.  For Vim scripts it is
 recommended to always use the Unix fileformat.  Lines are then separated with
 the Newline character.  This also works on any other system.  That way you can
 copy your Vim scripts from MS-Windows to Unix and they still work.  See
-|:source_crnl|.  To be sure it is set right, do this before writing the file: >
+|:source_crnl|.  To be sure it is set right, do this before writing the file: >vim
 
 	:setlocal fileformat=unix
 
@@ -1813,15 +1813,15 @@ understand mistakes.  A generic solution is to never use trailing white space,
 unless you really need it.
 
 To include a whitespace character in the value of an option, it must be
-escaped by a "\" (backslash)  as in the following example: >
+escaped by a "\" (backslash)  as in the following example: >vim
 
 	:set tags=my\ nice\ file
 
-The same example written as: >
+The same example written as: >vim
 
 	:set tags=my nice file
 
-will issue an error, because it is interpreted as: >
+will issue an error, because it is interpreted as: >vim
 
 	:set tags=my
 	:set nice
@@ -1848,9 +1848,9 @@ the '" insert include'.  The "execute" command will give an error.  The "!"
 command will send everything after it to the shell, causing an error for an
 unmatched '"' character.
 
-There can be no comment after ":map", ":abbreviate", ":execute" and "!"
+There can be no comment after `:map`, `:abbreviate`, `:execute` and "!"
 commands (there are a few more commands with this restriction).  For the
-":map", ":abbreviate" and ":execute" commands there is a trick: >
+`:map`, `:abbreviate` and `:execute` commands there is a trick: >
 
 	:abbrev dev development|" shorthand
 	:map <F3> o#include|" insert include
@@ -1864,7 +1864,7 @@ things: |:execute| and use '|': >
 Notice that there is no white space before the '|' in the abbreviation and
 mapping.  For these commands, any character until the end-of-line or '|' is
 included.  As a consequence of this behavior, you don't always see that
-trailing whitespace is included: >
+trailing whitespace is included: >vim
 
 	:map <F4> o#include  
 
@@ -1884,7 +1884,7 @@ command to execute the rest of the file. |:#!| |-S|
 
 PITFALLS
 
-Even bigger problem arises in the following example: >
+Even bigger problem arises in the following example: >vim
 
 	:map ,ab o#include
 	:unmap ,ab
@@ -1895,12 +1895,12 @@ hard to identify, because the ending whitespace character in ":unmap ,ab " is
 not visible.
 
 And this is the same as what happens when one uses a comment after an "unmap"
-command: >
+command: >vim
 
 	:unmap ,ab     " comment
 
 Here the comment part will be ignored.  However, Vim will try to unmap
-`',ab     '`, which does not exist.  Rewrite it as: >
+`',ab     '`, which does not exist.  Rewrite it as: >vim
 
 	:unmap ,ab|    " comment
 
@@ -2168,11 +2168,11 @@ case only one item is used.  When adding more items, creating a submenu is
 recommended.  For example, "Plugin.CVS" could be used for a plugin that offers
 CVS operations "Plugin.CVS.checkin", "Plugin.CVS.checkout", etc.
 
-Note that in line 28 ":noremap" is used to avoid that any other mappings cause
-trouble.  Someone may have remapped ":call", for example.  In line 24 we also
-use ":noremap", but we do want "<SID>Add" to be remapped.  This is why
+Note that in line 28 `:noremap` is used to avoid that any other mappings cause
+trouble.  Someone may have remapped `:call`, for example.  In line 24 we also
+use `:noremap`, but we do want "<SID>Add" to be remapped.  This is why
 "<script>" is used here.  This only allows mappings which are local to the
-script. |:map-<script>|  The same is done in line 26 for ":noremenu".
+script. |:map-<script>|  The same is done in line 26 for `:noremenu`.
 |:menu-<script>|
 
 
@@ -2209,7 +2209,7 @@ A mapping whose {lhs} starts with <Plug> is always applied to the
 Internally Vim translates <SID> to "<SNR>123_", where "123" can be any
 number.  Thus a function "<SID>Add()" will have a name "<SNR>11_Add()"
 in one script, and "<SNR>22_Add()" in another.  You can see this if
-you use the ":function" command to get a list of functions.  The
+you use the `:function` command to get a list of functions.  The
 translation of <SID> in mappings is exactly the same, that's how you
 can call a script-local function from a mapping.
 Note: when <SID> appears in the {rhs} of a mapping, you might consider
@@ -2226,7 +2226,7 @@ Now let's add a user command to add a correction: >
 
 The user command is defined only if no command with the same name already
 exists.  Otherwise we would get an error here.  Overriding the existing user
-command with ":command!" is not a good idea, this would probably make the user
+command with `:command!` is not a good idea, this would probably make the user
 wonder why the command they defined themself doesn't work.  |:command|
 
 
@@ -2307,12 +2307,12 @@ Here is the resulting complete example: >
 Line 33 wasn't explained yet.  It applies the new correction to the word under
 the cursor.  The |:normal| command is used to use the new abbreviation.  Note
 that mappings and abbreviations are expanded here, even though the function
-was called from a mapping defined with ":noremap".
+was called from a mapping defined with `:noremap`.
 
 Using "unix" for the 'fileformat' option is recommended.  The Vim scripts will
 then work everywhere.  Scripts with 'fileformat' set to "dos" do not work on
 Unix.  Also see |:source_crnl|.  To be sure it is set right, do this before
-writing the file: >
+writing the file: >vim
 
 	:set fileformat=unix
 
@@ -2346,7 +2346,7 @@ Here is a simple example for a plugin help file, called "typecorr.txt": >
 The first line is actually the only one for which the format matters.  It will
 be extracted from the help file to be put in the "LOCAL ADDITIONS:" section of
 help.txt |local-additions|.  The first "*" must be in the first column of the
-first line.  After adding your help file do ":help" and check that the entries
+first line.  After adding your help file do `:help` and check that the entries
 line up nicely.
 
 You can add more tags inside ** in your help file.  But be careful not to use
@@ -2390,7 +2390,7 @@ hasmapto()		Function to test if the user already defined a mapping
 :map <unique>		Give a warning if a mapping already exists.
 :noremap <script>	Only remap mappings defined in this script that start
 			with <SID>.
-exists(":Cmd")		Check if a user command already exists.
+exists(`:Cmd`)		Check if a user command already exists.
 
 ==============================================================================
 *41.12*	Writing a filetype plugin	*write-filetype-plugin* *ftplugin*
@@ -2417,7 +2417,7 @@ chance to disable loading it.  Put this at the top of the plugin: >
 	let b:did_ftplugin = 1
 
 This also needs to be used to avoid that the same plugin is executed twice for
-the same buffer (happens when using an ":edit" command without arguments).
+the same buffer (happens when using an `:edit` command without arguments).
 
 Now users can disable loading the default plugin completely by making a
 filetype plugin with only this line: >
@@ -2440,7 +2440,7 @@ have set "b:did_ftplugin", but it is ignored here.
 
 OPTIONS
 
-To make sure the filetype plugin only affects the current buffer use the >
+To make sure the filetype plugin only affects the current buffer use the >vim
 
 	:setlocal
 
@@ -2452,14 +2452,14 @@ and that is not what a filetype plugin should do.
 When an option has a value that is a list of flags or items, consider using
 "+=" and "-=" to keep the existing value.  Be aware that the user may have
 changed an option value already.  First resetting to the default value and
-then changing it is often a good idea.  Example: >
+then changing it is often a good idea.  Example: >vim
 
 	:setlocal formatoptions& formatoptions+=ro
 
 
 MAPPINGS
 
-To make sure mappings will only work in the current buffer use the >
+To make sure mappings will only work in the current buffer use the >vim
 
 	:map <buffer>
 
@@ -2479,7 +2479,7 @@ backslash.
 "<unique>" is used to give an error message if the mapping already exists or
 overlaps with an existing mapping.
 |:noremap| is used to avoid that any other mappings that the user has defined
-interferes.  You might want to use ":noremap <script>" to allow remapping
+interferes.  You might want to use `:noremap <script>` to allow remapping
 mappings defined in this script that start with <SID>.
 
 The user must have a chance to disable the mappings in a filetype plugin,
@@ -2507,7 +2507,7 @@ Variable		Meaning ~
 USER COMMANDS
 
 To add a user command for a specific file type, so that it can only be used in
-one buffer, use the "-buffer" argument to |:command|.  Example: >
+one buffer, use the "-buffer" argument to |:command|.  Example: >vim
 
 	:command -buffer  Make  make %:r.s
 
@@ -2534,14 +2534,14 @@ This construct makes sure the function is only defined once: >
 
 UNDO						*undo_indent* *undo_ftplugin*
 
-When the user does ":setfiletype xyz" the effect of the previous filetype
+When the user does `:setfiletype xyz` the effect of the previous filetype
 should be undone.  Set the b:undo_ftplugin variable to the commands that will
 undo the settings in your filetype plugin.  Example: >
 
 	let b:undo_ftplugin = "setlocal fo< com< tw< commentstring<"
 		\ .. "| unlet b:match_ignorecase b:match_words b:match_skip"
 
-Using ":setlocal" with "<" after the option name resets the option to its
+Using `:setlocal` with "<" after the option name resets the option to its
 global value.  That is mostly the best way to reset the option value.
 
 This does require removing the "C" flag from 'cpoptions' to allow line
@@ -2620,14 +2620,14 @@ load it with the |:compiler| command.  The main use is to set the
 'errorformat' and 'makeprg' options.
 
 Easiest is to have a look at examples.  This command will edit all the default
-compiler plugins: >
+compiler plugins: >vim
 
 	:next $VIMRUNTIME/compiler/*.vim
 
 Use |:next| to go to the next plugin file.
 
 There are two special items about these files.  First is a mechanism to allow
-a user to overrule or add to the default file.  The default files start with: >
+a user to overrule or add to the default file.  The default files start with: >vim
 
 	:if exists("current_compiler")
 	:  finish
@@ -2639,8 +2639,8 @@ When you write a compiler file and put it in your personal runtime directory
 variable to make the default file skip the settings.
 
 							*:CompilerSet*
-The second mechanism is to use ":set" for ":compiler!" and ":setlocal" for
-":compiler".  Vim defines the ":CompilerSet" user command for this.  This is
+The second mechanism is to use `:set` for `:compiler!` and `:setlocal` for
+`:compiler`.  Vim defines the `:CompilerSet` user command for this.  This is
 an example: >
 
   CompilerSet errorformat&		" use the default 'errorformat'
@@ -2713,7 +2713,7 @@ startup.  This is the sequence of events that happens:
 
 1. The "BNRead" command is defined and the <F19> key is mapped when the script
    is sourced at startup.  A |FuncUndefined| autocommand is defined.  The
-   ":finish" command causes the script to terminate early.
+   `:finish` command causes the script to terminate early.
 
 2. The user types the BNRead command or presses the <F19> key.  The
    BufNetRead() or BufNetWrite() function will be called.

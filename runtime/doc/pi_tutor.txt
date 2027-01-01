@@ -32,7 +32,7 @@ by double-clicking them.
 2. Creating tutorials                                        *vim-tutor-create*
 
 Writing vim-tutor-mode tutorials is easy. For an overview of the format used,
-please consult the 'tutor.tutor' file: >
+please consult the 'tutor.tutor' file: >vim
 
     :Tutor tutor
 <

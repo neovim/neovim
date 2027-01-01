@@ -422,13 +422,13 @@ Another side effect is that a count specified before the "i" or "a" command is
 ignored.  That is because repeating the effect of the command after CTRL-O is
 too complicated.
 
-An example for using CTRL-G u: >
+An example for using CTRL-G u: >vim
 
 	:inoremap <C-H> <C-G>u<C-H>
 
 This redefines the backspace key to start a new undo sequence.  You can now
 undo the effect of the backspace key, without changing what you typed before
-that, with CTRL-O u.  Another example: >
+that, with CTRL-O u.  Another example: >vim
 
 	:inoremap <CR> <C-]><C-G>u<CR>
 
@@ -462,7 +462,7 @@ needed to keep the cursor-move from starting a new undo block.
 
 Using CTRL-O splits undo: the text typed before and after it is undone
 separately.  If you want to avoid this (e.g., in a mapping) you might be able
-to use CTRL-R = |i_CTRL-R|.  E.g., to call a function: >
+to use CTRL-R = |i_CTRL-R|.  E.g., to call a function: >vim
 	:imap <F2> <C-R>=MyFunc()<CR>
 
 When the 'whichwrap' option is set appropriately, the <Left> and <Right>
@@ -692,11 +692,11 @@ apply as usual.
 
 								*E565*
 Note: While completion is active Insert mode can't be used recursively and
-buffer text cannot be changed.  Mappings that somehow invoke ":normal i.."
+buffer text cannot be changed.  Mappings that somehow invoke `:normal i..`
 will generate an E565 error.
 
 The following mappings are suggested to make typing the completion commands
-a bit easier (although they will hide other commands): >
+a bit easier (although they will hide other commands): >vim
     :inoremap <C-]> <C-X><C-]>
     :inoremap <C-F> <C-X><C-F>
     :inoremap <C-D> <C-X><C-D>
@@ -1007,7 +1007,7 @@ CTRL-X CTRL-V						*i_CTRL-X_CTRL-V*
 	  the previous one.
 	- CTRL-X CTRL-V: Further use of CTRL-X CTRL-V will do the same as
 	  CTRL-V.  This allows mapping a key to do Vim command completion, for
-	  example: >
+	  example: >vim
 		:imap <Tab> <C-X><C-V>
 
 Completing contents from registers			*compl-register-words*
@@ -1371,7 +1371,7 @@ state.  This doesn't change the list of matches.
 
 When you are back at the original text then you are in the third state.  To
 get there right away you can use a mapping that uses CTRL-P right after
-starting the completion: >
+starting the completion: >vim
 	:imap <F7> <C-N><C-P>
 <
 						*popupmenu-keys*
@@ -1423,7 +1423,7 @@ PmenuThumb	thumb of the scrollbar  |hl-PmenuThumb|
 
 There are no special mappings for when the popup menu is visible.  However,
 you can use an Insert mode mapping that checks the |pumvisible()| function to
-do something different.  Example: >
+do something different.  Example: >vim
 	:inoremap <Down> <C-R>=pumvisible() ? "\<lt>C-N>" : "\<lt>Down>"<CR>
 
 You can use of <expr> in mapping to have the popup menu used when typing a
@@ -1662,7 +1662,7 @@ To enable syntax code completion you can run: >
     setlocal omnifunc=syntaxcomplete#Complete
 
 You can automate this by placing the following in your |init.vim| (after any
-":filetype" command): >
+`:filetype` command): >
     if has("autocmd") && exists("+omnifunc")
 	autocmd Filetype *
 		    \	if &omnifunc == "" |
@@ -1690,7 +1690,7 @@ phpFunctions.
 If you wish non-filetype syntax items to also be included, you can use a
 regular expression syntax (added in version 13.0 of
 autoload/syntaxcomplete.vim) to add items.  Looking at the output from
-":syntax list" while editing a PHP file I can see some of these entries: >
+`:syntax list` while editing a PHP file I can see some of these entries: >
     htmlArg,htmlTag,htmlTagName,javaScriptStatement,javaScriptGlobalObjects
 
 To pick up any JavaScript and HTML keyword syntax groups while editing a PHP
@@ -1734,7 +1734,7 @@ vimrc: >
 For plugin developers, the plugin exposes a public function
 syntaxcomplete#OmniSyntaxList.  This function can be used to request a List of
 syntax items.  When editing a SQL file (:e syntax.sql) you can use the
-":syntax list" command to see the various groups and syntax items.  For
+`:syntax list` command to see the various groups and syntax items.  For
 example: >
     syntax list
 
@@ -1890,7 +1890,7 @@ loading of the data file and connecting data with the proper namespace use
 |:XMLns| command.  The first (obligatory) argument is the name of the data
 (xhtml10s, xsl).  The second argument is the code of namespace (h, xsl).  When
 used without a second argument the dialect will be used as default - without
-namespace declaration.  For example to use XML completion in .xsl files: >
+namespace declaration.  For example to use XML completion in .xsl files: >vim
 
 	:XMLns xhtml10s
 	:XMLns xsl xsl
@@ -1900,7 +1900,7 @@ namespace declaration.  For example to use XML completion in .xsl files: >
 
 By default entities will be completed from the data file of the default
 namespace.  The XMLent command should be used in case when there is no default
-namespace: >
+namespace: >vim
 
 	:XMLent xhtml10s
 
@@ -1920,7 +1920,7 @@ Will complete to an appropriate XSL tag.
 
 The script xmlcomplete.vim, provided through the |autoload| mechanism,
 has the xmlcomplete#GetLastOpenTag() function which can be used in XML files
-to get the name of the last open tag (b:unaryTagsStack has to be defined): >
+to get the name of the last open tag (b:unaryTagsStack has to be defined): >vim
 
 	:echo xmlcomplete#GetLastOpenTag("b:unaryTagsStack")
 
@@ -2060,7 +2060,7 @@ NOTE: `:append`, `:change` and `:insert` don't work properly in between `:if` an
 :stopi[nsert]						*:stopi* *:stopinsert*
 			Stop Insert mode or |Terminal-mode| as soon as
 			possible.  Works like typing <Esc> in Insert mode.
-			Can be used in an autocommand, example: >
+			Can be used in an autocommand, example: >vim
 				:au BufEnter scratch stopinsert
 <
 							*replacing-ex*
@@ -2097,7 +2097,7 @@ NOTE: `:append`, `:change` and `:insert` don't work properly in between `:if` an
 			used to store the output of the command which is then
 			read into the buffer.  'shellredir' is used to save
 			the output of the command, which can be set to include
-			stderr or not.  {cmd} is executed like with ":!{cmd}",
+			stderr or not.  {cmd} is executed like with `:!{cmd}`,
 			any '!' is replaced with the previous command |:!|.
 			See |++opt| for the possible values of [++opt].
 
@@ -2105,19 +2105,19 @@ These commands insert the contents of a file, or the output of a command,
 into the buffer.  They can be undone.  They cannot be repeated with the "."
 command.  They work on a line basis, insertion starts below the line in which
 the cursor is, or below the specified line.  To insert text above the first
-line use the command `:0r {name}".
+line use the command `:0r {name}`.
 
-After the ":read" command, the cursor is left on the first non-blank in the
+After the `:read` command, the cursor is left on the first non-blank in the
 first new line.  If in Ex mode, then the cursor is left on the last new
 line (sorry, this is Vi compatible).
 
-If a file name is given with ":r", it becomes the alternate file.  This can be
-used, for example, when you want to edit that file instead: ":e! #".  This can
+If a file name is given with `:r`, it becomes the alternate file.  This can be
+used, for example, when you want to edit that file instead: `:e! #`.  This can
 be switched off by removing the 'a' flag from the 'cpoptions' option.
 
-Of the [++opt] arguments one is specifically for ":read", the ++edit argument.
-This is useful when the ":read" command is actually used to read a file into
-the buffer as if editing that file.  Use this command in an empty buffer: >
+Of the [++opt] arguments one is specifically for `:read`, the ++edit argument.
+This is useful when the `:read` command is actually used to read a file into
+the buffer as if editing that file.  Use this command in an empty buffer: >vim
 	:read ++edit filename
 The effect is that the 'fileformat', 'fileencoding', 'bomb', etc. options are
 set to what has been detected for "filename".  Note that a single empty line
@@ -2150,7 +2150,7 @@ in Unix format.
 On non-Macintosh systems, the message "[mac format]" is shown if a file is
 read in Mac format.
 
-An example on how to use ":r !": >
+An example on how to use `:r !`: >vim
 	:r !uuencode binfile binfile
 This command reads "binfile", uuencodes it and reads it into the current
 buffer.  Useful when you are editing e-mail and want to include a binary

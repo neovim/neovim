@@ -25,15 +25,15 @@ program from within Vim and then go through the errors generated and fix them
 until finally your program compiles without any error.
 
 The following command runs the program "make" (supplying it with any argument
-you give) and captures the results: >
+you give) and captures the results: >vim
 
 	:make {arguments}
 
 If errors were generated, they are captured and the editor positions you where
 the first error occurred.
 
-Take a look at an example ":make" session.  (Typical :make sessions
-generate far more errors and fewer stupid ones.)  After typing ":make" the
+Take a look at an example `:make` session.  (Typical :make sessions
+generate far more errors and fewer stupid ones.)  After typing `:make` the
 screen looks like this: >
 
 	:!make | &tee /tmp/vim215953.err
@@ -67,19 +67,19 @@ the line number, Vim knew where to go by looking in the error messages.
 		|(3 of 12): too many arguments to function 'do_sub' |
 		+---------------------------------------------------+
 <
-The following command goes to where the next error occurs: >
+The following command goes to where the next error occurs: >vim
 
 	:cnext
 
 Vim jumps to line 10, the last line in the file, where there is an extra '}'.
 
 When there is not enough room, Vim will shorten the error message.  To see
-the whole message use: >
+the whole message use: >vim
 
 	:cc
 
-You can get an overview of all the error messages with the ":clist" command.
-The output looks like this: >
+You can get an overview of all the error messages with the `:clist` command.
+The output looks like this: >vim
 
 	:clist
 	" 3 main.c: 6:too many arguments to function 'do_sub'
@@ -89,7 +89,7 @@ Only the lines where Vim recognized a file name and line number are listed
 here.  It assumes those are the interesting lines and the rest is just boring
 messages.  However, sometimes unrecognized lines do contain something you want
 to see.  Output from the linker, for example, about an undefined function.
-To see all the messages add a "!" to the command: >
+To see all the messages add a "!" to the command: >vim
 
 	:clist!
 	" 1 gcc -g -Wall -o prog main.c sub.c
@@ -100,7 +100,7 @@ To see all the messages add a "!" to the command: >
 	" 6 make: *** [prog] Error 1
 
 Vim will highlight the current error.  To go back to the previous error, use:
->
+>vim
 	:cprevious
 
 Other commands to move around in the error list:
@@ -113,28 +113,28 @@ Other commands to move around in the error list:
 
 USING ANOTHER COMPILER
 
-The name of the program to run when the ":make" command is executed is defined
+The name of the program to run when the `:make` command is executed is defined
 by the 'makeprg' option.  Usually this is set to "make", but Visual C++ users
-should set this to "nmake" by executing the following command: >
+should set this to "nmake" by executing the following command: >vim
 
 	:set makeprg=nmake
 
 You can also include arguments in this option.  Special characters need to
-be escaped with a backslash.  Example: >
+be escaped with a backslash.  Example: >vim
 
 	:set makeprg=nmake\ -f\ project.mak
 
 You can include special Vim keywords in the command specification.  The %
 character expands to the name of the current file.  So if you execute the
-command: >
+command: >vim
 	:set makeprg=make\ %:S
 
-When you are editing main.c, then ":make" executes the following command: >
+When you are editing main.c, then `:make` executes the following command: >
 
 	make main.c
 
 This is not too useful, so you will refine the command a little and use the :r
-(root) modifier: >
+(root) modifier: >vim
 
 	:set makeprg=make\ %:r:S.o
 
@@ -147,17 +147,17 @@ More about these modifiers here: |filename-modifiers|.
 
 OLD ERROR LISTS
 
-Suppose you ":make" a program.  There is a warning message in one file and an
-error message in another.  You fix the error and use ":make" again to check if
+Suppose you `:make` a program.  There is a warning message in one file and an
+error message in another.  You fix the error and use `:make` again to check if
 it was really fixed.  Now you want to look at the warning message.  It doesn't
 show up in the last error list, since the file with the warning wasn't
-compiled again.  You can go back to the previous error list with: >
+compiled again.  You can go back to the previous error list with: >vim
 
 	:colder
 
-Then use ":clist" and ":cc {nr}" to jump to the place with the warning.
+Then use `:clist` and `:cc {nr}` to jump to the place with the warning.
 
-To go forward to the next error list: >
+To go forward to the next error list: >vim
 
 	:cnewer
 
@@ -174,7 +174,7 @@ You can find the explanation here: |errorformat|.
 You might be using various different compilers.  Setting the 'makeprg' option,
 and especially the 'errorformat' each time is not easy.  Vim offers a simple
 method for this.  For example, to switch to using the Microsoft Visual C++
-compiler: >
+compiler: >vim
 
 	:compiler msvc
 
@@ -186,19 +186,19 @@ You can write your own compiler files.  See |write-compiler-plugin|.
 
 OUTPUT REDIRECTION
 
-The ":make" command redirects the output of the executed program to an error
+The `:make` command redirects the output of the executed program to an error
 file.  How this works depends on various things, such as the 'shell'.  If your
-":make" command doesn't capture the output, check the 'makeef' and
+`:make` command doesn't capture the output, check the 'makeef' and
 'shellpipe' options.  The 'shellquote' and 'shellxquote' options might also
 matter.
 
-In case you can't get ":make" to redirect the file for you, an alternative is
+In case you can't get `:make` to redirect the file for you, an alternative is
 to compile the program in another window and redirect the output into a file.
-Then have Vim read this file with: >
+Then have Vim read this file with: >vim
 
 	:cfile {filename}
 
-Jumping to errors will work like with the ":make" command.
+Jumping to errors will work like with the `:make` command.
 
 ==============================================================================
 *30.2*	Indenting C style text
@@ -208,7 +208,7 @@ indented.  Vim offers various ways to make this less work.  For C or C style
 programs like Java or C++, set the 'cindent' option.  Vim knows a lot about C
 programs and will try very hard to automatically set the indent for you.  Set
 the 'shiftwidth' option to the amount of spaces you want for a deeper level.
-Four spaces will work fine.  One ":set" command will do it: >
+Four spaces will work fine.  One `:set` command will do it: >vim
 
 	:set cindent shiftwidth=4
 
@@ -274,7 +274,7 @@ curly braces be placed like this: >
 	    j = 0;
 	  }
 
-Use this command: >
+Use this command: >vim
 
 	:set cinoptions+={2
 
@@ -284,7 +284,7 @@ There are many of these items.  See |cinoptions-values|.
 *30.3*	Automatic indenting
 
 You don't want to switch on the 'cindent' option manually every time you edit
-a C file.  This is how you make it work automatically: >
+a C file.  This is how you make it work automatically: >vim
 
 	:filetype indent on
 
@@ -297,12 +297,12 @@ type of file.  The Vim distribution includes a number of these for various
 programming languages.  This indent file will then prepare for automatic
 indenting specifically for this file.
 
-If you don't like the automatic indenting, you can switch it off again: >
+If you don't like the automatic indenting, you can switch it off again: >vim
 
 	:filetype indent off
 
 If you don't like the indenting for one specific type of file, this is how you
-avoid it.  Create a file with just this one line: >
+avoid it.  Create a file with just this one line: >vim
 
 	:let b:did_indent = 1
 
@@ -311,7 +311,7 @@ Now you need to write this in a file with a specific name: >
 	{directory}/indent/{filetype}.vim
 
 The {filetype} is the name of the file type, such as "cpp" or "java".  You can
-see the exact name that Vim detected with this command: >
+see the exact name that Vim detected with this command: >vim
 
 	:set filetype
 
@@ -369,7 +369,7 @@ this: >
 	   echo "-------"
 	fi
 
-Start off by setting these options: >
+Start off by setting these options: >vim
 
 	:set autoindent shiftwidth=3
 
@@ -519,7 +519,7 @@ CHANGING TABS IN SPACES (AND BACK)
 
 Setting 'expandtab' does not immediately affect existing tab characters.  In
 order to purge a file from all its horizontal tab characters, Vim 5.3
-introduced the |:retab| command.  Use these commands: >
+introduced the |:retab| command.  Use these commands: >vim
 
 	:set expandtab
 	:retab
@@ -532,7 +532,7 @@ string.  To check if these exist, you could use this: >
 It's recommended not to use actual tab characters inside a string.  Replace
 them with "\t" to avoid trouble.
 
-The other way around works just as well: >
+The other way around works just as well: >vim
 
 	:set noexpandtab
 	:retab!
@@ -595,7 +595,7 @@ soft tab stops.  With `:set varsofttabstop=2,4` one gets
 
 EXAMPLES OF CONFIGURATION
 
-By default, Vim is configured to use only tabs: >
+By default, Vim is configured to use only tabs: >vim
 
 	:set tabstop=8
 	:set shiftwidth=8
@@ -604,14 +604,14 @@ By default, Vim is configured to use only tabs: >
 	:set nosmarttab
 
 If you want to write C code as if it were Python (only spaces, with indents
-of 4 spaces), here is what you can use: >
+of 4 spaces), here is what you can use: >vim
 
 	:set shiftwidth=4
 	:set softtabstop=-1
 	:set expandtab
 
 If you want the same behavior but with better control over alignment
-(e.g.  lining up parameters or comments in multiples of 2 spaces), use: >
+(e.g.  lining up parameters or comments in multiples of 2 spaces), use: >vim
 
 	:set shiftwidth=4
 	:set softtabstop=2
@@ -619,7 +619,7 @@ If you want the same behavior but with better control over alignment
 	:set smarttab
 
 If instead, you would like to write C code like Bram Moolenaar would have
-(using a mix of tabs and spaces), you can use >
+(using a mix of tabs and spaces), you can use >vim
 
 	:set shiftwidth=4
 	:set softtabstop=-1
@@ -691,7 +691,7 @@ and middle part.
 
 Many single-line comments start with a specific character.  In C++ // is
 used, in Makefiles #, in Vim scripts ".  For example, to make Vim understand
-C++ comments: >
+C++ comments: >vim
 
 	:set comments=://
 
@@ -705,7 +705,7 @@ The {flags} part can be empty, as in this case.
 Several of these items can be concatenated, separated by commas.  This
 allows recognizing different types of comments at the same time.  For example,
 let's edit an e-mail message.  When replying, the text that others wrote is
-preceded with ">" and "!" characters.  This command would work: >
+preceded with ">" and "!" characters.  This command would work: >vim
 
 	:set comments=n:>,n:!
 
@@ -737,7 +737,7 @@ knows that this is a different kind of comment.
 A THREE PART COMMENT
 
 A C comment starts with "/*", has "*" in the middle and "*/" at the end.  The
-entry in 'comments' for this looks like this: >
+entry in 'comments' for this looks like this: >vim
 
 	:set comments=s1:/*,mb:*,ex:*/
 

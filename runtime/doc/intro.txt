@@ -17,7 +17,7 @@ and many new ones.
 
 An overview of this manual can be found in the file "help.txt", |help.txt|.
 It can be accessed from within Vim with the <Help> or <F1> key and with the
-|:help| command (just type ":help", without the bars or quotes).
+|:help| command (just type `:help`, without the bars or quotes).
 
 The 'helpfile' option can be set to the name of the help file, in case it is
 not located in the default place.  You can jump to subjects like with tags:
@@ -78,7 +78,7 @@ To uninstall Nvim:
   /usr/local/bin/nvim
   /usr/local/share/nvim
 <
-  - To find where Nvim is installed, run these commands: >
+  - To find where Nvim is installed, run these commands: >vim
     :echo v:progpath
     :echo $VIMRUNTIME
 <
@@ -125,7 +125,7 @@ memory however you may see fit.
 Keycodes                                 *key-notation* *key-codes* *keycodes*
 
 These names for keys are used in the documentation.  They can also be used
-with the ":map" command.
+with the `:map` command.
 
 Notation	Meaning			Equiv.	Decimal	Note ~
 <Nul>		Zero			CTRL-@	  0	(stored as 10) *<Nul>*
@@ -225,7 +225,7 @@ Note:
                                                                 *<>*
 Examples are often given in the <> notation.  Sometimes this is just to make
 clear what you need to type, but often it can be typed literally, e.g., with
-the ":map" command.  The rules are:
+the `:map` command.  The rules are:
 1.  Printable characters are typed directly, except backslash and "<"
 2.  Backslash is represented with "\\", double backslash, or "<Bslash>".
 3.  Literal "<" is represented with "\<" or "<lt>".  When there is no
@@ -343,7 +343,7 @@ Switching from mode to mode                             *mode-switching*
 
 If for any reason you do not know which mode you are in, you can always get
 back to Normal mode by typing <Esc> twice.  This doesn't work for Ex mode
-though, use ":visual".
+though, use `:visual`.
 You will know you are back in Normal mode when you see the screen flash or
 hear the bell after you type <Esc>.  However, when pressing <Esc> after using
 CTRL-O in Insert mode you get a beep but you are still in Insert mode, type
@@ -519,7 +519,7 @@ The current mode is "-- INSERT --" or "-- REPLACE --", see 'showmode'.  The
 command characters are those that you typed but were not used yet.
 
 If you have a slow terminal you can switch off the status messages to speed
-up editing: >
+up editing: >vim
         :set nosc noru nosm
 
 If there is an error, an error message will be shown for at least one second

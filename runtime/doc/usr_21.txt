@@ -31,7 +31,7 @@ other commands until you are bored with them.  Then bring back Vim with the
 
 You are right back where you left Vim, nothing has changed.
 
-In case pressing CTRL-Z doesn't work, you can also use ":suspend".
+In case pressing CTRL-Z doesn't work, you can also use `:suspend`.
 Don't forget to bring Vim back to the foreground, you would lose any changes
 that you made!
 
@@ -45,8 +45,8 @@ started.  CTRL-Z will minimize the Vim window instead.
 ==============================================================================
 *21.2*	Executing shell commands
 
-To execute a single shell command from Vim use ":!{command}".  For example, to
-see a directory listing: >
+To execute a single shell command from Vim use `:!{command}`.  For example, to
+see a directory listing: >vim
 
 	:!ls
 	:!dir
@@ -98,7 +98,7 @@ restored.
 
 The 'shada' option is set by default to restore a limited number of items.
 You might want to set it to remember more information.  This is done through
-the following command: >
+the following command: >vim
 
 	:set shada=string
 
@@ -109,20 +109,20 @@ commas.
 Take a look at how you can build up your own shada string.  First, the '
 option is used to specify how many files for which you save marks (a-z).  Pick
 a nice even number for this option (1000, for instance).  Your command now
-looks like this: >
+looks like this: >vim
 
 	:set shada='1000
 
 The f option controls whether global marks (A-Z and 0-9) are stored.  If this
 option is 0, none are stored.  If it is 1 or you do not specify an f option,
-the marks are stored.  You want this feature, so now you have this: >
+the marks are stored.  You want this feature, so now you have this: >vim
 
 	:set shada='1000,f1
 
 The < option controls how many lines are saved for each of the registers.  By
 default, all the lines are saved.  If 0, nothing is saved.  To avoid adding
 thousands of lines to your ShaDa file (which might never get used and makes
-starting Vim slower) you use a maximum of 500 lines: >
+starting Vim slower) you use a maximum of 500 lines: >vim
 
 	:set shada='1000,f1,<500
 <
@@ -170,7 +170,7 @@ GETTING BACK TO SOME FILE
 
 If you want to go back to a file that you edited recently, but not when
 exiting Vim, there is a slightly more complicated way.  You can see a list of
-files by typing the command: >
+files by typing the command: >vim
 
 	:oldfiles
 	" 1: ~/.config/nvim/init.vim
@@ -178,19 +178,19 @@ files by typing the command: >
 	" 3: /tmp/draft
 
 Now you would like to edit the second file, which is in the list preceded by
-"2:".  You type: >
+"2:".  You type: >vim
 
 	:e #<2
 
-Instead of ":e" you can use any command that has a file name argument, the
+Instead of `:e` you can use any command that has a file name argument, the
 "#<2" item works in the same place as "%" (current file name) and "#"
 (alternate file name).  So you can also split the window to edit the third
-file: >
+file: >vim
 
 	:split #<3
 
 That #<123 thing is a bit complicated when you just want to edit a file.
-Fortunately there is a simpler way: >
+Fortunately there is a simpler way: >vim
 
 	:browse oldfiles
 	" 1: ~/.config/nvim/init.vim
@@ -210,23 +210,23 @@ More info at |:oldfiles|, |v:oldfiles| and |c_#<|.
 
 MOVE INFO FROM ONE VIM TO ANOTHER
 
-You can use the ":wshada" and ":rshada" commands to save and restore the
+You can use the `:wshada` and `:rshada` commands to save and restore the
 information while still running Vim.  This is useful for exchanging register
-contents between two instances of Vim, for example.  In the first Vim do: >
+contents between two instances of Vim, for example.  In the first Vim do: >vim
 
 	:wshada! ~/tmp/shada
 
-And in the second Vim do: >
+And in the second Vim do: >vim
 
 	:rshada! ~/tmp/shada
 
 Obviously, the "w" stands for "write" and the "r" for "read".
 
-The ! character is used by ":wshada" to forcefully overwrite an existing
+The ! character is used by `:wshada` to forcefully overwrite an existing
 file.  When it is omitted, and the file exists, the information is merged into
 the file.
 
-The ! character used for ":rshada" means that all the information in ShaDa
+The ! character used for `:rshada` means that all the information in ShaDa
 file has priority over existing information, this may overwrite it.  Without
 the ! only information that wasn't set is used.
 
@@ -246,11 +246,11 @@ This includes things such as the file list, window layout, global variables,
 options and other information.  (Exactly what is remembered is controlled by
 the 'sessionoptions' option, described below.)
 
-The following command creates a session file: >
+The following command creates a session file: >vim
 
 	:mksession vimbook.vim
 
-Later if you want to restore this session, you can use this command: >
+Later if you want to restore this session, you can use this command: >vim
 
 	:source vimbook.vim
 
@@ -282,7 +282,7 @@ default value is:
 	terminal	include terminal windows
 
 Change this to your liking.  To also restore the size of the Vim window, for
-example, use: >
+example, use: >vim
 
 	:set sessionoptions+=resize
 
@@ -292,19 +292,19 @@ SESSION HERE, SESSION THERE
 The obvious way to use sessions is when working on different projects.
 Suppose you store your session files in the directory "~/.config/nvim".  You
 are currently working on the "secret" project and have to switch to the
-"boring" project: >
+"boring" project: >vim
 
 	:wall
 	:mksession! ~/.config/nvim/secret.vim
 	:source ~/.config/nvim/boring.vim
 
-This first uses ":wall" to write all modified files.  Then the current session
-is saved, using ":mksession!".  This overwrites the previous session.  The
+This first uses `:wall` to write all modified files.  Then the current session
+is saved, using `:mksession!`.  This overwrites the previous session.  The
 next time you load the secret session you can continue where you were at this
 point.  And finally you load the new "boring" session.
 
 If you open help windows, split and close various windows, and generally mess
-up the window layout, you can go back to the last saved session: >
+up the window layout, you can go back to the last saved session: >vim
 
 	:source ~/.config/nvim/boring.vim
 
@@ -346,7 +346,7 @@ Create this from a just started Vim with: >
 	:vertical split ~/
 
 You can resize the windows a bit to your liking.  Then save the session with:
->
+>vim
 	:mksession ~/.config/nvim/mine.vim
 
 Now you can start Vim with this layout: >
@@ -370,12 +370,12 @@ history.  And yank text into registers in one session, and paste it back in
 another session.
 
 You might prefer to keep the info with the session.  You will have to do
-this yourself then.  Example: >
+this yourself then.  Example: >vim
 
 	:mksession! ~/.config/nvim/secret.vim
 	:wshada! ~/.local/state/nvim/shada/secret.shada
 
-And to restore this again: >
+And to restore this again: >vim
 
 	:source ~/.config/nvim/secret.vim
 	:rshada! ~/.local/state/nvim/shada/secret.shada
@@ -394,12 +394,12 @@ the view of each window.
 
 There are two basic ways to use views.  The first is to let Vim pick a name
 for the view file.  You can restore the view when you later edit the same
-file.  To store the view for the current window: >
+file.  To store the view for the current window: >vim
 
 	:mkview
 
 Vim will decide where to store the view.  When you later edit the same file
-you get the view back with this command: >
+you get the view back with this command: >vim
 
 	:loadview
 
@@ -407,15 +407,15 @@ That's easy, isn't it?
 
 Now you want to view the file without the 'number' option on, or with all
 folds open, you can set the options to make the window look that way.  Then
-store this view with: >
+store this view with: >vim
 
 	:mkview 1
 
-Obviously, you can get this back with: >
+Obviously, you can get this back with: >vim
 
 	:loadview 1
 
-Now you can switch between the two views on the file by using ":loadview" with
+Now you can switch between the two views on the file by using `:loadview` with
 and without the "1" argument.
 
 You can store up to ten views for the same file this way, one unnumbered
@@ -430,11 +430,11 @@ then switch to editing the file specified in the view.  Thus you can use this
 to quickly switch to editing another file, with all its options set as you
 saved them.
 
-For example, to save the view of the current file: >
+For example, to save the view of the current file: >vim
 
 	:mkview ~/.config/nvim/main.vim
 
-You can restore it with: >
+You can restore it with: >vim
 
 	:source ~/.config/nvim/main.vim
 
@@ -464,13 +464,13 @@ the top of the file.  For text files and other files where the modeline gets
 in the way of the normal contents, put it at the end of the file.
 
 The 'modelines' option specifies how many lines at the start and end of the
-file are inspected for containing a modeline.  To inspect ten lines: >
+file are inspected for containing a modeline.  To inspect ten lines: >vim
 
 	:set modelines=10
 
 The 'modeline' option can be used to switch this off.  Do this when you are
 working as root on Unix or Administrator on MS-Windows, or when you don't
-trust the files you are editing: >
+trust the files you are editing: >vim
 
 	:set nomodeline
 
@@ -486,8 +486,8 @@ The " vim:" part is what makes Vim recognize this line.  There must be
 white space before "vim", or "vim" must be at the start of the line.  Thus
 using something like "gvim:" will not work.
 
-The part between the colons is a ":set" command.  It works the same way as
-typing the ":set" command, except that you need to insert a backslash before a
+The part between the colons is a `:set` command.  It works the same way as
+typing the `:set` command, except that you need to insert a backslash before a
 colon (otherwise it would be seen as the end of the modeline).
 
 Another example: >
@@ -495,7 +495,7 @@ Another example: >
 	// vim:set textwidth=72 dir=c\:\tmp:  use c:\tmp here
 
 There is an extra backslash before the first colon, so that it's included in
-the ":set" command.  The text after the second colon is ignored, thus a remark
+the `:set` command.  The text after the second colon is ignored, thus a remark
 can be placed there.
 
 For more details see |modeline|.

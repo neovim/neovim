@@ -277,9 +277,9 @@ Tag		Command			Action ~
 					{tag}
 |CTRL-W_}|	CTRL-W }		like CTRL-] but show tag in preview
 					window
-|:pts|		:pts[elect]		like ":tselect" but show tag in
+|:pts|		:pts[elect]		like `:tselect` but show tag in
 					preview window
-|:ptjump|	:ptj[ump]		like ":tjump" but show tag in preview
+|:ptjump|	:ptj[ump]		like `:tjump` but show tag in preview
 					window
 |:pclose|	:pc[lose]		close tag preview window
 |CTRL-W_z|	CTRL-W z		close tag preview window
@@ -526,9 +526,9 @@ Tag	Command				Action ~
 					[g], replace all occurrences of
 					{pattern}; with [c], confirm each
 					replacement
-|:s|	:[range]s[ubstitute] [g][c]	repeat previous ":s" with new range
+|:s|	:[range]s[ubstitute] [g][c]	repeat previous `:s` with new range
 					and options
-|&|	&				Repeat previous ":s" on current line
+|&|	&				Repeat previous `:s` on current line
 					without options
 |:ret|	:[range]ret[ab][!] [tabstop]	set 'tabstop' to new value and adjust
 					white space accordingly
@@ -596,10 +596,10 @@ Tag	Command				Action ~
 					as an Ex command
 |:@@|	:@@				repeat previous :@{a-z}
 |:g|	:[range]g[lobal]/{pattern}/[cmd]	execute Ex command [cmd]
-					(default: ":p") on the lines within
+					(default: `:p`) on the lines within
 					[range] where {pattern} matches
 |:g|	:[range]g[lobal]!/{pattern}/[cmd]	execute Ex command [cmd]
-					(default: ":p") on the lines within
+					(default: `:p`) on the lines within
 					[range] where {pattern} does NOT match
 |:so|	:so[urce] {file}		read Ex commands from {file}
 |:so|	:so[urce]! {file}		read Vim commands from {file}
@@ -614,7 +614,7 @@ Tag		Command			Action ~
 					Visual mode
 |:map!|		:ma[p]! {lhs} {rhs}	map {lhs} to {rhs} in Insert and
 					Command-line mode
-|:noremap|	:no[remap][!] {lhs} {rhs}	same as ":map", no remapping
+|:noremap|	:no[remap][!] {lhs} {rhs}	same as `:map`, no remapping
 					for this {rhs}
 |:unmap|	:unm[ap] {lhs}		remove the mapping of {lhs} for Normal
 					and Visual mode
@@ -649,7 +649,7 @@ Tag		Command			Action ~
 					".exrc"; use ! to overwrite)
 |:mkvimrc|	:mkv[imrc][!] [file]	same as :mkexrc, but with default
 					".nvimrc"
-|:mksession|	:mks[ession][!] [file]	like ":mkvimrc", but store current
+|:mksession|	:mks[ession][!] [file]	like `:mkvimrc`, but store current
 					files, windows, etc. too, to be able
 					to continue this session later
 
@@ -663,11 +663,11 @@ Tag		Command				Action ~
 						{lhs}
 |:abbreviate|	:ab[breviate]			show all abbreviations
 |:unabbreviate|	:una[bbreviate] {lhs}		remove abbreviation for {lhs}
-|:noreabbrev|	:norea[bbrev] [lhs] [rhs]	like ":ab", but don't remap
+|:noreabbrev|	:norea[bbrev] [lhs] [rhs]	like `:ab`, but don't remap
 						[rhs]
-|:iabbrev|	:iab/:iunab/:inoreab		like ":ab", but only for
+|:iabbrev|	:iab/:iunab/:inoreab		like `:ab`, but only for
 						Insert mode
-|:cabbrev|	:cab/:cunab/:cnoreab		like ":ab", but only for
+|:cabbrev|	:cab/:cunab/:cnoreab		like `:ab`, but only for
 						Command-line mode
 |:abclear|	:abc[lear]			remove all abbreviations
 |:cabclear|	:cabc[lear]			remove all abbr's for Cmdline
@@ -698,10 +698,10 @@ Tag		Command				Action ~
 |:set|		:se[t] {option}?		show value of {option}
 |:set|		:se[t] {option}&		reset {option} to its default
 						value
-|:setlocal|	:setl[ocal]			like ":set" but set the local
+|:setlocal|	:setl[ocal]			like `:set` but set the local
 						value for options that have
 						one
-|:setglobal|	:setg[lobal]			like ":set" but set the global
+|:setglobal|	:setg[lobal]			like `:set` but set the global
 						value of a local option
 |:options|	:opt[ions]			open a new window to view and
 						set options, grouped by
@@ -746,8 +746,8 @@ Option		Short name	Description ~
 'buftype'	'bt'		special type of buffer
 'casemap'	'cmp'		specifies how case of letters is changed
 'cdhome'	'cdh'		change directory to the home directory by
-				":cd"
-'cdpath'	'cd'		list of directories searched with ":cd"
+				`:cd`
+'cdpath'	'cd'		list of directories searched with `:cd`
 'cedit'		 		key used to open the command-line window
 'charconvert'	'ccv'		expression for character encoding conversion
 'chistory'	'chi'		maximum number of quickfix lists in history
@@ -836,7 +836,7 @@ Option		Short name	Description ~
 				command
 'fsync'		'fs'		whether to invoke fsync() after file write
 'grepformat'	'gfm'		format of 'grepprg' output
-'grepprg'	'gp'		program to use for ":grep"
+'grepprg'	'gp'		program to use for `:grep`
 'guicursor'	'gcr'		GUI: settings for cursor shape and blinking
 'guifont'	'gfn'		GUI: Name(s) of font(s) to be used
 'guifontwide'	'gfw'		list of font names for double-wide characters
@@ -887,9 +887,9 @@ Option		Short name	Description ~
 'list'		 		show <Tab> and <EOL>
 'listchars'	'lcs'		characters for displaying in list mode
 'loadplugins'	'lpl'		load plugin scripts when starting up
-'makeef'	'mef'		name of the errorfile for ":make"
+'makeef'	'mef'		name of the errorfile for `:make`
 'makeencoding'	'menc'		encoding of external make/grep commands
-'makeprg'	'mp'		program to use for the ":make" command
+'makeprg'	'mp'		program to use for the `:make` command
 'matchpairs'	'mps'		pairs of characters that "%" can match
 'matchtime'	'mat'		tenths of a second to show matching paren
 'maxcombine'	'mco'		maximum nr of combining characters displayed
@@ -962,7 +962,7 @@ Option		Short name	Description ~
 'shada'		'sd'		use |shada| file upon startup and exiting
 'shell'		'sh'		name of shell to use for external commands
 'shellcmdflag'	'shcf'		flag to shell to execute one command
-'shellpipe'	'sp'		string to put output of ":make" in error file
+'shellpipe'	'sp'		string to put output of `:make` in error file
 'shellquote'	'shq'		quote character(s) for around shell command
 'shellredir'	'srr'		string to put output of filter in a temp file
 'shellslash'	'ssl'		use forward slash for shell file names
@@ -1222,8 +1222,8 @@ Tag		Command		Action ~
 *Q_ex*		Special Ex characters
 
 Tag		Command		Action ~
-|:bar|		|		separates two commands (not for ":global" and
-				":!")
+|:bar|		|		separates two commands (not for `:global` and
+				`:!`)
 |:quote|	"		begins comment
 |:_%|		%		current file name (only where a file name is
 				expected)
@@ -1308,7 +1308,7 @@ Tag		Command			Action ~
 |:enew|		:ene[w][!]		edit a new, unnamed buffer
 |:find|		:fin[d][!] {file}	find {file} in 'path' and edit it
 |CTRL-^|	N  CTRL-^		edit alternate file N (equivalent to
-					`:e #N")
+					`:e #N`)
 |gf|		gf  or ]f		edit the file whose name is under the
 					cursor
 |:pwd|		:pwd			print the current directory name
@@ -1367,15 +1367,15 @@ Tag	Command			Action ~
 |:cq|	:cq			quit without writing and return error code
 |:wq|	:wq[!]			write the current file and exit
 |:wq|	:wq[!] {file}		write to {file} and exit
-|:xit|	:x[it][!] [file]	like ":wq" but write only when changes have
+|:xit|	:x[it][!] [file]	like `:wq` but write only when changes have
 				been made
-|ZZ|	ZZ			same as ":x"
-|ZQ|	ZQ			same as ":q!"
+|ZZ|	ZZ			same as `:x`
+|ZQ|	ZQ			same as `:q!`
 |:xall|	:xa[ll][!]		or :wqall[!] write all changed buffers and
 				exit
 |:stop|	:st[op][!]		suspend Vim or start new shell; if 'aw' option
 				is set and [!] not given write the buffer
-|CTRL-Z|	CTRL-Z		same as ":stop"
+|CTRL-Z|	CTRL-Z		same as `:stop`
 
 ------------------------------------------------------------------------------
 *Q_ac*		Automatic Commands
@@ -1393,7 +1393,7 @@ Tag		Command			Action ~
 Tag		Command			Action ~
 |modeline|	vim:{set-arg}: ..	In the first and last lines of the
 					file (see 'ml' option), {set-arg} is
-					given as an argument to ":set"
+					given as an argument to `:set`
 
 |autocommand| Automatic execution of commands on certain events.
 

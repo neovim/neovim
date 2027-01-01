@@ -2675,7 +2675,7 @@ M.funcs = {
       'L'	Lowlevel input.  Other flags are not used.
       'i'	Insert the string instead of appending (see above).
       'x'	Execute commands until typeahead is empty.  This is
-      	similar to using ":normal!".  You can call feedkeys()
+      	similar to using `:normal!`.  You can call feedkeys()
       	several times without 'x' and then one time with 'x'
       	(possibly with an empty {string}) to execute all the
       	typeahead.  Note that when Vim ends in Insert mode it
@@ -4042,7 +4042,7 @@ M.funcs = {
 
       If {type} is "cmdline", then the |cmdline-completion| result is
       returned.  For example, to complete the possible values after
-      a ":call" command: >vim
+      a `:call` command: >vim
       	echo getcompletion('call ', 'cmdline')
       <
       If there are no matches, an empty list is returned.  An
@@ -7053,7 +7053,7 @@ M.funcs = {
     desc = [=[
       When {dict} is omitted or zero: Return the rhs of mapping
       {name} in mode {mode}.  The returned String has special
-      characters translated like in the output of the ":map" command
+      characters translated like in the output of the `:map` command
       listing.  When {dict} is TRUE a dictionary is returned, see
       below.  To get a list of all mappings see |maplist()|.
 
@@ -7062,7 +7062,7 @@ M.funcs = {
       When the mapping for {name} is empty, then "<Nop>" is
       returned.
 
-      The {name} can have special key names, like in the ":map"
+      The {name} can have special key names, like in the `:map`
       command.
 
       {mode} can be one of these strings:
@@ -7984,7 +7984,7 @@ M.funcs = {
       - `priority`: menu order priority |menu-priority|
       - `rhs`: right-hand-side of the menu item.  The returned string
         has special characters translated like in the output of the
-        ":menu" command listing.  When the {rhs} of a menu item is
+        `:menu` command listing.  When the {rhs} of a menu item is
         empty, then "<Nop>" is returned.
       - `script`: v:true if script-local remapping of {rhs} is allowed
         else v:false.  See |:menu-script|.
@@ -12584,7 +12584,7 @@ M.funcs = {
       When {flags} is "g", all matches of {pat} in {string} are
       replaced.  Otherwise {flags} should be "".
 
-      This works like the ":substitute" command (without any flags).
+      This works like the `:substitute` command (without any flags).
       But the matching with {pat} is always done like the 'magic'
       option is set and 'cpoptions' is empty (to make scripts
       portable).  'ignorecase' is still relevant, use |/\c| or |/\C|
@@ -13540,7 +13540,7 @@ M.funcs = {
         |:undolist|.
       - "source": Cause of the change, if known:
         - "reload": Buffer was reloaded (|:checktime|, 'autoread',
-          ":edit!").
+          `:edit!`).
         - "rpc": Non-UI |RPC| clients made all changes of the block.
       - "time": Timestamp when the change happened.  Use |strftime()|
         to convert to something readable.
@@ -14177,7 +14177,7 @@ M.funcs = {
       	{N}l	the number of the Nth window right of the
       		current window (where |CTRL-W_l| goes to).
 
-      The number can be used with |CTRL-W_w| and `:wincmd w"
+      The number can be used with |CTRL-W_w| and `:wincmd w`
       |:wincmd|.
       When {arg} is invalid an error is given and zero is returned.
       Also see |tabpagewinnr()| and |win_getid()|.

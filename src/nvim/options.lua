@@ -373,7 +373,7 @@ local options = {
         "nowrite", "nofile", "terminal" or "prompt".
         USE WITH CARE: If you make temporary changes to a buffer that you
         don't want to be saved this option may cause it to be saved anyway.
-        Renaming the buffer with `:file {name}" may help avoid this.
+        Renaming the buffer with `:file {name}` may help avoid this.
       ]=],
       full_name = 'autowrite',
       scope = { 'global' },
@@ -797,7 +797,7 @@ local options = {
         'bin' is switched from on to off.  Each buffer has its own set of
         saved option values.
         To edit a file with 'binary' set you can use the |++bin| argument.
-        This avoids you have to do ":set bin", which would have effect for all
+        This avoids you have to do `:set bin`, which would have effect for all
         files you edit.
         When writing a file the <EOL> for the last line is only written if
         there was one in the original file (normally Vim appends an <EOL> to
@@ -986,10 +986,10 @@ local options = {
       defaults = true,
       desc = [=[
         When this option is set, the buffer shows up in the buffer list.  If
-        it is reset it is not used for ":bnext", "ls", the Buffers menu, etc.
+        it is reset it is not used for `:bnext`, "ls", the Buffers menu, etc.
         This option is reset by Vim for buffers that are only used to remember
         a file name or marks.  Vim sets it when starting to edit a buffer.
-        But not when moving to a buffer with ":buffer".
+        But not when moving to a buffer with `:buffer`.
       ]=],
       full_name = 'buflisted',
       noglob = true,
@@ -1046,8 +1046,8 @@ local options = {
         "nofile" and "nowrite" buffers are similar:
 
         Buffer		Behavior ~
-        both		The buffer is not to be written to disk, ":w" doesn't
-        		work (":w filename" does work though).
+        both		The buffer is not to be written to disk, `:w` doesn't
+        		work (`:w filename` does work though).
         both		The buffer is never considered to be 'modified'.
         		There is no warning when the changes will be lost, for
         		example when you quit Vim.
@@ -1057,14 +1057,14 @@ local options = {
         nofile only	The buffer name is fixed, it is not handled like a
         		file name.  It is not modified in response to a |:cd|
         		command.
-        both		When using ":e bufname` and already editing "bufname"
+        both		When using `:e bufname` and already editing "bufname"
         		the buffer is made empty and autocommands are
         		triggered as usual for |:edit|.
 
         						*E676*
         "acwrite" implies that the buffer name is not related to a file, like
         "nofile", but it will be written.  Thus, in contrast to "nofile" and
-        "nowrite", ":w" does work and a modified buffer can't be abandoned
+        "nowrite", `:w` does work and a modified buffer can't be abandoned
         without saving.  For writing there must be matching |BufWriteCmd|,
         |FileWriteCmd| or |FileAppendCmd| autocommands.
       ]=],
@@ -1888,7 +1888,7 @@ local options = {
       defaults = false,
       desc = [=[
         When 'confirm' is on, certain operations that would normally
-        fail because of unsaved changes to a buffer, e.g. ":q" and ":e",
+        fail because of unsaved changes to a buffer, e.g. `:q` and `:e`,
         instead raise a dialog asking if you wish to save the current
         file(s).  You can still use a ! to unconditionally |abandon| a buffer.
         If 'confirm' is off you can still activate confirmation for one
@@ -1933,18 +1933,18 @@ local options = {
         'cpoptions' stands for "compatible-options".
         Commas can be added for readability.
         To avoid problems with flags that are added in the future, use the
-        "+=" and "-=" feature of ":set" |add-option-flags|.
+        "+=" and "-=" feature of `:set` |add-option-flags|.
 
         	a						*cpo-a*
-        		When included, a ":read" command with a file name
+        		When included, a `:read` command with a file name
         		argument will set the alternate file name for the
         		current window.
         	A						*cpo-A*
-        		When included, a ":write" command with a file name
+        		When included, a `:write` command with a file name
         		argument will set the alternate file name for the
         		current window.
         	b						*cpo-b*
-        		"\|" in a ":map" command is recognized as the end of
+        		"\|" in a `:map` command is recognized as the end of
         		the map command.  The '\' is included in the mapping,
         		the text after the '|' is interpreted as the next
         		command.  Use a CTRL-V instead of a backslash to
@@ -1956,7 +1956,7 @@ local options = {
         		abbreviations, user commands and the "to" part of the
         		menu commands.  Remove this flag to be able to use a
         		backslash like a CTRL-V.  For example, the command
-        		`:map X \\<Esc>" results in X being mapped to:
+        		`:map X \\<Esc>` results in X being mapped to:
         		- 'B' included: "\^["  (^[ is a real <Esc>)
         		- 'B' excluded: "<Esc>"  (5 characters)
 
@@ -1979,7 +1979,7 @@ local options = {
         		commands with a character argument, like |r|, |f| and
         		|t|.
         	e						*cpo-e*
-        		When executing a register with ":@r", always add a
+        		When executing a register with `:@r`, always add a
         		<CR> to the last line, also when the register is not
         		linewise.  If this flag is not present, the register
         		is not linewise and the last line does not end in a
@@ -1991,12 +1991,12 @@ local options = {
         		at least one character is to be operated on.  Example:
         		This makes "y0" fail in the first column.
         	f						*cpo-f*
-        		When included, a ":read" command with a file name
+        		When included, a `:read` command with a file name
         		argument will set the file name for the current
         		buffer, if the current buffer doesn't have a file name
         		yet.
         	F						*cpo-F*
-        		When included, a ":write" command with a file name
+        		When included, a `:write` command with a file name
         		argument will set the file name for the current
         		buffer, if the current buffer doesn't have a file name
         		yet.  Also see |cpo-P|.
@@ -2050,7 +2050,7 @@ local options = {
         		protection against a file unexpectedly created by
         		someone else.  Vi didn't complain about this.
         	P						*cpo-P*
-        		When included, a ":write" command that appends to a
+        		When included, a `:write` command that appends to a
         		file will set the file name for the current buffer, if
         		the current buffer doesn't have a file name yet and
         		the 'F' flag is also included |cpo-F|.
@@ -2097,7 +2097,7 @@ local options = {
         		screen newly typed text overwrites backspaced
         		characters.
         	W						*cpo-W*
-        		Don't overwrite a readonly file.  When omitted, ":w!"
+        		Don't overwrite a readonly file.  When omitted, `:w!`
         		overwrites a readonly file, if possible.
         	x						*cpo-x*
         		<Esc> on the command-line executes the command-line.
@@ -2143,7 +2143,7 @@ local options = {
         		This flag is also used for other features, such as
         		C-indenting.
         	+						*cpo-+*
-        		When included, a ":write file` command will reset the
+        		When included, a `:write file` command will reset the
         		'modified' flag of the buffer, even though the buffer
         		itself may still be different from its file.
         	>						*cpo->*
@@ -2913,7 +2913,7 @@ local options = {
         Name of the errorfile for the QuickFix mode (see |:cf|).
         When the "-q" command-line argument is used, 'errorfile' is set to the
         following argument.  See |-q|.
-        NOT used for the ":make" command.  See 'makeef' for that.
+        NOT used for the `:make` command.  See 'makeef' for that.
         Environment variables are expanded |:set_env|.
         See |option-backslash| about including spaces and backslashes.
       ]=],
@@ -3078,7 +3078,7 @@ local options = {
         Keep in mind that changing 'fenc' from a modeline happens
         AFTER the text has been read, thus it applies to when the file will be
         written.  If you do set 'fenc' in a modeline, you might want to set
-        'nomodified' to avoid not being able to ":q".
+        'nomodified' to avoid not being able to `:q`.
 
         This option cannot be changed when 'modifiable' is off.
       ]=],
@@ -3798,11 +3798,11 @@ local options = {
         	jump		far jumps: "G", "gg", etc.
         	mark		jumping to a mark: "'m", CTRL-O, etc.
         	percent		"%"
-        	quickfix	":cn", ":crew", ":make", etc.
+        	quickfix	`:cn`, `:crew`, `:make`, etc.
         	search		search for a pattern: "/", "n", "*", "gd", etc.
         			(not for a search pattern in a ":" command)
         			Also for |[s| and |]s|.
-        	tag		jumping to a tag: ":ta", CTRL-T, etc.
+        	tag		jumping to a tag: `:ta`, CTRL-T, etc.
         	undo		undo or redo: "u" and CTRL-R
 
         When a movement command is used for an operator (e.g., "dl" or "y%")
@@ -3944,7 +3944,7 @@ local options = {
         See |fo-table| for possible values and |gq| for how to format text.
         Commas can be inserted for readability.
         To avoid problems with flags that are added in the future, use the
-        "+=" and "-=" feature of ":set" |add-option-flags|.
+        "+=" and "-=" feature of `:set` |add-option-flags|.
       ]=],
       expand_cb = 'expand_set_formatoptions',
       -- Generates kFo* flag constants (used by has_format_option()). Keep the concatenated set in
@@ -4042,7 +4042,7 @@ local options = {
       defaults = macros('DFLT_GREPFORMAT', 'string'),
       deny_duplicates = true,
       desc = [=[
-        Format to recognize for the ":grep" command output.
+        Format to recognize for the `:grep` command output.
         This is a scanf-like string that uses the same format as the
         'errorformat' option: see |errorformat|.
 
@@ -4304,7 +4304,7 @@ local options = {
         sequence of letters which describes what components and options of the
         GUI should be used.
         To avoid problems with flags that are added in the future, use the
-        "+=" and "-=" feature of ":set" |add-option-flags|.
+        "+=" and "-=" feature of `:set` |add-option-flags|.
 
         Valid letters are as follows:
         						*guioptions_a* *'go-a'*
@@ -4483,7 +4483,7 @@ local options = {
       defaults = 20,
       desc = [=[
         Minimal initial height of the help window when it is opened with the
-        ":help" command.  The initial height of the help window is half of the
+        `:help` command.  The initial height of the help window is half of the
         current window, or (when the 'ea' option is on) the same as other
         windows.  When the height is less than 'helpheight', the height is
         set to 'helpheight'.  Set to zero to disable.
@@ -5250,10 +5250,10 @@ local options = {
         expanded |:set_env|.
 
         Special cases:
-        - ":help" opens the |word| at cursor using |:help|.  (Note that
+        - `:help` opens the |word| at cursor using |:help|.  (Note that
           previously setting the global option to the empty value did this,
           which is now deprecated.)
-        - ":help!" performs |:help!| (DWIM) on the |WORD| at cursor.
+        - `:help!` performs |:help!| (DWIM) on the |WORD| at cursor.
         - If the value starts with ":", it is invoked as an Ex command
           and [count] is passed as the first argument, if present.
         - If "man" or "man -s", [count] is the manpage section number.
@@ -5778,9 +5778,9 @@ local options = {
         and the |:grep| command.
         When it is empty, an internally generated temp file will be used.
         When "##" is included, it is replaced by a number to make the name
-        unique.  This makes sure that the ":make" command doesn't overwrite an
+        unique.  This makes sure that the `:make` command doesn't overwrite an
         existing file.
-        NOT used for the ":cf" command.  See 'errorfile' for that.
+        NOT used for the `:cf` command.  See 'errorfile' for that.
         Environment variables are expanded |:set_env|.
         See |option-backslash| about including spaces and backslashes.
       ]=],
@@ -5821,13 +5821,13 @@ local options = {
       abbreviation = 'mp',
       defaults = 'make',
       desc = [=[
-        Program to use for the ":make" command.  See |:make_makeprg|.
+        Program to use for the `:make` command.  See |:make_makeprg|.
         This option may contain '%' and '#' characters (see  |:_%| and |:_#|),
         which are expanded to the current and alternate file name.  Use |::S|
         to escape file names in case they contain special characters.
         Environment variables are expanded |:set_env|.  See |option-backslash|
         about including spaces and backslashes.
-        Note that a '|' must be escaped twice: once for ":set" and once for
+        Note that a '|' must be escaped twice: once for `:set` and once for
         the interpretation of a command.  When you use a filter called
         "myfilter" do it like this: >vim
             set makeprg=gmake\ \\\|\ myfilter
@@ -5920,7 +5920,7 @@ local options = {
       desc = [=[
         Maximum number of times a mapping is done without resulting in a
         character to be used.  This normally catches endless mappings, like
-        `:map x y" with ":map y x".  It still does not catch ":map g wg",
+        `:map x y` with `:map y x`.  It still does not catch `:map g wg`,
         because the 'w' is used before the next mapping is done.  See also
         |key-mapping|.
       ]=],
@@ -6161,7 +6161,7 @@ local options = {
            when it was written.
         2. 'fileformat' or 'fileencoding' is different from its original
            value.  The original value is set when the buffer is read or
-           written.  A ":set nomodified` command also resets the original
+           written.  A `:set nomodified` command also resets the original
            values to the current values and the 'modified' option will be
            reset.
            Similarly for 'eol' and 'bomb'.
@@ -7114,9 +7114,9 @@ local options = {
         If on, writes fail unless you use a '!'.  Protects you from
         accidentally overwriting a file.  Default on when Vim is started
         in read-only mode ("vim -R") or when the executable is called "view".
-        When using ":w!" the 'readonly' option is reset for the current
+        When using `:w!` the 'readonly' option is reset for the current
         buffer, unless the 'Z' flag is in 'cpoptions'.
-        When using the ":view" command the 'readonly' option is set for the
+        When using the `:view` command the 'readonly' option is set for the
         newly edited buffer.
         See 'modifiable' for disallowing changes to the buffer.
       ]=],
@@ -7267,7 +7267,7 @@ local options = {
         Threshold for reporting number of lines changed.  When the number of
         changed lines is more than 'report' a message will be given for most
         ":" commands.  If you want it always, set 'report' to 0.
-        For the ":substitute" command the number of substitutions is used
+        For the `:substitute` command the number of substitutions is used
         instead of the number of lines.
       ]=],
       full_name = 'report',
@@ -7522,7 +7522,7 @@ local options = {
         'tabline' option after setting the 'scroll' option.
         If you give a count to the CTRL-U or CTRL-D command it will
         be used as the new value for 'scroll'.  Reset to half the window
-        height with ":set scroll=0".
+        height with `:set scroll=0`.
       ]=],
       full_name = 'scroll',
       no_mkrc = true,
@@ -7570,8 +7570,8 @@ local options = {
         Behavior is controlled by 'scrollopt'. See |scroll-binding|.
 
         This option is (usually) reset when splitting a window to edit another
-        file: ":split | edit file" results in two windows with scroll-binding,
-        but ":split file" does not.
+        file: `:split | edit file` results in two windows with scroll-binding,
+        but `:split file` does not.
 
         Note: Consider calling |:syncbind| on |WinResized|, |WinEnter| events
         (scoped to relevant buffers).
@@ -7927,7 +7927,7 @@ local options = {
         	cursor position (when exiting or when doing |:wshada|).
         h						*shada-h*
         	Disable the effect of 'hlsearch' when loading the shada
-        	file.  When not included, it depends on whether ":nohlsearch"
+        	file.  When not included, it depends on whether `:nohlsearch`
         	has been used since the last search command.
         n						*shada-n*
         	Name of the shada file.  The name must immediately follow
@@ -8083,7 +8083,7 @@ local options = {
         doc = [["-c"; Windows, when 'shell' contains "cmd" somewhere: "/s /c"]],
       },
       desc = [=[
-        Flag passed to the shell to execute "!" and ":!" commands; e.g.,
+        Flag passed to the shell to execute "!" and `:!` commands; e.g.,
         `bash.exe -c ls` or `cmd.exe /s /c "dir"`.  For MS-Windows, the
         default is set according to the value of 'shell', to reduce the need
         to set this option by the user.
@@ -8110,7 +8110,7 @@ local options = {
         doc = '">", "| tee", "|& tee" or "2>&1| tee"',
       },
       desc = [=[
-        String to be used to put the output of the ":make" command in the
+        String to be used to put the output of the `:make` command in the
         error file.  See also |:make_makeprg|.  See |option-backslash| about
         including spaces and backslashes.
         The name of the temporary file can be represented by "%s" if necessary
@@ -8130,7 +8130,7 @@ local options = {
         there, the 'shellpipe' option changes automatically, unless it was
         explicitly set before.
         When 'shellpipe' is set to an empty string, no redirection of the
-        ":make" output will be done.  This is useful if you use a 'makeprg'
+        `:make` output will be done.  This is useful if you use a 'makeprg'
         that writes to 'makeef' by itself.  If you want no piping, but do
         want to include the 'makeef', set 'shellpipe' to a single space.
         Don't forget to precede the space with a backslash: ":set sp=\ ".
@@ -8138,7 +8138,7 @@ local options = {
         become obsolete (at least for Unix).
         Note: When using a pipe like "| tee", you'll lose the exit code of the
         shell command.  This might be configurable by your shell, look for
-        the pipefail option (for bash and zsh, use ":set -o pipefail").
+        the pipefail option (for bash and zsh, use `:set -o pipefail`).
         Only a single "%s" value is allowed.
       ]=],
       full_name = 'shellpipe',
@@ -8156,7 +8156,7 @@ local options = {
       },
       desc = [=[
         Quoting character(s), put around the command passed to the shell, for
-        the "!" and ":!" commands.  The redirection is kept outside of the
+        the "!" and `:!` commands.  The redirection is kept outside of the
         quoting.  See 'shellxquote' to include the redirection.  It's
         probably not useful to set both options.
         This is an empty string by default.  Only known to be useful for
@@ -8285,7 +8285,7 @@ local options = {
       },
       desc = [=[
         Quoting character(s), put around the command passed to the shell, for
-        the "!" and ":!" commands.  Includes the redirection.  See
+        the "!" and `:!` commands.  Includes the redirection.  See
         'shellquote' to exclude the redirection.  It's probably not useful
         to set both options.
         When the value is '(' then ')' is appended.  When the value is '"('
@@ -8348,10 +8348,10 @@ local options = {
           a	all of the above abbreviations                          *shm-a*
         ----------------------------------------------------------------------
           o	overwrite message for writing a file with subsequent    *shm-o*
-        	message for reading a file (useful for ":wn" or when
+        	message for reading a file (useful for `:wn` or when
         	'autowrite' on)
           O	message for reading a file overwrites any previous      *shm-O*
-        	message;  also for quickfix message (e.g., ":cn")
+        	message;  also for quickfix message (e.g., `:cn`)
           s	don't give "search hit BOTTOM, continuing at TOP" or    *shm-s*
         	"search hit TOP, continuing at BOTTOM" messages; when using
         	the search count do not show "W" before the count message
@@ -8391,7 +8391,7 @@ local options = {
         This gives you the opportunity to avoid that a change between buffers
         requires you to hit <Enter>, but still gives as useful a message as
         possible for the space available.  To get the whole message that you
-        would have got with 'shm' empty, use ":file!"
+        would have got with 'shm' empty, use `:file!`
         Useful values:
 
         Value		Meaning ~
@@ -8701,7 +8701,7 @@ local options = {
         Override the 'ignorecase' option if the search pattern contains upper
         case characters.  Only used when the search pattern is typed and
         'ignorecase' option is on.  Used for the commands "/", "?", "n", "N",
-        ":g" and ":s" and when filtering matches for the completion menu
+        `:g` and `:s` and when filtering matches for the completion menu
         |compl-states|.
         Not used for "*", "#", "gd", tag search, etc.  After "*" and "#" you
         can make 'smartcase' used by doing a "/" command, recalling the search
@@ -8734,7 +8734,7 @@ local options = {
         When typing '#' as the first character in a new line, the indent for
         that line is removed, the '#' is put in the first column.  The indent
         is restored for the next line.  If you don't want this, use this
-        mapping: ":inoremap # X^H#", where ^H is entered with CTRL-V CTRL-H.
+        mapping: `:inoremap # X^H#`, where ^H is entered with CTRL-V CTRL-H.
         When using the ">>" command, lines starting with '#' are not shifted
         right.
       ]=],
@@ -9103,7 +9103,7 @@ local options = {
           (|operator-resulting-pos|)
         - "%" with a count
         - buffer changing commands (CTRL-^, :bnext, :bNext, etc.)
-        - Ex commands that only have a line number, e.g., ":25" or ":+".
+        - Ex commands that only have a line number, e.g., `:25` or `:+`.
 
         In case of buffer changing commands the cursor is placed at the column
         where it was the last time the buffer was edited.
@@ -9589,7 +9589,7 @@ local options = {
       defaults = '',
       desc = [=[
         When this option is set, the syntax with this name is loaded, unless
-        syntax highlighting has been switched off with ":syntax off".
+        syntax highlighting has been switched off with `:syntax off`.
         Otherwise this option does not always reflect the current syntax (the
         b:current_syntax variable does).
         This option is most useful in a modeline, for a file which syntax is
@@ -9689,7 +9689,7 @@ local options = {
       defaults = 50,
       desc = [=[
         Maximum number of tabpages to be opened by the |-p| command line
-        argument or the ":tab all" command. |tabpage|
+        argument or the `:tab all` command. |tabpage|
       ]=],
       full_name = 'tabpagemax',
       scope = { 'global' },
@@ -9881,12 +9881,12 @@ local options = {
       abbreviation = 'tgst',
       defaults = true,
       desc = [=[
-        When on, the |tagstack| is used normally.  When off, a ":tag" or
-        ":tselect" command with an argument will not push the tag onto the
-        tagstack.  A following ":tag" without an argument, a ":pop" command or
+        When on, the |tagstack| is used normally.  When off, a `:tag` or
+        `:tselect` command with an argument will not push the tag onto the
+        tagstack.  A following `:tag` without an argument, a `:pop` command or
         any other command that uses the tagstack will use the unmodified
         tagstack, but does change the pointer to the active entry.
-        Resetting this option is useful when using a ":tag" command in a
+        Resetting this option is useful when using a `:tag` command in a
         mapping which should not change the tagstack.
       ]=],
       full_name = 'tagstack',
@@ -10208,7 +10208,7 @@ local options = {
 
         On very slow systems this may fail, so e.g. cursor keys may not work
         consistently (they often start with <Esc>). If you discover this
-        problem you can try ":set ttimeoutlen=9999", then Nvim will wait for
+        problem you can try `:set ttimeoutlen=9999`, then Nvim will wait for
         the next character to arrive after an <Esc>.
 
         If 'ttimeout' is disabled, Nvim does not wait (same as 'ttimeoutlen'=0).
@@ -10351,7 +10351,7 @@ local options = {
       defaults = 10000,
       desc = [=[
         Save the whole buffer for undo when reloading it.  This applies to the
-        ":e!" command and reloading for when the buffer changed outside of
+        `:e!` command and reloading for when the buffer changed outside of
         Vim. |FileChangedShell|  The save only happens when this option is
         negative or when the number of lines is smaller than the value of this
         option.
@@ -10484,7 +10484,7 @@ local options = {
         11	Finding items in a path.
         12	Vimscript function calls.
         13	When an exception is thrown, caught, finished, or discarded.
-        14	Anything pending in a ":finally" clause.
+        14	Anything pending in a `:finally` clause.
         15	Ex commands from a script (truncated at 200 characters).
         16	Ex commands.
 
@@ -11168,7 +11168,7 @@ local options = {
         Set 'winheight' to a small number for normal editing.
         Set it to 999 to make the current window fill most of the screen.
         Other windows will be only 'winminheight' high.  This has the drawback
-        that ":all" will create only two windows.  To avoid "vim -o 1 2 3 4"
+        that `:all` will create only two windows.  To avoid "vim -o 1 2 3 4"
         to create only two windows, set the option after startup is done,
         using the |VimEnter| event: >vim
         	au VimEnter * set winheight=999

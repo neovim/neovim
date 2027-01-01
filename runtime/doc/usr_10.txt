@@ -143,27 +143,27 @@ lines, in the order you yanked them.
 ==============================================================================
 *10.2*	Substitution						*find-replace*
 
-The ":substitute" command enables you to perform string replacements on a
+The `:substitute` command enables you to perform string replacements on a
 whole range of lines.  The general form of this command is as follows: >
 
 	:[range]substitute/from/to/[flags]
 
 This command changes the "from" string to the "to" string in the lines
 specified with [range].  For example, you can change "Professor" to "Teacher"
-in all lines with the following command: >
+in all lines with the following command: >vim
 
 	:%substitute/Professor/Teacher/
 <
 	Note:
-	The ":substitute" command is almost never spelled out completely.
-	Most of the time, people use the abbreviated version ":s".  From here
+	The `:substitute` command is almost never spelled out completely.
+	Most of the time, people use the abbreviated version `:s`.  From here
 	on the abbreviation will be used.
 
 The "%" before the command specifies the command works on all lines.  Without
-a range, ":s" only works on the current line.  More about ranges in the next
+a range, `:s` only works on the current line.  More about ranges in the next
 section |10.3|.
 
-By default, the ":substitute" command changes only the first occurrence on
+By default, the `:substitute` command changes only the first occurrence on
 each line.  For example, the preceding command changes the line: >
 
 	Professor Smith criticized Professor Johnson today.
@@ -173,7 +173,7 @@ to: >
 	Teacher Smith criticized Professor Johnson today.
 
 To change every occurrence on the line, you need to add the g (global) flag.
-The command: >
+The command: >vim
 
 	:%s/Professor/Teacher/g
 
@@ -181,10 +181,10 @@ results in (starting with the original line): >
 
 	Teacher Smith criticized Teacher Johnson today.
 
-Other flags include p (print), which causes the ":substitute" command to print
-out the last line it changes.  The c (confirm) flag tells ":substitute" to ask
+Other flags include p (print), which causes the `:substitute` command to print
+out the last line it changes.  The c (confirm) flag tells `:substitute` to ask
 you for confirmation before it performs each substitution.  Enter the
-following: >
+following: >vim
 
 	:%s/Professor/Teacher/c
 
@@ -208,43 +208,43 @@ At this point, you must enter one of the following answers:
 
 The "from" part of the substitute command is actually a pattern.  The same
 kind as used for the search command.  For example, this command only
-substitutes "the" when it appears at the start of a line: >
+substitutes "the" when it appears at the start of a line: >vim
 
 	:s/^the/these/
 
 If you are substituting with a "from" or "to" part that includes a slash, you
 need to put a backslash before it.  A simpler way is to use another character
-instead of the slash.  A plus, for example: >
+instead of the slash.  A plus, for example: >vim
 
 	:s+one/two+one or two+
 
 ==============================================================================
 *10.3*	Command ranges
 
-The ":substitute" command, and many other : commands, can be applied to a
+The `:substitute` command, and many other : commands, can be applied to a
 selection of lines.  This is called a range.
 
-The simple form of a range is {number},{number}.  For example: >
+The simple form of a range is {number},{number}.  For example: >vim
 
 	:1,5s/this/that/g
 
 Executes the substitute command on the lines 1 to 5.  Line 5 is included.
 The range is always placed before the command.
 
-A single number can be used to address one specific line: >
+A single number can be used to address one specific line: >vim
 
 	:54s/President/Fool/
 
 Some commands work on the whole file when you do not specify a range.  To make
-them work on the current line the "." address is used.  The ":write" command
+them work on the current line the "." address is used.  The `:write` command
 works like that.  Without a range, it writes the whole file.  To make it write
-only the current line into a file: >
+only the current line into a file: >vim
 
 	:.write otherfile
 
 The first line always has number one.  How about the last line?  The "$"
 character is used for this.  For example, to substitute in the lines from the
-cursor to the end: >
+cursor to the end: >vim
 
 	:.,$s/yes/no/
 
@@ -257,7 +257,7 @@ USING A PATTERN IN A RANGE
 Suppose you are editing a chapter in a book, and want to replace all
 occurrences of "grey" with "gray".  But only in this chapter, not in the next
 one.  You know that only chapter boundaries have the word "Chapter" in the
-first column.  This command will work then: >
+first column.  This command will work then: >vim
 
 	:?^Chapter?,/^Chapter/s=grey=gray=g
 
@@ -287,7 +287,7 @@ match: >
 	/Chapter/+2
 
 The offsets can also be used with the other items in a range.  Look at this
-one: >
+one: >vim
 
 	:.+3,$-5
 
@@ -302,7 +302,7 @@ them and typing them in a range, you can use marks.
 
 Place the marks as mentioned in chapter 3.  For example, use "mt" to mark
 the top of an area and "mb" to mark the bottom.  Then you can use this range
-to specify the lines between the marks (including the lines with the marks): >
+to specify the lines between the marks (including the lines with the marks): >vim
 
 	:'t,'b
 
@@ -310,7 +310,7 @@ to specify the lines between the marks (including the lines with the marks): >
 VISUAL MODE AND RANGES
 
 You can select text with Visual mode.  If you then press ":" to start a colon
-command, you will see this: >
+command, you will see this: >vim
 
 	:'<,'>
 
@@ -325,7 +325,7 @@ was visually selected.
 The '< and '> are actually marks, placed at the start and end of the Visual
 selection.  The marks remain at their position until another Visual selection
 is made.  Thus you can use the "'<" command to jump to position where the
-Visual area started.  And you can mix the marks with other items: >
+Visual area started.  And you can mix the marks with other items: >vim
 
 	:'>,$
 
@@ -336,7 +336,7 @@ file.
 A NUMBER OF LINES
 
 When you know how many lines you want to change, you can type the number and
-then ":".  For example, when you type "5:", you will get: >
+then ":".  For example, when you type "5:", you will get: >vim
 
 	:.,.+4
 
@@ -348,40 +348,40 @@ See also |:range|, for an overview of all possible ways to specify a range.
 ==============================================================================
 *10.4*	The global command
 
-The ":global" command is one of the more powerful features of Vim.  It allows
+The `:global` command is one of the more powerful features of Vim.  It allows
 you to find a match for a pattern and execute a command there.  The general
 form is: >
 
 	:[range]global/{pattern}/{command}
 
-This is similar to the ":substitute" command.  But, instead of replacing the
+This is similar to the `:substitute` command.  But, instead of replacing the
 matched text with other text, the command {command} is executed.
 
 	Note:
-	The command executed for ":global" must be one that starts with a
+	The command executed for `:global` must be one that starts with a
 	colon.  Normal mode commands can not be used directly.  The |:normal|
 	command can do this for you.
 
 Suppose you want to change "foobar" to "barfoo", but only in C++ style
-comments.  These comments start with "//".  Use this command: >
+comments.  These comments start with "//".  Use this command: >vim
 
 	:g+//+s/foobar/barfoo/g
 
-This starts with ":g".  That is short for ":global", just like ":s" is short
-for ":substitute".  Then the pattern, enclosed in plus characters.  Since the
+This starts with `:g`.  That is short for `:global`, just like `:s` is short
+for `:substitute`.  Then the pattern, enclosed in plus characters.  Since the
 pattern we are looking for contains a slash, this uses the plus character to
 separate the pattern.  Next comes the substitute command that changes "foobar"
 into "barfoo".
 
 The default range for the global command is the whole file.  Thus no range
-was specified in this example.  This is different from ":substitute", which
+was specified in this example.  This is different from `:substitute`, which
 works on one line without a range.
 
 The command isn't perfect, since it also matches lines where "//" appears
 halfway through a line, and the substitution will also take place before the
 "//".
 
-Just like with ":substitute", any pattern can be used.  When you learn more
+Just like with `:substitute`, any pattern can be used.  When you learn more
 complicated patterns later, you can use them here.
 
 ==============================================================================
@@ -534,7 +534,7 @@ With the same example again, ">" gives this result: >
 	Any other	  long line
 <
 The shift amount is specified with the 'shiftwidth' option.  To change it to
-use 4 spaces: >
+use 4 spaces: >vim
 
 	:set shiftwidth=4
 
@@ -565,7 +565,7 @@ If you don't want the white space to be changed, use the "gJ" command.
 *10.6*	Reading and writing part of a file
 
 When you are writing an e-mail message, you may want to include another file.
-This can be done with the ":read {filename}" command.  The text of the file is
+This can be done with the `:read {filename}` command.  The text of the file is
 put below the cursor line.
 
 Starting with this text: >
@@ -574,7 +574,7 @@ Starting with this text: >
 	Here is the diff that fixes the bug:
 	Bye, Pierre.
 
-Move the cursor to the second line and type: >
+Move the cursor to the second line and type: >vim
 
 	:read patch
 
@@ -588,14 +588,14 @@ The file named "patch" will be inserted, with this result: >
 	>	for (i = 0; i < length; ++i)
 	Bye, Pierre.
 
-The ":read" command accepts a range.  The file will be put below the last line
-number of this range.  Thus ":$r patch" appends the file "patch" at the end of
+The `:read` command accepts a range.  The file will be put below the last line
+number of this range.  Thus `:$r patch` appends the file "patch" at the end of
 the file.
 
 What if you want to read the file above the first line?  This can be done
 with the line number zero.  This line doesn't really exist, you will get an
 error message when using it with most commands.  But this command is allowed:
->
+>vim
 	:0read patch
 
 The file "patch" will be put above the first line of the file.
@@ -603,20 +603,20 @@ The file "patch" will be put above the first line of the file.
 
 WRITING A RANGE OF LINES
 
-To write a range of lines to a file, the ":write" command can be used.
+To write a range of lines to a file, the `:write` command can be used.
 Without a range it writes the whole file.  With a range only the specified
-lines are written: >
+lines are written: >vim
 
 	:.,$write tempo
 
 This writes the lines from the cursor until the end of the file into the file
 "tempo".  If this file already exists you will get an error message.  Vim
 protects you from accidentally overwriting an existing file.  If you know what
-you are doing and want to overwrite the file, append !: >
+you are doing and want to overwrite the file, append !: >vim
 
 	:.,$write! tempo
 
-CAREFUL: The ! must follow the ":write" command immediately, without white
+CAREFUL: The ! must follow the `:write` command immediately, without white
 space.  Otherwise it becomes a filter command, which is explained later in
 this chapter.
 
@@ -625,11 +625,11 @@ APPENDING TO A FILE
 
 In the first section of this chapter was explained how to collect a number of
 lines into a register.  The same can be done to collect lines in a file.
-Write the first line with this command: >
+Write the first line with this command: >vim
 
 	:.write collection
 
-Now move the cursor to the second line you want to collect, and type this: >
+Now move the cursor to the second line you want to collect, and type this: >vim
 
 	:.write >>collection
 
@@ -642,13 +642,13 @@ as you like.
 
 When you are typing plain text, it's nice if the length of each line is
 automatically trimmed to fit in the window.  To make this happen while
-inserting text, set the 'textwidth' option: >
+inserting text, set the 'textwidth' option: >vim
 
 	:set textwidth=78
 
 You might remember that in the example vimrc file this command was used for
 every text file.  Thus if you are using that vimrc file, you were already
-using it.  To check the current value of 'textwidth': >
+using it.  To check the current value of 'textwidth': >vim
 
 	:set textwidth
 
@@ -795,9 +795,9 @@ READING COMMAND OUTPUT
 
 To read the contents of the current directory into the file, use this:
 
-on Unix: >
+on Unix: >vim
 	:read !ls
-on MS-Windows: >
+on MS-Windows: >vim
 	:read !dir
 
 The output of the "ls" or "dir" command is captured and inserted in the text,
@@ -805,19 +805,19 @@ below the cursor.  This is similar to reading a file, except that the "!" is
 used to tell Vim that a command follows.
 
 The command may have arguments.  And a range can be used to tell where Vim
-should put the lines: >
+should put the lines: >vim
 
 	:0read !date -u
 
 This inserts the current time and date in UTC format at the top of the file.
 (Well, if you have a date command that accepts the "-u" argument.)  Note the
-difference with using "!!date": that replaced a line, while ":read !date" will
+difference with using "!!date": that replaced a line, while `:read !date` will
 insert a line.
 
 
 WRITING TEXT TO A COMMAND
 
-The Unix command "wc" counts words.  To count the words in the current file: >
+The Unix command "wc" counts words.  To count the words in the current file: >vim
 
 	:write !wc
 
@@ -831,7 +831,7 @@ look like this: >
 The "wc" command isn't verbose.  This means you have 4 lines, 47 words and 249
 characters.
 
-Watch out for this mistake: >
+Watch out for this mistake: >vim
 
 	:write! wc
 

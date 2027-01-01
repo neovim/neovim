@@ -20,7 +20,7 @@ Russian text just as any other, without the need to tweak the settings.
 
 To switch between languages you can use your system native keyboard switcher,
 or use one of the Russian keymaps, included in the Vim distribution.  For
-example, >
+example, >vim
     :set keymap=russian-jcukenwin
 <
 In the latter case, you can switch between languages even if you do not have

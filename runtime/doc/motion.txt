@@ -373,8 +373,8 @@ gg							*gg*
 :[range]						*:[range]*
 			Set the cursor on the last line number in [range].
 			In Ex mode, print the lines in [range].
-			[range] can also be just one line number, e.g., ":1"
-			or ":'m".
+			[range] can also be just one line number, e.g., `:1`
+			or `:'m`.
 			In contrast with |G| this command does not modify the
 			|jumplist|.
 
@@ -542,7 +542,7 @@ the first column, the end of a C function, use "][" (forward) or "[]"
 search direction.
 
 If your '{' or '}' are not in the first column, and you would like to use "[["
-and "]]" anyway, try these mappings: >
+and "]]" anyway, try these mappings: >vim
    :map [[ ?{<CR>w99[{
    :map ][ /}<CR>b99]}
    :map ]] j0[[%/{<CR>
@@ -914,11 +914,11 @@ g'{mark}  g`{mark}					*g'* *g'a* *g`* *g`a*
 
 :marks {arg}					*E283*
 			List the marks that are mentioned in {arg} (not a
-			motion command).  For example: >
+			motion command).  For example: >vim
 				:marks aB
 <			to list marks 'a' and 'B'.
 			If {arg} is |extmark| |namespace|, the extmarks for
-			current buffer are listed: >
+			current buffer are listed: >vim
 				:marks nvim.multicursor
 <
 :delm[arks] {marks}					*:delm* *:delmarks*
@@ -1117,7 +1117,7 @@ These commands are not marks themselves, but jump to a mark:
 			their line numbers adjusted, thus stick to the text,
 			as usual.
 			When the 'R' flag is missing from 'cpoptions' this has
-			the same effect as using ":keepmarks".
+			the same effect as using `:keepmarks`.
 
 :keepj[umps] {command}					*:keepj* *:keepjumps*
 			Moving around in {command} does not change the |''|,
@@ -1126,14 +1126,14 @@ These commands are not marks themselves, but jump to a mark:
 			Useful when making a change or inserting text
 			automatically and the user doesn't want to go to this
 			position.  E.g., when updating a "Last change"
-			timestamp in the first line: >
+			timestamp in the first line: >vim
 
 				:let lnum = line(".")
 				:keepjumps normal gg
 				:call SetLastChange()
 				:keepjumps exe "normal " .. lnum .. "G"
 <
-			Note that ":keepjumps" must be used for every command.
+			Note that `:keepjumps` must be used for every command.
 			When invoking a function the commands in that function
 			can still change the jumplist.  Also, for
 			`:keepjumps exe 'command '` the "command" won't keep
@@ -1147,7 +1147,7 @@ you make the cursor "jump" the position of the cursor before the jump is
 remembered.  You can return to that position with the "''" and "``" commands,
 unless the line containing that position was changed or deleted.  The
 following commands are "jump" commands: "'", "`", "G", "/", "?", "n", "N",
-"%", "(", ")", "[[", "]]", "{", "}", ":s", ":tag", "L", "M", "H" and the
+"%", "(", ")", "[[", "]]", "{", "}", `:s`, `:tag`, "L", "M", "H" and the
 commands that start editing a new file.
 
 CTRL-O							*CTRL-O*
@@ -1234,7 +1234,7 @@ jump command (e.g., "G").  The jump list would then become: >
    >
 <
 The line numbers will be adjusted for deleted and inserted lines.  This fails
-if you stop editing a file without writing, like with ":n!".
+if you stop editing a file without writing, like with `:n!`.
 
 When you split a window, the jumplist will be copied to the new window.
 

@@ -311,7 +311,7 @@ v:fname_out                                     *v:fname_out* *fname_out-variabl
 
 		[1] When doing conversion for a write command (e.g., ":w
 		file") it will be equal to v:fname_in.  When doing conversion
-		for a read command (e.g., ":e file") it will be a temporary
+		for a read command (e.g., `:e file`) it will be a temporary
 		file and different from v:fname_in.
 
 v:folddashes                                  *v:folddashes* *folddashes-variable*
@@ -501,7 +501,7 @@ v:prevcount                                     *v:prevcount* *prevcount-variabl
 		Read-only.
 
 v:profiling                                     *v:profiling* *profiling-variable*
-		Normally zero.  Set to one after using ":profile start".
+		Normally zero.  Set to one after using `:profile start`.
 		See |profiling|.
 
 v:progname                                        *v:progname* *progname-variable*
@@ -636,8 +636,8 @@ v:swapcommand                               *v:swapcommand* *swapcommand-variabl
 		Normal mode command to be executed after a file has been
 		opened.  Can be used for a |SwapExists| autocommand to have
 		another Vim open the file and jump to the right place.  For
-		example, when jumping to a tag the value is ":tag tagname\r".
-		For ":edit +cmd file" the value is ":cmd\r".
+		example, when jumping to a tag the value is `:tag tagname\r`.
+		For `:edit +cmd file` the value is `:cmd\r`.
 
 v:swapname                                        *v:swapname* *swapname-variable*
 		Name of the swapfile found.

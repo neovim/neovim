@@ -250,7 +250,7 @@ This is like executing two search commands after each other, except that:
 The last used pattern and offset are remembered.  They can be used to repeat
 the search, possibly in another direction or with another count.  Note that
 two patterns are remembered: One for "normal" search commands and one for the
-substitute command ":s".  Each time an empty pattern is given, the previously
+substitute command `:s`.  Each time an empty pattern is given, the previously
 used pattern is used.  However, if there is no previous search command, a
 previous substitute pattern is used, if possible.
 
@@ -262,7 +262,7 @@ will result in the pattern to match other text.
 All matches for the last used search pattern will be highlighted if you set
 the 'hlsearch' option.
 
-To clear the last used search pattern: >
+To clear the last used search pattern: >vim
 	:let @/ = ""
 This will not set the pattern to an empty string, because that would match
 everywhere.  The pattern is really cleared, like when starting Vim.
@@ -280,7 +280,7 @@ When searching backwards, searching starts at the start of the line, using the
 'c' flag in 'cpoptions' as described above.  Then the last match before the
 cursor position is used.
 
-In Vi the ":tag" command sets the last search pattern when the tag is searched
+In Vi the `:tag` command sets the last search pattern when the tag is searched
 for.  In Vim this is not done, the previous search pattern is still
 remembered, unless the 't' flag is present in 'cpoptions'.  The search pattern
 is always put in the search history.
@@ -305,7 +305,7 @@ line 300: >
 	/\%>199l\%<300llimit
 Also see |/\%>l|.
 
-Another way is to use the ":substitute" command with the 'c' flag.  Example: >
+Another way is to use the `:substitute` command with the 'c' flag.  Example: >vim
    :.,300s/Pattern//gc
 This command will search from the cursor position until line 300 for
 "Pattern".  At the match, you will be asked to type a character.  Type 'q' to
@@ -972,7 +972,7 @@ Item	Meaning ~
 	wrong.  Also when referring to the cursor position (".") and
 	the cursor moves the display isn't updated for this change.  An update
 	is done when using the |CTRL-L| command (the whole screen is updated).
-	Example, to highlight the line where the cursor currently is: >
+	Example, to highlight the line where the cursor currently is: >vim
 		:exe '/\%' .. line(".") .. 'l'
 <	Alternatively use: >
 		/\%.l
@@ -996,7 +996,7 @@ Item	Meaning ~
 	wrong.  Also when referring to the cursor position (".") and
 	the cursor moves the display isn't updated for this change.  An update
 	is done when using the |CTRL-L| command (the whole screen is updated).
-	Example, to highlight the column where the cursor currently is: >
+	Example, to highlight the column where the cursor currently is: >vim
 		:exe '/\%' .. col(".") .. 'c'
 <	Alternatively use: >
 		/\%.c
@@ -1164,7 +1164,7 @@ Item	Meaning ~
 	assume no collection is used.  Useful to search for '['.  However, you
 	do get E769 for internal searching.  And be aware that in a
 	`:substitute` command the whole command becomes the pattern.  E.g.
-	":s/[/x/" searches for "[/x" and replaces it with nothing.  It does
+	`:s/[/x/` searches for "[/x" and replaces it with nothing.  It does
 	not search for "[" and replaces it with "x"!
 
 								*E944* *E945*
@@ -1460,7 +1460,7 @@ Finally, these constructs are unique to Perl:
 
 :mat[ch] {group} /{pattern}/				*:mat* *:match*
 		Define a pattern to highlight in the current window.  It will
-		be highlighted with {group}.  Example: >
+		be highlighted with {group}.  Example: >vim
 			:highlight MyGroup ctermbg=green guibg=green
 			:match MyGroup /TODO/
 <		Instead of // any character can be used to mark the start and
@@ -1477,7 +1477,7 @@ Finally, these constructs are unique to Perl:
 
 		Note that highlighting the last used search pattern with
 		'hlsearch' is used in all windows, while the pattern defined
-		with ":match" only exists in the current window.  It is kept
+		with `:match` only exists in the current window.  It is kept
 		when switching to another buffer.
 
 		'ignorecase' does not apply, use |/\c| in the pattern to
@@ -1501,10 +1501,10 @@ Finally, these constructs are unique to Perl:
 		addition makes it possible to prioritize matches.
 
 		Another example, which highlights all characters in virtual
-		column 72 and more: >
+		column 72 and more: >vim
 			:highlight rightMargin term=bold ctermfg=blue guifg=blue
 			:match rightMargin /.\%>72v/
-<		To highlight all character that are in virtual column 7: >
+<		To highlight all character that are in virtual column 7: >vim
 			:highlight col8 ctermbg=grey guibg=grey
 			:match col8 /\%<8v.\%>7v/
 <		Note the use of two items to also match a character that
@@ -1524,9 +1524,9 @@ Finally, these constructs are unique to Perl:
 		there can be three matches active at the same time.  The match
 		with the lowest number has priority if several match at the
 		same position.  It uses the match id 3.
-		The ":3match" command is used by (older Vims) |matchparen|
-		plugin.  You are suggested to use ":match" for manual matching
-		and ":2match" for another plugin or even better make use of
+		The `:3match` command is used by (older Vims) |matchparen|
+		plugin.  You are suggested to use `:match` for manual matching
+		and `:2match` for another plugin or even better make use of
 		the more flexible |matchadd()| (and similar) functions instead.
 
 ==============================================================================

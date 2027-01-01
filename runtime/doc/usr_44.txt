@@ -26,7 +26,7 @@ These files will also show you the normal layout of a syntax file.  To
 understand it, you need to read the following.
 
 Let's start with the basic arguments.  Before we start defining any new
-syntax, we need to clear out any old definitions: >
+syntax, we need to clear out any old definitions: >vim
 
 	:syntax clear
 
@@ -40,7 +40,7 @@ details.
 
 LISTING DEFINED ITEMS
 
-To check which syntax items are currently defined, use this command: >
+To check which syntax items are currently defined, use this command: >vim
 
 	:syntax
 
@@ -60,7 +60,7 @@ MATCHING CASE
 
 Some languages are not case sensitive, such as Pascal.  Others, such as C, are
 case sensitive.  You need to tell which type you have with the following
-commands: >
+commands: >vim
 	:syntax case match
 	:syntax case ignore
 
@@ -68,11 +68,11 @@ The "match" argument means that Vim will match the case of syntax elements.
 Therefore, "int" differs from "Int" and "INT".  If the "ignore" argument is
 used, the following are equivalent: "Procedure", "PROCEDURE" and "procedure".
 
-The ":syntax case" commands can appear anywhere in a syntax file and affect
+The `:syntax case` commands can appear anywhere in a syntax file and affect
 the syntax definitions that follow.  In most cases, you have only one ":syntax
 case" command in your syntax file; if you work with an unusual language that
 contains both case-sensitive and non-case-sensitive elements, however, you can
-scatter the ":syntax case" command throughout the file.
+scatter the `:syntax case` command throughout the file.
 
 ==============================================================================
 *44.2*	Keywords
@@ -82,9 +82,9 @@ following form: >
 
 	:syntax keyword {group} {keyword} ...
 
-The {group} is the name of a syntax group.  With the ":highlight" command you
+The {group} is the name of a syntax group.  With the `:highlight` command you
 can assign colors to a {group}.  The {keyword} argument is an actual keyword.
-Here are a few examples: >
+Here are a few examples: >vim
 
 	:syntax keyword xType int long char
 	:syntax keyword xStatement if then else endif
@@ -98,7 +98,7 @@ would be used.  Thus the prefix is equal to the value of 'filetype'.
 These commands cause the words "int", "long" and "char" to be highlighted
 one way and the words "if", "then", "else" and "endif" to be highlighted
 another way.  Now you need to connect the x group names to standard Vim
-names.  You do this with the following commands: >
+names.  You do this with the following commands: >vim
 
 	:highlight link xType Type
 	:highlight link xStatement Statement
@@ -114,18 +114,18 @@ use another character, the word will never match.  Vim doesn't give a warning
 message for this.
 
 The x language uses the '-' character in keywords.  This is how it's done:
->
+>vim
 	:setlocal iskeyword+=-
 	:syntax keyword xStatement when-not
 
-The ":setlocal" command is used to change 'iskeyword' only for the current
+The `:setlocal` command is used to change 'iskeyword' only for the current
 buffer.  Still it does change the behavior of commands like "w" and "*".  If
 that is not wanted, don't define a keyword but use a match (explained in the
 next section).
 
 The x language allows for abbreviations.  For example, "next" can be
 abbreviated to "n", "ne" or "nex".  You can define them by using this command:
->
+>vim
 	:syntax keyword xStatement n[ext]
 
 This doesn't match "nextone", keywords always match whole words only.
@@ -135,22 +135,22 @@ This doesn't match "nextone", keywords always match whole words only.
 
 Consider defining something a bit more complex.  You want to match ordinary
 identifiers.  To do this, you define a match syntax item.  This one matches
-any word consisting of only lowercase letters: >
+any word consisting of only lowercase letters: >vim
 
 	:syntax match xIdentifier /\<\l\+\>/
 <
 	Note:
 	Keywords overrule any other syntax item.  Thus the keywords "if",
-	"then", etc., will be keywords, as defined with the ":syntax keyword"
+	"then", etc., will be keywords, as defined with the `:syntax keyword`
 	commands above, even though they also match the pattern for
 	xIdentifier.
 
 The part at the end is a pattern, like it's used for searching.  The // is
-used to surround the pattern (like how it's done in a ":substitute" command).
+used to surround the pattern (like how it's done in a `:substitute` command).
 You can use any other character, like a plus or a quote.
 
 Now define a match for a comment.  In the x language it is anything from # to
-the end of a line: >
+the end of a line: >vim
 
 	:syntax match xComment /#.*/
 
@@ -162,7 +162,7 @@ with a match item.  See |pattern| for help on search patterns.
 
 In the example x language, strings are enclosed in double quotation marks (").
 To highlight strings you define a region.  You need a region start (double
-quote) and a region end (double quote).  The definition is as follows: >
+quote) and a region end (double quote).  The definition is as follows: >vim
 
 	:syntax region xString start=/"/ end=/"/
 
@@ -173,7 +173,7 @@ and end of the region.  But what about strings that look like this? >
 
 This creates a problem: The double quotation marks in the middle of the string
 will end the region.  You need to tell Vim to skip over any escaped double
-quotes in the string.  Do this with the skip keyword: >
+quotes in the string.  Do this with the skip keyword: >vim
 
 	:syntax region xString start=/"/ skip=/\\"/ end=/"/
 
@@ -196,7 +196,7 @@ Take a look at this comment: >
 
 You want to highlight TODO in big yellow letters, even though it is in a
 comment that is highlighted blue.  To let Vim know about this, you define the
-following syntax groups: >
+following syntax groups: >vim
 
 	:syntax keyword xTodo TODO contained
 	:syntax match xComment /%.*/ contains=xTodo
@@ -212,7 +212,7 @@ for xTodo was setup for this).
 RECURSIVE NESTING
 
 The x language defines code blocks in curly braces.  And a code block may
-contain other code blocks.  This can be defined this way: >
+contain other code blocks.  This can be defined this way: >vim
 
 	:syntax region xBlock start=/{/ end=/}/ contains=xBlock
 
@@ -235,7 +235,7 @@ Then at the last } the first xBlock region ends.
 
 KEEPING THE END
 
-Consider the following two syntax items: >
+Consider the following two syntax items: >vim
 
 	:syntax region xComment start=/%/ end=/$/ contained
 	:syntax region xPreProc start=/#/ end=/$/ contains=xComment
@@ -260,7 +260,7 @@ line is included as well.
 
 To avoid this problem and to avoid a contained syntax item eating a needed
 end of line, use the "keepend" argument.  This takes care of
-the double end-of-line matching: >
+the double end-of-line matching: >vim
 
 	:syntax region xComment start=/%/ end=/$/ contained
 	:syntax region xPreProc start=/#/ end=/$/ contains=xComment keepend
@@ -269,7 +269,7 @@ the double end-of-line matching: >
 CONTAINING MANY ITEMS
 
 You can use the contains argument to specify that everything can be contained.
-For example: >
+For example: >vim
 
 	:syntax region xList start=/\[/ end=/\]/ contains=ALL
 
@@ -278,7 +278,7 @@ not at the same position (that would cause an endless loop).
 
 You can specify that some groups are not contained.  Thus contain all
 groups but the ones that are listed:
->
+>vim
 	:syntax region xList start=/\[/ end=/\]/ contains=ALLBUT,xString
 
 With the "TOP" item you can include all items that don't have a "contained"
@@ -294,7 +294,7 @@ The x language has statements in this form: >
 
 You want to highlight the three items differently.  But "(condition)" and
 "then" might also appear in other places, where they get different
-highlighting.  This is how you can do this: >
+highlighting.  This is how you can do this: >vim
 
 	:syntax match xIf /if/ nextgroup=xIfCondition skipwhite
 	:syntax match xIfCondition /([^)]*)/ contained nextgroup=xThen skipwhite
@@ -322,20 +322,20 @@ MATCHGROUP
 
 When you define a region, the entire region is highlighted according to the
 group name specified.  To highlight the text enclosed in parentheses () with
-the group xInside, for example, use the following command: >
+the group xInside, for example, use the following command: >vim
 
 	:syntax region xInside start=/(/ end=/)/
 
 Suppose, that you want to highlight the parentheses differently.  You can do
 this with a lot of convoluted region statements, or you can use the
 "matchgroup" argument.  This tells Vim to highlight the start and end of a
-region with a different highlight group (in this case, the xParen group): >
+region with a different highlight group (in this case, the xParen group): >vim
 
 	:syntax region xInside matchgroup=xParen start=/(/ end=/)/
 
 The "matchgroup" argument applies to the start or end match that comes after
 it.  In the previous example both start and end are highlighted with xParen.
-To highlight the end with xParenEnd: >
+To highlight the end with xParenEnd: >vim
 
 	:syntax region xInside matchgroup=xParen start=/(/
 		\ matchgroup=xParenEnd end=/)/
@@ -350,7 +350,7 @@ In a C language file you would like to highlight the () text after a "while"
 differently from the () text after a "for".  In both of these there can be
 nested () items, which should be highlighted in the same way.  You must make
 sure the () highlighting stops at the matching ).  This is one way to do this:
->
+>vim
 	:syntax region cWhile matchgroup=cWhile start=/while\s*(/ end=/)/
 		\ contains=cCondNest
 	:syntax region cFor matchgroup=cFor start=/for\s*(/ end=/)/
@@ -374,7 +374,7 @@ OFFSETS
 
 Suppose you want to define a region for the text between ( and ) after an
 "if".  But you don't want to include the "if" or the ( and ).  You can do this
-by specifying offsets for the patterns.  Example: >
+by specifying offsets for the patterns.  Example: >vim
 
 	:syntax region xCond start=/if\s*(/ms=e+1 end=/)/me=s-1
 
@@ -397,7 +397,7 @@ More about offsets here: |:syn-pattern-offset|.
 ONELINE
 
 The "oneline" argument indicates that the region does not cross a line
-boundary.  For example: >
+boundary.  For example: >vim
 
 	:syntax region xIfThen start=/if/ end=/then/ oneline
 
@@ -417,7 +417,7 @@ Things now become a little more complex.  Let's define a preprocessor line.
 This starts with a # in the first column and continues until the end of the
 line.  A line that ends with \ makes the next line a continuation line.  The
 way you handle this is to allow the syntax item to contain a continuation
-pattern: >
+pattern: >vim
 
 	:syntax region xPreProc start=/^#/ end=/$/ contains=xLineContinue
 	:syntax match xLineContinue "\\$" contained
@@ -433,7 +433,7 @@ In this case, this is what you want.  If it is not what you want, you can call
 for the region to be on a single line by adding "excludenl" to the contained
 pattern.  For example, you want to highlight "end" in xPreProc, but only at
 the end of the line.  To avoid making the xPreProc continue on the next line,
-like xLineContinue does, use "excludenl" like this: >
+like xLineContinue does, use "excludenl" like this: >vim
 
 	:syntax region xPreProc start=/^#/ end=/$/
 		\ contains=xLineContinue,xPreProcEnd
@@ -453,7 +453,7 @@ collection of syntax groups called a cluster.
 
 Suppose you have a language that contains for loops, if statements, while
 loops, and functions.  Each of them contains the same syntax elements: numbers
-and identifiers.  You define them like this: >
+and identifiers.  You define them like this: >vim
 
 	:syntax match xFor /^for.*/ contains=xNumber,xIdent
 	:syntax match xIf /^if.*/ contains=xNumber,xIdent
@@ -465,22 +465,22 @@ simplify these definitions by enabling you to have one cluster stand for
 several syntax groups.
 
 To define a cluster for the two items that the three groups contain, use
-the following command: >
+the following command: >vim
 
 	:syntax cluster xState contains=xNumber,xIdent
 
 Clusters are used inside other syntax items just like any syntax group.
-Their names start with @.  Thus, you can define the three groups like this: >
+Their names start with @.  Thus, you can define the three groups like this: >vim
 
 	:syntax match xFor /^for.*/ contains=@xState
 	:syntax match xIf /^if.*/ contains=@xState
 	:syntax match xWhile /^while.*/ contains=@xState
 
-You can add new group names to this cluster with the "add" argument: >
+You can add new group names to this cluster with the "add" argument: >vim
 
 	:syntax cluster xState add=xString
 
-You can remove syntax groups from this list as well: >
+You can remove syntax groups from this list as well: >vim
 
 	:syntax cluster xState remove=xNumber
 
@@ -489,11 +489,11 @@ You can remove syntax groups from this list as well: >
 
 The C++ language syntax is a superset of the C language.  Because you do not
 want to write two syntax files, you can have the C++ syntax file read in the
-one for C by using the following command: >
+one for C by using the following command: >vim
 
 	:runtime! syntax/c.vim
 
-The ":runtime!" command searches 'runtimepath' for all "syntax/c.vim" files.
+The `:runtime!` command searches 'runtimepath' for all "syntax/c.vim" files.
 This makes the C parts of the C++ syntax be defined like for C files.  If you
 have replaced the c.vim syntax file, or added items with an extra file, these
 will be loaded as well.
@@ -510,9 +510,9 @@ a documentation section in POD format, and a program written in Perl itself.
 The POD section starts with "=head" and ends with "=cut".
 
 You want to define the POD syntax in one file, and use it from the Perl
-syntax file.  The ":syntax include" command reads in a syntax file and stores
+syntax file.  The `:syntax include` command reads in a syntax file and stores
 the elements it defined in a syntax cluster.  For Perl, the statements are as
-follows: >
+follows: >vim
 
 	:syntax include @Pod <script>:p:h/pod.vim
 	:syntax region perlPOD start=/^=head/ end=/^=cut/ contains=@Pod
@@ -522,7 +522,7 @@ region the @Pod cluster is contained.  All the items defined as top-level
 items in the pod.vim syntax files will match here.  When "=cut" is found, the
 region ends and we go back to the items defined in the Perl file.
 
-The ":syntax include" command is clever enough to ignore a ":syntax clear"
+The `:syntax include` command is clever enough to ignore a `:syntax clear`
 command in the included file.  And an argument such as "contains=ALL" will
 only contain items defined in the included file, not in the file that includes
 it.
@@ -539,10 +539,10 @@ Compilers have it easy.  They start at the beginning of a file and parse it
 straight through.  Vim does not have it so easy.  It must start in the middle,
 where the editing is being done.  So how does it tell where it is?
 
-The secret is the ":syntax sync" command.  This tells Vim how to figure out
+The secret is the `:syntax sync` command.  This tells Vim how to figure out
 where it is.  For example, the following command tells Vim to scan backward
 for the beginning or end of a C-style comment and begin syntax coloring from
-there: >
+there: >vim
 
 	:syntax sync ccomment
 
@@ -551,7 +551,7 @@ tells Vim the minimum number of lines to look backward, and "maxlines" tells
 the editor the maximum number of lines to scan.
 
 For example, the following command tells Vim to look at least 10 lines
-before the top of the screen: >
+before the top of the screen: >vim
 
 	:syntax sync ccomment minlines=10 maxlines=500
 
@@ -566,14 +566,14 @@ displaying text can be given the "display" argument.
 
 By default, the comment to be found will be colored as part of the Comment
 syntax group.  If you want to color things another way, you can specify a
-different syntax group: >
+different syntax group: >vim
 
 	:syntax sync ccomment xAltComment
 
 If your programming language does not have C-style comments in it, you can try
 another method of synchronization.  The simplest way is to tell Vim to space
 back a number of lines and try to figure out things from there.  The following
-command tells Vim to go back 150 lines and start parsing from there: >
+command tells Vim to go back 150 lines and start parsing from there: >vim
 
 	:syntax sync minlines=150
 
@@ -595,12 +595,12 @@ language begins an if statement with "if" and ends it with "fi": >
 	fi
 
 To define a "grouphere" directive for this syntax, you use the following
-command: >
+command: >vim
 
 	:syntax sync match shIfSync grouphere shIf "\<if\>"
 
 The "groupthere" argument tells Vim that the pattern ends a group.  For
-example, the end of the if/fi group is as follows: >
+example, the end of the if/fi group is as follows: >vim
 
 	:syntax sync match shIfSync groupthere NONE "\<fi\>"
 
@@ -610,7 +610,7 @@ region.  In particular, you are not inside an if block.
 You also can define matches and regions that are with no "grouphere" or
 "groupthere" arguments.  These groups are for syntax groups skipped during
 synchronization.  For example, the following skips over anything inside {},
-even if it would normally match another synchronization method: >
+even if it would normally match another synchronization method: >vim
 
 	:syntax sync match xSpecial /{.*}/
 
@@ -645,7 +645,7 @@ be lost when installing a new version of Vim.
 
 Write syntax commands in your file, possibly using group names from the
 existing syntax.  For example, to add new variable types to the C syntax file:
->
+>vim
 	:syntax keyword cType off_t uint
 
 Write the file with the same name as the original syntax file.  In this case

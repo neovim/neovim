@@ -151,9 +151,9 @@ there are exceptions:
 
 Basic file recovery is explained in the user manual: |usr_11.txt|.
 
-Another way to do recovery is to start Vim and use the ":recover" command.
+Another way to do recovery is to start Vim and use the `:recover` command.
 This is easy when you start Vim to edit a file and you get the "ATTENTION:
-Found a swap file ..." message.  In this case the single command ":recover"
+Found a swap file ..." message.  In this case the single command `:recover`
 will do the work.  You can also give the name of the file or the swap file to
 the recover command:
 
@@ -164,7 +164,7 @@ the recover command:
 			This command fails if the buffer was modified.
 
 :rec[over]! [file]
-			Like ":recover", but any changes in the current
+			Like `:recover`, but any changes in the current
 			buffer are lost.
 
 						*E312* *E309* *E310* *E1364*

@@ -19,7 +19,7 @@ side by side.  All this is possible with split windows.
 ==============================================================================
 *08.1*	Split a window
 
-The easiest way to open a new window is to use the following command: >
+The easiest way to open a new window is to use the following command: >vim
 
 	:split
 
@@ -53,19 +53,19 @@ thing, in case you let go of the CTRL key a bit later.)
 
 CLOSE THE WINDOW
 
-To close a window, use the command: >
+To close a window, use the command: >vim
 
 	:close
 
-Actually, any command that quits editing a file works, like ":quit" and "ZZ".
-But ":close" prevents you from accidentally exiting Vim when you close the
+Actually, any command that quits editing a file works, like `:quit` and "ZZ".
+But `:close` prevents you from accidentally exiting Vim when you close the
 last window.
 
 
 CLOSING ALL OTHER WINDOWS
 
 If you have opened a whole bunch of windows, but now want to concentrate on
-one of them, this command will be useful: >
+one of them, this command will be useful: >vim
 
 	:only
 
@@ -77,7 +77,7 @@ closed.
 *08.2*	Split a window on another file
 
 The following command opens a second window and starts editing the given file:
->
+>vim
 	:split two.c
 
 If you were editing one.c, then the result looks like this:
@@ -93,19 +93,19 @@ If you were editing one.c, then the result looks like this:
 	|				   |
 	+----------------------------------+
 <
-To open a window on a new, empty file, use this: >
+To open a window on a new, empty file, use this: >vim
 
 	:new
 
-You can repeat the ":split" and ":new" commands to create as many windows as
+You can repeat the `:split` and `:new` commands to create as many windows as
 you like.
 
 ==============================================================================
 *08.3*	Window size
 
-The ":split" command can take a number argument.  If specified, this will be
+The `:split` command can take a number argument.  If specified, this will be
 the height of the new window.  For example, the following opens a new window
-three lines high and starts editing the file alpha.c: >
+three lines high and starts editing the file alpha.c: >vim
 
 	:3split alpha.c
 
@@ -158,12 +158,12 @@ when a window is closed or opened.
 ==============================================================================
 *08.4*	Vertical splits
 
-The ":split" command creates the new window above the current one.  To make
-the window appear at the left side, use: >
+The `:split` command creates the new window above the current one.  To make
+the window appear at the left side, use: >vim
 
 	:vsplit
 
-or: >
+or: >vim
 	:vsplit two.c
 
 The result looks something like this:
@@ -180,12 +180,12 @@ The result looks something like this:
 Actually, the | lines in the middle will be in reverse video.  This is called
 the vertical separator.  It separates the two windows left and right of it.
 
-There is also the ":vnew" command, to open a vertically split window on a new,
-empty file.  Another way to do this: >
+There is also the `:vnew` command, to open a vertically split window on a new,
+empty file.  Another way to do this: >vim
 
 	:vertical new
 
-The ":vertical" command can be inserted before another command that splits a
+The `:vertical` command can be inserted before another command that splits a
 window.  This will cause that command to split the window vertically instead
 of horizontally.  (If the command doesn't split a window, it works
 unmodified.)
@@ -279,17 +279,17 @@ The other three similar commands (you can probably guess these now):
 *08.6*	Commands for all windows
 
 When you have several windows open and you want to quit Vim, you can close
-each window separately.  A quicker way is using this command: >
+each window separately.  A quicker way is using this command: >vim
 
 	:qall
 
 This stands for "quit all".  If any of the windows contain changes, Vim will
 not exit.  The cursor will automatically be positioned in a window with
-changes.  You can then either use ":write" to save the changes, or ":quit!" to
+changes.  You can then either use `:write` to save the changes, or `:quit!` to
 throw them away.
 
 If you know there are windows with changes, and you want to save all these
-changes, use this command: >
+changes, use this command: >vim
 
 	:wall
 
@@ -297,14 +297,14 @@ This stands for "write all".  But actually, it only writes files with
 changes.  Vim knows it doesn't make sense to write files that were not
 changed.
 
-And then there is the combination of ":qall" and ":wall": the "write and
-quit all" command: >
+And then there is the combination of `:qall` and `:wall`: the "write and
+quit all" command: >vim
 
 	:wqall
 
 This writes all modified files and quits Vim.
 
-Finally, there is a command that quits Vim and throws away all changes: >
+Finally, there is a command that quits Vim and throws away all changes: >vim
 
 	:qall!
 
@@ -334,8 +334,8 @@ This results in:
 <
 The "-O" argument is used to get vertically split windows.
 
-When Vim is already running, the ":all" command opens a window for each
-file in the argument list.  ":vertical all" does it with vertical splits.
+When Vim is already running, the `:all` command opens a window for each
+file in the argument list.  `:vertical all` does it with vertical splits.
 
 ==============================================================================
 *08.7*	Viewing differences with diff mode
@@ -405,17 +405,17 @@ Obviously, this only works when you have a working mouse.  You can also use
 DIFFING IN VIM
 
 Another way to start in diff mode can be done from inside Vim.  Edit the
-"main.c" file, then make a split and show the differences: >
+"main.c" file, then make a split and show the differences: >vim
 
 	:edit main.c
 	:vertical diffsplit main.c~
 
-The ":vertical" command is used to make the window split vertically.  If you
+The `:vertical` command is used to make the window split vertically.  If you
 omit this, you will get a horizontal split.
 
 If you have a patch or diff file, you can use the third way to start diff
 mode.  First edit the file to which the patch applies.  Then tell Vim the name
-of the patch file: >
+of the patch file: >vim
 
 	:edit main.c
 	:vertical diffpatch main.c.diff
@@ -434,7 +434,7 @@ When the files have more changes, you can scroll in the usual way.  Vim will
 try to keep both the windows start at the same position, so you can easily see
 the differences side by side.
 
-When you don't want this for a moment, use this command: >
+When you don't want this for a moment, use this command: >vim
 
 	:set noscrollbind
 
@@ -458,7 +458,7 @@ REMOVING CHANGES
 
 You can move text from one window to the other.  This either removes
 differences or adds new ones.  Vim doesn't keep the highlighting updated in
-all situations.  To update it use this command: >
+all situations.  To update it use this command: >vim
 
 	:diffupdate
 
@@ -499,7 +499,7 @@ statusline:
 
 Many commands that edit another file have a variant that splits the window.
 For Command-line commands this is done by prepending an "s".  For example:
-":tag" jumps to a tag, ":stag" splits the window and jumps to a
+`:tag` jumps to a tag, `:stag` splits the window and jumps to a
 tag.
 
 For Normal mode commands a CTRL-W is prepended.  CTRL-^ jumps to the
@@ -527,7 +527,7 @@ window is to appear:
 You will have noticed that windows never overlap.  That means you quickly run
 out of screen space.  The solution for this is called Tabpages.
 
-Assume you are editing "thisfile".  To create a new tabpage use this command: >
+Assume you are editing "thisfile".  To create a new tabpage use this command: >vim
 
 	:tabedit thatfile
 
@@ -566,7 +566,7 @@ Thus you can switch between tabpages by clicking on the label in the top
 line.  If you don't have a mouse or don't want to use it, you can use the "gt"
 command.  Mnemonic: Goto Tab.
 
-Now let's create another tabpage with the command: >
+Now let's create another tabpage with the command: >vim
 
 	:tab split
 
@@ -584,8 +584,8 @@ the window we were in:
 	|				      |
 	+-------------------------------------+
 <
-You can put ":tab" before any Ex command that opens a window.  The window will
-be opened in a new tabpage.  Another example: >
+You can put `:tab` before any Ex command that opens a window.  The window will
+be opened in a new tabpage.  Another example: >vim
 
 	:tab help gt
 
