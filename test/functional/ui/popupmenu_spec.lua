@@ -9417,7 +9417,7 @@ describe('builtin popupmenu', function()
         screen:expect([[
           hello {19:func ()}                   |
           {19:        }                        |
-          {19:end^ }hero                        |
+          {19:end}^ hero                        |
           {1:~    }{12: function ()    }{1:           }|
           {1:~    }{n: foobar         }{1:           }|
           {1:~    }{n: 你好^@  ^@我好 }{1:           }|

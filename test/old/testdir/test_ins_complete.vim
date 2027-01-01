@@ -4540,6 +4540,58 @@ func Test_completeopt_preinsert()
   delfunc Omni_test
 endfunc
 
+" Test for issue #22070: multi-line completion item with 'preinsert'
+func Test_completeopt_preinsert_multiline()
+  func OmniMultiLine(findstart, base)
+    if a:findstart
+      return 0
+    endif
+    return ["fooone\nootwo"]
+  endfunc
+
+  set omnifunc=OmniMultiLine
+  set completeopt=preinsert,menuone
+
+  new
+  call setline(1, 'bar')
+  inoremap <buffer> <F5> <Cmd>let g:state = [getline(1, '$'),
+        \ [line('.'), col('.')],
+        \ complete_info(['preinserted_text']).preinserted_text]<CR>
+  call feedkeys("0if\<C-X>\<C-O>\<F5>\<C-E>", 'tx')
+  call assert_equal([['fooone', 'ootwobar'], [1, 2], "ooone\nootwo"],
+        \ g:state)
+  bwipe!
+
+  for [keys, expected] in [["\<BS>", ['']], ['a', ['fa']],
+        \ ["\<Esc>", ['f']], ["\<Del>", ['f']]]
+    new
+    call feedkeys("if\<C-X>\<C-O>" . keys, 'tx')
+    call assert_equal(expected, getline(1, '$'), 'keys: ' . string(keys))
+    bwipe!
+  endfor
+
+  set completeopt&
+  set omnifunc&
+  delfunc OmniMultiLine
+  unlet g:state
+endfunc
+
+" Reading past the end of the line is only detected with valgrind or ASan.
+func Test_completeopt_preinsert_line_shortened()
+  func Omni(findstart, base)
+    return a:findstart ? 0 : ['foobar']
+  endfunc
+  new
+  setlocal omnifunc=Omni completeopt=preinsert,menuone
+  inoremap <buffer> <F5> <Cmd>call setline(1, 'fo') <Bar>
+        \ let g:text = complete_info(['preinserted_text']).preinserted_text<CR>
+  call feedkeys("if\<C-X>\<C-O>\<F5>\<Esc>", 'tx')
+  call assert_equal('o', g:text)
+  bwipe!
+  delfunc Omni
+  unlet g:text
+endfunc
+
 func Test_autocomplete_completeopt_preinsert()
   func Omni_test(findstart, base)
     if a:findstart
@@ -4678,6 +4730,106 @@ func Test_autocomplete_completeopt_preinsert()
   delfunc GetLine
 endfunc
 
+" Test for issue #22071: dot-repeat preserves multiline completion.
+func Test_complete_multiline_redo()
+  func OmniRedo(findstart, base)
+    return a:findstart ? col('.') - 2 : [b:word]
+  endfunc
+
+  new
+  setlocal omnifunc=OmniRedo completeopt=menuone noautoindent expandtab
+  setlocal formatoptions+=r comments=://
+  let b:word = "fooone\n  ootwo"
+  for [text, expected] in [
+        \ ['    f', ['    fooone', '      ootwo']],
+        \ ['//    f', ['//    fooone', '  ootwo']]]
+    %delete _
+    call setline(1, [text, text])
+    call feedkeys("ggA\<C-X>\<C-O>\<Esc>j.", 'xt')
+    call assert_equal(expected + expected, getline(1, '$'), text)
+  endfor
+
+  %delete _
+  call setline(1, ['fX', 'fY'])
+  call feedkeys("gg0a\<C-X>\<C-O>\<Esc>j0.", 'xt')
+  call assert_equal(['fooone', '  ootwoX', 'fooone', '  ootwoY'],
+        \ getline(1, '$'))
+
+  " Check that :registers and :filter see the text without completion markers.
+  %delete _
+  let tail = repeat('x', &columns)
+  call feedkeys("if\<C-X>\<C-O>\<C-Y>" .. tail .. "\<Esc>", 'xt')
+  let save_a = getreginfo('a')
+  let @a = @.
+  let shown = execute('registers .')
+  call assert_equal(shown, execute('filter /fooone\%x0a  ootwox*$/ registers .'))
+  %delete _
+  call feedkeys("i\<C-A>\<Esc>", 'xt')
+  call assert_equal(['fooone', '  ootwo' .. tail], getline(1, '$'))
+  %delete _
+  call feedkeys("i\<C-R>a\<Esc>", 'xt')
+  call assert_equal(['fooone', '  ootwo' .. tail], getline(1, '$'))
+  call setreg('a', save_a)
+
+  %delete _
+  call setline(1, ['', ''])
+  call Ntest_override("char_avail", 1)
+  setlocal complete=o autocomplete
+  call feedkeys("ggif\<C-N>\<Esc>j.", 'xt')
+  setlocal noautocomplete
+  call Ntest_override("char_avail", 0)
+  call assert_equal(['fooone', '  ootwo', 'fooone', '  ootwo'],
+        \ getline(1, '$'))
+
+  " On redo, use the target line's indent for both newlines in each match.
+  " The second match starts on a more deeply indented line.
+  %delete _
+  let b:word = "x\n  y\n  z"
+  call setline(1, ['  ', '    '])
+  call feedkeys("ggAx\<C-X>\<C-O>\<C-Y>x\<C-X>\<C-O>\<Esc>j.", 'xt')
+  call assert_equal([
+        \ '  x', '    y', '    zx', '      y', '      z',
+        \ '    x', '      y', '      zx', '        y', '        z'],
+        \ getline(1, '$'))
+  call assert_equal(repeat(b:word, 2), @.)
+
+  " Only the last line of the match should wrap at 'textwidth'.
+  %delete _
+  setlocal textwidth=8 formatoptions=t
+  let b:word = "foo one \<C-A>\nbar one 100"
+  call setline(1, ['f', 'f', 'f'])
+  call feedkeys("ggA\<C-X>\<C-O>\<Esc>j.j.", 'xt')
+  call assert_equal(repeat(["foo one \<C-A>", 'bar one', '100'], 3),
+        \ getline(1, '$'))
+  setlocal textwidth=0
+
+  " After O and completion, typing "{" should not reduce the indent.
+  %delete _
+  setlocal smartindent tabstop=8 shiftwidth=2
+  let b:word = "foo\n  bar"
+  call setline(1, 'next')
+  call feedkeys("ggO\<C-X>\<C-O>\<C-Y>{\<Esc>j.", 'xt')
+  call assert_equal(['foo', '  bar{', 'foo', '  bar{', 'next'], getline(1, '$'))
+
+  " Only a colon typed after completion should reindent the case label.
+  %delete _
+  setlocal nosmartindent cindent shiftwidth=4
+  let b:word = "switch (x) {\ncase 1:"
+  call setline(1, ['s', 's'])
+  call feedkeys("ggA\<C-X>\<C-O>\<C-Y>\<Esc>j.", 'xt')
+  call assert_equal(repeat(['switch (x) {', 'case 1:'], 2), getline(1, '$'))
+
+  %delete _
+  let b:word = "switch (x) {\ncase 1"
+  call setline(1, ['s', 's'])
+  call feedkeys("ggA\<C-X>\<C-O>\<C-Y>:\<Esc>j.", 'xt')
+  call assert_equal(repeat(['switch (x) {', '    case 1:'], 2),
+        \ getline(1, '$'))
+
+  bw!
+  delfunc OmniRedo
+endfunc
+
 " Check that mark positions are correct after triggering multiline completion.
 func Test_complete_multiline_marks()
   func Omni_test(findstart, base)
@@ -4723,7 +4875,7 @@ func Test_complete_multiline_marks()
 
   set completeopt=menuone,preinsert
   call feedkeys("7GA \<C-X>\<C-O>x", 'tx')
-  call assert_equal(['2 func ()', "\t", 'endx'], getline(7, 9))
+  call assert_equal(['2 x', '3', '4'], getline(7, 9))
 
   bw!
   set omnifunc& completeopt&
@@ -7225,6 +7377,34 @@ func Test_autocomplete_longest_func_startcol()
   delfunc CptFunc
   delfunc GetLine
   unlet g:lines g:start g:matches
+endfunc
+
+func Test_longest_accept_redo()
+  func Omni(findstart, base)
+    return a:findstart ? 0 : b:matches
+  endfunc
+  new
+  let b:matches = ['foobar']
+  setlocal omnifunc=Omni completeopt=menuone,longest complete=o
+  call feedkeys("Sf\<C-X>\<C-O>\<C-Y>\<Esc>", 'tx')
+  call assert_equal('foobar', getline(1))
+
+  " Thesaurus completion ignores "longest" and already recorded the 'o'.
+  setlocal thesaurusfunc=Omni
+  let b:matches = #{words: ['foobar'], refresh: 'always'}
+  call feedkeys("Sf\<C-X>\<C-T>o\<Esc>u.", 'tx')
+  call assert_equal('fo', getline(1))
+  call feedkeys("Sf\<C-X>\<C-O>\<C-N>\<C-P>\<Esc>u.", 'tx')
+  call assert_equal('f', getline(1))
+
+  let b:matches = ['foobar']
+  call Ntest_override("char_avail", 1)
+  setlocal autocomplete
+  call feedkeys("Sf\<C-Y>\<Esc>u.", 'tx')
+  call assert_equal('foobar', getline(1))
+  call Ntest_override("char_avail", 0)
+  bw!
+  delfunc Omni
 endfunc
 
 " vim: shiftwidth=2 sts=2 expandtab nofoldenable
