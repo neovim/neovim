@@ -12,15 +12,9 @@ Vim has a few generic features that makes it easier to enter commands.  Colon
 commands can be abbreviated, edited and repeated.  Completion is available for
 nearly everything.
 
-|20.1|	Command line editing
-|20.2|	Command line abbreviations
-|20.3|	Command line completion
-|20.4|	Command line history
-|20.5|	Command line window
-
-     Next chapter: |usr_21.txt|  Go away and come back
- Previous chapter: |usr_12.txt|  Clever tricks
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_21.txt|  Go away and come back
+- Previous chapter: |usr_12.txt|  Clever tricks
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *20.1*	Command line editing
@@ -33,7 +27,8 @@ search command.
 The most obvious way to edit the command you type is by pressing the <BS> key.
 This erases the character before the cursor.  To erase another character,
 typed earlier, first move the cursor with the cursor keys.
-   For example, you have typed this: >
+
+For example, you have typed this: >
 
 	:s/col/pig/
 
@@ -48,6 +43,7 @@ end of the line before executing the command.
 
 The most often used keys to move around in the command line:
 
+	Key			Action ~
 	<Left>			one character left
 	<Right>			one character right
 	<S-Left> or <C-Left>	one word left
@@ -66,9 +62,9 @@ You can also use the mouse to move the cursor.
 DELETING
 
 As mentioned, <BS> deletes the character before the cursor.  To delete a whole
-word use CTRL-W.
+word use CTRL-W. >
 
-	/the fine pig ~
+	/the fine pig
 
 		     CTRL-W
 
@@ -80,21 +76,21 @@ CTRL-U removes all text, thus allows you to start all over again.
 OVERSTRIKE
 
 The <Insert> key toggles between inserting characters and replacing the
-existing ones.  Start with this text:
+existing ones.  Start with this text: >
 
-	/the fine pig ~
+	/the fine pig
 
 Move the cursor to the start of "fine" with <S-Left> twice (or <Left> eight
 times, if <S-Left> doesn't work).  Now press <Insert> to switch to overstrike
-and type "great":
+and type "great": >
 
-	/the greatpig ~
+	/the greatpig
 
 Oops, we lost the space.  Now, don't use <BS>, because it would delete the
 "t" (this is different from Replace mode).  Instead, press <Insert> to switch
-from overstrike to inserting, and type the space:
+from overstrike to inserting, and type the space: >
 
-	/the great pig ~
+	/the great pig
 
 
 CANCELLING
@@ -131,7 +127,8 @@ and "echomsg":
 How short can a command get?  There are 26 letters, and many more commands.
 For example, ":set" also starts with ":s", but ":s" doesn't start a ":set"
 command.  Instead ":set" can be abbreviated to ":se".
-   When the shorter form of a command could be used for two commands, it
+
+When the shorter form of a command could be used for two commands, it
 stands for only one of them.  There is no logic behind which one, you have to
 learn them.  In the help files the shortest form that works is mentioned.  For
 example: >
@@ -150,7 +147,8 @@ be confusing too.)
 It is recommended that in Vim scripts you write the full command name.  That
 makes it easier to read back when you make later changes.  Except for some
 often used commands like ":w" (":write") and ":r" (":read").
-   A particularly confusing one is ":end", which could stand for ":endif",
+
+A particularly confusing one is ":end", which could stand for ":endif",
 ":endwhile" or ":endfunction".  Therefore, always use the full name.
 
 
@@ -172,7 +170,7 @@ You can find the full list of long and short names here: |option-list|.
 This is one of those Vim features that, by itself, is a reason to switch from
 Vi to Vim.  Once you have used this, you can't do without.
 
-Suppose you have a directory that contains these files:
+Suppose you have a directory that contains these files: >
 
 	info.txt
 	intro.txt
@@ -206,13 +204,14 @@ match it found (alphabetically).  If you press <Tab> again, you get: >
 
 Thus, if the first <Tab> doesn't give you the file you were looking for, press
 it again.  If there are more matches, you will see them all, one at a time.
-   If you press <Tab> on the last matching entry, you will go back to what you
+
+If you press <Tab> on the last matching entry, you will go back to what you
 first typed: >
 
 	:edit i
 
 Then it starts all over again.  Thus Vim cycles through the list of matches.
-Use CTRL-P to go through the list in the other direction:
+Use CTRL-P to go through the list in the other direction: >
 
 	      <------------------- <Tab> -------------------------+
 								  |
@@ -233,7 +232,8 @@ Hey, why didn't you get ":set info.txt"?  That's because Vim has context
 sensitive completion.  The kind of words Vim will look for depends on the
 command before it.  Vim knows that you cannot use a file name just after a
 ":set" command, but you can use an option name.
-   Again, if you repeat typing the <Tab>, Vim will cycle through all matches.
+
+Again, if you repeat typing the <Tab>, Vim will cycle through all matches.
 There are quite a few, it's better to type more characters first: >
 
 	:set isk<Tab>
@@ -248,7 +248,8 @@ Now type "=" and press <Tab>: >
 
 What happens here is that Vim inserts the old value of the option.  Now you
 can edit it.
-   What is completed with <Tab> is what Vim expects in that place.  Just try
+
+What is completed with <Tab> is what Vim expects in that place.  Just try
 it out to see how it works.  In some situations you will not get what you
 want.  That's either because Vim doesn't know what you want, or because
 completion was not implemented for that situation.  In that case you will get
@@ -272,7 +273,8 @@ Vim lists the matches and then comes back with the text you typed.  You can
 now check the list for the item you wanted.  If it isn't there, you can use
 <BS> to correct the word.  If there are many matches, type a few more
 characters before pressing <Tab> to complete the rest.
-   If you have watched carefully, you will have noticed that "incsearch"
+
+If you have watched carefully, you will have noticed that "incsearch"
 doesn't start with "is".  In this case "is" stands for the short name of
 "incsearch".  (Many options have a short and a long name.)  Vim is clever
 enough to know that you might have wanted to expand the short name of the
@@ -319,7 +321,8 @@ you have done).
 
 The <Up> key will use the text typed so far and compare it with the lines in
 the history.  Only matching lines will be used.
-   If you do not find the line you were looking for, use <Down> to go back to
+
+If you do not find the line you were looking for, use <Down> to go back to
 what you typed and correct that.  Or use CTRL-U to start all over again.
 
 To see all the lines in the history: >
@@ -367,22 +370,25 @@ history, and an empty line at the end:
 <
 You are now in Normal mode.  You can use the "hjkl" keys to move around.  For
 example, move up with "5k" to the ":e config.h.in" line.  Type "$h" to go to
-the "i" of "in" and type "cwout".  Now you have changed the line to:
+the "i" of "in" and type "cwout".  Now you have changed the line to: >vim
 
-	:e config.h.out ~
+	:e config.h.out
 
 Now press <Enter> and this command will be executed.  The command line window
 will close.
-   The <Enter> command will execute the line under the cursor.  It doesn't
+
+The <Enter> command will execute the line under the cursor.  It doesn't
 matter whether Vim is in Insert mode or in Normal mode.
-   Changes in the command line window are lost.  They do not result in the
+
+Changes in the command line window are lost.  They do not result in the
 history to be changed.  Except that the command you execute will be added to
 the end of the history, like with all executed commands.
 
 The command line window is very useful when you want to have overview of the
 history, lookup a similar command, change it a bit and execute it.  A search
 command can be used to find something.
-   In the previous example the "?config" search command could have been used
+
+In the previous example the "?config" search command could have been used
 to find the previous command that contains "config".  It's a bit strange,
 because you are using a command line to search in the command line window.
 While typing that search command you can't open another command line window,

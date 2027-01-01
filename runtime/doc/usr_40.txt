@@ -12,13 +12,9 @@ Vim is an extensible editor.  You can take a sequence of commands you use
 often and turn it into a new command.  Or redefine an existing command.
 Autocommands make it possible to execute commands automatically.
 
-|40.1|	Key mapping
-|40.2|	Defining command-line commands
-|40.3|	Autocommands
-
-     Next chapter: |usr_41.txt|  Write a Vim script
- Previous chapter: |usr_32.txt|  The undo tree
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_41.txt|  Write a Vim script
+- Previous chapter: |usr_32.txt|  The undo tree
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *40.1*	Key mapping
@@ -26,7 +22,8 @@ Table of contents: |usr_toc.txt|
 A simple mapping was explained in section |05.3|.  The principle is that one
 sequence of key strokes is translated into another sequence of key strokes.
 This is a simple, yet powerful mechanism.
-   The simplest form is that one key is mapped to a sequence of keys.  Since
+
+The simplest form is that one key is mapped to a sequence of keys.  Since
 the function keys, except <F1>, have no predefined meaning in Vim, these are
 good choices to map.  Example: >
 
@@ -35,20 +32,24 @@ good choices to map.  Example: >
 This shows how three modes are used.  After going to the last line with "G",
 the "o" command opens a new line and starts Insert mode.  The text "Date: " is
 inserted and <Esc> takes you out of insert mode.
-   Notice the use of special keys inside <>.  This is called angle bracket
+
+Notice the use of special keys inside <>.  This is called angle bracket
 notation.  You type these as separate characters, not by pressing the key
 itself.  This makes the mappings better readable and you can copy and paste
 the text without problems.
-   The ":" character takes Vim to the command line.  The ":read !date" command
+
+The ":" character takes Vim to the command line.  The ":read !date" command
 reads the output from the "date" command and appends it below the current
 line.  The <CR> is required to execute the ":read" command.
-   At this point of execution the text looks like this:
 
-	Date:  ~
-	Fri Jun 15 12:54:34 CEST 2001 ~
+At this point of execution the text looks like this: >
+
+	Date:
+	Fri Jun 15 12:54:34 CEST 2001
 
 Now "kJ" moves the cursor up and joins the lines together.
-   To decide which key or keys you use for mapping, see |map-which-keys|.
+
+To decide which key or keys you use for mapping, see |map-which-keys|.
 
 
 MAPPING AND MODES
@@ -62,12 +63,14 @@ You can use it to insert a date below the cursor: >
 It looks a lot like the mapping for <F2> in Normal mode, only the start is
 different.  The <F2> mapping for Normal mode is still there.  Thus you can map
 the same key differently for each mode.
-   Notice that, although this mapping starts in Insert mode, it ends in Normal
+
+Notice that, although this mapping starts in Insert mode, it ends in Normal
 mode.  If you want it to continue in Insert mode, append an "a" to the
 mapping.
 
 Here is an overview of map commands and in which mode they work:
 
+	Command		Modes ~
 	:map		Normal, Visual and Operator-pending
 	:vmap		Visual
 	:nmap		Normal
@@ -108,7 +111,8 @@ look like this: >
 The first column of the list shows in which mode the mapping is effective.
 This is "n" for Normal mode, "i" for Insert mode, etc.  A blank is used for a
 mapping defined with ":map", thus effective in both Normal and Visual mode.
-   One useful purpose of listing the mapping is to check if special keys in <>
+
+One useful purpose of listing the mapping is to check if special keys in <>
 form have been recognized (this only works when color is supported).  For
 example, when <Esc> is displayed in color, it stands for the escape character.
 When it has the same color as the other text, it is five characters.
@@ -140,13 +144,15 @@ that you can still go to Ex mode: >
 What happens now is that when you type "gQ" it is mapped to "Q".  So far so
 good.  But then "Q" is mapped to "gq", thus typing "gQ" results in "gq", and
 you don't get to Ex mode at all.
-   To avoid keys to be mapped again, use the ":noremap" command: >
+
+To avoid keys to be mapped again, use the ":noremap" command: >
 
 	:noremap gQ Q
 
 Now Vim knows that the "Q" is not to be inspected for mappings that apply to
 it.  There is a similar command for every mode:
 
+	Command		Modes ~
 	:noremap	Normal, Visual and Operator-pending
 	:vnoremap	Visual
 	:nnoremap	Normal
@@ -160,7 +166,8 @@ RECURSIVE MAPPING
 
 When a mapping triggers itself, it will run forever.  This can be used to
 repeat an action an unlimited number of times.
-   For example, you have a list of files that contain a version number in the
+
+For example, you have a list of files that contain a version number in the
 first line.  You edit these files with `vim *.txt`.  You are now editing the
 first file.  Define this mapping: >
 
@@ -170,11 +177,13 @@ Now you type ",,".  This triggers the mapping.  It replaces "5.1" with "5.2"
 in the first line.  Then it does a ":wnext" to write the file and edit the
 next one.  The mapping ends in ",,".  This triggers the same mapping again,
 thus doing the substitution, etc.
-   This continues until there is an error.  In this case it could be a file
+
+This continues until there is an error.  In this case it could be a file
 where the substitute command doesn't find a match for "5.1".  You can then
 make a change to insert "5.1" and continue by typing ",," again.  Or the
 ":wnext" fails, because you are in the last file in the list.
-   When a mapping runs into an error halfway, the rest of the mapping is
+
+When a mapping runs into an error halfway, the rest of the mapping is
 discarded.  CTRL-C interrupts the mapping.
 
 
@@ -183,6 +192,7 @@ DELETE A MAPPING
 To remove a mapping use the ":unmap" command.  Again, the mode the unmapping
 applies to depends on the command used:
 
+	Command		Modes ~
 	:unmap		Normal, Visual and Operator-pending
 	:vunmap		Visual
 	:nunmap		Normal
@@ -240,13 +250,15 @@ Abbreviations are a lot like Insert mode mappings.  The arguments are handled
 in the same way.  The main difference is the way they are triggered.  An
 abbreviation is triggered by typing a non-word character after the word.  A
 mapping is triggered when typing the last character.
-   Another difference is that the characters you type for an abbreviation are
+
+Another difference is that the characters you type for an abbreviation are
 inserted in the text while you type them.  When the abbreviation is triggered
 these characters are deleted and replaced by what the abbreviation produces.
 When typing the characters for a mapping, nothing is inserted until you type
 the last character that triggers it.  If the 'showcmd' option is set, the
 typed characters are displayed in the last line of the Vim window.
-   An exception is when a mapping is ambiguous.  Suppose you have done two
+
+An exception is when a mapping is ambiguous.  Suppose you have done two
 mappings: >
 
 	:imap aa foo
@@ -283,7 +295,8 @@ There must be no space after <Nop>.
 
 The Vim editor enables you to define your own commands.  You execute these
 commands just like any other Command-line mode command.
-   To define a command, use the ":command" command, as follows: >
+
+To define a command, use the ":command" command, as follows: >
 
 	:command DeleteFirst 1delete
 
@@ -316,6 +329,7 @@ follows: >
 However, because zero arguments is the default, you do not need to add
 "-nargs=0".  The other values of -nargs are as follows:
 
+	Option		Meaning ~
 	-nargs=0	No arguments
 	-nargs=1	One argument
 	-nargs=*	Any number of arguments
@@ -365,6 +379,7 @@ Some commands take a range as their argument.  To tell Vim that you are
 defining such a command, you need to specify a -range option.  The values for
 this option are as follows:
 
+	Option		Meaning ~
 	-range		Range is allowed; default is the current line.
 	-range=%	Range is allowed; default is the whole file.
 	-range={count}	Range is allowed; the last number in it is used as a
@@ -382,6 +397,7 @@ OTHER OPTIONS
 
 Some of the other options and keywords are as follows:
 
+	Option			Meaning ~
 	-count={number}		The command can take a count whose default is
 				{number}.  The resulting count can be used
 				through the <count> keyword.
@@ -430,7 +446,8 @@ An autocommand is a command that is executed automatically in response to some
 event, such as a file being read or written or a buffer change.  Through the
 use of autocommands you can train Vim to edit compressed files, for example.
 That is used in the |gzip| plugin.
-   Autocommands are very powerful.  Use them with care and they will help you
+
+Autocommands are very powerful.  Use them with care and they will help you
 avoid typing many commands.  Use them carelessly and they will cause a lot of
 trouble.
 
@@ -450,17 +467,20 @@ to a file.  This will make that happen: >
 "BufWritePre" is the event for which this autocommand is triggered: Just
 before (pre) writing a buffer to a file.  The "*" is a pattern to match with
 the file name.  In this case it matches all files.
-   With this command enabled, when you do a ":write", Vim checks for any
+
+With this command enabled, when you do a ":write", Vim checks for any
 matching BufWritePre autocommands and executes them, and then it
 performs the ":write".
-   The general form of the :autocmd command is as follows: >
+
+The general form of the :autocmd command is as follows: >
 
 	:autocmd [group] {events} {file-pattern} [++nested] {command}
 
 The [group] name is optional.  It is used in managing and calling the commands
 (more on this later).  The {events} parameter is a list of events (comma
 separated) that trigger the command.
-   {file-pattern} is a filename, usually with wildcards.  For example, using
+
+{file-pattern} is a filename, usually with wildcards.  For example, using
 "*.txt" makes the autocommand be used for all files whose name end in ".txt".
 The optional [++nested] flag allows for nesting of autocommands (see below),
 and finally, {command} is the command to be executed.
@@ -504,9 +524,11 @@ PATTERNS
 
 The {file-pattern} argument can actually be a comma-separated list of file
 patterns.  For example: `*.c,*.h` matches files ending in ".c" and ".h".
-   The usual file wildcards can be used.  Here is a summary of the most often
+
+The usual file wildcards can be used.  Here is a summary of the most often
 used ones:
 
+	Pattern		Meaning ~
 	*		Match any character any number of times
 	?		Match any character once
 	[abc]		Match the character a, b or c
@@ -517,7 +539,8 @@ When the pattern includes a slash (/) Vim will compare directory names.
 Without the slash only the last part of a file name is used.  For example,
 "*.txt" matches "/home/biep/readme.txt".  The pattern "/home/biep/*" would
 also match it.  But "home/foo/*.txt" wouldn't.
-   When including a slash, Vim matches the pattern against both the full path
+
+When including a slash, Vim matches the pattern against both the full path
 of the file ("/home/biep/readme.txt") and the relative path (e.g.,
 "biep/readme.txt").
 
@@ -566,7 +589,8 @@ GROUPS
 The {group} item, used when defining an autocommand, groups related
 autocommands together.  This can be used to delete all the autocommands in a
 certain group, for example.
-   When defining several autocommands for a certain group, use the ":augroup"
+
+When defining several autocommands for a certain group, use the ":augroup"
 command.  For example, let's define autocommands for C programs: >
 
 	:augroup cprograms
@@ -626,12 +650,14 @@ Example: >
 
 This will make the cursor jump to the last line of `*.log` files when you start
 to edit it.
-   Using the ":normal" command is a bit tricky.  First of all, make sure its
+
+Using the ":normal" command is a bit tricky.  First of all, make sure its
 argument is a complete command, including all the arguments.  When you use "i"
 to go to Insert mode, there must also be a <Esc> to leave Insert mode again.
 If you use a "/" to start a search pattern, there must be a <CR> to execute
 it.
-   The ":normal" command uses all the text after it as commands.  Thus there
+
+The ":normal" command uses all the text after it as commands.  Thus there
 can be no | and another command following.  To work around this, put the
 ":normal" command inside an ":execute" command.  This also makes it possible
 to pass unprintable characters in a convenient way.  Example: >

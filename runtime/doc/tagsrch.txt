@@ -115,14 +115,15 @@ CTRL-T							*CTRL-T*
 			Jump to [count] older entry in tag stack (default 1).
 			See |tag-!| for [!].
 
-:[count]ta[g][!]	Jump to [count] newer entry in tag stack (default 1).
+:[count]ta[g][!]
+			Jump to [count] newer entry in tag stack (default 1).
 			See |tag-!| for [!].
 
 :tags							*:tags*
 			Show the contents of the tag stack.  The active
 			entry is marked with a '>'.
 
-The output of ":tags" looks like this:
+The output of ":tags" looks like this: >
 
    # TO tag      FROM line  in file/text
    1  1 main		 1  harddisk2:text/vim/test
@@ -156,7 +157,7 @@ You can jump to previously used tags with several commands.  Some examples:
 	":0tag"			to last used tag
 
 The most obvious way to use this is while browsing through the call graph of
-a program.  Consider the following call graph:
+a program.  Consider the following call graph: >
 
 	main  --->  FuncA  --->  FuncC
 	      --->  FuncB
@@ -172,7 +173,7 @@ entries), the oldest entry is deleted and the older entries shift one
 position up (their index number is decremented by one).  If the last used
 entry was not at the bottom, the entries below the last used one are
 deleted.  This means that an old branch in the call graph is lost.  After the
-commands explained above the tag stack will look like this:
+commands explained above the tag stack will look like this: >
 
    # TO tag	FROM line  in file/text
    1  1 main		1  harddisk2:text/vim/test
@@ -460,7 +461,7 @@ no	yes	no	on		off		fail
 Note that Vim forbids some commands, for security reasons.  This works like
 using the 'secure' option for exrc/vimrc files in the current directory.  See
 |trojan-horse| and |sandbox|.
-When the {tagaddress} changes a buffer, you will get a warning message:
+When the {tagaddress} changes a buffer, you will get a warning message: >
 	"WARNING: tag command changed a buffer!!!"
 In a future version changing the buffer will be impossible.  All this for
 security reasons: Somebody might hide a nasty command in the tags file, which
@@ -479,6 +480,7 @@ file "tags".  It can also be used to access a common tags file.
 The next file in the list is not used when:
 - A matching static tag for the current buffer has been found.
 - A matching global tag has been found.
+
 This also depends on whether case is ignored.  Case is ignored when:
 - 'tagcase' is "followic" and 'ignorecase' is set
 - 'tagcase' is "ignore"
@@ -486,6 +488,7 @@ This also depends on whether case is ignored.  Case is ignored when:
   characters.
 - 'tagcase' is "followscs" and 'smartcase' is set and the pattern only
   contains lower case characters.
+
 If case is not ignored, and the tags file only has a match without matching
 case, the next tags file is searched for a match with matching case.  If no
 tag with matching case is found, the first match without matching case is
@@ -536,19 +539,17 @@ will contain a tag for each function.  Some versions of "ctags" will also make
 a tag for each "#defined" macro, typedefs, enums, etc.
 
 Some programs that generate tags files:
-ctags			As found on most Unix systems.  Only supports C.  Only
-			does the basic work.
-universal ctags		A maintained version of ctags based on exuberant
-			ctags.  See https://ctags.io.
-							*Exuberant_ctags*
-exuberant ctags		Works for C, C++, Java, Fortran, Eiffel and others.
-			See https://ctags.sourceforge.net. No new version
-			since 2009.
-|:helptags|		For Vim's |help| files
-ptags.py		For Python, in Python.  Found in your Python source
-			directory at Tools/scripts/ptags.py.
-ptags			For Perl, in Perl.  It can be found at
-			https://metacpan.org/pod/Vim::Tag
+- `ctags`: As found on most Unix systems.  Only supports C.  Only does the
+  basic work.
+- `universal ctags`: A maintained version of ctags based on exuberant ctags.
+  See https://ctags.io.
+- `exuberant ctags`: Works for C, C++, Java, Fortran, Eiffel and others.  See
+  https://ctags.sourceforge.net. No new version since 2009. *Exuberant_ctags*
+- |:helptags|: For Vim's |help| files
+- `ptags.py`: For Python, in Python.  Found in your Python source directory at
+  Tools/scripts/ptags.py.
+- `ptags`: For Perl, in Perl.  It can be found at
+  https://metacpan.org/pod/Vim::Tag
 
 
 The lines in the tags file must have one of these two formats:
@@ -570,54 +571,53 @@ fields at the end of each line.  It is backwards compatible with Vi.  It is
 only supported by new versions of ctags (such as Universal ctags or Exuberant
 ctags).
 
-{tagname}	The identifier.  Normally the name of a function, but it can
-		be any identifier.  It cannot contain a <Tab>.
-{TAB}		One <Tab> character.  Note: previous versions allowed any
-		white space here.  This has been abandoned to allow spaces in
-		{tagfile}.
-{tagfile}	The file that contains the definition of {tagname}.  It can
-		have an absolute or relative path.  It may contain environment
-		variables and wildcards (although the use of wildcards is
-		doubtful).  It cannot contain a <Tab>.
-{tagaddress}	The Ex command that positions the cursor on the tag.  It can
-		be any Ex command, although restrictions apply (see
-		|tag-security|).  Posix only allows line numbers and search
-		commands, which are mostly used.
-{term}		;" The two characters semicolon and double quote.  This is
-		interpreted by Vi as the start of a comment, which makes the
-		following be ignored.  This is for backwards compatibility
-		with Vi, it ignores the following fields.  Example: >
-			APP	file	/^static int APP;$/;"	v
-<		When {tagaddress} is not a line number or search pattern, then
-		{term} must be `|;"`.  Here the bar ends the command (excluding
-		the bar) and `;"` is used to have Vi ignore the rest of the
-		line.  Example: >
-			APP	file.c	call cursor(3, 4)|;"	v
+- {tagname}: The identifier.  Normally the name of a function, but it can be
+  any identifier.  It cannot contain a <Tab>.
 
-{field} ..	A list of optional fields.  Each field has the form:
+- {TAB}: One <Tab> character.  Note: previous versions allowed any white space
+  here.  This has been abandoned to allow spaces in {tagfile}.
 
-			<Tab>{fieldname}:{value}
+- {tagfile}: The file that contains the definition of {tagname}.  It can have
+  an absolute or relative path.  It may contain environment variables and
+  wildcards (although the use of wildcards is doubtful).  It cannot contain a
+  <Tab>.
 
-		The {fieldname} identifies the field, and can only contain
-		alphabetical characters [a-zA-Z].
-		The {value} is any string, but cannot contain a <Tab>.
-		These characters are special:
-			"\t" stands for a <Tab>
-			"\r" stands for a <CR>
-			"\n" stands for a <NL>
-			"\\" stands for a single '\' character
+- {tagaddress}: The Ex command that positions the cursor on the tag.  It can
+  be any Ex command, although restrictions apply (see |tag-security|).  Posix
+  only allows line numbers and search commands, which are mostly used.
 
-		There is one field that doesn't have a ':'.  This is the kind
-		of the tag.  It is handled like it was preceded with "kind:".
-		In the above example, this was "kind:v" (typically variable).
-		See the documentation of ctags for the kinds it produces, with
-		ctags you can use `ctags --list-kinds` .
+- {term}: ;" The two characters semicolon and double quote.  This is
+  interpreted by Vi as the start of a comment, which makes the following be
+  ignored.  This is for backwards compatibility with Vi, it ignores the
+  following fields.  Example: >
+		APP	file	/^static int APP;$/;"	v
+< When {tagaddress} is not a line number or search pattern, then {term} must
+  be `|;"`.  Here the bar ends the command (excluding the bar) and `;"` is
+  used to have Vi ignore the rest of the line.  Example: >
+		APP	file.c	call cursor(3, 4)|;"	v
 
-		The only other field currently recognized by Vim is "file:"
-		(with an empty value).  It is used for a static tag.
+- {field} ..: A list of optional fields.  Each field has the form:
+
+	  <Tab>{fieldname}:{value}
+
+  The {fieldname} identifies the field, and can only contain alphabetical
+  characters [a-zA-Z].  The {value} is any string, but cannot contain a <Tab>.
+  These characters are special:
+  - "\t" stands for a <Tab>
+  - "\r" stands for a <CR>
+  - "\n" stands for a <NL>
+  - "\\" stands for a single '\' character
+
+  There is one field that doesn't have a ':'.  This is the kind of the tag.
+  It is handled like it was preceded with "kind:".  In the above example, this
+  was "kind:v" (typically variable).  See the documentation of ctags for the
+  kinds it produces, with ctags you can use `ctags --list-kinds` .
+
+  The only other field currently recognized by Vim is "file:" (with an empty
+  value).  It is used for a static tag.
 
 
-The first lines in the tags file can contain lines that start with
+The first lines in the tags file can contain lines that start with >
 	!_TAG_
 These are sorted to the first lines, only rare tags that start with "!" can
 sort to before them.  Vim recognizes two items.  The first one is the line
@@ -670,7 +670,7 @@ If the command is a normal search command (it starts and ends with "/" or
 
 
 							*tag-old-static*
-Until March 2019 (patch 8.1.1092) an outdated format was supported:
+Until March 2019 (patch 8.1.1092) an outdated format was supported: >
     {tagfile}:{tagname} {TAB} {tagfile} {TAB} {tagaddress}
 
 This format is for a static tag only.  It is obsolete now, replaced by
@@ -876,29 +876,32 @@ CTRL-W d					*CTRL-W_d*
 :checkp[ath]						*:checkp* *:checkpath*
 			List all the included files that could not be found.
 
-:checkp[ath]!		List all the included files.
+:checkp[ath]!
+			List all the included files.
 
 								*:search-args*
 Common arguments for the commands above:
-[!]	When included, find matches in lines that are recognized as comments.
-	When excluded, a match is ignored when the line is recognized as a
-	comment (according to 'comments'), or the match is in a C comment
-	(after "//" or inside `/* */`).  Note that a match may be missed if a
-	line is recognized as a comment, but the comment ends halfway the
-	line.  And if the line is a comment, but it is not recognized
-	(according to 'comments') a match may be found in it anyway.  Example: >
-		/* comment
-		   foobar */
-<	A match for "foobar" is found, because this line is not recognized as
-	a comment (even though syntax highlighting does recognize it).
-	Note: Since a macro definition mostly doesn't look like a comment, the
-	[!] makes no difference for ":dlist", ":dsearch" and ":djump".
-[/]	A pattern can be surrounded by "/".  Without "/" only whole words are
-	matched, using the pattern "\<pattern\>".  Only after the second "/" a
-	next command can be appended with "|".  Example: >
-	:isearch /string/ | echo "the last one"
-<	For a ":djump", ":dsplit", ":dlist" and ":dsearch" command the pattern
-	is used as a literal string, not as a search pattern.
+
+- `[!]`: When included, find matches in lines that are recognized as comments.
+  When excluded, a match is ignored when the line is recognized as a comment
+  (according to 'comments'), or the match is in a C comment (after "//" or
+  inside `/* */`).  Note that a match may be missed if a line is recognized as
+  a comment, but the comment ends halfway the line.  And if the line is a
+  comment, but it is not recognized (according to 'comments') a match may be
+  found in it anyway.  Example: >
+      /* comment
+	 foobar */
+< A match for "foobar" is found, because this line is not recognized as a
+  comment (even though syntax highlighting does recognize it).  Note: Since a
+  macro definition mostly doesn't look like a comment, the [!] makes no
+  difference for ":dlist", ":dsearch" and ":djump".
+
+- `[/]`: A pattern can be surrounded by "/".  Without "/" only whole words are
+  matched, using the pattern "\<pattern\>".  Only after the second "/" a next
+  command can be appended with "|".  Example: >
+      :isearch /string/ | echo "the last one"
+< For a ":djump", ":dsplit", ":dlist" and ":dsearch" command the pattern is
+  used as a literal string, not as a search pattern.
 
 ==============================================================================
 7. Using 'tagfunc'						*tag-function*
@@ -909,27 +912,29 @@ tags used for commands like |:tag|, |:tselect|, Normal mode tag commands like
 
 The function used for generating the taglist is specified by setting the
 'tagfunc' option.  The function will be called with three arguments:
-   pattern	The tag identifier or pattern used during the tag search.
-   flags	String containing flags to control the function behavior.
-   info		Dict containing the following entries:
-		    buf_ffname	  Full filename which can be used for priority.
-		    user_data	  Custom data String, if stored in the tag
-				  stack previously by tagfunc.
+- `pattern`: The tag identifier or pattern used during the tag search.
+- `flags`: String containing flags to control the function behavior.
+- `info`: Dict containing the following entries:
+  - `buf_ffname`: Full filename which can be used for priority.
+  - `user_data`: Custom data String, if stored in the tag stack previously by
+    tagfunc.
 
 Note that "a:" needs to be prepended to the argument name when using it.
 
 Currently up to three flags may be passed to the tag function:
-  'c'		The function was invoked by a normal command being processed
-	        (mnemonic: the tag function may use the context around the
-		cursor to perform a better job of generating the tag list.)
-  'i'		In Insert mode, the user was completing a tag (with
-		|i_CTRL-X_CTRL-]| or 'complete' contains "`t`" or "`]`").
-  'r'		The first argument to tagfunc should be interpreted as a
-		|pattern| (see |tag-regexp|), such as when using: >
-		  :tag /pat
-<		It is also given when completing in insert mode.
-		If this flag is not present, the argument is usually taken
-		literally as the full tag name.
+
+  - 'c': The function was invoked by a normal command being processed
+    (mnemonic: the tag function may use the context around the cursor to
+    perform a better job of generating the tag list.)
+
+  - 'i': In Insert mode, the user was completing a tag (with |i_CTRL-X_CTRL-]|
+    or 'complete' contains "`t`" or "`]`").
+
+  - 'r': The first argument to tagfunc should be interpreted as a |pattern|
+    (see |tag-regexp|), such as when using: >
+	:tag /pat
+<   It is also given when completing in insert mode.  If this flag is not
+    present, the argument is usually taken literally as the full tag name.
 
 Note that when 'tagfunc' is set, the priority of the tags described in
 |tag-priority| does not apply.  Instead, the priority is exactly as the
@@ -937,22 +942,21 @@ ordering of the elements in the list returned by the function.
 								*E987*
 The function should return a |List| of |Dict| entries.  Each Dict must at least
 include the following entries and each value must be a string:
-	name		Name of the tag.
-	filename	Name of the file where the tag is defined.  It is
-			either relative to the current directory or a full
-			path.
-	cmd		Ex command used to locate the tag in the file.  This
-			can be a line number, a search pattern or any other
-			Ex command, like in a tags file (see
-			|tags-file-format|).  A search pattern must start and
-			end with "/" or "?".  An invalid value results in
-			|E987|.
+	- `name`: Name of the tag.
+	- `filename`: Name of the file where the tag is defined.  It is either
+	  relative to the current directory or a full path.
+	- `cmd`: Ex command used to locate the tag in the file.  This can be a
+	  line number, a search pattern or any other Ex command, like in a
+	  tags file (see |tags-file-format|).  A search pattern must start and
+	  end with "/" or "?".  An invalid value results in |E987|.
+
 Note that the format is similar to that of |taglist()|, which makes it possible
 to use its output to generate the result.
+
 The following fields are optional:
-	kind		Type of the tag.
-	user_data	String of custom data stored in the tag stack which
-			can be used to disambiguate tags between operations.
+	- `kind`: Type of the tag.
+	- `user_data`: String of custom data stored in the tag stack which can
+	  be used to disambiguate tags between operations.
 
 If the function returns |v:null| instead of a List, a standard tag lookup will
 be performed instead.

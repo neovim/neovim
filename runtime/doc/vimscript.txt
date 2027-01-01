@@ -21,7 +21,8 @@ For writing a Vim script, see chapter 41 of the user manual |usr_41.txt|.
 			Runs |Ex-command|s or Lua code (".lua" files) from
 			{file}. Triggers the |SourcePre| autocommand.
 
-:[range]so[urce]	Read Ex commands or Lua code from the [range] of lines
+:[range]so[urce]
+			Read Ex commands or Lua code from the [range] of lines
 			in the current buffer.  When [range] is omitted read
 			all lines.  The buffer is treated as Lua code if its
 			'filetype' is "lua" or its filename ends with ".lua".
@@ -338,6 +339,7 @@ after the backslash.  Example: >
 		\ ]
 
 Rationale:
+
 	Most programs work with a trailing backslash to indicate line
 	continuation.  Using this in Vim would cause incompatibility with Vi.
 	For example for this Vi mapping: >
@@ -424,43 +426,41 @@ the function in another Vim, search for the start of the function and do
 "99j".  Replace "99" with the line number.
 
 Additionally, these commands can be used:
-							*>cont*
-	cont		Continue execution until the next breakpoint is hit.
-							*>quit*
-	quit		Abort execution.  This is like using CTRL-C, some
+	cont						*>cont*
+			Continue execution until the next breakpoint is hit.
+	quit						*>quit*
+			Abort execution.  This is like using CTRL-C, some
 			things might still be executed, doesn't abort
 			everything.  Still stops at the next breakpoint.
-							*>next*
-	next		Execute the command and come back to debug mode when
+	next						*>next*
+			Execute the command and come back to debug mode when
 			it's finished.  This steps over user function calls
 			and sourced files.
-							*>step*
-	step		Execute the command and come back to debug mode for
+	step						*>step*
+			Execute the command and come back to debug mode for
 			the next command.  This steps into called user
 			functions and sourced files.
-							*>interrupt*
-	interrupt	This is like using CTRL-C, but unlike ">quit" comes
+	interrupt					*>interrupt*
+			This is like using CTRL-C, but unlike ">quit" comes
 			back to debug mode for the next command that is
 			executed.  Useful for testing |:finally| and |:catch|
 			on interrupt exceptions.
-							*>finish*
-	finish		Finish the current script or user function and come
+	finish						*>finish*
+			Finish the current script or user function and come
 			back to debug mode for the command after the one that
 			sourced or called it.
-							*>bt*
-							*>backtrace*
-							*>where*
-	backtrace	Show the call stacktrace for current debugging
+	backtrace						*>backtrace*
+	bt							*>bt*
+	where							*>where*
+			Show the call stacktrace for current debugging
 			session.
-	bt
-	where
-							*>frame*
-	frame N		Goes to N backtrace level. + and - signs make movement
+	frame N						*>frame*
+			Goes to N backtrace level. + and - signs make movement
 			relative.  E.g., ":frame +3" goes three frames up.
-							*>up*
-	up		Goes one level up from call stacktrace.
-							*>down*
-	down		Goes one level down from call stacktrace.
+	up						*>up*
+			Goes one level up from call stacktrace.
+	down						*>down*
+			Goes one level down from call stacktrace.
 
 About the additional commands in debug mode:
 - There is no command-line completion for them, you get the completion for the
@@ -488,8 +488,8 @@ no way to see the command at the current line yet.
 
 
 DEFINING BREAKPOINTS
-							*:breaka* *:breakadd*
-:breaka[dd] func [lnum] {name}
+
+:breaka[dd] func [lnum] {name}				*:breaka* *:breakadd*
 		Set a breakpoint in a function.  Example: >
 			:breakadd func Explore
 <		Doesn't check for a valid function name, thus the breakpoint
@@ -552,8 +552,8 @@ breakpoints.
 
 
 DELETING BREAKPOINTS
-						*:breakd* *:breakdel* *E161*
-:breakd[el] {nr}
+
+:breakd[el] {nr}				*:breakd* *:breakdel* *E161*
 		Delete breakpoint {nr}.  Use |:breaklist| to see the number of
 		each breakpoint.
 
@@ -576,8 +576,8 @@ command.  "explorer", "*explorer.vim" and "*explorer*" are different.
 
 
 LISTING BREAKPOINTS
-							*:breakl* *:breaklist*
-:breakl[ist]
+
+:breakl[ist]						*:breakl* *:breaklist*
 		List all breakpoints.
 
 
@@ -663,8 +663,8 @@ function: >
 	profile start /tmp/vimprofile
 	profile func MyFunc
 
-Here is an example of the output, with line
-numbers prepended for the explanation: >
+Here is an example of the output, with line numbers prepended for the
+explanation: >
   1 FUNCTION  Test2()
   2 Called 1 time
   3 Total time:   0.155251

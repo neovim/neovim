@@ -20,11 +20,14 @@ The ":messages" command can be used to view previously given messages.  This
 is especially useful when messages have been overwritten or truncated.  This
 depends on the 'shortmess' option.
 
-	:mes[sages]		Show all messages.
+	:mes[sages]
+				Show all messages.
 
-	:{count}mes[sages]	Show the {count} most recent messages.
+	:{count}mes[sages]
+				Show the {count} most recent messages.
 
-	:mes[sages] clear	Clear all messages.
+	:mes[sages] clear
+				Clear all messages.
 
 	:{count}mes[sages] clear
 				Clear messages, keeping only the {count} most
@@ -619,19 +622,15 @@ Also see the |FileChangedShell| autocommand.
 
 You will be given a dialog with the following options:
 
-"OK":		Dismiss the warning and continue editing.  No changes are
-		loaded, the buffer remains as it is.
-
-"Load File":	Reload the file from disk, replacing the current buffer
-		contents.  Any changes you made in Vim that haven't been saved
-		will be lost.
-
-"Load File and Options":
-		Reload the file from disk and, in addition, apply relevant
-		file settings, such as indentation, syntax highlighting, text
-		width, and other filetype-specific options.  This ensures the
-		buffer matches the file's intended configuration according to
-		your current settings and autocommands.
+- "OK": Dismiss the warning and continue editing.  No changes are loaded, the
+  buffer remains as it is.
+- "Load File": Reload the file from disk, replacing the current buffer
+  contents.  Any changes you made in Vim that haven't been saved will be lost.
+- "Load File and Options": Reload the file from disk and, in addition, apply
+  relevant file settings, such as indentation, syntax highlighting, text
+  width, and other filetype-specific options.  This ensures the buffer matches
+  the file's intended configuration according to your current settings and
+  autocommands.
 
 There is one situation where you get this message even though there is nothing
 wrong: If you save a file in Windows on the day the daylight saving time
@@ -886,16 +885,15 @@ any other typed key to dismiss it.
      u						up a page (half a screen)
      b or <PageUp> or CTRL-B			back a screen
      g						back to the start
-
      q, <Esc> or CTRL-C				stop the listing
      :						stop the listing and enter a
 						command-line
-    <C-Y>					yank (copy) a modeless
+     <C-Y>					yank (copy) a modeless
 						selection to the clipboard
 						("* and "+ registers)
-    {menu-entry}				what the menu is defined to
+     {menu-entry}				what the menu is defined to
 						in Cmdline-mode.
-    <LeftMouse>					next page*
+     <LeftMouse>				next page*
 
 
 ==============================================================================

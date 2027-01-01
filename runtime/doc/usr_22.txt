@@ -13,14 +13,9 @@ ways to browse the directory tree.  There are commands to jump to a file that
 is mentioned in another.  And Vim remembers which files have been edited
 before.
 
-|22.1|	The file browser
-|22.2|	The current directory
-|22.3|	Finding a file
-|22.4|	The buffer list
-
-     Next chapter: |usr_23.txt|  Editing other files
- Previous chapter: |usr_21.txt|  Go away and come back
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_23.txt|  Editing other files
+- Previous chapter: |usr_21.txt|  Go away and come back
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *22.1*	The file browser
@@ -125,9 +120,11 @@ the other window.  This is called a local directory. >
 So long as no `:lcd` command has been used, all windows share the same current
 directory.  Doing a `:cd` command in one window will also change the current
 directory of the other window.
-   For a window where `:lcd` has been used a different current directory is
+
+For a window where `:lcd` has been used a different current directory is
 remembered.  Using `:cd` or `:lcd` in other windows will not change it.
-   When using a `:cd` command in a window that uses a different current
+
+When using a `:cd` command in a window that uses a different current
 directory, it will go back to using the shared directory.
 
 
@@ -147,9 +144,9 @@ page, it will also change the current tabpage working directory.
 ==============================================================================
 *22.3*	Finding a file
 
-You are editing a C program that contains this line:
+You are editing a C program that contains this line: >
 
-	#include "inits.h" ~
+	#include "inits.h"
 
 You want to see what is in that "inits.h" file.  Move the cursor on the name
 of the file and type: >
@@ -157,10 +154,12 @@ of the file and type: >
 	gf
 
 Vim will find the file and edit it.
-   What if the file is not in the current directory?  Vim will use the 'path'
+
+What if the file is not in the current directory?  Vim will use the 'path'
 option to find the file.  This option is a list of directory names where to
 look for your file.
-   Suppose you have your include files located in "c:/prog/include".  This
+
+Suppose you have your include files located in "c:/prog/include".  This
 command will add it to the 'path' option: >
 
 	:set path+=c:/prog/include
@@ -174,13 +173,15 @@ file is?  Then you can specify a relative path name.  This starts with a dot:
 This tells Vim to look in the directory "proto", below the directory where the
 file in which you use "gf" is.  Thus using "gf" on "inits.h" will make Vim
 look for "proto/inits.h", starting in the directory of the file.
-   Without the "./", thus "proto", Vim would look in the "proto" directory
+
+Without the "./", thus "proto", Vim would look in the "proto" directory
 below the current directory.  And the current directory might not be where the
 file that you are editing is located.
 
 The 'path' option allows specifying the directories where to search for files
 in many more ways.  See the help on the 'path' option.
-   The 'isfname' option is used to decide which characters are included in the
+
+The 'isfname' option is used to decide which characters are included in the
 file name, and which ones are not (e.g., the " character in the example
 above).
 
@@ -225,10 +226,12 @@ solution for you: >
 The buffer "one.txt" disappears from the screen, but Vim still knows that you
 are editing this buffer, so it keeps the modified text.  This is called a
 hidden buffer: The buffer contains text, but you can't see it.
-   The argument of ":hide" is another command.  ":hide" makes that command
+
+The argument of ":hide" is another command.  ":hide" makes that command
 behave as if the 'hidden' option was set.  You could also set this option
 yourself.  The effect is that when any buffer is abandoned, it becomes hidden.
-   Be careful!  When you have hidden buffers with changes, don't exit Vim
+
+Be careful!  When you have hidden buffers with changes, don't exit Vim
 without making sure you have saved all the buffers.
 
 
@@ -238,6 +241,7 @@ When a buffer has been used once, Vim remembers some information about it.
 When it is not displayed in a window and it is not hidden, it is still in the
 buffer list.  This is called an inactive buffer.  Overview:
 
+	State		Meaning ~
 	Active		Appears in a window, text loaded.
 	Hidden		Not in a window, text loaded.
 	Inactive	Not in a window, no text loaded.
@@ -265,10 +269,13 @@ The output could look like this: >
 <
 The first column contains the buffer number.  You can use this to edit the
 buffer without having to type the name, see below.
-   After the buffer number come the flags.  Then the name of the file
-and the line number where the cursor was the last time.
-   The flags that can appear are these (from left to right):
 
+After the buffer number come the flags.  Then the name of the file
+and the line number where the cursor was the last time.
+
+The flags that can appear are these (from left to right):
+
+	Flag	Meaning ~
 	u	Buffer is unlisted |unlisted-buffer|.
 	 %	Current buffer.
 	 #	Alternate buffer.
@@ -293,7 +300,8 @@ use the name, or part of it, instead: >
 
 Vim will find the best match for the name you type.  If there is only one
 buffer that matches the name, it will be used.  In this case "help.txt".
-   To open a buffer in a new window: >
+
+To open a buffer in a new window: >
 
 	:sbuffer 3
 
@@ -304,6 +312,7 @@ USING THE BUFFER LIST
 
 You can move around in the buffer list with these commands:
 
+	Command		Action ~
 	:bnext		go to next buffer
 	:bprevious	go to previous buffer
 	:bfirst		go to the first buffer
@@ -314,7 +323,8 @@ To remove a buffer from the list, use this command: >
 	:bdelete 3
 
 Again, this also works with a name.
-   If you delete a buffer that was active (visible in a window), that window
+
+If you delete a buffer that was active (visible in a window), that window
 will be closed.  If you delete the current buffer, the current window will be
 closed.  If it was the last window, Vim will find another buffer to edit.  You
 can't be editing nothing!

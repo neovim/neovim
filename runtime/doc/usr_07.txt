@@ -12,17 +12,9 @@ No matter how many files you have, you can edit them without leaving Vim.
 Define a list of files to work on and jump from one to the other.  Copy text
 from one file and put it in another one.
 
-|07.1|	Edit another file
-|07.2|	A list of files
-|07.3|	Jumping from file to file
-|07.4|	Backup files
-|07.5|	Copy text between files
-|07.6|	Viewing a file
-|07.7|	Changing the file name
-
-     Next chapter: |usr_08.txt|  Splitting windows
- Previous chapter: |usr_06.txt|  Using syntax highlighting
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_08.txt|  Splitting windows
+- Previous chapter: |usr_06.txt|  Using syntax highlighting
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *07.1*	Edit another file
@@ -34,10 +26,10 @@ simpler way.  To start editing another file, use this command: >
 
 You can use any file name instead of "foo.txt".  Vim will close the current
 file and open the new one.  If the current file has unsaved changes, however,
-Vim displays an error message and does not open the new file:
+Vim displays an error message and does not open the new file: >
 
-	E37: No write since last change (use ! to override) ~
-
+	E37: No write since last change (use ! to override)
+<
 	Note:
 	Vim puts an error ID at the start of each error message.  If you do
 	not understand the message or what caused it, look in the help system
@@ -98,13 +90,14 @@ WHERE AM I?
 To see which file in the argument list you are editing, look in the window
 title.  It should show something like "(2 of 3)".  This means you are editing
 the second file out of three files.
-   If you want to see the list of files, use this command: >
+
+If you want to see the list of files, use this command: >
 
 	:args
 
-This is short for "arguments".  The output might look like this:
+This is short for "arguments".  The output might look like this: >
 
-	one.c [two.c] three.c ~
+	one.c [two.c] three.c
 
 These are the files you started Vim with.  The one you are currently editing,
 "two.c", is in square brackets.
@@ -172,9 +165,9 @@ DID YOU EDIT THE LAST FILE?
 							*arglist-quit*
 When you use a list of files, Vim assumes you want to edit them all.  To
 protect you from exiting too early, you will get this error when you didn't
-edit the last file in the list yet:
+edit the last file in the list yet: >
 
-	E173: 46 more files to edit ~
+	E173: 46 more files to edit
 
 If you really want to exit, just do it again.  Then it will work (but not when
 you did other commands in between).
@@ -234,7 +227,8 @@ In section |03.10| was explained how you can place a mark in a file with "mx"
 and jump to that position with "`x".  That works within one file.  If you edit
 another file and place marks there, these are specific for that file.  Thus
 each file has its own set of marks, they are local to the file.
-   So far we were using marks with a lowercase letter.  There are also marks
+
+So far we were using marks with a lowercase letter.  There are also marks
 with an uppercase letter.  These are global, they can be used from any file.
 For example suppose that we are editing the file "foo.txt".  Go to halfway
 down the file ("50%") and place the F mark there (F for foo): >
@@ -251,7 +245,8 @@ yet another file, type "'B" and you jump to the end of bar.txt.
 The file marks are remembered until they are placed somewhere else.  Thus you
 can place the mark, do hours of editing and still be able to jump back to that
 mark.
-   It's often useful to think of a simple connection between the mark letter
+
+It's often useful to think of a simple connection between the mark letter
 and where it is placed.  For example, use the H mark in a header file, M in
 a Makefile and C in a C code file.
 
@@ -277,13 +272,15 @@ need to do is execute the following command: >
 The name of the backup file is the original file with a  ~  added to the end.
 If your file is named data.txt, for example, the backup file name is
 data.txt~.
-   If you do not like the fact that the backup files end with ~, you can
+
+If you do not like the fact that the backup files end with ~, you can
 change the extension: >
 
 	:set backupext=.bak
 
 This will use data.txt.bak instead of data.txt~.
-   Another option that matters here is 'backupdir'.  It specifies where the
+
+Another option that matters here is 'backupdir'.  It specifies where the
 backup file is written.  The default, to write the backup in the same
 directory as the original file, will mostly be the right thing.
 
@@ -301,7 +298,8 @@ KEEPING THE ORIGINAL FILE
 If you are editing source files, you might want to keep the file before you
 make any changes.  But the backup file will be overwritten each time you write
 the file.  Thus it only contains the previous version, not the first one.
-   To make Vim keep the original file, set the 'patchmode' option.  This
+
+To make Vim keep the original file, set the 'patchmode' option.  This
 specifies the extension used for the first backup of a changed file.  Usually
 you would do this: >
 
@@ -310,10 +308,12 @@ you would do this: >
 When you now edit the file data.txt for the first time, make changes and write
 the file, Vim will keep a copy of the unchanged file under the name
 "data.txt.orig".
-   If you make further changes to the file, Vim will notice that
+
+If you make further changes to the file, Vim will notice that
 "data.txt.orig" already exists and leave it alone.  Further backup files will
 then be called "data.txt~" (or whatever you specified with 'backupext').
-   If you leave 'patchmode' empty (that is the default), the original file
+
+If you leave 'patchmode' empty (that is the default), the original file
 will not be kept.
 
 ==============================================================================
@@ -324,7 +324,8 @@ simple example.  Edit the file that contains the text you want to copy.  Move
 the cursor to the start of the text and press "v".  This starts Visual mode.
 Now move the cursor to the end of the text and press "y".  This yanks (copies)
 the selected text.
-   To copy the above paragraph, you would do: >
+
+To copy the above paragraph, you would do: >
 
 	:edit thisfile
 	/This
@@ -341,7 +342,8 @@ Of course you can use many other commands to yank the text.  For example, to
 select whole lines start Visual mode with "V".  Or use CTRL-V to select a
 rectangular block.  Or use "yy" to yank a single line, "yaw" to yank-a-word,
 etc.
-   The "p" command puts the text after the cursor.  Use "P" to put the text
+
+The "p" command puts the text after the cursor.  Use "P" to put the text
 before the cursor.  Notice that Vim remembers if you yanked a whole line or a
 block, and puts it back that way.
 
@@ -351,7 +353,8 @@ USING REGISTERS
 When you want to copy several pieces of text from one file to another, having
 to switch between the files and writing the target file takes a lot of time.
 To avoid this, copy each piece of text to its own register.
-   A register is a place where Vim stores text.  Here we will use the
+
+A register is a place where Vim stores text.  Here we will use the
 registers named a to z (later you will find out there are others).  Let's copy
 a sentence to the f register (f for First): >
 
@@ -360,7 +363,8 @@ a sentence to the f register (f for First): >
 The "yas" command yanks a sentence like before.  It's the "f that tells Vim
 the text should be placed in the f register.  This must come just before the
 yank command.
-   Now yank three whole lines to the l register (l for line): >
+
+Now yank three whole lines to the l register (l for line): >
 
 	"l3yy
 
@@ -372,13 +376,15 @@ b (for block) register: >
 Notice that the register specification "b is just before the "y" command.
 This is required.  If you would have put it before the "w" command, it would
 not have worked.
-   Now you have three pieces of text in the f, l and b registers.  Edit
+
+Now you have three pieces of text in the f, l and b registers.  Edit
 another file, move around and place the text where you want it: >
 
 	"fp
 
 Again, the register specification "f comes before the "p" command.
-   You can put the registers in any order.  And the text stays in the register
+
+You can put the registers in any order.  And the text stays in the register
 until you yank something else into it.  Thus you can put it as many times as
 you like.
 
@@ -401,7 +407,8 @@ This will write the text of the current file to the end of "logfile".  Thus it
 is appended.  This avoids that you have to copy the lines, edit the log file
 and put them there.  Thus you save two steps.  But you can only append to the
 end of a file.
-   To append only a few lines, select them in Visual mode before typing
+
+To append only a few lines, select them in Visual mode before typing
 ":write".  In chapter 10 you will learn other ways to select a range of lines.
 
 ==============================================================================
@@ -410,7 +417,8 @@ end of a file.
 Sometimes you only want to see what a file contains, without the intention to
 ever write it back.  There is the risk that you type ":w" without thinking and
 overwrite the original file anyway.  To avoid this, edit the file read-only.
-   To start Vim in readonly mode, use this command: >
+
+To start Vim in readonly mode, use this command: >
 
 	vim -R file
 
@@ -420,13 +428,15 @@ On Unix this command should do the same thing: >
 
 You are now editing "file" in read-only mode.  When you try using ":w" you
 will get an error message and the file won't be written.
-   When you try to make a change to the file Vim will give you a warning:
 
-	W10: Warning: Changing a readonly file ~
+When you try to make a change to the file Vim will give you a warning: >
+
+	W10: Warning: Changing a readonly file
 
 The change will be done though.  This allows for formatting the file, for
 example, to be able to read it easily.
-   If you make changes to a file and forgot that it was read-only, you can
+
+If you make changes to a file and forgot that it was read-only, you can
 still write it.  Add the ! to the write command to force writing.
 
 If you really want to forbid making changes in a file, do this: >
@@ -434,9 +444,9 @@ If you really want to forbid making changes in a file, do this: >
 	vim -M file
 
 Now every attempt to change the text will fail.  The help files are like this,
-for example.  If you try to make a change you get this error message:
+for example.  If you try to make a change you get this error message: >
 
-	E21: Cannot make changes, 'modifiable' is off ~
+	E21: Cannot make changes, 'modifiable' is off
 
 You could use the -M argument to setup Vim to work in a viewer mode.  This is
 only voluntary though, since these commands will remove the protection: >
@@ -462,16 +472,17 @@ a new name.  The ":saveas" command can be used for this: >
 Vim will write the file under the given name, and edit that file.  Thus the
 next time you do ":write", it will write "move.c".  "copy.c" remains
 unmodified.
-   When you want to change the name of the file you are editing, but don't
+
+When you want to change the name of the file you are editing, but don't
 want to write the file, you can use this command: >
 
 	:file move.c
 
 Vim will mark the file as "not edited".  This means that Vim knows this is not
 the file you started editing.  When you try to write the file, you might get
-this message:
+this message: >
 
-	E13: File exists (use ! to override) ~
+	E13: File exists (use ! to override)
 
 This protects you from accidentally overwriting another file.
 

@@ -23,36 +23,30 @@ Using expressions is introduced in chapter 41 of the user manual |usr_41.txt|.
 					*E5299* *E5300* *E5401* *E5420* *E6000*
 There are seven types of variables:
 
-Number							*Number* *Integer*
-		A 32 or 64 bit signed number.  |expr-number|
-		The number of bits is available in |v:numbersize|.
-		Examples:  -123  0x10  0177  0o177  0b1011
+- Number: A 32 or 64 bit signed number. |expr-number| *Number* *Integer*
+  The number of bits is available in |v:numbersize|.
+  Examples:  -123  0x10  0177  0o177  0b1011
 
-Float		A floating point number. |floating-point-format| *Float*
-		Examples: 123.456  1.15e-6  -1.1e3
+- Float: A floating point number. |floating-point-format| *Float*
+  Examples: 123.456  1.15e-6  -1.1e3
 
-String		A NUL terminated string of 8-bit unsigned characters (bytes).
-		|expr-string| Examples: "ab\txx\"--"  'x-z''a,c'
+- String: A NUL terminated string of 8-bit unsigned characters (bytes).
+  |expr-string| Examples: "ab\txx\"--"  'x-z''a,c'
 
-Funcref		A reference to a function |Funcref|.
-		Example: function("strlen")
-		It can be bound to a dictionary and arguments, it then works
-		like a Partial.
-		Example: function("Callback", [arg], myDict)
+- Funcref: A reference to a function |Funcref|.  Example: function("strlen")
+  It can be bound to a dictionary and arguments, it then works like a Partial.
+  Example: function("Callback", [arg], myDict)
 
-List		An ordered sequence of items, see |List| for details.
-		Example: [1, 2, ['a', 'b']]
+- List: An ordered sequence of items, see |List| for details.
+  Example: [1, 2, ['a', 'b']]
 
-Dictionary	An associative, unordered array: Each entry has a key and a
-		value. |Dictionary|
-		Examples: >
-			{"blue": "#0000ff", "red": "#ff0000"}
-			#{blue: "#0000ff", red: "#ff0000"}
-
-Blob		Binary Large Object.  Stores any sequence of bytes.  See |Blob|
-		for details.
-		Example: 0zFF00ED015DAF
-		0z is an empty Blob.
+- Dictionary: An associative, unordered array: Each entry has a key and a
+  value. |Dictionary| Examples: >
+	{"blue": "#0000ff", "red": "#ff0000"}
+	#{blue: "#0000ff", red: "#ff0000"}
+<
+- Blob: Binary Large Object.  Stores any sequence of bytes.  See |Blob| for
+  details.  Example: 0zFF00ED015DAF.  0z is an empty Blob.
 
 The Number and String types are converted automatically, depending on how they
 are used.
@@ -104,9 +98,12 @@ To test for a non-empty string, use empty(): >
 <						*falsy* *truthy*
 An expression can be used as a condition, ignoring the type and only using
 whether the value is "sort of true" or "sort of false".  Falsy is:
-	the number zero
-	empty string, blob, list or dictionary
+- the number zero
+- empty string, blob, list or dictionary
+
 Other values are truthy.  Examples:
+
+	Value	Result ~
 	0	falsy
 	1	truthy
 	-1	truthy
@@ -117,7 +114,7 @@ Other values are truthy.  Examples:
 	[]	falsy
 	[0]	truthy
 	{}	falsy
-	#{x: 1} truthy
+	#{x: 1}	truthy
 	0z	falsy
 	0z00	truthy
 
@@ -827,58 +824,58 @@ It's possible to form a variable name with curly braces, see
 
 Expression syntax summary, from least to most significant:
 
-|expr1|	expr2
+	Expression		Meaning ~
+	|expr1|			expr2
 	expr2 ? expr1 : expr1	if-then-else
-
-|expr2|	expr3
+	------------------------------------------------------------
+	|expr2|			expr3
 	expr3 || expr3 ...	logical OR
-
-|expr3|	expr4
+	------------------------------------------------------------
+	|expr3|			expr4
 	expr4 && expr4 ...	logical AND
-
-|expr4|	expr5
+	------------------------------------------------------------
+	|expr4|			expr5
 	expr5 == expr5		equal
 	expr5 != expr5		not equal
-	expr5 >	 expr5		greater than
+	expr5 > expr5		greater than
 	expr5 >= expr5		greater than or equal
-	expr5 <	 expr5		smaller than
+	expr5 < expr5		smaller than
 	expr5 <= expr5		smaller than or equal
 	expr5 =~ expr5		regexp matches
 	expr5 !~ expr5		regexp doesn't match
-
 	expr5 ==? expr5		equal, ignoring case
 	expr5 ==# expr5		equal, match case
 	etc.			As above, append ? for ignoring case, # for
-				matching case
-
+					matching case
 	expr5 is expr5		same |List|, |Dictionary| or |Blob| instance
 	expr5 isnot expr5	different |List|, |Dictionary| or |Blob|
-				instance
-
-|expr5|	expr6
-	expr6 +	 expr6 ...	number addition, list or blob concatenation
-	expr6 -	 expr6 ...	number subtraction
-	expr6 .	 expr6 ...	string concatenation
+					instance
+	------------------------------------------------------------
+	|expr5|			expr6
+	expr6 + expr6 ...	number addition, list or blob concatenation
+	expr6 - expr6 ...	number subtraction
+	expr6 . expr6 ...	string concatenation
 	expr6 .. expr6 ...	string concatenation
-
-|expr6|	expr7
-	expr7 *	 expr7 ...	number multiplication
-	expr7 /	 expr7 ...	number division
-	expr7 %	 expr7 ...	number modulo
-
-|expr7|	expr8
+	------------------------------------------------------------
+	|expr6|			expr7
+	expr7 * expr7 ...	number multiplication
+	expr7 / expr7 ...	number division
+	expr7 % expr7 ...	number modulo
+	------------------------------------------------------------
+	|expr7|			expr8
 	!expr7			logical NOT
 	-expr7			unary minus
 	+expr7			unary plus
-
-|expr8|	expr9
+	------------------------------------------------------------
+	|expr8|			expr9
 	expr8[expr1]		byte of a String or item of a |List|
 	expr8[expr1 : expr1]	substring of a String or sublist of a |List|
 	expr8.name		entry in a |Dictionary|
 	expr8(expr1, ...)	function call with |Funcref| variable
 	expr8->name(expr1, ...)	|method| call
-
-|expr9|	number			number constant
+	------------------------------------------------------------
+	|expr9|			 
+	number			number constant
 	"string"		string constant, backslash is special
 	`'string'`		string constant, ' is doubled
 	[expr1, ...]		|List|
@@ -908,8 +905,8 @@ avoid running out of stack and crashing. *E1169*
 ------------------------------------------------------------------------------
 expr1				*expr1* *ternary* *falsy-operator* *??* *E109*
 
-The ternary operator: expr2 ? expr1 : expr1
-The falsy operator:   expr2 ?? expr1
+- The ternary operator: expr2 ? expr1 : expr1
+- The falsy operator: expr2 ?? expr1
 
 Ternary operator ~
 
@@ -955,8 +952,9 @@ In the second line "expr2" is evaluated twice.
 ------------------------------------------------------------------------------
 expr2 and expr3						*expr2* *expr3*
 
-expr3 || expr3 ..	logical OR		*expr-barbar*
-expr4 && expr4 ..	logical AND		*expr-&&*
+Expression		Meaning ~
+expr3 || expr3 ..	logical OR                      *expr-barbar*
+expr4 && expr4 ..	logical AND                     *expr-&&*
 
 The "||" and "&&" operators take one argument on each side.  The arguments
 are (converted to) Numbers.  The result is:
@@ -1020,9 +1018,11 @@ same instance		is		is#		is?
 different instance	isnot		isnot#		isnot?
 
 Examples:
-"abc" ==# "Abc"	  evaluates to 0
-"abc" ==? "Abc"	  evaluates to 1
-"abc" == "Abc"	  evaluates to 1 if 'ignorecase' is set, 0 otherwise
+
+Expression		Result ~
+"abc" ==# "Abc"		evaluates to 0
+"abc" ==? "Abc"		evaluates to 1
+"abc" == "Abc"		evaluates to 1 if 'ignorecase' is set, 0 otherwise
 
 							*E691* *E692*
 A |List| can only be compared with a |List| and only "equal", "not equal",
@@ -1091,6 +1091,8 @@ single-quote string, see |literal-string|.
 Since a string is considered to be a single line, a multi-line pattern
 (containing \n, backslash-n) will not match.  However, a literal NL character
 can be matched like an ordinary character.  Examples:
+
+	Expression		Result ~
 	"foo\nbar" =~ "\n"	evaluates to 1
 	"foo\nbar" =~ "\\n"	evaluates to 0
 
@@ -1098,10 +1100,11 @@ can be matched like an ordinary character.  Examples:
 ------------------------------------------------------------------------------
 expr5 and expr6						*expr5* *expr6*
 
-expr6 + expr6   Number addition, |List| or |Blob| concatenation	*expr-+*
-expr6 - expr6   Number subtraction				*expr--*
-expr6 . expr6   String concatenation				*expr-.*
-expr6 .. expr6  String concatenation				*expr-..*
+Expression		Meaning ~
+expr6 + expr6		Number addition, |List| or |Blob| concatenation *expr-+*
+expr6 - expr6		Number subtraction                         *expr--*
+expr6 . expr6		String concatenation                       *expr-.*
+expr6 .. expr6		String concatenation                       *expr-..*
 
 For |Lists| only "+" is possible and then both expr6 must be a list.  The
 result is a new list with the two lists Concatenated.
@@ -1109,14 +1112,15 @@ result is a new list with the two lists Concatenated.
 For String concatenation ".." is preferred, since "." is ambiguous, it is also
 used for |Dict| member access and floating point numbers.
 
-expr7 * expr7  Number multiplication				*expr-star*
-expr7 / expr7  Number division					*expr-/*
-expr7 % expr7  Number modulo					*expr-%*
+Expression		Meaning ~
+expr7 * expr7		Number multiplication                      *expr-star*
+expr7 / expr7		Number division                            *expr-/*
+expr7 % expr7		Number modulo                              *expr-%*
 
 For all, except "." and "..", Strings are converted to Numbers.
 For bitwise operators see |and()|, |or()| and |xor()|.
 
-Note the difference between "+" and ".":
+Note the difference between "+" and ".": >
 	"123" + "456" = 579
 	"123" . "456" = "123456"
 
@@ -1132,13 +1136,13 @@ Should be read as: >
 Since '.' has lower precedence than "*".  This does NOT work, since this
 attempts to concatenate a Float and a String.
 
-When dividing a Number by zero the result depends on the value:
+When dividing a Number by zero the result depends on the value: >
 	  0 / 0  = -0x80000000	(like NaN for Float)
 	 >0 / 0  =  0x7fffffff	(like positive infinity)
 	 <0 / 0  = -0x7fffffff	(like negative infinity)
-	(before Vim 7.2 it was always 0x7fffffff)
+<	(before Vim 7.2 it was always 0x7fffffff)
 
-When 64-bit Number support is enabled:
+When 64-bit Number support is enabled: >
 	  0 / 0  = -0x8000000000000000	(like NaN for Float)
 	 >0 / 0  =  0x7fffffffffffffff	(like positive infinity)
 	 <0 / 0  = -0x7fffffffffffffff	(like negative infinity)
@@ -1153,9 +1157,10 @@ None of these work for |Funcref|s.
 ------------------------------------------------------------------------------
 expr7							*expr7*
 
-!expr7			logical NOT		*expr-!*
--expr7			unary minus		*expr-unary--*
-+expr7			unary plus		*expr-unary-+*
+Expression		Meaning ~
+!expr7			logical NOT                     *expr-!*
+-expr7			unary minus                     *expr-unary--*
++expr7			unary plus                      *expr-unary-+*
 
 For '!' |TRUE| becomes |FALSE|, |FALSE| becomes |TRUE| (one).
 For '-' the sign of the number is changed.
@@ -1163,7 +1168,7 @@ For '+' the number is unchanged.  Note: "++" has no effect.
 
 A String will be converted to a Number first.
 
-These three can be repeated and mixed.  Examples:
+These three can be repeated and mixed.  Examples: >
 	!-1	    == 0
 	!!8	    == 1
 	--9	    == 9
@@ -1173,7 +1178,7 @@ These three can be repeated and mixed.  Examples:
 expr8							*expr8*
 
 This expression is either |expr9| or a sequence of the alternatives below,
-in any order.  E.g., these are all possible:
+in any order.  E.g., these are all possible: >
 	expr8[expr1].name
 	expr8.name[expr1]
 	expr8(expr1, ...)[expr1].name
@@ -1181,8 +1186,9 @@ in any order.  E.g., these are all possible:
 Evaluation is always from left to right.
 
 
-expr8[expr1]		item of String or |List|	*expr-[]* *E111*
-							*subscript*
+expr8[expr1]				*expr-[]* *E111* *subscript*
+			item of String or |List|
+
 In legacy Vim script:
 If expr8 is a Number or String this results in a String that contains the
 expr1'th single byte from expr8.  expr8 is used as a String (a number is
@@ -1213,7 +1219,8 @@ Generally, if a |List| index is equal to or higher than the length of the
 error.
 
 
-expr8[expr1a : expr1b]	substring or |sublist|		*expr-[:]* *substring*
+expr8[expr1a : expr1b]					*expr-[:]* *substring*
+			substring or |sublist|
 
 If expr8 is a String this results in the substring with the bytes or
 characters from expr1a to and including expr1b.  expr8 is used as a String,
@@ -1265,7 +1272,8 @@ for a sublist: >
 	mylist[s:]     " uses namespace s:, error!
 
 
-expr8.name		entry in a |Dictionary|		*expr-entry*
+expr8.name							*expr-entry*
+			entry in a |Dictionary|
 
 If expr8 is a |Dictionary| and it is followed by a dot, then the following
 name will be used as a key in the |Dictionary|.  This is just like:
@@ -1286,13 +1294,15 @@ Note that the dot is also used for String concatenation.  To avoid confusion
 always put spaces around the dot for String concatenation.
 
 
-expr8(expr1, ...)	|Funcref| function call		*E1085*
+expr8(expr1, ...)							*E1085*
+			|Funcref| function call
 
 When expr8 is a |Funcref| type variable, invoke the function it refers to.
 
 
-expr8->name([args])	method call			*method* *->*
-expr8->{lambda}([args])
+expr8->name([args])					*method*
+expr8->{lambda}([args])					*->*
+			method call
 
 							*E260* *E276*
 For methods that are also available as global functions this is the same as: >
@@ -1329,7 +1339,8 @@ When using the lambda form there must be no white space between the } and the
 ------------------------------------------------------------------------------
 number							*expr9*
 
-number			number constant			*expr-number*
+number								*expr-number*
+			number constant
 
 			*0x* *hex-number* *0o* *octal-number* *0b* *binary-number*
 Integer numbers can be written in multiple forms:
@@ -1347,14 +1358,14 @@ A-F), octal digits (0-7) or binary digits (0 or 1).
 A leading "+" or "-" is not part of an integer literal.  E.g., -123 is an
 expression, the unary operator |expr-unary--| applied to the number 123.
 
-Examples:
+Examples: >
 	0xDEAD
 	57005
 	0b1101111010101101
 	0o157255
-
+<
 						*floating-point-format*
-Floating point numbers can be written in two forms:
+Floating point numbers can be written in two forms: >
 
 	{N}.{M}
 	{N}.{M}[eE][-+]{exp}
@@ -1368,7 +1379,7 @@ A leading "+" or "-" is not part of a floating point literal.  E.g., -1.0e-3
 is an expression, the unary operator |expr-unary--| applied to the float 1.0e-3.
 The "-" in the exponent is part of the literal.
 
-Examples:
+Examples: >
 	123.456
 	0.0001
 	55.0
@@ -1415,7 +1426,8 @@ function.  Example: >
 ------------------------------------------------------------------------------
 string					*string* *String* *expr-string* *E114*
 
-"string"		string constant		*expr-quote*
+"string"							*expr-quote*
+			string constant
 
 Note that double quotes are used.
 
@@ -1466,7 +1478,8 @@ The sequence must be an even number of hex characters.  Example: >
 ------------------------------------------------------------------------------
 literal-string						*literal-string* *E115*
 
-`'string'`		string constant			*expr-'*
+`'string'`								*expr-'*
+			string constant
 
 Note that single quotes are used.
 
@@ -1482,8 +1495,10 @@ to be doubled.  These two commands are equivalent: >
 ------------------------------------------------------------------------------
 interpolated-string				*$quote* *interpolated-string*
 
-$"string"		interpolated string constant		*expr-$quote*
-$'string'		interpolated literal string constant	*expr-$'*
+$"string"							*expr-$quote*
+			interpolated string constant
+$'string'							*expr-$'*
+			interpolated literal string constant
 
 Interpolated strings are an extension of the |string| and |literal-string|,
 allowing the inclusion of Vim script expressions (see |expr1|).  Any
@@ -1520,12 +1535,10 @@ offsets, in which case the encoding doesn't matter.
 
 The different offsets for the string "a©😊" are below:
 
-  UTF-8 offsets:
-      [0]: 61, [1]: C2, [2]: A9, [3]: F0, [4]: 9F, [5]: 98, [6]: 8A
-  UTF-16 offsets:
-      [0]: 0061, [1]: 00A9, [2]: D83D, [3]: DE0A
-  UTF-32 (character) offsets:
-      [0]: 00000061, [1]: 000000A9, [2]: 0001F60A
+- UTF-8 offsets:
+  [0]: 61, [1]: C2, [2]: A9, [3]: F0, [4]: 9F, [5]: 98, [6]: 8A
+- UTF-16 offsets: [0]: 0061, [1]: 00A9, [2]: D83D, [3]: DE0A
+- UTF-32 (character) offsets: [0]: 00000061, [1]: 000000A9, [2]: 0001F60A
 
 You can use the "g8" and "ga" commands on a character to see the
 decimal/hex/octal values.
@@ -1555,7 +1568,7 @@ anyway.
 ------------------------------------------------------------------------------
 register						*expr-register* *@r*
 
-@r			contents of register 'r'
+- `@r`: contents of register 'r'
 
 The result is the contents of the named register, as a single string.
 Newlines are inserted where required.  To get the contents of the unnamed
@@ -1569,19 +1582,19 @@ evaluates to.  Use |eval()| to evaluate it.
 ------------------------------------------------------------------------------
 nesting							*expr-nesting* *E110*
 
-(expr1)			nested expression
+- `(expr1)`: nested expression
 
 If text follows the expression, E110 includes it, to show where the expression
 should end: >
 	echo (0!)
-<	E110: Missing ')': !) ~
+	E110: Missing ')': !)
 Vim expects the ")" where the "!" is.
 
 
 ------------------------------------------------------------------------------
 environment variable					*expr-env*
 
-$VAR			environment variable
+- `$VAR`: environment variable
 
 The String value of any environment variable.  When it is not defined, the
 result is an empty string.
@@ -1608,21 +1621,24 @@ variable (if your shell supports it).
 ------------------------------------------------------------------------------
 internal variable					*expr-variable*
 
-variable		internal variable
+- `variable`: internal variable
+
 See below |internal-variables|.
 
 
 ------------------------------------------------------------------------------
 function call		*expr-function* *E116* *E118* *E119* *E120*
 
-function(expr1, ...)	function call
+- `function(expr1, ...)`: function call
+
 See below |functions|.
 
 
 ------------------------------------------------------------------------------
 lambda expression				*expr-lambda* *lambda*
 
-`{args -> expr1}`	lambda expression			*E451*
+`{args -> expr1}`							*E451*
+			lambda expression
 
 A lambda expression creates a new unnamed function which returns the result of
 evaluating |expr1|.  Lambda expressions differ from |user-function|s in
@@ -1651,6 +1667,7 @@ the function returns: >
 	:let Bar = Foo(4)
 	:echo Bar(6)
 <	5
+
 Note that the variables must exist in the outer scope before the lambda is
 defined for this to work.  See also |:func-closure|.
 
@@ -1667,7 +1684,7 @@ The lambda expression is also useful for jobs and timers: >
 	:let timer = timer_start(500,
 			\ {-> execute("echo 'Handler called'", "")},
 			\ {'repeat': 3})
-<	Handler called
+	Handler called
 	Handler called
 	Handler called
 
@@ -1706,15 +1723,18 @@ been destroyed results in an error.
 There are several name spaces for variables.  Which one is to be used is
 specified by what is prepended:
 
-		(nothing) In a function: local to a function; otherwise: global
-|buffer-variable|    b:	  Local to the current buffer.
-|window-variable|    w:	  Local to the current window.
-|tabpage-variable|   t:	  Local to the current tab page.
-|global-variable|    g:	  Global.
-|local-variable|     l:	  Local to a function.
-|script-variable|    s:	  Local to a |:source|d Vim script.
-|function-argument|  a:	  Function argument (only inside a function).
-|vim-variable|       v:	  Global, predefined by Vim.
+Kind			Prefix		Scope ~
+ 			(nothing)	In a function: local to a function;
+					otherwise: global
+|buffer-variable|	b:		Local to the current buffer.
+|window-variable|	w:		Local to the current window.
+|tabpage-variable|	t:		Local to the current tab page.
+|global-variable|	g:		Global.
+|local-variable|	l:		Local to a function.
+|script-variable|	s:		Local to a |:source|d Vim script.
+|function-argument|	a:		Function argument (only inside a
+					function).
+|vim-variable|		v:		Global, predefined by Vim.
 
 The scope name by itself can be used as a |Dictionary|.  For example, to
 delete all script-local variables: >
@@ -1729,8 +1749,8 @@ This kind of variable is deleted when the buffer is wiped out or deleted with
 |:bdelete|.
 
 One local buffer variable is predefined:
-					*b:changedtick* *changetick*
-b:changedtick	The total number of changes to the current buffer.  It is
+b:changedtick				*b:changedtick* *changetick*
+		The total number of changes to the current buffer.  It is
 		incremented for each change.  An undo command is also a change
 		in this case.  Resetting 'modified' when writing the buffer is
 		also counted.
@@ -1773,6 +1793,7 @@ They can be used in:
 - functions and autocommands defined in functions and autocommands which were
   defined in the script (recursively)
 - user defined commands defined in the script
+
 Thus not in:
 - other scripts sourced from this one
 - mappings
@@ -1942,15 +1963,21 @@ This does NOT work: >
 			When the selected range of items is partly past the
 			end of the list, items will be added.
 
-			*:let+=* *:let-=* *:letstar=*
-			*:let/=* *:let%=* *:let.=* *:let..=* *E734*
-:let {var} += {expr1}	Like ":let {var} = {var} + {expr1}".
-:let {var} -= {expr1}	Like ":let {var} = {var} - {expr1}".
-`:let {var} *= {expr1}`	Like ":let {var} = {var} * {expr1}".
-:let {var} /= {expr1}	Like ":let {var} = {var} / {expr1}".
-:let {var} %= {expr1}	Like ":let {var} = {var} % {expr1}".
-:let {var} .= {expr1}	Like ":let {var} = {var} . {expr1}".
-:let {var} ..= {expr1}	Like ":let {var} = {var} .. {expr1}".
+:let {var} += {expr1}					*:let+=* *E734*
+			Like ":let {var} = {var} + {expr1}".
+:let {var} -= {expr1}					*:let-=*
+			Like ":let {var} = {var} - {expr1}".
+`:let {var} *= {expr1}`					*:letstar=*
+			Like ":let {var} = {var} * {expr1}".
+:let {var} /= {expr1}					*:let/=*
+			Like ":let {var} = {var} / {expr1}".
+:let {var} %= {expr1}					*:let%=*
+			Like ":let {var} = {var} % {expr1}".
+:let {var} .= {expr1}					*:let.=*
+			Like ":let {var} = {var} . {expr1}".
+:let {var} ..= {expr1}					*:let..=*
+			Like ":let {var} = {var} .. {expr1}".
+
 			These fail if {var} was not set yet and when the type
 			of {var} and {expr1} don't fit the operator.
 			`+=` modifies a |List| or a |Blob| in-place instead of
@@ -1960,8 +1987,10 @@ This does NOT work: >
 :let ${env-name} = {expr1}			*:let-environment* *:let-$*
 			Set environment variable {env-name} to the result of
 			the expression {expr1}.  The type is always String.
-:let ${env-name} .= {expr1}
-:let ${env-name} ..= {expr1}
+
+- `:let ${env-name} .= {expr1}`
+- `:let ${env-name} ..= {expr1}`
+
 			Append {expr1} to the environment variable {env-name}.
 			If the environment variable didn't exist yet this
 			works like "=".
@@ -1980,8 +2009,9 @@ This does NOT work: >
 <			This is different from searching for an empty string,
 			that would match everywhere.
 
-:let @{reg-name} .= {expr1}
-:let @{reg-name} ..= {expr1}
+- `:let @{reg-name} .= {expr1}`
+- `:let @{reg-name} ..= {expr1}`
+
 			Append {expr1} to register {reg-name}.  If the
 			register was empty it's like setting it to {expr1}.
 
@@ -1995,29 +2025,33 @@ This does NOT work: >
 			Example: >
 				:let &path = &path .. ',/usr/local/include'
 
-:let &{option-name} .= {expr1}
-:let &{option-name} ..= {expr1}
+- `:let &{option-name} .= {expr1}`
+- `:let &{option-name} ..= {expr1}`
+
 			For a string option: Append {expr1} to the value.
 			Does not insert a comma like |:set+=|.
 
-:let &{option-name} += {expr1}
-:let &{option-name} -= {expr1}
+- `:let &{option-name} += {expr1}`
+- `:let &{option-name} -= {expr1}`
+
 			For a number or boolean option: Add or subtract
 			{expr1}.
 
-:let &l:{option-name} = {expr1}
-:let &l:{option-name} += {expr1}
-:let &l:{option-name} -= {expr1}
-:let &l:{option-name} .= {expr1}
-:let &l:{option-name} ..= {expr1}
+- `:let &l:{option-name} = {expr1}`
+- `:let &l:{option-name} += {expr1}`
+- `:let &l:{option-name} -= {expr1}`
+- `:let &l:{option-name} .= {expr1}`
+- `:let &l:{option-name} ..= {expr1}`
+
 			Like above, but only set the local value of an option
 			(if there is one).  Works like |:setlocal|.
 
-:let &g:{option-name} = {expr1}
-:let &g:{option-name} += {expr1}
-:let &g:{option-name} -= {expr1}
-:let &g:{option-name} .= {expr1}
-:let &g:{option-name} ..= {expr1}
+- `:let &g:{option-name} = {expr1}`
+- `:let &g:{option-name} += {expr1}`
+- `:let &g:{option-name} -= {expr1}`
+- `:let &g:{option-name} .= {expr1}`
+- `:let &g:{option-name} ..= {expr1}`
+
 			Like above, but only set the global value of an option
 			(if there is one).  Works like |:setglobal|.
 
@@ -2040,13 +2074,14 @@ This does NOT work: >
 				:echo x
 <			The result is [0, 2].
 
-:let [{name1}, {name2}, ...] += {expr1}
-:let [{name1}, {name2}, ...] -= {expr1}
-`:let [{name1}, {name2}, ...] *= {expr1}`
-:let [{name1}, {name2}, ...] /= {expr1}
-:let [{name1}, {name2}, ...] %= {expr1}
-:let [{name1}, {name2}, ...] .= {expr1}
-:let [{name1}, {name2}, ...] ..= {expr1}
+- `:let [{name1}, {name2}, ...] += {expr1}`
+- `:let [{name1}, {name2}, ...] -= {expr1}`
+- `:let [{name1}, {name2}, ...] *= {expr1}`
+- `:let [{name1}, {name2}, ...] /= {expr1}`
+- `:let [{name1}, {name2}, ...] %= {expr1}`
+- `:let [{name1}, {name2}, ...] .= {expr1}`
+- `:let [{name1}, {name2}, ...] ..= {expr1}`
+
 			Like above, but add, subtract, multiply, divide,
 			modulo, or append the value for each |List| item.
 
@@ -2058,19 +2093,21 @@ This does NOT work: >
 			Example: >
 				:let [a, b; rest] = ["aval", "bval", 3, 4]
 <
-:let [{name}, ..., ; {lastname}] += {expr1}
-:let [{name}, ..., ; {lastname}] -= {expr1}
-:let [{name}, ..., ; {lastname}] .= {expr1}
-:let [{name}, ..., ; {lastname}] ..= {expr1}
+- `:let [{name}, ..., ; {lastname}] += {expr1}`
+- `:let [{name}, ..., ; {lastname}] -= {expr1}`
+- `:let [{name}, ..., ; {lastname}] .= {expr1}`
+- `:let [{name}, ..., ; {lastname}] ..= {expr1}`
+
 			Like above, but add/subtract/append the value for each
 			|List| item.
 
 							*E990* *E991* *E172* *E221* *E1145*
 :let {var-name} =<< [trim] [eval] {endmarker}  *:let=<<* *:let-heredoc*
-text...
-text...
-{endmarker}
-
+>
+	text...
+	text...
+	{endmarker}
+<
 			Set internal variable {var-name} to a |List|
 			containing the lines of text bounded by the string
 			{endmarker}.
@@ -2150,25 +2187,28 @@ text...
 				   let n = {MyFunc(3, 4)}
 				CODE
 <
-:let {var-name}	...					*E121*
+:let {var-name} ...					*E121*
 			List the value of variable {var-name}.  Multiple
 			variable names may be given.  Special names recognized
-			here:				*E738*
+			here: *E738*
 
-			  Prefix	Scope ~
-			  g:	global variables
-			  b:	local buffer variables
-			  w:	local window variables
-			  t:	local tab page variables
-			  s:	script-local variables
-			  l:	local function variables
-			  v:	Vim variables.
+			Prefix	Scope ~
+			g:	global variables
+			b:	local buffer variables
+			w:	local window variables
+			t:	local tab page variables
+			s:	script-local variables
+			l:	local function variables
+			v:	Vim variables.
 
-:let			List the values of all variables.  The type of the
+:let
+			List the values of all variables.  The type of the
 			variable is indicated before the value:
-			    <nothing>	String
-				#	Number
-				*	Funcref
+
+	Prefix		Type ~
+	<nothing>	String
+	#		Number
+	*		Funcref
 
 :unl[et][!] {name} ...				*:unlet* *:unl* *E108* *E795*
 			Remove the internal variable {name}.  Several variable
@@ -2197,12 +2237,14 @@ text...
 			variable, it is made empty.
 
 :cons[t] {var-name} = {expr1}				*:cons* *:const*
-:cons[t] [{name1}, {name2}, ...] = {expr1}
-:cons[t] [{name}, ..., ; {lastname}] = {expr1}
-:cons[t] {var-name} =<< [trim] [eval] {endmarker}
-text...
-text...
-{endmarker}
+- `:cons[t] [{name1}, {name2}, ...] = {expr1}`
+- `:cons[t] [{name}, ..., ; {lastname}] = {expr1}`
+- `:cons[t] {var-name} =<< [trim] [eval] {endmarker}` >
+	text...
+	text...
+	{endmarker}
+<
+
 			Similar to |:let|, but additionally lock the variable
 			after setting the value.  This is the same as locking
 			the variable with |:lockvar| just after |:let|, thus: >
@@ -2230,8 +2272,9 @@ text...
 			register values cannot be used here, since they cannot
 			be locked.
 
-:cons[t]
-:cons[t] {var-name}
+- `:cons[t]`
+- `:cons[t] {var-name}`
+
 			If no argument is given or only {var-name} is given,
 			the behavior is the same as |:let|.
 
@@ -2251,19 +2294,16 @@ text...
 
 			[depth] is relevant when locking a |List| or
 			|Dictionary|.  It specifies how deep the locking goes:
-				0	Lock the variable {name} but not its
-					value.
-				1	Lock the |List| or |Dictionary| itself,
-					cannot add or remove items, but can
-					still change their values.
-				2	Also lock the values, cannot change
-					the items.  If an item is a |List| or
-					|Dictionary|, cannot add or remove
-					items, but can still change the
-					values.
-				3	Like 2 but for the |List| /
-					|Dictionary| in the |List| /
-					|Dictionary|, one level deeper.
+			- 0: Lock the variable {name} but not its value.
+			- 1: Lock the |List| or |Dictionary| itself, cannot
+			  add or remove items, but can still change their
+			  values.
+			- 2: Also lock the values, cannot change the items.
+			  If an item is a |List| or |Dictionary|, cannot add
+			  or remove items, but can still change the values.
+			- 3: Like 2 but for the |List| / |Dictionary| in the
+			  |List| / |Dictionary|, one level deeper.
+
 			The default [depth] is 2, thus when {name} is a |List|
 			or |Dictionary| the values cannot be changed.
 
@@ -2388,8 +2428,9 @@ text...
 			When {object} is a |String| each item is a string with
 			one character, plus any combining characters.
 
-:for [{var1}, {var2}, ...] in {listlist}
-:endfo[r]
+- `:for [{var1}, {var2}, ...] in {listlist}`
+- `:endfo[r]`
+
 			Like `:for` above, but each item in {listlist} must be
 			a list, of which each item is assigned to {var1},
 			{var2}, etc.  Example: >
@@ -2612,8 +2653,8 @@ text...
 			And to get a beep: >
 		:exe "normal \<Esc>"
 <
-							*:eval*
-:eval {expr}		Evaluate {expr} and discard the result.  Example: >
+:eval {expr}						*:eval*
+			Evaluate {expr} and discard the result.  Example: >
 				:eval Getlist()->Filter()->append('$')
 
 <			The expression is supposed to have a side effect,
@@ -2699,7 +2740,8 @@ TRY CONDITIONALS					*try-conditionals*
 Exceptions can be caught or can cause cleanup code to be executed.  You can
 use a try conditional to specify catch clauses (that catch exceptions) and/or
 a finally clause (to be executed for cleanup).
-   A try conditional begins with a |:try| command and ends at the matching
+
+A try conditional begins with a |:try| command and ends at the matching
 |:endtry| command.  In between, you can use a |:catch| command to start
 a catch clause, or a |:finally| command to start a finally clause.  There may
 be none or multiple catch clauses, but there is at most one finally clause,
@@ -2727,10 +2769,12 @@ clauses and the finally clause is called a try block. >
 The try conditional allows to watch code for exceptions and to take the
 appropriate actions.  Exceptions from the try block may be caught.  Exceptions
 from the try block and also the catch clauses may cause cleanup actions.
-   When no exception is thrown during execution of the try block, the control
+
+When no exception is thrown during execution of the try block, the control
 is transferred to the finally clause, if present.  After its execution, the
 script continues with the line following the ":endtry".
-   When an exception occurs during execution of the try block, the remaining
+
+When an exception occurs during execution of the try block, the remaining
 lines in the try block are skipped.  The exception is matched against the
 patterns specified as arguments to the ":catch" commands.  The catch clause
 after the first matching ":catch" is taken, other catch clauses are not
@@ -2738,21 +2782,24 @@ executed.  The catch clause ends when the next ":catch", ":finally", or
 ":endtry" command is reached - whatever is first.  Then, the finally clause
 (if present) is executed.  When the ":endtry" is reached, the script execution
 continues in the following line as usual.
-   When an exception that does not match any of the patterns specified by the
+
+When an exception that does not match any of the patterns specified by the
 ":catch" commands is thrown in the try block, the exception is not caught by
 that try conditional and none of the catch clauses is executed.  Only the
 finally clause, if present, is taken.  The exception pends during execution of
 the finally clause.  It is resumed at the ":endtry", so that commands after
 the ":endtry" are not executed and the exception might be caught elsewhere,
 see |try-nesting|.
-   When during execution of a catch clause another exception is thrown, the
+
+When during execution of a catch clause another exception is thrown, the
 remaining lines in that catch clause are not executed.  The new exception is
 not matched against the patterns in any of the ":catch" commands of the same
 try conditional and none of its catch clauses is taken.  If there is, however,
 a finally clause, it is executed, and the exception pends during its
 execution.  The commands following the ":endtry" are not executed.  The new
 exception might, however, be caught elsewhere, see |try-nesting|.
-   When during execution of the finally clause (if present) an exception is
+
+When during execution of the finally clause (if present) an exception is
 thrown, the remaining lines in the finally clause are skipped.  If the finally
 clause has been taken because of an exception from the try block or one of the
 catch clauses, the original (pending) exception is discarded.  The commands
@@ -2767,7 +2814,8 @@ sourced script, respectively.  The ":break", ":continue", ":return", or
 ":finish" pends during execution of the finally clause and is resumed when the
 ":endtry" is reached.  It is, however, discarded when an exception is thrown
 from the finally clause.
-   When a ":break" or ":continue" for a ":while" loop enclosing the complete
+
+When a ":break" or ":continue" for a ":while" loop enclosing the complete
 try conditional or when a ":return" or ":finish" is encountered in the finally
 clause, the rest of the finally clause is skipped, and the ":break",
 ":continue", ":return" or ":finish" is executed as usual.  If the finally
@@ -2827,7 +2875,8 @@ first, and the result is thrown: >
 An exception might be thrown during evaluation of the argument of the ":throw"
 command.  Unless it is caught there, the expression evaluation is abandoned.
 The ":throw" command then does not throw a new exception.
-   Example: >
+
+Example: >
 
 	:function! Foo(arg)
 	:  try
@@ -2852,7 +2901,8 @@ however displays "in Bar" and throws 4711.
 Any other command that takes an expression as argument might also be
 abandoned by an (uncaught) exception during the expression evaluation.  The
 exception is then propagated to the caller of the command.
-   Example: >
+
+Example: >
 
 	:if Foo("arrgh")
 	:  echo "then"
@@ -2864,10 +2914,11 @@ Here neither of "then" or "else" is displayed.
 
 							*catch-order*
 Exceptions can be caught by a try conditional with one or more |:catch|
-commands, see |try-conditionals|.   The values to be caught by each ":catch"
+commands, see |try-conditionals|.  The values to be caught by each ":catch"
 command can be specified as a pattern argument.  The subsequent catch clause
 gets executed when a matching exception is caught.
-   Example: >
+
+Example: >
 
 	:function! Foo(value)
 	:  try
@@ -2906,7 +2957,8 @@ You may also be interested where an exception was thrown.  This is stored in
 |v:throwpoint|.  And you can obtain the stack trace from |v:stacktrace|.
 Note that "v:exception", "v:stacktrace" and "v:throwpoint" are valid for the
 exception most recently caught as long it is not finished.
-   Example: >
+
+Example: >
 
 	:function! Caught()
 	:  if v:exception != ""
@@ -3062,7 +3114,8 @@ that function or script part.
 							*break-finally*
 Cleanup code works also when the try block or a catch clause is left by
 a ":continue", ":break", ":return", or ":finish".
-   Example: >
+
+Example: >
 
 	:let first = 1
 	:while 1
@@ -3106,7 +3159,8 @@ Using either of ":continue", ":break", ":return", ":finish", or ":throw" in
 a finally clause is possible, but not recommended since it abandons the
 cleanup actions for the try conditional.  But, of course, interrupt and error
 exceptions might get raised from a finally clause.
-   Example where an error in the finally clause stops an interrupt from
+
+Example where an error in the finally clause stops an interrupt from
 working correctly: >
 
 	:try
@@ -3135,7 +3189,8 @@ presence of the try conditional causes all errors to be converted to an
 exception.  No message is displayed and |v:errmsg| is not set then.  To find
 the right pattern for the ":catch" command, you have to know how the format of
 the error exception is.
-   Error exceptions have the following format: >
+
+Error exceptions have the following format: >
 
 	Vim({cmdname}):{errmsg}
 or >
@@ -3227,7 +3282,8 @@ be executed and cause errors not related to writing, for instance: >
 There could even be such errors you are not responsible for as a script
 writer: a user of your script might have defined such autocommands.  You would
 then hide the error from the user.
-   It is much better to use >
+
+It is much better to use >
 
 	:try
 	:  write
@@ -3249,7 +3305,8 @@ CATCHING INTERRUPTS					*catch-interrupt*
 When there are active try conditionals, an interrupt (CTRL-C) is converted to
 the exception "Vim:Interrupt".  You can catch it like every exception.  The
 script is not terminated, then.
-   Example: >
+
+Example: >
 
 	:function! TASK1()
 	:  sleep 10
@@ -3299,7 +3356,8 @@ The commands >
 catch everything, error exceptions, interrupt exceptions and exceptions
 explicitly thrown by the |:throw| command.  This is useful at the top level of
 a script in order to catch unexpected things.
-   Example: >
+
+Example: >
 
 	:try
 	:
@@ -3320,7 +3378,8 @@ a script in order to catch unexpected things.
 Note: Catching all might catch more things than you want.  Thus, you are
 strongly encouraged to catch only for problems that you can really handle by
 specifying a pattern argument to the ":catch".
-   Example: Catching all could make it nearly impossible to interrupt a script
+
+Example: Catching all could make it nearly impossible to interrupt a script
 by pressing CTRL-C: >
 
 	:while 1
@@ -3356,7 +3415,8 @@ For some commands, autocommands get executed before the main action of the
 command takes place.  If an exception is thrown and not caught in the sequence
 of autocommands, the sequence and the command that caused its execution are
 abandoned and the exception is propagated to the caller of the command.
-   Example: >
+
+Example: >
 
 	:autocmd BufWritePre * throw "FAIL"
 	:autocmd BufWritePre * echo "Should not be displayed"
@@ -3379,7 +3439,8 @@ For some commands, autocommands get executed after the main action of the
 command has taken place.  If this main action fails and the command is inside
 an active try conditional, the autocommands are skipped and an error exception
 is thrown that can be caught by the caller of the command.
-   Example: >
+
+Example: >
 
 	:autocmd BufWritePost * echo "File successfully written!"
 	:
@@ -3395,7 +3456,8 @@ This just displays: >
 
 If you really need to execute the autocommands even when the main action
 fails, trigger the event from the catch clause.
-   Example: >
+
+Example: >
 
 	:autocmd BufWritePre  * set noreadonly
 	:autocmd BufWritePost * set readonly
@@ -3437,7 +3499,8 @@ autocommands will be catchable by the caller of the command:  >
 For some commands, the normal action can be replaced by a sequence of
 autocommands.  Exceptions from that sequence will be catchable by the caller
 of the command.
-   Example:  For the ":write" command, the caller cannot know whether the file
+
+Example:  For the ":write" command, the caller cannot know whether the file
 had actually been written when the exception occurred.  You need to tell it in
 some way. >
 
@@ -3496,16 +3559,20 @@ EXCEPTION HIERARCHIES AND PARAMETERIZED EXCEPTIONS	*except-hier-param*
 Some programming languages allow to use hierarchies of exception classes or to
 pass additional information with the object of an exception class.  You can do
 similar things in Vim.
-   In order to throw an exception from a hierarchy, just throw the complete
+
+In order to throw an exception from a hierarchy, just throw the complete
 class name with the components separated by a colon, for instance throw the
 string "EXCEPT:MATHERR:OVERFLOW" for an overflow in a mathematical library.
-   When you want to pass additional information with your exception class, add
+
+When you want to pass additional information with your exception class, add
 it in parentheses, for instance throw the string "EXCEPT:IO:WRITEERR(myfile)"
 for an error when writing "myfile".
-   With the appropriate patterns in the ":catch" command, you can catch for
+
+With the appropriate patterns in the ":catch" command, you can catch for
 base classes or derived classes of your hierarchy.  Additional information in
 parentheses can be cut out from |v:exception| with the ":substitute" command.
-   Example: >
+
+Example: >
 
 	:function! CheckRange(a, func)
 	:  if a:a < 0
@@ -3567,7 +3634,8 @@ parentheses can be cut out from |v:exception| with the ":substitute" command.
 The exceptions raised by Vim itself (on error or when pressing CTRL-C) use
 a flat hierarchy:  they are all in the "Vim" class.  You cannot throw yourself
 exceptions with the "Vim" prefix; they are reserved for Vim.
-   Vim error exceptions are parameterized with the name of the command that
+
+Vim error exceptions are parameterized with the name of the command that
 failed, if known.  See |catch-errors|.
 
 
@@ -3612,7 +3680,8 @@ scripts.
 Syntax errors in the exception handling commands are never caught by any of
 the ":catch" commands of the try conditional they belong to.  Its finally
 clauses, however, is executed.
-   Example: >
+
+Example: >
 
 	:try
 	:  try
@@ -3640,7 +3709,8 @@ The original exception is discarded and an error exception is raised, instead.
 The ":try", ":catch", ":finally", and ":endtry" commands can be put on
 a single line, but then syntax errors may make it difficult to recognize the
 "catch" line, thus you better avoid this.
-   Example: >
+
+Example: >
 	:try | unlet! foo # | catch | endtry
 raises an error exception for the trailing characters after the ":unlet!"
 argument, but does not see the ":catch" and ":endtry" commands, so that the
@@ -3650,7 +3720,8 @@ displayed.
 							*except-several-errors*
 When several errors appear in a single command, the first error message is
 usually the most specific one and therefore converted to the error exception.
-   Example: >
+
+Example: >
 	echo novar
 causes >
 	E121: Undefined variable: novar
@@ -3660,7 +3731,8 @@ The value of the error exception inside try conditionals is: >
 <							*except-syntax-error*
 But when a syntax error is detected after a normal error in the same command,
 the syntax error is used for the exception being thrown.
-   Example: >
+
+Example: >
 	unlet novar #
 causes >
 	E108: No such variable: "novar"
@@ -3791,6 +3863,7 @@ These items are not allowed in the sandbox:
 	- reading or writing a file
 	- jumping to another buffer or editing a file
 	- executing Python, Perl, etc. commands
+
 This is not guaranteed 100% secure, but it should block most attacks.
 
 :san[dbox] {cmd}					*:san* *:sandbox*
@@ -3867,109 +3940,148 @@ before it.  They have mostly the same hierarchy, except that (by default) in
 place of any non-Nvim-prefixed group NvimInvalid linking to `Error` is used
 and some other intermediate groups are present.
 
-Group                              Default link            Colored expression ~
-*hl-NvimInternalError*               None, red/red           Parser bug
-
-*hl-NvimAssignment*                  Operator                Generic assignment
-*hl-NvimPlainAssignment*             NvimAssignment          `=` in |:let|
-*hl-NvimAugmentedAssignment*         NvimAssignment          Generic, `+=`/`-=`/`.=`
-*hl-NvimAssignmentWithAddition*      NvimAugmentedAssignment `+=` in |:let+=|
-*hl-NvimAssignmentWithSubtraction*   NvimAugmentedAssignment `-=` in |:let-=|
-*hl-NvimAssignmentWithConcatenation* NvimAugmentedAssignment `.=` in |:let.=|
-
-*hl-NvimOperator*                    Operator                Generic operator
-
-*hl-NvimUnaryOperator*               NvimOperator            Generic unary op
-*hl-NvimUnaryPlus*                   NvimUnaryOperator       |expr-unary-+|
-*hl-NvimUnaryMinus*                  NvimUnaryOperator       |expr-unary--|
-*hl-NvimNot*                         NvimUnaryOperator       |expr-!|
-
-*hl-NvimBinaryOperator*              NvimOperator            Generic binary op
-*hl-NvimComparison*                  NvimBinaryOperator      Any |expr4| operator
-*hl-NvimComparisonModifier*          NvimComparison          `#`/`?` near |expr4| op
-*hl-NvimBinaryPlus*                  NvimBinaryOperator      |expr-+|
-*hl-NvimBinaryMinus*                 NvimBinaryOperator      |expr--|
-*hl-NvimConcat*                      NvimBinaryOperator      |expr-.|
-*hl-NvimConcatOrSubscript*           NvimConcat              |expr-.| or |expr-entry|
-*hl-NvimOr*                          NvimBinaryOperator      |expr-barbar|
-*hl-NvimAnd*                         NvimBinaryOperator      |expr-&&|
-*hl-NvimMultiplication*              NvimBinaryOperator      |expr-star|
-*hl-NvimDivision*                    NvimBinaryOperator      |expr-/|
-*hl-NvimMod*                         NvimBinaryOperator      |expr-%|
-
-*hl-NvimTernary*                     NvimOperator            `?` in |expr1|
-*hl-NvimTernaryColon*                NvimTernary             `:` in |expr1|
-
-*hl-NvimParenthesis*                 Delimiter               Generic bracket
-*hl-NvimLambda*                      NvimParenthesis         `{`/`}` in |lambda|
-*hl-NvimNestingParenthesis*          NvimParenthesis         `(`/`)` in |expr-nesting|
-*hl-NvimCallingParenthesis*          NvimParenthesis         `(`/`)` in |expr-function|
-
-*hl-NvimSubscript*                   NvimParenthesis         Generic subscript
-*hl-NvimSubscriptBracket*            NvimSubscript           `[`/`]` in |expr-[]|
-*hl-NvimSubscriptColon*              NvimSubscript           `:` in |expr-[:]|
-*hl-NvimCurly*                       NvimSubscript           `{`/`}` in
-                                                           |curly-braces-names|
-
-*hl-NvimContainer*                   NvimParenthesis         Generic container
-*hl-NvimDict*                        NvimContainer           `{`/`}` in |dict| literal
-*hl-NvimList*                        NvimContainer           `[`/`]` in |list| literal
-
-*hl-NvimIdentifier*                  Identifier              Generic identifier
-*hl-NvimIdentifierScope*             NvimIdentifier          Namespace: letter
-                                                           before `:` in
-                                                           |internal-variables|
-*hl-NvimIdentifierScopeDelimiter*    NvimIdentifier          `:` after namespace
-                                                           letter
-*hl-NvimIdentifierName*              NvimIdentifier          Rest of the ident
-*hl-NvimIdentifierKey*               NvimIdentifier          Identifier after
-                                                           |expr-entry|
-
-*hl-NvimColon*                       Delimiter               `:` in |dict| literal
-*hl-NvimComma*                       Delimiter               `,` in |dict| or |list|
-                                                           literal or
-                                                           |expr-function|
-*hl-NvimArrow*                       Delimiter               `->` in |lambda|
-
-*hl-NvimRegister*                    SpecialChar             |expr-register|
-*hl-NvimNumber*                      Number                  Non-prefix digits
-                                                           in integer
-                                                           |expr-number|
-*hl-NvimNumberPrefix*                Type                    `0` for |octal-number|
-                                                           `0x` for |hex-number|
-                                                           `0b` for |binary-number|
-*hl-NvimFloat*                       NvimNumber              Floating-point
-                                                           number
-
-*hl-NvimOptionSigil*                 Type                    `&` in |expr-option|
-*hl-NvimOptionScope*                 NvimIdentifierScope     Option scope if any
-*hl-NvimOptionScopeDelimiter*        NvimIdentifierScopeDelimiter
-                                                           `:` after option scope
-*hl-NvimOptionName*                  NvimIdentifier          Option name
-
-*hl-NvimEnvironmentSigil*            NvimOptionSigil         `$` in |expr-env|
-*hl-NvimEnvironmentName*             NvimIdentifier          Env variable name
-
-*hl-NvimString*                      String                  Generic string
-*hl-NvimStringBody*                  NvimString              Generic string
-                                                           literal body
-*hl-NvimStringQuote*                 NvimString              Generic string quote
-*hl-NvimStringSpecial*               SpecialChar             Generic string
-                                                           non-literal body
-
-*hl-NvimSingleQuote*                 NvimStringQuote         `'` in |expr-'|
-*hl-NvimSingleQuotedBody*            NvimStringBody          Literal part of
-                                                           |expr-'| string body
-*hl-NvimSingleQuotedQuote*           NvimStringSpecial       `''` inside |expr-'|
-                                                           string body
-
-*hl-NvimDoubleQuote*                 NvimStringQuote         `"` in |expr-quote|
-*hl-NvimDoubleQuotedBody*            NvimStringBody          Literal part of
-                                                           |expr-quote| body
-*hl-NvimDoubleQuotedEscape*          NvimStringSpecial       Valid |expr-quote|
-                                                           escape sequence
-*hl-NvimDoubleQuotedUnknownEscape*   NvimInvalidValue        Unrecognized
-                                                           |expr-quote| escape
-                                                           sequence
+Group					Default link		Expression ~
+*hl-NvimInternalError*			None, red/red		Parser bug
+ ----------------------------------------------------------------------------
+*hl-NvimAssignment*			Operator		Generic
+								assignment
+*hl-NvimPlainAssignment*		NvimAssignment		`=` in |:let|
+*hl-NvimAugmentedAssignment*		NvimAssignment		Generic,
+								`+=`/`-=`/`.=`
+*hl-NvimAssignmentWithAddition*		NvimAugmentedAssignment	`+=` in |:let+=|
+*hl-NvimAssignmentWithSubtraction*	NvimAugmentedAssignment	`-=` in |:let-=|
+*hl-NvimAssignmentWithConcatenation*	NvimAugmentedAssignment	`.=` in |:let.=|
+ ----------------------------------------------------------------------------
+*hl-NvimOperator*			Operator		Generic
+								operator
+ ----------------------------------------------------------------------------
+*hl-NvimUnaryOperator*			NvimOperator		Generic unary
+								op
+*hl-NvimUnaryPlus*			NvimUnaryOperator	|expr-unary-+|
+*hl-NvimUnaryMinus*			NvimUnaryOperator	|expr-unary--|
+*hl-NvimNot*				NvimUnaryOperator	|expr-!|
+ ----------------------------------------------------------------------------
+*hl-NvimBinaryOperator*			NvimOperator		Generic binary
+								op
+*hl-NvimComparison*			NvimBinaryOperator	Any |expr4|
+								operator
+*hl-NvimComparisonModifier*		NvimComparison		`#`/`?` near |expr4|
+								op
+*hl-NvimBinaryPlus*			NvimBinaryOperator	|expr-+|
+*hl-NvimBinaryMinus*			NvimBinaryOperator	|expr--|
+*hl-NvimConcat*				NvimBinaryOperator	|expr-.|
+*hl-NvimConcatOrSubscript*		NvimConcat		|expr-.| or
+								|expr-entry|
+*hl-NvimOr*				NvimBinaryOperator	|expr-barbar|
+*hl-NvimAnd*				NvimBinaryOperator	|expr-&&|
+*hl-NvimMultiplication*			NvimBinaryOperator	|expr-star|
+*hl-NvimDivision*			NvimBinaryOperator	|expr-/|
+*hl-NvimMod*				NvimBinaryOperator	|expr-%|
+ ----------------------------------------------------------------------------
+*hl-NvimTernary*			NvimOperator		`?` in |expr1|
+*hl-NvimTernaryColon*			NvimTernary		`:` in |expr1|
+ ----------------------------------------------------------------------------
+*hl-NvimParenthesis*			Delimiter		Generic
+								bracket
+*hl-NvimLambda*				NvimParenthesis		`{`/`}` in |lambda|
+*hl-NvimNestingParenthesis*		NvimParenthesis		`(`/`)` in
+								|expr-nesting|
+*hl-NvimCallingParenthesis*		NvimParenthesis		`(`/`)` in
+								|expr-function|
+ ----------------------------------------------------------------------------
+*hl-NvimSubscript*			NvimParenthesis		Generic
+								subscript
+*hl-NvimSubscriptBracket*		NvimSubscript		`[`/`]` in |expr-[]|
+*hl-NvimSubscriptColon*			NvimSubscript		`:` in |expr-[:]|
+*hl-NvimCurly*				NvimSubscript		`{`/`}` in
+							|curly-braces-names|
+ ----------------------------------------------------------------------------
+*hl-NvimContainer*			NvimParenthesis		Generic
+								container
+*hl-NvimDict*				NvimContainer		`{`/`}` in |dict|
+								literal
+*hl-NvimList*				NvimContainer		`[`/`]` in |list|
+								literal
+ ----------------------------------------------------------------------------
+*hl-NvimIdentifier*			Identifier		Generic
+								identifier
+*hl-NvimIdentifierScope*		NvimIdentifier		Namespace:
+								letter before
+								`:` in
+							|internal-variables|
+*hl-NvimIdentifierScopeDelimiter*	NvimIdentifier		`:` after
+								namespace
+								letter
+*hl-NvimIdentifierName*			NvimIdentifier		Rest of the
+								ident
+*hl-NvimIdentifierKey*			NvimIdentifier		Identifier
+								after
+								|expr-entry|
+ ----------------------------------------------------------------------------
+*hl-NvimColon*				Delimiter		`:` in |dict|
+								literal
+*hl-NvimComma*				Delimiter		`,` in |dict| or
+								|list| literal
+								or
+								|expr-function|
+*hl-NvimArrow*				Delimiter		`->` in |lambda|
+ ----------------------------------------------------------------------------
+*hl-NvimRegister*			SpecialChar		|expr-register|
+*hl-NvimNumber*				Number			Non-prefix
+								digits in
+								integer
+								|expr-number|
+*hl-NvimNumberPrefix*			Type			`0` for
+								|octal-number|
+								`0x` for
+								|hex-number| `0b`
+								for
+								|binary-number|
+*hl-NvimFloat*				NvimNumber		Floating-point
+								number
+ ----------------------------------------------------------------------------
+*hl-NvimOptionSigil*			Type			`&` in
+								|expr-option|
+*hl-NvimOptionScope*			NvimIdentifierScope	Option scope
+								if any
+*hl-NvimOptionScopeDelimiter*		NvimIdentifierScopeDelimiter	`:`
+								after option
+								scope
+*hl-NvimOptionName*			NvimIdentifier		Option name
+ ----------------------------------------------------------------------------
+*hl-NvimEnvironmentSigil*		NvimOptionSigil		`$` in |expr-env|
+*hl-NvimEnvironmentName*		NvimIdentifier		Env variable
+								name
+ ----------------------------------------------------------------------------
+*hl-NvimString*				String			Generic string
+*hl-NvimStringBody*			NvimString		Generic string
+								literal body
+*hl-NvimStringQuote*			NvimString		Generic string
+								quote
+*hl-NvimStringSpecial*			SpecialChar		Generic string
+								non-literal
+								body
+ ----------------------------------------------------------------------------
+*hl-NvimSingleQuote*			NvimStringQuote		`'` in |expr-'|
+*hl-NvimSingleQuotedBody*		NvimStringBody		Literal part
+								of |expr-'|
+								string body
+*hl-NvimSingleQuotedQuote*		NvimStringSpecial	`''` inside
+								|expr-'| string
+								body
+ ----------------------------------------------------------------------------
+*hl-NvimDoubleQuote*			NvimStringQuote		`"` in
+								|expr-quote|
+*hl-NvimDoubleQuotedBody*		NvimStringBody		Literal part
+								of |expr-quote|
+								body
+*hl-NvimDoubleQuotedEscape*		NvimStringSpecial	Valid
+								|expr-quote|
+								escape
+								sequence
+*hl-NvimDoubleQuotedUnknownEscape*	NvimInvalidValue	Unrecognized
+								|expr-quote|
+								escape
+								sequence
 
  vim:tw=78:ts=8:noet:ft=help:norl:

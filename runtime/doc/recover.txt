@@ -43,8 +43,8 @@ with the extension ".swp".
 
 							*E326*
 Technical: If the ".swp" file name already exists, the last character is
-	   decremented until there is no file with that name or ".saa" is
-	   reached.  In the last case, no swap file is created.
+decremented until there is no file with that name or ".saa" is reached.  In
+the last case, no swap file is created.
 
 By setting the 'directory' option you can place the swap file in another place
 than where the edited file is.
@@ -74,7 +74,7 @@ created only when making changes.
 The 'swapfile' option can be reset to avoid creating a swapfile.  And the
 |:noswapfile| modifier can be used to not create a swapfile for a new buffer.
 
-:nos[wapfile]   {command}			*:nos* *:noswapfile*
+:nos[wapfile] {command}				*:nos* *:noswapfile*
 		Execute {command}.  If it contains a command that loads a new
 		buffer, it will be loaded without creating a swapfile and the
 		'swapfile' option will be reset.  If a buffer already had a
@@ -156,13 +156,15 @@ This is easy when you start Vim to edit a file and you get the "ATTENTION:
 Found a swap file ..." message.  In this case the single command ":recover"
 will do the work.  You can also give the name of the file or the swap file to
 the recover command:
+
 :rec[over] [file]		*:rec* *:recover* *E305* *E306* *E307*
 			Try to recover [file] from the swap file.  If [file]
 			is not given use the file name for the current
 			buffer.  The current contents of the buffer are lost.
 			This command fails if the buffer was modified.
 
-:rec[over]! [file]	Like ":recover", but any changes in the current
+:rec[over]! [file]
+			Like ":recover", but any changes in the current
 			buffer are lost.
 
 						*E312* *E309* *E310* *E1364*

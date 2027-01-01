@@ -12,16 +12,9 @@ Vim has various commands that aid in writing computer programs.  Compile a
 program and directly jump to reported errors.  Automatically set the indent
 for many languages and format comments.
 
-|30.1|	Compiling
-|30.2|	Indenting C style text
-|30.3|	Automatic indenting
-|30.4|	Other indenting
-|30.5|	Tabs and spaces
-|30.6|	Formatting comments
-
-     Next chapter: |usr_31.txt|  Exploiting the GUI
- Previous chapter: |usr_29.txt|  Moving through programs
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_31.txt|  Exploiting the GUI
+- Previous chapter: |usr_29.txt|  Moving through programs
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *30.1*	Compiling
@@ -38,17 +31,18 @@ you give) and captures the results: >
 
 If errors were generated, they are captured and the editor positions you where
 the first error occurred.
-   Take a look at an example ":make" session.  (Typical :make sessions
-generate far more errors and fewer stupid ones.)  After typing ":make" the
-screen looks like this:
 
-	:!make | &tee /tmp/vim215953.err ~
-	gcc -g -Wall -o prog main.c sub.c ~
-	main.c: In function 'main': ~
-	main.c:6: too many arguments to function 'do_sub' ~
-	main.c: At top level: ~
-	main.c:10: parse error before '}' ~
-	make: *** [prog] Error 1 ~
+Take a look at an example ":make" session.  (Typical :make sessions
+generate far more errors and fewer stupid ones.)  After typing ":make" the
+screen looks like this: >
+
+	:!make | &tee /tmp/vim215953.err
+	gcc -g -Wall -o prog main.c sub.c
+	main.c: In function 'main':
+	main.c:6: too many arguments to function 'do_sub'
+	main.c: At top level:
+	main.c:10: parse error before '}'
+	make: *** [prog] Error 1
 
 	2 returned ~
 	"main.c" 11L, 111C ~
@@ -78,7 +72,8 @@ The following command goes to where the next error occurs: >
 	:cnext
 
 Vim jumps to line 10, the last line in the file, where there is an extra '}'.
-   When there is not enough room, Vim will shorten the error message.  To see
+
+When there is not enough room, Vim will shorten the error message.  To see
 the whole message use: >
 
 	:cc
@@ -87,8 +82,8 @@ You can get an overview of all the error messages with the ":clist" command.
 The output looks like this: >
 
 	:clist
-<	3 main.c: 6:too many arguments to function 'do_sub' ~
-	5 main.c: 10:parse error before '}' ~
+	" 3 main.c: 6:too many arguments to function 'do_sub'
+	" 5 main.c: 10:parse error before '}'
 
 Only the lines where Vim recognized a file name and line number are listed
 here.  It assumes those are the interesting lines and the rest is just boring
@@ -97,12 +92,12 @@ to see.  Output from the linker, for example, about an undefined function.
 To see all the messages add a "!" to the command: >
 
 	:clist!
-<	1 gcc -g -Wall -o prog main.c sub.c ~
-	2 main.c: In function 'main': ~
-	3 main.c:6: too many arguments to function 'do_sub' ~
-	4 main.c: At top level: ~
-	5 main.c:10: parse error before '}' ~
-	6 make: *** [prog] Error 1 ~
+	" 1 gcc -g -Wall -o prog main.c sub.c
+	" 2 main.c: In function 'main':
+	" 3 main.c:6: too many arguments to function 'do_sub'
+	" 4 main.c: At top level:
+	" 5 main.c:10: parse error before '}'
+	" 6 make: *** [prog] Error 1
 
 Vim will highlight the current error.  To go back to the previous error, use:
 >
@@ -110,6 +105,7 @@ Vim will highlight the current error.  To go back to the previous error, use:
 
 Other commands to move around in the error list:
 
+	Command		Action ~
 	:cfirst		to first error
 	:clast		to last error
 	:cc 3		to error nr 3
@@ -160,7 +156,8 @@ compiled again.  You can go back to the previous error list with: >
 	:colder
 
 Then use ":clist" and ":cc {nr}" to jump to the place with the warning.
-   To go forward to the next error list: >
+
+To go forward to the next error list: >
 
 	:cnewer
 
@@ -183,7 +180,8 @@ compiler: >
 
 This will find the Vim script for the "msvc" compiler and set the appropriate
 options.
-   You can write your own compiler files.  See |write-compiler-plugin|.
+
+You can write your own compiler files.  See |write-compiler-plugin|.
 
 
 OUTPUT REDIRECTION
@@ -215,7 +213,7 @@ Four spaces will work fine.  One ":set" command will do it: >
 	:set cindent shiftwidth=4
 
 With this option enabled, when you type something such as "if (x)", the next
-line will automatically be indented an additional level.
+line will automatically be indented an additional level. >
 
 				    if (flag)
 	Automatic indent   --->		do_the_work();
@@ -233,7 +231,8 @@ your code early.  When you type a } to finish a function, only to find that
 the automatic indentation gives it more indent than what you expected, there
 is probably a } missing.  Use the "%" command to find out which { matches the
 } you typed.
-   A missing ) and ; also cause extra indent.  Thus if you get more white
+
+A missing ) and ; also cause extra indent.  Thus if you get more white
 space than you would expect, check the preceding lines.
 
 When you have code that is badly formatted, or you inserted and deleted lines,
@@ -264,15 +263,16 @@ Different people have different styles of indentation.  By default Vim does a
 pretty good job of indenting in a way that 90% of programmers do.  There are
 different styles, however; so if you want to, you can customize the
 indentation style with the 'cinoptions' option.
-   By default 'cinoptions' is empty and Vim uses the default style.  You can
-add various items where you want something different.  For example, to make
-curly braces be placed like this:
 
-	if (flag) ~
-	  { ~
-	    i = 8; ~
-	    j = 0; ~
-	  } ~
+By default 'cinoptions' is empty and Vim uses the default style.  You can
+add various items where you want something different.  For example, to make
+curly braces be placed like this: >
+
+	if (flag)
+	  {
+	    i = 8;
+	    j = 0;
+	  }
 
 Use this command: >
 
@@ -291,7 +291,8 @@ a C file.  This is how you make it work automatically: >
 Actually, this does a lot more than switching on 'cindent' for C files.  First
 of all, it enables detecting the type of a file.  That's the same as what is
 used for syntax highlighting.
-   When the filetype is known, Vim will search for an indent file for this
+
+When the filetype is known, Vim will search for an indent file for this
 type of file.  The Vim distribution includes a number of these for various
 programming languages.  This indent file will then prepare for automatic
 indenting specifically for this file.
@@ -305,7 +306,7 @@ avoid it.  Create a file with just this one line: >
 
 	:let b:did_indent = 1
 
-Now you need to write this in a file with a specific name:
+Now you need to write this in a file with a specific name: >
 
 	{directory}/indent/{filetype}.vim
 
@@ -314,24 +315,25 @@ see the exact name that Vim detected with this command: >
 
 	:set filetype
 
-In this file the output is:
+In this file the output is: >
 
-	filetype=help ~
+	filetype=help
 
 Thus you would use "help" for {filetype}.
-   For the {directory} part you need to use your runtime directory.  Look at
+
+For the {directory} part you need to use your runtime directory.  Look at
 the output of this command: >
 
 	set runtimepath
 
 Now use the first item, the name before the first comma.  Thus if the output
-looks like this:
+looks like this: >
 
-	runtimepath=~/.config/nvim,/usr/local/share/vim/vim60/runtime,~/.config/nvim/after ~
+	runtimepath=~/.config/nvim,/usr/local/share/vim/vim60/runtime,~/.config/nvim/after
 
-You use "~/.config/nvim" for {directory}.  Then the resulting file name is:
+You use "~/.config/nvim" for {directory}.  Then the resulting file name is: >
 
-	~/.config/nvim/indent/help.vim ~
+	~/.config/nvim/indent/help.vim
 
 Instead of switching the indenting off, you could write your own indent file.
 How to do that is explained here: |indent-expression|.
@@ -343,7 +345,8 @@ The simplest form of automatic indenting is with the 'autoindent' option.
 It uses the indent from the previous line.  A bit smarter is the 'smartindent'
 option.  This is useful for languages where no indent file is available.
 'smartindent' is not as smart as 'cindent', but smarter than 'autoindent'.
-   With 'smartindent' set, an extra level of indentation is added for each {
+
+With 'smartindent' set, an extra level of indentation is added for each {
 and removed for each }.  An extra level of indentation will also be added for
 any of the words in the 'cinwords' option.  Lines that begin with # are
 treated specially: all indentation is removed.  This is done so that
@@ -357,41 +360,45 @@ When you are using 'autoindent' or 'smartindent' to get the indent of the
 previous line, there will be many times when you need to add or remove one
 'shiftwidth' worth of indent.  A quick way to do this is using the CTRL-D and
 CTRL-T commands in Insert mode.
-   For example, you are typing a shell script that is supposed to look like
-this:
 
-	if test -n a; then ~
-	   echo a ~
-	   echo "-------" ~
-	fi ~
+For example, you are typing a shell script that is supposed to look like
+this: >
+
+	if test -n a; then
+	   echo a
+	   echo "-------"
+	fi
 
 Start off by setting these options: >
 
 	:set autoindent shiftwidth=3
 
-You start by typing the first line, <Enter> and the start of the second line:
+You start by typing the first line, <Enter> and the start of the second
+line: >
 
-	if test -n a; then ~
-	echo ~
+	if test -n a; then
+	echo
 
-Now you see that you need an extra indent.  Type CTRL-T.  The result:
+Now you see that you need an extra indent.  Type CTRL-T.  The result: >
 
-	if test -n a; then ~
-	   echo ~
+	if test -n a; then
+	   echo
 
 The CTRL-T command, in Insert mode, adds one 'shiftwidth' to the indent, no
 matter where in the line you are.
-   You continue typing the second line, <Enter> and the third line.  This time
-the indent is OK.  Then <Enter> and the last line.  Now you have this:
 
-	if test -n a; then ~
-	   echo a ~
-	   echo "-------" ~
-	   fi ~
+You continue typing the second line, <Enter> and the third line.  This time
+the indent is OK.  Then <Enter> and the last line.  Now you have this: >
+
+	if test -n a; then
+	   echo a
+	   echo "-------"
+	   fi
 
 To remove the superfluous indent in the last line press CTRL-D.  This deletes
 one 'shiftwidth' worth of indent, no matter where you are in the line.
-   When you are in Normal mode, you can use the ">>" and "<<" commands to
+
+When you are in Normal mode, you can use the ">>" and "<<" commands to
 shift lines.  ">" and "<" are operators, thus you have the usual three ways to
 specify the lines you want to indent.  A useful combination is: >
 
@@ -399,9 +406,9 @@ specify the lines you want to indent.  A useful combination is: >
 
 This adds one indent to the current block of lines, inside {}.  The { and }
 lines themselves are left unmodified.  ">a{" includes them.  In this example
-the cursor is on "printf":
+the cursor is on "printf": >
 
-	original text		after ">i{"		after ">a{" >
+	original text		after ">i{"		after ">a{"
 	if (flag)		if (flag)		if (flag)
 	{			{			    {
 	printf("yes");		    printf("yes");	    printf("yes");
@@ -416,7 +423,8 @@ A QUICK HISTORY OF THE RATIONALE BEHIND TABS
 `vi` (the ancestor of Vim) was created by Bill Joy.  At the time, he was using
 a PDP-11 with limited memory and I/O operation capabilities.  Back then, it
 was common to optimize the size of source code with the following trick.
-  The ASCII table was first designed to remotely control teleprinters.  When
+
+The ASCII table was first designed to remotely control teleprinters.  When
 control character 9 (the Horizontal Tab, caret notation: ^I) was sent to a
 teleprinter, it would move the carriage to the next tab stop.  Assuming tab
 stops were separated by 8 columns (a typical standard), this means that a
@@ -440,37 +448,42 @@ your text suddenly looks very different.  Also, most printers use a fixed
 tabstop value of eight.  Thus it's best to keep 'tabstop' alone; if you edit a
 file which was written with a different tabstop setting, see |25.3| for how
 to fix that.
-   For indenting lines in a program, using a multiple of eight columns makes
+
+For indenting lines in a program, using a multiple of eight columns makes
 you quickly run into the right border of the window.  Using a single space
 doesn't provide enough visual difference.  Many people prefer to use four
 spaces, a good compromise.
-   Since a tab character at the beginning of a line is visually represented
+
+Since a tab character at the beginning of a line is visually represented
 as eight spaces and you want to use an indent of four spaces, you can't use a
 tab character to make your indent.
-  To remedy this, `vi` had the 'shiftwidth' option.  When set to 4, on a new
+
+To remedy this, `vi` had the 'shiftwidth' option.  When set to 4, on a new
 line, pressing <C-t> in Insert mode would indent the line by 4 spaces,
 a result impossible to get with the <Tab> key and 'tabstop' set to 8.
- To optimize space, `vi` would also silently remove packs of spaces and replace
+
+To optimize space, `vi` would also silently remove packs of spaces and replace
 them with tab characters.  The following shows what happens pressing <C-t>
 a few times.
-  A "." stands for a space character and "------->" for a tab character.
+
+A "." stands for a space character and "------->" for a tab character.
 
 	type				result ~
 	<C-t>				....
 	<C-t><C-t>			------->
 	<C-t><C-t><C-t>			------->....
 
-  Similarly pressing <C-d> in Insert mode would decrease the indent.  Hence
+Similarly pressing <C-d> in Insert mode would decrease the indent.  Hence
 with `set tabstop=8 shiftwidth=2` one has
 
 	type				result ~
 	<C-t><Tab><C-t>			..----->..
 	<C-t><Tab><C-t><C-d>		------->
 
-  A third option that one could set in `vi` was 'autoindent'.  It copies the
-indent level of the previous lines,
+A third option that one could set in `vi` was 'autoindent'.  It copies the
+indent level of the previous lines, >
 
-	type				result ~
+	type				result
 	<Space><Tab>hello		.------>hello
 	<Space><Tab>hello<Enter>	.------>hello
 					------->
@@ -484,12 +497,14 @@ But separating tab stops with 8 columns was not universal: IBM had a standard
 at 10 columns, and today some Go developers write code with `tabstop=4`.  Every
 time text is displayed with a different 'tabstop' value, it risks misaligning
 the text, especially once the file is shared and opened on another machine.
-  In the meantime, computers got much better and the few octets saved by using
+
+In the meantime, computers got much better and the few octets saved by using
 tabs were no longer making any real difference.  It became possible to use
 only spaces and thus guarantee the same resulting text everywhere.  But using
 only spaces was impossible in `vi` without sacrificing features.  Remember that
 'autoindent' would systematically try to input a tab character when it could.
-  Vim 4.0 made working with only spaces as convenient as working only with
+
+Vim 4.0 made working with only spaces as convenient as working only with
 tabs (or a mix of tabs and spaces), by introducing the 'expandtab' option.
 When set, Vim will replace any horizontal tab character it would normally
 insert with an equivalent number of spaces, to end up with the same visual
@@ -517,7 +532,7 @@ string.  To check if these exist, you could use this: >
 It's recommended not to use actual tab characters inside a string.  Replace
 them with "\t" to avoid trouble.
 
-  The other way around works just as well: >
+The other way around works just as well: >
 
 	:set noexpandtab
 	:retab!
@@ -528,7 +543,8 @@ SOFT TAB STOPS
 When using only spaces, or a mix of spaces and horizontal tabs, one gets the
 unpleasant feeling that the two keys <Tab> and <BS> do not act in mirror, as
 they do when using only tab characters.
-  Vim 5.4 introduced the 'softtabstop' option.  On top of the (hard) tab stops
+
+Vim 5.4 introduced the 'softtabstop' option.  On top of the (hard) tab stops
 used to display the horizontal tab characters in the text, Vim adds extra
 soft tab stops dedicated only to the cursor.  When 'softtabstop' is set to a
 positive value, the <Tab> key will push the cursor to the next soft tab stop.
@@ -543,11 +559,11 @@ reach the nearest soft tab stop.  The following example uses
 	<Tab><Tab>a<Tab>	------->a...
 	<Tab><Tab>a<Tab><BS>	------->a
 
-  To maintain global coherence, one can `:set softtabstop=-1` so that
+To maintain global coherence, one can `:set softtabstop=-1` so that
 the value of 'shiftwidth' is used for the number of columns between two soft
 tab stops.
 
-  If you prefer to have different values for 'shiftwidth' and 'softtabstop',
+If you prefer to have different values for 'shiftwidth' and 'softtabstop',
 you can still do so and use <C-t> to indent with 'shiftwidth'.  Or you can
 use the 'smarttab' option, allowing for a unified <Tab> key that knows what to
 do in the different situations.
@@ -559,7 +575,8 @@ As we said before, the ASCII table was designed to remotely control
 teleprinters.  A given teleprinter could be configured to have their physical
 tab stops have variable spacing.  After all, the ^I control character was
 only stipulating: go to the next tab stop wherever it is.
-  Vim 7.3 introduced 'vartabstop' to emulate the same functionality.  For
+
+Vim 7.3 introduced 'vartabstop' to emulate the same functionality.  For
 example if Vim was compiled with `+vartabs` and `:set vartabstop=2,4` one gets
 
 	actual character	result ~
@@ -567,7 +584,7 @@ example if Vim was compiled with `+vartabs` and `:set vartabstop=2,4` one gets
 	^I^I			->--->
 	^I^I^I			->--->--->
 
-  Similarly, 'varsofttabstop' was also introduced, to have variably spaced
+Similarly, 'varsofttabstop' was also introduced, to have variably spaced
 soft tab stops.  With `:set varsofttabstop=2,4` one gets
 
 	type			  result ~
@@ -585,23 +602,23 @@ By default, Vim is configured to use only tabs: >
 	:set noexpandtab
 	:set softtabstop=0
 	:set nosmarttab
-<
-  If you want to write C code as if it were Python (only spaces, with indents
+
+If you want to write C code as if it were Python (only spaces, with indents
 of 4 spaces), here is what you can use: >
 
 	:set shiftwidth=4
 	:set softtabstop=-1
 	:set expandtab
-<
-  If you want the same behavior but with better control over alignment
+
+If you want the same behavior but with better control over alignment
 (e.g.  lining up parameters or comments in multiples of 2 spaces), use: >
 
 	:set shiftwidth=4
 	:set softtabstop=2
 	:set expandtab
 	:set smarttab
-<
-  If instead, you would like to write C code like Bram Moolenaar would have
+
+If instead, you would like to write C code like Bram Moolenaar would have
 (using a mix of tabs and spaces), you can use >
 
 	:set shiftwidth=4
@@ -613,7 +630,8 @@ of 4 spaces), here is what you can use: >
 
 One of the great things about Vim is that it understands comments.  You can
 ask Vim to format a comment and it will do the right thing.
-   Suppose, for example, that you have the following comment: >c
+
+Suppose, for example, that you have the following comment: >c
 
 	/*
 	 * This is a test
@@ -633,7 +651,8 @@ end of a comment.  The result is: >c
 	 */
 
 Notice that Vim properly handled the beginning of each line.
-  An alternative is to select the text that is to be formatted in Visual mode
+
+An alternative is to select the text that is to be formatted in Visual mode
 and type "gq".
 
 To add a new line to the comment, position the cursor on the middle line and
@@ -656,6 +675,7 @@ line.  Again, the star is inserted automatically: >c
 
 For this to work some flags must be present in 'formatoptions':
 
+	Flag	Meaning ~
 	r	insert the star when typing <Enter> in Insert mode
 	o	insert the star when using "o" or "O" in Normal mode
 	c	break comment text according to 'textwidth'
@@ -668,19 +688,21 @@ DEFINING A COMMENT
 The 'comments' option defines what a comment looks like.  Vim distinguishes
 between a single-line comment and a comment that has a different start, end
 and middle part.
-   Many single-line comments start with a specific character.  In C++ // is
+
+Many single-line comments start with a specific character.  In C++ // is
 used, in Makefiles #, in Vim scripts ".  For example, to make Vim understand
 C++ comments: >
 
 	:set comments=://
 
 The colon separates the flags of an item from the text by which the comment is
-recognized.  The general form of an item in 'comments' is:
+recognized.  The general form of an item in 'comments' is: >
 
 	{flags}:{text}
 
 The {flags} part can be empty, as in this case.
-   Several of these items can be concatenated, separated by commas.  This
+
+Several of these items can be concatenated, separated by commas.  This
 allows recognizing different types of comments at the same time.  For example,
 let's edit an e-mail message.  When replying, the text that others wrote is
 preceded with ">" and "!" characters.  This command would work: >
@@ -690,21 +712,21 @@ preceded with ">" and "!" characters.  This command would work: >
 There are two items, one for comments starting with ">" and one for comments
 that start with "!".  Both use the flag "n".  This means that these comments
 nest.  Thus a line starting with ">" may have another comment after the ">".
-This allows formatting a message like this:
+This allows formatting a message like this: >
 
-	> ! Did you see that site? ~
-	> ! It looks really great. ~
-	> I don't like it.  The ~
-	> colors are terrible. ~
-	What is the URL of that ~
-	site? ~
+	> ! Did you see that site?
+	> ! It looks really great.
+	> I don't like it.  The
+	> colors are terrible.
+	What is the URL of that
+	site?
 
 Try setting 'textwidth' to a different value, e.g., 80, and format the text by
-Visually selecting it and typing "gq".  The result is:
+Visually selecting it and typing "gq".  The result is: >
 
-	> ! Did you see that site?  It looks really great. ~
-	> I don't like it.  The colors are terrible. ~
-	What is the URL of that site? ~
+	> ! Did you see that site?  It looks really great.
+	> I don't like it.  The colors are terrible.
+	What is the URL of that site?
 
 You will notice that Vim did not move text from one type of comment to
 another.  The "I" in the second line would have fit at the end of the first
@@ -723,10 +745,12 @@ The start is defined with "s1:/*".  The "s" indicates the start of a
 three-piece comment.  The colon separates the flags from the text by which the
 comment is recognized: "/*".  There is one flag: "1".  This tells Vim that the
 middle part has an offset of one space.
-   The middle part "mb:*" starts with "m", which indicates it is a middle
+
+The middle part "mb:*" starts with "m", which indicates it is a middle
 part.  The "b" flag means that a blank must follow the text.  Otherwise Vim
 would consider text like "*pointer" also to be the middle of a comment.
-   The end part "ex:*/" has the "e" for identification.  The "x" flag has a
+
+The end part "ex:*/" has the "e" for identification.  The "x" flag has a
 special meaning.  It means that after Vim automatically inserted a star,
 typing / will remove the extra space.
 

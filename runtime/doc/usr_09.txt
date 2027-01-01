@@ -13,14 +13,9 @@ Vim works in an ordinary terminal, while gVim has a Graphical User Interface
 toolbar, scrollbars and other items.  This chapter is about these extra things
 that the GUI offers.
 
-|09.1|	Parts of the GUI
-|09.2|	Using the mouse
-|09.3|	The clipboard
-|09.4|	Select mode
-
-     Next chapter: |usr_10.txt|  Making big changes
- Previous chapter: |usr_08.txt|  Splitting windows
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_10.txt|  Making big changes
+- Previous chapter: |usr_08.txt|  Splitting windows
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *09.1*	Parts of the GUI
@@ -33,9 +28,10 @@ these commands should do it: >
 
 If this doesn't work you don't have a version of Vim with GUI support.  You
 will have to install one first.
-   Vim will open a window and display "file.txt" in it.  What the window looks
+
+Vim will open a window and display "file.txt" in it.  What the window looks
 like depends on the version of Vim.  It should resemble the following picture
-(for as far as this can be shown in ASCII!).
+(for as far as this can be shown in ASCII!). >
 
 	+----------------------------------------------------+
 	| file.txt + (~/dir) - VIM			   X |	<- window title
@@ -66,10 +62,10 @@ Vim will set the title to show the name of the current file.  First comes the
 name of the file.  Then some special characters and the directory of the file
 in parens.  These special characters can be present:
 
-	• -	The file cannot be modified (e.g., a help file)
-	• +	The file contains changes
-	• =	The file is read-only
-	• =+	The file is read-only, contains changes anyway
+	• `-`: The file cannot be modified (e.g., a help file)
+	• `+`: The file contains changes
+	• `=`: The file is read-only
+	• `=+`: The file is read-only, contains changes anyway
 
 If nothing is shown you have an ordinary, unchanged file.
 
@@ -80,6 +76,7 @@ You know how menus work, right?  Vim has the usual items, plus a few more.
 Browse them to get an idea of what you can use them for.  A relevant submenu
 is Edit/Global Settings.  You will find these entries:
 
+	Entry			Action ~
 	Toggle Toolbar		make the toolbar appear/disappear
 	Toggle Bottom Scrollbar	make a scrollbar appear/disappear at the bottom
 	Toggle Left Scrollbar	make a scrollbar appear/disappear at the left
@@ -106,7 +103,8 @@ THE SCROLLBARS
 
 By default there is one scrollbar on the right.  It does the obvious thing.
 When you split the window, each window will get its own scrollbar.
-   You can make a horizontal scrollbar appear with the menu item
+
+You can make a horizontal scrollbar appear with the menu item
 Edit/Global Settings/Toggle Bottom Scrollbar.  This is useful in diff mode, or
 when the 'wrap' option has been reset (more about that later).
 
@@ -114,7 +112,8 @@ When there are vertically split windows, only the windows on the right side
 will have a scrollbar.  However, when you move the cursor to a window on the
 left, it will be this one that the scrollbar controls.  This takes a bit of
 time to get used to.
-   When you work with vertically split windows, consider adding a scrollbar on
+
+When you work with vertically split windows, consider adding a scrollbar on
 the left.  This can be done with a menu item, or with the 'guioptions' option:
 >
 	:set guioptions+=l
@@ -139,6 +138,7 @@ mouse: >
 The mouse can be further tuned.  Check out these options if you want to change
 the way how the mouse works:
 
+	Option			Meaning ~
 	'mouse'			in which mode the mouse is used by Vim
 	'mousemodel'		what effect a mouse click has
 	'mousetime'		time between clicks for a double-click
@@ -156,7 +156,8 @@ In X-Windows there is the "current selection".  This is the text that is
 currently highlighted.  In Vim this is the Visual area (this assumes you are
 using the default option settings).  You can paste this selection in another
 application without any further action.
-   For example, in this text select a few words with the mouse.  Vim will
+
+For example, in this text select a few words with the mouse.  Vim will
 switch to Visual mode and highlight the text.  Now start another gvim, without
 a file name argument, so that it displays an empty window.  Click the middle
 mouse button.  The selected text will be inserted.
@@ -176,11 +177,13 @@ THE REAL CLIPBOARD
 Now for the other place with which text can be exchanged.  We call this the
 "real clipboard", to avoid confusion.  Often both the "current selection" and
 the "real clipboard" are called clipboard, you'll have to get used to that.
-   To put text on the real clipboard, select a few different words in one of
+
+To put text on the real clipboard, select a few different words in one of
 the gvims you have running.  Then use the Edit/Copy menu entry.  Now the text
 has been copied to the real clipboard.  You can't see this, unless you have
 some application that shows the clipboard contents (e.g., KDE's Klipper).
-   Now select the other gvim, position the cursor somewhere and use the
+
+Now select the other gvim, position the cursor somewhere and use the
 Edit/Paste menu.  You will see the text from the real clipboard is inserted.
 
 
@@ -208,9 +211,11 @@ USING THE KEYBOARD
 If you don't like using the mouse, you can access the current selection and
 the real clipboard with two registers.  The "* register is for the current
 selection.
-   To make text become the current selection, use Visual mode.  For example,
+
+To make text become the current selection, use Visual mode.  For example,
 to select a whole line just press "V".
-   To insert the current selection before the cursor: >
+
+To insert the current selection before the cursor: >
 
 	"*P
 
@@ -222,7 +227,8 @@ from the cursor position until the end of the line to the clipboard: >
 	"+y$
 
 Remember, "y" is yank, which is Vim's copy command.
-   To insert the contents of the real clipboard before the cursor: >
+
+To insert the contents of the real clipboard before the cursor: >
 
 	"+P
 

@@ -247,7 +247,8 @@ Help commands						*online-help*
 				:help so<C-V><CR>only
 <
 
-:h[elp]! {subject}	Like ":help", but prefers tags with the same
+:h[elp]! {subject}
+			Like ":help", but prefers tags with the same
 			|help-translated| language as the current file.
 
 			Unrelated to |:help!| (no {subject}).

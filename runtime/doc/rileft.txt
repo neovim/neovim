@@ -9,8 +9,8 @@ Right to Left display mode for Vim				*rileft*
 
 
 These functions were originally created by Avner Lottem:
-   E-mail: alottem@iil.intel.com
-   Phone:  +972-4-8307322
+- E-mail: alottem@iil.intel.com
+- Phone: +972-4-8307322
 
 ------------------------------------------------------------------------------
 Introduction
@@ -91,7 +91,7 @@ Pasting when in a rightleft window
    When cutting text with the mouse and pasting it in a rightleft window
    the text will be reversed, because the characters come from the cut buffer
    from the left to the right, while inserted in the file from the right to
-   the left.   In order to avoid it, toggle 'revins' before pasting.
+   the left.  In order to avoid it, toggle 'revins' before pasting.
 
 
 ------------------------------------------------------------------------------

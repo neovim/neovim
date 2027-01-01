@@ -209,7 +209,8 @@ gx							*gx*
 			Without [args]: prints the last line number.
 			With [args]: equivalent to `:lua ={expr}`. see |:lua|
 
-:{range}=		Prints the last line number in {range}.  For example,
+:{range}=
+			Prints the last line number in {range}.  For example,
 			this prints the current line number: >
 				:.=
 
@@ -318,7 +319,7 @@ gx							*gx*
 			Any "!" in {cmd} is replaced with the previous
 			external command (see also 'cpoptions'), unless
 			escaped by a backslash.  Example: ":!ls" followed by
-			":!echo ! \! \\!" executes "echo ls ! \!".
+			`:!echo ! \! \\!" executes "echo ls ! \!".
 
 			Any "|" in {cmd} is passed to the shell, you cannot
 			use it to append a Vim command.  See |:bar|.
@@ -372,32 +373,40 @@ gx							*gx*
 			|execute()| function, these can be used in combination
 			with ":redir".
 
-:redi[r] >> {file}	Redirect messages to file {file}.  Append if {file}
+:redi[r] >> {file}
+			Redirect messages to file {file}.  Append if {file}
 			already exists.
 
 :redi[r] @{a-zA-Z}
-:redi[r] @{a-zA-Z}>	Redirect messages to register {a-z}.  Append to the
+:redi[r] @{a-zA-Z}>
+			Redirect messages to register {a-z}.  Append to the
 			contents of the register if its name is given
 			uppercase {A-Z}.  The ">" after the register name is
 			optional.
 
-:redi[r] @{a-z}>>	Append messages to register {a-z}.
+:redi[r] @{a-z}>>
+			Append messages to register {a-z}.
 
 :redi[r] @*>
-:redi[r] @+>		Redirect messages to the selection or clipboard.  For
+:redi[r] @+>
+			Redirect messages to the selection or clipboard.  For
 			backward compatibility, the ">" after the register
 			name can be omitted.  See |quotestar| and |quoteplus|.
 
 :redi[r] @*>>
-:redi[r] @+>>		Append messages to the selection or clipboard.
+:redi[r] @+>>
+			Append messages to the selection or clipboard.
 
-:redi[r] @">		Redirect messages to the unnamed register.  For
+:redi[r] @">
+			Redirect messages to the unnamed register.  For
 			backward compatibility, the ">" after the register
 			name can be omitted.
 
-:redi[r] @">>		Append messages to the unnamed register.
+:redi[r] @">>
+			Append messages to the unnamed register.
 
-:redi[r] => {var}	Redirect messages to a variable.  If the variable
+:redi[r] => {var}
+			Redirect messages to a variable.  If the variable
 			doesn't exist, then it is created.  If the variable
 			exists, then it is initialized to an empty string.
 			The variable will remain empty until redirection ends.
@@ -412,10 +421,12 @@ gx							*gx*
 			To get the output of one command the |execute()|
 			function can be used instead of redirection.
 
-:redi[r] =>> {var}	Append messages to an existing variable.  Only string
+:redi[r] =>> {var}
+			Append messages to an existing variable.  Only string
 			variables can be used.
 
-:redi[r] END		End redirecting messages.
+:redi[r] END
+			End redirecting messages.
 
 :filt[er][!] {pattern} {command}			*:filt* *:filter*
 :filt[er][!] /{pattern}/ {command}

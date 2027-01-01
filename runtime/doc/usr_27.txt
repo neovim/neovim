@@ -13,19 +13,9 @@ much more complex searches.  This chapter explains the most often used ones.
 A detailed specification can be found here: |pattern|
 Options affecting how search is done can be found here: |search-options|
 
-|27.1|	Ignoring case
-|27.2|	Wrapping around the file end
-|27.3|	Offsets
-|27.4|	Matching multiple times
-|27.5|	Alternatives
-|27.6|	Character ranges
-|27.7|	Character classes
-|27.8|	Matching a line break
-|27.9|	Examples
-
-     Next chapter: |usr_28.txt|  Folding
- Previous chapter: |usr_26.txt|  Repeating
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_28.txt|  Folding
+- Previous chapter: |usr_26.txt|  Repeating
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *27.1*	Ignoring case
@@ -33,14 +23,16 @@ Table of contents: |usr_toc.txt|
 By default, Vim's searches are case sensitive.  Therefore, "include",
 "INCLUDE", and "Include" are three different words and a search will match
 only one of them.
-   Now switch on the 'ignorecase' option: >
+
+Now switch on the 'ignorecase' option: >
 
 	:set ignorecase
 
 Search for "include" again, and now it will match "Include", "INCLUDE" and
 "InClUDe".  (Set the 'hlsearch' option to quickly see where a pattern
 matches.)
-   You can switch this off again with: >
+
+You can switch this off again with: >
 
 	:set noignorecase
 
@@ -53,9 +45,10 @@ If you have a pattern with at least one uppercase character, the search
 becomes case sensitive.  The idea is that you didn't have to type that
 uppercase character, so you must have done it because you wanted case to
 match.  That's smart!
-    With these two options set you find the following matches:
 
-	pattern			matches	~
+With these two options set you find the following matches:
+
+	pattern			matches ~
 	word			word, Word, WORD, WoRd, etc.
 	Word			Word
 	WORD			WORD
@@ -69,7 +62,7 @@ prepending the "\c" string.  Using "\C" will make the pattern to match case.
 This overrules the 'ignorecase' and 'smartcase' options, when "\c" or "\C" is
 used their value doesn't matter.
 
-	pattern			matches	~
+	pattern			matches ~
 	\Cword			word
 	\CWord			Word
 	\cword			word, Word, WORD, WoRd, etc.
@@ -96,16 +89,17 @@ By default, a forward search starts searching for the given string at the
 current cursor location.  It then proceeds to the end of the file.  If it has
 not found the string by that time, it starts from the beginning and searches
 from the start of the file to the cursor location.
-   Keep in mind that when repeating the "n" command to search for the next
-match, you eventually get back to the first match.  If you don't notice this
-you keep searching forever!  To give you a hint, Vim displays this message:
 
-	search hit BOTTOM, continuing at TOP ~
+Keep in mind that when repeating the "n" command to search for the next
+match, you eventually get back to the first match.  If you don't notice this
+you keep searching forever!  To give you a hint, Vim displays this message: >
+
+	search hit BOTTOM, continuing at TOP
 
 If you use the "?" command, to search in the other direction, you get this
-message:
+message: >
 
-	search hit TOP, continuing at BOTTOM ~
+	search hit TOP, continuing at BOTTOM
 
 Still, you don't know when you are back at the first match.  One way to see
 this is by switching on the 'ruler' option: >
@@ -113,9 +107,9 @@ this is by switching on the 'ruler' option: >
 	:set ruler
 
 Vim will display the cursor position in the lower righthand corner of the
-window (in the status line if there is one).  It looks like this:
+window (in the status line if there is one).  It looks like this: >
 
-	101,29       84% ~
+	101,29       84%
 
 The first number is the line number of the cursor.  Remember the line number
 where you started, so that you can check if you passed this position again.
@@ -127,15 +121,16 @@ To turn off search wrapping, use the following command: >
 
 	:set nowrapscan
 
-Now when the search hits the end of the file, an error message displays:
+Now when the search hits the end of the file, an error message displays: >
 
-	E385: search hit BOTTOM without match for: forever ~
+	E385: search hit BOTTOM without match for: forever
 
 Thus you can find all matches by going to the start of the file with "gg" and
 keep searching until you see this message.
-   If you search in the other direction, using "?", you get:
 
-	E384: search hit TOP without match for: forever ~
+If you search in the other direction, using "?", you get: >
+
+	E384: search hit TOP without match for: forever
 
 ==============================================================================
 *27.3*	Offsets
@@ -166,7 +161,8 @@ cursor onto the last character of the match.  The command: >
 	/const/e
 
 puts the cursor on the "t" of "const".
-   From that position, adding a number moves forward that many characters.
+
+From that position, adding a number moves forward that many characters.
 This command moves to the character just after the match: >
 
 	/const/e+1
@@ -232,7 +228,8 @@ This finds the next word "const" and then moves two lines up.  If you
 use "n" to search again, Vim could start at the current position and find the
 same "const" match.  Then using the offset again, you would be back where you
 started.  You would be stuck!
-   It could be worse: Suppose there is another match with "const" in the next
+
+It could be worse: Suppose there is another match with "const" in the next
 line.  Then repeating the forward search would find this match and move two
 lines up.  Thus you would actually move the cursor back!
 
@@ -250,7 +247,8 @@ Thus: >
 
 matches "a", "aa", "aaa", etc.  But also "" (the empty string), because zero
 times is included.
-   The "*" only applies to the item directly before it.  Thus "ab*" matches
+
+The "*" only applies to the item directly before it.  Thus "ab*" matches
 "a", "ab", "abb", "abbb", etc.  To match a whole string multiple times, it
 must be grouped into one item.  This is done by putting "\(" before it and
 "\)" after it.  Thus this command: >
@@ -282,7 +280,8 @@ Example: >
 	/ab\{3,5}
 
 matches "abbb", "abbbb" and "abbbbb".
-  When "n" is omitted, it defaults to zero.  When "m" is omitted it defaults
+
+When "n" is omitted, it defaults to zero.  When "m" is omitted it defaults
 to infinity.  When ",m" is omitted, it matches exactly "n" times.
 Examples:
 
@@ -300,14 +299,16 @@ MATCHING AS LITTLE AS POSSIBLE
 The items so far match as many characters as they can find.  To match as few
 as possible, use "\{-n,m}".  It works the same as "\{n,m}", except that the
 minimal amount possible is used.
-   For example, use: >
+
+For example, use: >
 
 	/ab\{-1,3}
 
 Will match "ab" in "abbb".  Actually, it will never match more than one b,
 because there is no reason to match more.  It requires something else to force
 it to match more than the lower limit.
-   The same rules apply to removing "n" and "m".  It's even possible to remove
+
+The same rules apply to removing "n" and "m".  It's even possible to remove
 both of the numbers, resulting in "\{-}".  This matches the item before it
 zero or more times, as few as possible.  The item by itself always matches
 zero times.  It is useful when combined with something else.  Example: >
@@ -333,12 +334,14 @@ This matches "foo" or "bar".  More alternatives can be concatenated: >
 	/one\|two\|three
 
 Matches "one", "two" and "three".
-   To match multiple times, the whole thing must be placed in "\(" and "\)": >
+
+To match multiple times, the whole thing must be placed in "\(" and "\)": >
 
 	/\(foo\|bar\)\+
 
 This matches "foo", "foobar", "foofoo", "barfoobar", etc.
-   Another example: >
+
+Another example: >
 
 	/end\(if\|while\|for\)
 
@@ -374,6 +377,7 @@ To match the "-" character itself make it the first or last one in the range.
 These special characters are accepted to make it easier to use them inside a
 [] range (they can actually be used anywhere in the search pattern):
 
+	Item	Matches ~
 	\e	<Esc>
 	\t	<Tab>
 	\r	<CR>
@@ -390,6 +394,7 @@ The [] item then matches everything but the characters included.  Example: >
 
 	/"[^"]*"
 <
+	 Item	Meaning ~
 	 "	  a double quote
 	  [^"]	  any character that is not a double quote
 	      *	  as many as possible
@@ -434,13 +439,15 @@ See |/\s| for the whole list of these ranges.
 The character range matches a fixed set of characters.  A character class is
 similar, but with an essential difference: The set of characters can be
 redefined without changing the search pattern.
-   For example, search for this pattern: >
+
+For example, search for this pattern: >
 
 	/\f\+
 
 The "\f" item stands for file name characters.  Thus this matches a sequence
 of characters that can be a file name.
-   Which characters can be part of a file name depends on the system you are
+
+Which characters can be part of a file name depends on the system you are
 using.  On MS-Windows, the backslash is included, on Unix it is not.  This is
 specified with the 'isfname' option.  The default value for Unix is: >
 
@@ -476,7 +483,8 @@ The character classes are:
 Vim can find a pattern that includes a line break.  You need to specify where
 the line break happens, because all items mentioned so far don't match a line
 break.
-   To check for a line break in a specific place, use the "\n" item: >
+
+To check for a line break in a specific place, use the "\n" item: >
 
 	/one\ntwo
 
@@ -490,7 +498,7 @@ To allow any amount of white space: >
 
 	/one\_s\+two
 
-This also matches when "one  " is at the end of a line and "   two" at the
+This also matches when `"one  "` is at the end of a line and `"   two"` at the
 start of the next one.
 
 "\s" matches white space, "\_s" matches white space or a line break.

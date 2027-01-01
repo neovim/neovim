@@ -358,7 +358,8 @@ build Rust crates from within Vim, use Vim's make, Syntastic, or functionality
 from other plugins.
 
 :RustRun  [args]					*:RustRun*
-:RustRun! [rustc-args] [--] [args]
+`:RustRun! [rustc-args] [--] [args]`
+
 		Compiles and runs the current file.  If it has unsaved
 		changes, it will be saved first using |:update|.  If the
 		current file is an unnamed buffer, it will be written to a
@@ -376,7 +377,8 @@ from other plugins.
 		Otherwise it is assumed rustc can be found in $PATH.
 
 :RustExpand  [args]					*:RustExpand*
-:RustExpand! [TYPE] [args]
+`:RustExpand! [TYPE] [args]`
+
 		Expands the current file using `--pretty` and displays the
 		results in a new split.  If the current file has unsaved
 		changes, it will be saved first using |:update|.  If the

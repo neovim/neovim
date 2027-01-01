@@ -45,7 +45,7 @@ For GUI-specific configuration Nvim provides the |UIEnter| event.  This
 happens after other |initialization|s, or whenever a UI attaches (multiple UIs
 can connect to any Nvim instance).
 
-Example: this sets "g:gui" to the value of the UI's "rgb" field:    >
+Example: this sets "g:gui" to the value of the UI's "rgb" field: >
         :autocmd UIEnter * let g:gui = filter(nvim_list_uis(),{k,v-> v.chan==v:event.chan})[0].rgb
 <
 								*ui-lifecycle*
@@ -60,8 +60,8 @@ Use cases:
 ------------------------------------------------------------------------------
 Stop or detach the current UI
 
-                                                        *:detach* *E5768*
-:[range]detach  Detaches the current UI. Other UIs (if any) remain attached,
+:[range]detach                                          *:detach* *E5768*
+                Detaches the current UI. Other UIs (if any) remain attached,
                 unless [range] was given. If [range] is "%", all UIs _except_
                 the current UI are detached: >vim
 
@@ -70,16 +70,15 @@ Stop or detach the current UI
 <                The server (typically `nvim --embed`) continues running as
                 a background process. Use |:connect| or |--remote-ui| to
                 reattach. Before detaching, you may want to note the server
-                address:
-                >vim
+                address: >vim
                     :echo v:servername
 <
                 Note: The server closes the UI RPC channel, so :detach works
                 for any GUI/UI; but if the client isn't expecting this, it may
                 (incorrectly) report an error.
 
-                                                        *detachable* *:detach!*
-:detach!        Sets the current UI as "detachable" without detaching now. If
+:detach!                                                *detachable* *:detach!*
+                Sets the current UI as "detachable" without detaching now. If
                 the UI disconnects unexpectedly (host terminal closed, ssh
                 disconnect, …), the server keeps running in the background.
                 Use |:connect| to reattach.
@@ -225,9 +224,12 @@ Overview of what the mouse buttons do, when 'mousemodel' is "extend":
 
                *<S-LeftMouse>* *<A-RightMouse>* *<S-RightMouse>* *<RightDrag>*
                                                  *<RightRelease>* *<LeftDrag>*
+In these tables, "cursor" tells whether the cursor is positioned, and "window"
+whether the current window changes.
+
 Normal Mode:
 
-  event		position cursor	selection	  change window	action ~
+  event			cursor	selection		window	action ~
   <LeftMouse>		yes	end			yes
   <C-LeftMouse>		no	no change		no	toggle multicursor
   <S-LeftMouse>		yes	no change		yes	"*" (2)
@@ -244,7 +246,7 @@ Normal Mode:
 
 Insert or Replace Mode:
 
-  event		position cursor	selection	  change window	action ~
+  event			cursor	selection		window	action ~
   <LeftMouse>		yes	(cannot be active)	yes
   <C-LeftMouse>		no	(cannot be active)	no	no-op
   <S-LeftMouse>		yes	(cannot be active)	yes	"CTRL-O*" (2)
@@ -258,7 +260,7 @@ Insert or Replace Mode:
 
 In a help window:
 
-  event		position cursor	selection	  change window	action ~
+  event			cursor	selection		window	action ~
   <2-LeftMouse>		yes	(cannot be active)	no	"^]" (jump to help tag)
 
 When 'mousemodel' is "popup", these are different:
@@ -266,20 +268,20 @@ When 'mousemodel' is "popup", these are different:
                                                                *<A-LeftMouse>*
 Normal Mode:
 
-  event		position cursor	selection	  change window	action ~
+  event			cursor	selection		window	action ~
   <S-LeftMouse>		yes	start or extend (1)	no
   <A-LeftMouse>		yes	start/extend blockw	no
   <RightMouse>		no	popup menu		no
 
 Insert or Replace Mode:
 
-  event		position cursor	selection	  change window	action ~
+  event			cursor	selection		window	action ~
   <S-LeftMouse>		yes	start or extend (1)	no	like CTRL-O (1)
   <A-LeftMouse>		yes	start/extend blockw	no
   <RightMouse>		no	popup menu		no
 
-(1) only if mouse pointer moved since press
-(2) only if click is in same buffer
+- (1) only if mouse pointer moved since press
+- (2) only if click is in same buffer
 
 Clicking the left mouse button causes the cursor to be positioned.  If the
 click is in another window that window is made the active window.  When
@@ -372,8 +374,7 @@ would be done at the cursor position). >vim
         :noremap <LeftRelease> <LeftRelease>y
 Immediately yank the selection, when using Visual mode.
 
-Note the use of ":noremap" instead of "map" to avoid a recursive mapping.
->vim
+Note the use of ":noremap" instead of "map" to avoid a recursive mapping. >vim
         :map <X1Mouse> <C-O>
         :map <X2Mouse> <C-I>
 Map the X1 and X2 buttons to go forwards and backwards in the jump list, see
@@ -407,8 +408,7 @@ Scrollbars                                              *gui-scrollbars*
 There are vertical scrollbars and a horizontal scrollbar.  You may
 configure which ones appear with the 'guioptions' option.
 
-The interface looks like this (with `:set guioptions=mlrb`):
->
+The interface looks like this (with `:set guioptions=mlrb`): >
                        +------------------------------+
                        | File  Edit              Help | <- Menu bar (m)
                        +-+--------------------------+-+
@@ -578,9 +578,12 @@ Example: >
    :amenu &File.&Open<Tab>:e  :browse e<CR>
 
 [typed literally]
+
 With the shortcut "F" (while keeping the <Alt> key pressed), and then "O",
-this menu can be used.  The second part is shown as "Open     :e".  The ":e"
-is right aligned, and the "O" is underlined, to indicate it is the shortcut.
+this menu can be used.  The second part is shown as: >
+    Open     :e
+The ":e" is right aligned, and the "O" is underlined, to indicate it is the
+shortcut.
 
                                         *:am*  *:amenu*  *:an*      *:anoremenu*
 The ":amenu" command can be used to define menu entries for all modes at once,
@@ -848,8 +851,8 @@ be used to complete the name of the menu item.
 
 Executing Menus                                         *execute-menus*
 
-                                                *:em*  *:emenu* *E334* *E335*
-:[range]em[enu] {menu}          Execute {menu} from the command line.
+:[range]em[enu] {menu}                          *:em*  *:emenu* *E334* *E335*
+                                Execute {menu} from the command line.
                                 The default is to execute the Normal mode
                                 menu.  If a range is specified, it executes
                                 the Visual mode menu.
@@ -857,7 +860,8 @@ Executing Menus                                         *execute-menus*
                                 insert-mode menu Eg: >
         :emenu File.Exit
 
-:[range]em[enu] {mode} {menu}   Like above, but execute the menu for {mode}:
+:[range]em[enu] {mode} {menu}
+                                Like above, but execute the menu for {mode}:
                                 - 'n': |:nmenu|  Normal mode
                                 - 'v': |:vmenu|  Visual mode
                                 - 's': |:smenu|  Select mode
@@ -889,7 +893,8 @@ Command-line modes.
 Note that hitting <Tab> while entering a menu name after an umenu command
 may be used to complete the name of the menu item for the appropriate mode.
 
-To remove all menus use:                        *:unmenu-all*  >
+                                                *:unmenu-all*
+To remove all menus use: >
         :unmenu *       " remove all menus in Normal and visual mode
         :unmenu! *      " remove all menus in Insert and Command-line mode
         :aunmenu *      " remove all menus in all modes, except for Terminal
@@ -937,14 +942,15 @@ Tooltips & Menu tips
 
 See section |42.4| in the user manual.
 
-                                                        *:tmenu*
-:tm[enu] {menupath} {rhs}       Define a tip for a menu or tool.  (only in
+:tm[enu] {menupath} {rhs}                               *:tmenu*
+                                Define a tip for a menu or tool.  (only in
                                 X11 and Win32 GUI)
 
-:tm[enu] [menupath]             List menu tips. (only in X11 and Win32 GUI)
+:tm[enu] [menupath]
+			List menu tips. (only in X11 and Win32 GUI)
 
-                                                        *:tunmenu*
-:tu[nmenu] {menupath}           Remove a tip for a menu or tool.
+:tu[nmenu] {menupath}                                   *:tunmenu*
+                                Remove a tip for a menu or tool.
                                 (only in X11 and Win32 GUI)
 
 Note: To create menus for terminal mode, use |:tlmenu| instead.
@@ -982,12 +988,13 @@ a menu item - you don't need to do a :tunmenu as well.
 You can cause a menu to popup at the cursor.  This behaves similarly to the
 PopUp menus except that any menu tree can be popped up.
 
-                                                        *:popup* *:popu*
-:popu[p] {name}                 Popup the menu {name}.  The menu named must
+:popu[p] {name}                                         *:popup* *:popu*
+                                Popup the menu {name}.  The menu named must
                                 have at least one subentry, but need not
                                 appear on the menu-bar (see |hidden-menus|).
 
-:popu[p]! {name}                Like above, but use the position of the mouse
+:popu[p]! {name}
+                                Like above, but use the position of the mouse
                                 pointer instead of the cursor.
 
 Example: >

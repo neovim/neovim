@@ -20,9 +20,9 @@ The basics are explained in chapter 7 and 8 of the user manual |usr_07.txt|
 1. Introduction					*windows-intro* *window*
 
 Summary:
-   A buffer is the in-memory text of a file.
-   A window is a viewport on a buffer.
-   A tabpage is a collection of windows.
+- A buffer is the in-memory text of a file.
+- A window is a viewport on a buffer.
+- A tabpage is a collection of windows.
 
 A window is a viewport onto a buffer.  You can use multiple windows on one
 buffer, or several windows on different buffers.
@@ -32,16 +32,18 @@ unchanged until you write the buffer to the file.
 
 A buffer can be in one of three states:
 
-							*active-buffer*
-active:   The buffer is displayed in a window.  If there is a file for this
+active:							*active-buffer*
+	  The buffer is displayed in a window.  If there is a file for this
 	  buffer, it has been read into the buffer.  The buffer may have been
 	  modified since then and thus be different from the file.
-							*hidden-buffer*
-hidden:   The buffer is not displayed.  If there is a file for this buffer, it
+
+hidden:							*hidden-buffer*
+	  The buffer is not displayed.  If there is a file for this buffer, it
 	  has been read into the buffer.  Otherwise it's the same as an active
 	  buffer, you just can't see it.
-							*inactive-buffer*
-inactive: The buffer is not displayed and does not contain anything.  Options
+
+inactive:						*inactive-buffer*
+	  The buffer is not displayed and does not contain anything.  Options
 	  for the buffer are remembered if the file was once loaded.  It can
 	  contain marks from the |shada| file.  But the buffer doesn't
 	  contain text.
@@ -196,6 +198,7 @@ CTRL-W v						*CTRL-W_v*
 		3. 'eadirection' isn't "ver", and
 		4. one of the other windows is wider than the current or new
 		   window.
+
 		If N was given make the new window N columns wide, if
 		possible.
 		Note: In other places CTRL-Q does the same as CTRL-V, but here
@@ -219,6 +222,7 @@ CTRL-W CTRL-N						*CTRL-W_CTRL-N*
 		2. WinEnter for the new window
 		3. BufLeave for the current buffer
 		4. BufEnter for the new buffer
+
 		This behaves like a ":split" first, and then an ":enew"
 		command.
 
@@ -253,7 +257,7 @@ Note that the 'splitbelow' and 'splitright' options influence where a new
 window will appear.
 								*E36*
 Creating a window will fail if there is not enough room.  Every window needs
-at least one screen line and column, sometimes more.   Options 'winminheight'
+at least one screen line and column, sometimes more.  Options 'winminheight'
 and 'winminwidth' are relevant.
 
 :vert[ical] {cmd}					*:vert* *:vertical*
@@ -364,6 +368,7 @@ CTRL-W c					*CTRL-W_c* *:clo* *:close*
 		- There is only one window on the screen.
 		- When 'hidden' is not set, [!] is not used, the buffer has
 		  changes, and there is no other window on this buffer.
+
 		Changes to the buffer are not written and won't get lost, so
 		this is a "safe" command.
 
@@ -372,8 +377,7 @@ CTRL-W CTRL-C						*CTRL-W_CTRL-C*
 		window, but that does not work, because the CTRL-C cancels the
 		command.
 
-:hid[e]							*:hide*
-:{count}hid[e]
+:hid[e], :{count}hid[e]					*:hide*
 		Without {count}: Quit the current window, unless it is the
 		last window on the screen.
 		If {count} is given quit the {count} window.
@@ -387,7 +391,8 @@ CTRL-W CTRL-C						*CTRL-W_CTRL-C*
 		Changes to the buffer are not written and won't get lost, so
 		this is a "safe" command.
 
-:hid[e] {cmd}	Execute {cmd} with 'hidden' set. The previous value of
+:hid[e] {cmd}
+		Execute {cmd} with 'hidden' set. The previous value of
 		'hidden' is restored after {cmd} has been executed.
 		Example: >
 		    :hide edit Makefile
@@ -601,7 +606,8 @@ CTRL-W _						*CTRL-W__*
 		Like `:resize` above, but apply the size to window {winnr}
 		instead of the current window. See also |nvim_win_resize()|.
 
-z{nr}<CR>	Set current window height to {nr}.
+z{nr}<CR>
+			Set current window height to {nr}.
 
 CTRL-W <						*CTRL-W_<*
 		Decrease current window width by N (default 1).
@@ -665,8 +671,9 @@ Exception: the events will not be triggered when the text scrolls for
 							*WinResized-event*
 The |WinResized| event is triggered after updating the display, several
 windows may have changed size then.  A list of the IDs of windows that changed
-since last time is provided in the v:event.windows variable, for example:
+since last time is provided in the v:event.windows variable, for example: >
 	[1003, 1006]
+<
 							*WinScrolled-event*
 The |WinScrolled| event is triggered after |WinResized|, and also if a window
 was scrolled.  That can be vertically (the text at the top of the window
@@ -729,11 +736,11 @@ positions are stored and used to decide whether there was a change.
  41. :buffers		list of buffers
 <
 The meaning of [N] depends on the command:
- [N] is the number of buffers to go forward/backward on 2/12/22/32,
-     3/13/23/33, and 4/14/24/34
- [N] is an argument number, defaulting to current argument, for 1 and 21
- [N] is a buffer number, defaulting to current buffer, for 11 and 31
- [N] is a count for 19 and 39
+- [N] is the number of buffers to go forward/backward on 2/12/22/32,
+  3/13/23/33, and 4/14/24/34
+- [N] is an argument number, defaulting to current argument, for 1 and 21
+- [N] is a buffer number, defaulting to current buffer, for 11 and 31
+- [N] is a count for 19 and 39
 
 Note: ":next" is an exception, because it must accept a list of file names
 for compatibility with Vi.
@@ -813,6 +820,7 @@ can also get to them with the buffer list commands, like ":bnext".
 		  the window is split first.
 		- Windows that are not in the argument list or are not full
 		  width will be closed if possible.
+
 		The |argument-list| is set, like with the |:next| command.
 		The purpose of this command is that it can be used from a
 		program that wants Vim to edit another file, e.g., a debugger.
@@ -972,7 +980,7 @@ settings.
 		"Preview" window without changing the current buffer or cursor
 		position.  If a "Preview" window already exists, it is re-used
 		(like a help window is).  If a new one is opened,
-		'previewheight' is used for the height of the window.   See
+		'previewheight' is used for the height of the window.  See
 		also |:tag|.
 		See below for an example. |CursorHold-example|
 		Small difference from |:tag|: When [tagname] is equal to the
@@ -1032,7 +1040,7 @@ CTRL-W g }						*CTRL-W_g}*
   :au! CursorHold *.[ch] ++nested exe "silent! psearch " .. expand("<cword>")
 <		Warning: This can be slow.
 
-Example						*CursorHold-example*  >
+Example *CursorHold-example*  >
 
   :au! CursorHold *.[ch] ++nested exe "silent! ptag " .. expand("<cword>")
 
@@ -1147,21 +1155,29 @@ list of buffers. |unlisted-buffer|
 			"[No Name]"	no file name specified
 
 		Indicators (chars in the same column are mutually exclusive):
-		u	|unlisted-buffer| (only displayed when [!] is used)
-		 %	buffer in the current window
-		 #	|alternate-file| buffer for |:e#| and |CTRL-^|
-		  a	an active buffer: loaded and visible
-		  h	|hidden-buffer|: loaded, but not displayed in a window
-		   `-`	'nomodifiable' buffer
-		   =	readonly buffer
-		   R	terminal buffer with a Running job (open channel)
-		   F	terminal buffer with a Finished job (closed channel)
-		   ?    terminal buffer without a job: `:terminal NONE`
-		    +	'modified' buffer
-		    x   buffer with read errors
+
+		Column	Char	Meaning ~
+		1	u	|unlisted-buffer| (only displayed when [!] is
+				used)
+		2	%	buffer in the current window
+		2	#	|alternate-file| buffer for |:e#| and |CTRL-^|
+		3	a	an active buffer: loaded and visible
+		3	h	|hidden-buffer|: loaded, but not displayed in
+				a window
+		4	`-`	'nomodifiable' buffer
+		4	=	readonly buffer
+		4	R	terminal buffer with a Running job (open
+				channel)
+		4	F	terminal buffer with a Finished job (closed
+				channel)
+		4	?	terminal buffer without a job: `:terminal NONE`
+		5	+	'modified' buffer
+		5	x	buffer with read errors
 
 		[flags] can be a combination of the following characters,
 		which restrict the buffers to be listed:
+
+			Char	Meaning ~
 			+	modified buffers
 			`-`	'nomodifiable' buffers
 			=	readonly buffers
@@ -1174,7 +1190,10 @@ list of buffers. |unlisted-buffer|
 			R	terminal buffers with a Running job
 			F	terminal buffers with a Finished job
 			t	show time last used and sort buffers
+
 		Combining flags means they are "and"ed together, e.g.:
+
+			Flags	Meaning ~
 			h+	hidden buffers which are modified
 			a+	active buffers which are modified
 
@@ -1182,7 +1201,7 @@ list of buffers. |unlisted-buffer|
 		displayed buffer name, e.g.: >
 			filter /\.vim/ ls
 <
-:bad[d]	[+lnum] {fname}					*:bad* *:badd*
+:bad[d] [+lnum] {fname}					*:bad* *:badd*
 		Add file name {fname} to the buffer list, without loading it,
 		if it wasn't listed yet.  If the buffer was previously
 		deleted, not wiped, it will be made listed again.
@@ -1194,8 +1213,8 @@ list of buffers. |unlisted-buffer|
 		Like `:badd` and also set the alternate file for the current
 		window to {fname}.
 
-:[N]bd[elete][!]			*:bd* *:bdel* *:bdelete* *E516*
-:bd[elete][!] [N]
+:[N]bd[elete][!]					*:bd* *:bdel*
+:bd[elete][!] [N]					*:bdelete* *E516*
 		Unload buffer [N] (default: current buffer) and delete it from
 		the buffer list.  If the buffer was changed, this fails,
 		unless [!] is specified, in which case changes are lost.
@@ -1233,10 +1252,10 @@ list of buffers. |unlisted-buffer|
 		Do ":bdelete[!]" for all buffers in the range N to M
 		|inclusive|.
 
-:[N]bw[ipeout][!]			*:bw* *:bwipe* *:bwipeout* *E517*
-:bw[ipeout][!] {bufname}
-:N,Mbw[ipeout][!]
-:bw[ipeout][!] N1 N2 ...
+:[N]bw[ipeout][!]					*:bw*
+:bw[ipeout][!] {bufname}				*:bwipe*
+:N,Mbw[ipeout][!]					*:bwipeout*
+:bw[ipeout][!] N1 N2 ...				*E517*
 		Like |:bdelete|, but really delete the buffer.  Everything
 		related to the buffer is lost.  All marks in this buffer
 		become invalid, option settings are lost, the jumplist and
@@ -1247,8 +1266,8 @@ list of buffers. |unlisted-buffer|
 		    :%bwipeout	    " wipe out all buffers
 <
 
-:[N]bun[load][!]				*:bun* *:bunload* *E515*
-:bun[load][!] [N]
+:[N]bun[load][!]					*:bun*
+:bun[load][!] [N]					*:bunload* *E515*
 		Unload buffer [N] (default: current buffer).  The memory
 		allocated for this buffer will be freed.  The buffer remains
 		in the buffer list.
@@ -1331,12 +1350,12 @@ list of buffers. |unlisted-buffer|
 		Wraps around the end of the buffer list.  Uses 'switchbuf'
 		Also see |+cmd|.
 
-:[N]bN[ext][!] [+cmd] [N]		*:bN* *:bNext* *:bp* *:bprevious* *E88*
+:[N]bN[ext][!] [+cmd] [N]				*:bN* *:bNext* *E88*
 
 [b							*[b*
 		Mapped to |:bprevious|. |default-mappings|
 
-:[N]bp[revious][!] [+cmd] [N]
+:[N]bp[revious][!] [+cmd] [N]				*:bp* *:bprevious*
 		Go to [N]th previous buffer in buffer list.  [N] defaults to
 		one.  Wraps around the start of the buffer list.
 		See |:buffer-!| for [!] and 'switchbuf'.
@@ -1429,26 +1448,24 @@ purposes.  A few options can be set to change the behavior of a buffer:
 
 A few useful kinds of a buffer:
 
-quickfix	Used to contain the error list or the location list.  See
-		|:cwindow| and |:lwindow|.  This command sets the 'buftype'
-		option to "quickfix".  You are not supposed to change this!
-		'swapfile' is off.
+- `quickfix`: Used to contain the error list or the location list.  See
+  |:cwindow| and |:lwindow|.  This command sets the 'buftype' option to
+  "quickfix".  You are not supposed to change this!  'swapfile' is off.
 
-help		Contains a help file.  Will only be created with the |:help|
-		command.  The flag that indicates a help buffer is internal
-		and can't be changed.  The 'buflisted' option will be reset
-		for a help buffer.
+- `help`: Contains a help file.  Will only be created with the |:help|
+  command.  The flag that indicates a help buffer is internal and can't be
+  changed.  The 'buflisted' option will be reset for a help buffer.
 
-terminal	A terminal window buffer, see |terminal|.  The contents cannot
-		be read or changed until the job ends.
+- `terminal`: A terminal window buffer, see |terminal|.  The contents cannot
+  be read or changed until the job ends.
 
-directory	Displays directory contents.  Can be used by a file explorer
-		plugin.  The buffer is created with these settings: >
-			:setlocal buftype=nowrite
-			:setlocal bufhidden=
-			:setlocal noswapfile
-<		The buffer name is the name of the directory and is adjusted
-		when using the |:cd| command.
+- `directory`: Displays directory contents.  Can be used by a file explorer
+  plugin.  The buffer is created with these settings: >
+      :setlocal buftype=nowrite
+      :setlocal bufhidden=
+      :setlocal noswapfile
+< The buffer name is the name of the directory and is adjusted when using the
+  |:cd| command.
 
 scratch							*scratch-buffer*
 		Contains text that can be discarded at any time.  It is kept

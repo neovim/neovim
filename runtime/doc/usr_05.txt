@@ -12,18 +12,9 @@ Vim can be tuned to work like you want it to.  This chapter shows you how to
 make Vim start with options set to different values.  Add plugins to extend
 Vim's capabilities.  Or define your own macros.
 
-|05.1|	The vimrc file
-|05.2|	Example vimrc contents
-|05.3|	Simple mappings
-|05.4|	Adding a package
-|05.5|	Adding a plugin
-|05.6|	Adding a help file
-|05.7|	The option window
-|05.8|	Often used options
-
-     Next chapter: |usr_06.txt|  Using syntax highlighting
- Previous chapter: |usr_04.txt|  Making small changes
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_06.txt|  Using syntax highlighting
+- Previous chapter: |usr_04.txt|  Making small changes
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *05.1*	The vimrc file				*vimrc-intro*
@@ -41,10 +32,10 @@ for you), you can edit it this way: >
 If you don't have a vimrc file yet, see |init.vim| to find out where you can
 create a vimrc file.
 
-This file is always used and is recommended:
+This file is always used and is recommended: >
 
-	~/.config/nvim/init.vim         (Unix and OSX) ~
-	~/AppData/Local/nvim/init.vim   (Windows) ~
+	~/.config/nvim/init.vim         (Unix and OSX)
+	~/AppData/Local/nvim/init.vim   (Windows)
 
 The vimrc file can contain all the commands that you type after a colon.  The
 simplest ones are for setting options.  For example, if you want Vim to always
@@ -107,14 +98,14 @@ This switches on three very clever mechanisms:
    items below.
    See |filetypes|.
 
-2. Using filetype plugin files
+2. Using filetype plugin files.
    Many different filetypes are edited with different options.  For example,
    when you edit a "c" file, it's very useful to set the 'cindent' option to
    automatically indent the lines.  These commonly useful option settings are
    included with Vim in filetype plugins.  You can also add your own, see
    |write-filetype-plugin|.
 
-3. Using indent files
+3. Using indent files.
    When editing programs, the indent of a line can often be computed
    automatically.  Vim comes with these indent rules for a number of
    filetypes.  See |:filetype-indent-on| and 'indentexpr'.
@@ -179,14 +170,13 @@ is as follows: >
 	when reading the manual!
 
 Let's break this down:
-    <F5>	The F5 function key.  This is the trigger key that causes the
+
+	Keys	Meaning ~
+	<F5>	The F5 function key.  This is the trigger key that causes the
 		command to be executed as the key is pressed.
-
-    i{<Esc>	Insert the { character.  The <Esc> key ends Insert mode.
-
-    e		Move to the end of the word.
-
-    a}<Esc>	Append the } to the word.
+	i{<Esc>	Insert the { character.  The <Esc> key ends Insert mode.
+	e	Move to the end of the word.
+	a}<Esc>	Append the } to the word.
 
 After you execute the ":map" command, all you have to do to put {} around a
 word is to put the cursor on the first character and press F5.
@@ -194,7 +184,8 @@ word is to put the cursor on the first character and press F5.
 In this example, the trigger is a single key; it can be any string.  But when
 you use an existing Vim command, that command will no longer be available.
 You better avoid that.
-   One key that can be used with mappings is the backslash.  Since you
+
+One key that can be used with mappings is the backslash.  Since you
 probably want to define more than one mapping, add another character.  You
 could map "\p" to add parentheses around a word, and "\c" to add curly braces,
 for example: >
@@ -269,8 +260,8 @@ can add a plugin very easily by dropping it in your plugin directory.
 
 There are two types of plugins:
 
-    global plugin: Used for all kinds of files
-  filetype plugin: Only used for a specific type of file
+- global plugin: Used for all kinds of files
+- filetype plugin: Only used for a specific type of file
 
 The global plugins will be discussed first, then the filetype ones
 |add-filetype-plugin|.
@@ -388,6 +379,8 @@ for the same filetype.  Note that it must end in ".vim" or ".lua".
 
 
 Further reading:
+
+Topic			Description ~
 |filetype-plugins|	Documentation for the filetype plugins and information
 			about how to avoid that mappings cause problems.
 |load-plugins|		When the global plugins are loaded during startup.
@@ -443,13 +436,13 @@ The options are grouped by subject.  Move the cursor to a subject and press
 <Enter> to jump there.  Press <Enter> again to jump back.  Or use CTRL-O.
 
 You can change the value of an option.  For example, move to the "displaying
-text" subject.  Then move the cursor down to this line:
+text" subject.  Then move the cursor down to this line: >
 
-	set wrap	nowrap ~
+	set wrap	nowrap
 
-When you hit <Enter>, the line will change to:
+When you hit <Enter>, the line will change to: >
 
-	set nowrap	wrap ~
+	set nowrap	wrap
 
 The option has now been switched off.
 
@@ -459,9 +452,9 @@ the full help on the 'wrap' option.
 
 For options that take a number or string argument you can edit the value.
 Then press <Enter> to apply the new value.  For example, move the cursor a few
-lines up to this line:
+lines up to this line: >
 
-	set so=0 ~
+	set so=0
 
 Position the cursor on the zero with "$".  Change it into a five with "r5".
 Then press <Enter> to apply the new value.  When you now move the cursor
@@ -535,7 +528,8 @@ visible: >
 
 Now every tab is displayed as ^I.  And a $ is displayed at the end of each
 line, so that you can spot trailing spaces that would otherwise go unnoticed.
-   A disadvantage is that this looks ugly when there are many Tabs in a file.
+
+A disadvantage is that this looks ugly when there are many Tabs in a file.
 If you have a color terminal, or are using the GUI, Vim can show the spaces
 and tabs as highlighted characters.  Use the 'listchars' option: >
 
@@ -550,24 +544,26 @@ KEYWORDS
 The 'iskeyword' option specifies which characters can appear in a word: >
 
 	:set iskeyword
-<	  iskeyword=@,48-57,_,192-255 ~
+	" iskeyword=@,48-57,_,192-255
 
 The "@" stands for all alphabetic letters.  "48-57" stands for ASCII
 characters 48 to 57, which are the numbers 0 to 9.  "192-255" are the
 printable latin characters.
-   Sometimes you will want to include a dash in keywords, so that commands
+
+Sometimes you will want to include a dash in keywords, so that commands
 like "w" consider "upper-case" to be one word.  You can do it like this: >
 
 	:set iskeyword+=-
 	:set iskeyword
-<	  iskeyword=@,48-57,_,192-255,- ~
+	" iskeyword=@,48-57,_,192-255,-
 
 If you look at the new value, you will see that Vim has added a comma for you.
-   To remove a character use "-=".  For example, to remove the underscore: >
+
+To remove a character use "-=".  For example, to remove the underscore: >
 
 	:set iskeyword-=_
 	:set iskeyword
-<	  iskeyword=@,48-57,192-255,- ~
+	" iskeyword=@,48-57,192-255,-
 
 This time a comma is automatically deleted.
 
@@ -577,7 +573,8 @@ ROOM FOR MESSAGES
 When Vim starts there is one line at the bottom that is used for messages.
 When a message is long, it is either truncated, thus you can only see part of
 it, or the text scrolls and you have to press <Enter> to continue.
-   You can set the 'cmdheight' option to the number of lines used for
+
+You can set the 'cmdheight' option to the number of lines used for
 messages.  Example: >
 
 	:set cmdheight=3

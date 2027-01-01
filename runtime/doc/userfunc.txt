@@ -40,7 +40,8 @@ functions.
 :fu[nction]	*:fu* *:function* *E128* *E129* *E123* *E454* *E1058* *E1068*
 			List all functions and their arguments.
 
-:fu[nction][!] {name}	List function {name}, annotated with line numbers
+:fu[nction][!] {name}
+			List function {name}, annotated with line numbers
 			unless "!" is given.
 			{name} may be a |Dictionary| |Funcref| entry: >
 				:function dict.init
@@ -52,10 +53,12 @@ functions.
 				func g:MyFuncref
 				unlet g:MyFuncref
 
-:fu[nction] /{pattern}	List functions with a name matching {pattern}.
+:fu[nction] /{pattern}
+			List functions with a name matching {pattern}.
 			Example that lists all functions ending with "File": >
 				:function /File$
 <
+
 							*:function-verbose*
 When 'verbose' is non-zero, listing a function will also display where it was
 last defined.  Example: >
@@ -66,8 +69,8 @@ last defined.  Example: >
 <
 See |:verbose-cmd| for more information.
 
-						*E124* *E125* *E853* *E884*
-:fu[nction][!] {name}([arguments]) [range] [abort] [dict] [closure]
+								*E124* *E125*
+:fu[nction][!] {name}([arguments]) [range] [abort] [dict] [closure]  *E853* *E884*
 			Define a new function by the name {name}.  The body of
 			the function follows in the next lines, until the
 			matching |:endfunction|.
@@ -153,11 +156,12 @@ See |:verbose-cmd| for more information.
 			on a line by its own, without [argument].
 
 			[argument] can be:
-				| command	command to execute next
-				\n command	command to execute next
-				" comment	always ignored
-				anything else	ignored, warning given when
-						'verbose' is non-zero
+			- `| command`: command to execute next
+			- `\n command`: command to execute next
+			- `" comment`: always ignored
+			- anything else: ignored, warning given when 'verbose'
+			  is non-zero
+
 			The support for a following command was added in Vim
 			8.0.0654, before that any argument was silently
 			ignored.
@@ -176,8 +180,8 @@ See |:verbose-cmd| for more information.
 			it.
 			With the ! there is no error if the function does not
 			exist.
-							*:retu* *:return* *E133*
-:retu[rn] [expr]	Return from a function.  When [expr] is given, it is
+:retu[rn] [expr]					*:retu* *:return* *E133*
+			Return from a function.  When [expr] is given, it is
 			evaluated and returned as the result of the function.
 			If [expr] is not given, the number 0 is returned.
 			When a function ends without an explicit ":return",
@@ -301,8 +305,8 @@ This function can then be called with: >
 <
 ==============================================================================
 2. Calling a function
-						*:cal* *:call* *E107* *E117*
-:[range]cal[l] {name}([arguments])
+
+:[range]cal[l] {name}([arguments])		*:cal* *:call* *E107* *E117*
 		Call a function.  The name of the function and its arguments
 		are as specified with `:function`.  Up to 20 arguments can be
 		used.  The returned value is discarded.
@@ -315,8 +319,7 @@ This function can then be called with: >
 		with the cursor in the first column of that line.  The cursor
 		is left at the last line (possibly moved by the last function
 		call).  The arguments are re-evaluated for each line.  Thus
-		this works:
-						*function-range-example*  >
+		this works: *function-range-example*  >
 	:function Mynumber(arg)
 	:  echo line(".") .. " " .. a:arg
 	:endfunction
@@ -356,8 +359,9 @@ is used as a method: >
 <
 ==============================================================================
 3. Cleaning up in a function
-							*:defe* *:defer*
-:defe[r] {func}({args})	Call {func} when the current function is done.
+
+:defe[r] {func}({args})					*:defe* *:defer*
+			Call {func} when the current function is done.
 			{args} are evaluated here.
 
 Quite often a command in a function has a global effect, which must be undone
@@ -397,11 +401,11 @@ executed first.  A useless example: >
 	  endfor
 	endfunc
 
-Now `:messages` shows:
+Now `:messages` shows: >
 	number 2
 	number 1
 	number 0
-
+<
 Any return value of the deferred function is discarded.  The function cannot
 be followed by anything, such as "->func" or ".member".  Currently
 `:defer GetArg()->TheFunc()` does not work, it may work in a later version.

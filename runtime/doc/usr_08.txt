@@ -12,19 +12,9 @@ Display two different files above each other.  Or view two locations in the
 file at the same time.  See the difference between two files by putting them
 side by side.  All this is possible with split windows.
 
-|08.1|	Split a window
-|08.2|	Split a window on another file
-|08.3|	Window size
-|08.4|	Vertical splits
-|08.5|	Moving windows
-|08.6|	Commands for all windows
-|08.7|	Viewing differences with diff mode
-|08.8|	Various
-|08.9|	Tabpages
-
-     Next chapter: |usr_09.txt|  Using the GUI
- Previous chapter: |usr_07.txt|  Editing more than one file
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_09.txt|  Using the GUI
+- Previous chapter: |usr_07.txt|  Editing more than one file
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *08.1*	Split a window
@@ -50,7 +40,8 @@ top one:
 What you see here is two windows on the same file.  The line with "====" is
 the status line.  It displays information about the window above it.  (In
 practice the status line will be in reverse video.)
-   The two windows allow you to view two parts of the same file.  For example,
+
+The two windows allow you to view two parts of the same file.  For example,
 you could make the top window show the variable declarations of a program, and
 the bottom one the code that uses these variables.
 
@@ -139,7 +130,8 @@ To set the window height to a specified number of lines: >
 
 That's: a number {height}, CTRL-W and then an underscore (the - key with Shift
 on English-US keyboards).
-   To make a window as high as it can be, use the CTRL-W _ command without a
+
+To make a window as high as it can be, use the CTRL-W _ command without a
 count.
 
 
@@ -156,9 +148,11 @@ OPTIONS
 
 The 'winheight' option can be set to a minimal desired height of a window and
 'winminheight' to a hard minimum height.
-   Likewise, there is 'winwidth' for the minimal desired width and
+
+Likewise, there is 'winwidth' for the minimal desired width and
 'winminwidth' for the hard minimum width.
-   The 'equalalways' option, when set, makes Vim equalize the windows sizes
+
+The 'equalalways' option, when set, makes Vim equalize the windows sizes
 when a window is closed or opened.
 
 ==============================================================================
@@ -203,17 +197,18 @@ Since you can split windows horizontally and vertically as much as you like,
 you can create almost any layout of windows.  Then you can use these commands
 to move between them:
 
+	Command		Action ~
 	CTRL-W h	move to the window on the left
 	CTRL-W j	move to the window below
 	CTRL-W k	move to the window above
 	CTRL-W l	move to the window on the right
-
 	CTRL-W t	move to the TOP window
 	CTRL-W b	move to the BOTTOM window
 
 You will notice the same letters as used for moving the cursor.  And the
 cursor keys can also be used, if you like.
-   More commands to move to other windows: |Q_wi|.
+
+More commands to move to other windows: |Q_wi|.
 
 ==============================================================================
 *08.5*	Moving windows
@@ -244,7 +239,8 @@ and then type this command: >
 
 This uses the uppercase letter K.  What happens is that the window is moved to
 the very top.  You will notice that K is again used for moving upwards.
-   When you have vertical splits, CTRL-W K will move the current window to the
+
+When you have vertical splits, CTRL-W K will move the current window to the
 top and make it occupy the full width of the Vim window.  If this is your
 layout:
 >
@@ -274,6 +270,7 @@ Then using CTRL-W K in the middle window (three.c) will result in:
 <
 The other three similar commands (you can probably guess these now):
 
+	Command		Action ~
 	CTRL-W H	move window to the far left
 	CTRL-W J	move window to the bottom
 	CTRL-W L	move window to the far right
@@ -299,13 +296,15 @@ changes, use this command: >
 This stands for "write all".  But actually, it only writes files with
 changes.  Vim knows it doesn't make sense to write files that were not
 changed.
-   And then there is the combination of ":qall" and ":wall": the "write and
+
+And then there is the combination of ":qall" and ":wall": the "write and
 quit all" command: >
 
 	:wqall
 
 This writes all modified files and quits Vim.
-   Finally, there is a command that quits Vim and throws away all changes: >
+
+Finally, there is a command that quits Vim and throws away all changes: >
 
 	:qall!
 
@@ -334,7 +333,8 @@ This results in:
 	+-------------------------------+
 <
 The "-O" argument is used to get vertically split windows.
-   When Vim is already running, the ":all" command opens a window for each
+
+When Vim is already running, the ":all" command opens a window for each
 file in the argument list.  ":vertical all" does it with vertical splits.
 
 ==============================================================================
@@ -376,10 +376,12 @@ The lines that were not modified have been collapsed into one line.  This is
 called a closed fold.  They are indicated in the picture with "<- fold".  Thus
 the single fold line at the top stands for 123 text lines.  These lines are
 equal in both files.
-   The line marked with "<- changed line" is highlighted, and the inserted
+
+The line marked with "<- changed line" is highlighted, and the inserted
 text is displayed with another color.  This clearly shows what the difference
 is between the two files.
-   The line that was deleted is displayed with "---" in the main.c window.
+
+The line that was deleted is displayed with "---" in the main.c window.
 See the "<- deleted line" marker in the picture.  These characters are not
 really there.  They just fill up main.c, so that it displays the same number
 of lines as the other window.
@@ -392,9 +394,11 @@ the picture above these are indicated with "VV".  You notice there is a plus
 character there, in front of each closed fold.  Move the mouse pointer to that
 plus and click the left button.  The fold will open, and you can see the text
 that it contains.
-   The fold column contains a minus sign for an open fold.  If you click on
+
+The fold column contains a minus sign for an open fold.  If you click on
 this -, the fold will close.
-   Obviously, this only works when you have a working mouse.  You can also use
+
+Obviously, this only works when you have a working mouse.  You can also use
 "zo" to open a fold and "zc" to close it.
 
 
@@ -419,7 +423,8 @@ of the patch file: >
 WARNING: The patch file must contain only one patch, for the file you are
 editing.  Otherwise you will get a lot of error messages, and some files might
 be patched unexpectedly.
-   The patching will only be done to the copy of the file in Vim.  The file on
+
+The patching will only be done to the copy of the file in Vim.  The file on
 your harddisk will remain unmodified (until you decide to write the file).
 
 
@@ -428,7 +433,8 @@ SCROLL BINDING
 When the files have more changes, you can scroll in the usual way.  Vim will
 try to keep both the windows start at the same position, so you can easily see
 the differences side by side.
-   When you don't want this for a moment, use this command: >
+
+When you don't want this for a moment, use this command: >
 
 	:set noscrollbind
 
@@ -465,7 +471,8 @@ Now type this command: >
 
 The change will be removed by putting the text of the current window in the
 other window.  "dp" stands for "diff put".
-   You can also do it the other way around.  Move the cursor to the right
+
+You can also do it the other way around.  Move the cursor to the right
 window, to the line where "changed" was inserted.  Now type this command: >
 
 	do
@@ -483,6 +490,7 @@ For details about diff mode, see |diff-mode|.
 The 'laststatus' option can be used to specify when the last window has a
 statusline:
 
+	Value	Meaning ~
 	0	never
 	1	only when there are split windows (the default)
 	2	always
@@ -493,7 +501,8 @@ Many commands that edit another file have a variant that splits the window.
 For Command-line commands this is done by prepending an "s".  For example:
 ":tag" jumps to a tag, ":stag" splits the window and jumps to a
 tag.
-   For Normal mode commands a CTRL-W is prepended.  CTRL-^ jumps to the
+
+For Normal mode commands a CTRL-W is prepended.  CTRL-^ jumps to the
 alternate file, CTRL-W CTRL-^ splits the window and edits the alternate file.
 
 The 'splitbelow' option can be set to make a new window appear below the
@@ -503,6 +512,7 @@ window appear right of the current window.
 When splitting a window you can prepend a modifier command to tell where the
 window is to appear:
 
+	Modifier		Position ~
 	:leftabove {cmd}	left or above the current window
 	:aboveleft {cmd}	idem
 	:rightbelow {cmd}	right or below the current window
@@ -583,19 +593,16 @@ Will show the help text for "gt" in a new tabpage.
 
 A few more things you can do with tabpages:
 
-- click with the mouse in the space after the last label
-	The next tabpage will be selected, like with "gt".
+- click with the mouse in the space after the last label: The next tabpage
+  will be selected, like with "gt".
 
-- click with the mouse on the "X" in the top right corner
-	The current tabpage will be closed.  Unless there are unsaved
-	changes in the current tabpage.
+- click with the mouse on the "X" in the top right corner: The current tabpage
+  will be closed.  Unless there are unsaved changes in the current tabpage.
 
-- double click with the mouse in the top line
-	A new tabpage will be created.
+- double click with the mouse in the top line: A new tabpage will be created.
 
-- the "tabonly" command
-	Closes all tabpages except the current one.  Unless there are unsaved
-	changes in other tabpages.
+- the "tabonly" command: Closes all tabpages except the current one.  Unless
+  there are unsaved changes in other tabpages.
 
 For more information about tabpages see |tabpage|.
 

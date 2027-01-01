@@ -53,10 +53,12 @@ CTRL-G							*CTRL-G*
 			modified, read errors, new file).  See the 'shortmess'
 			option about how to make this message shorter.
 
-:f[ile]!		like |:file|, but don't truncate the name even when
+:f[ile]!
+			like |:file|, but don't truncate the name even when
 			'shortmess' indicates this.
 
-{count}CTRL-G		Like CTRL-G, but prints the current file name with
+{count}CTRL-G
+			Like CTRL-G, but prints the current file name with
 			full path.  If the count is higher than 1 the current
 			buffer number is also given.
 
@@ -98,7 +100,8 @@ g CTRL-G				*g_CTRL-G* *word-count* *byte-count*
 
 :buffers
 :files
-:ls			List all the currently known file names.  See
+:ls
+			List all the currently known file names.  See
 			|windows.txt| |:files| |:buffers| |:ls|.
 
 Vim will remember the full path name of a file name that you enter.  In most
@@ -249,7 +252,8 @@ CTRL-^							*CTRL-^* *CTRL-6*
 			But on some non-US keyboards CTRL-^ is produced in
 			another way.
 
-{count}CTRL-^		Edit [count]th file in the buffer list (equivalent to
+{count}CTRL-^
+			Edit [count]th file in the buffer list (equivalent to
 			":e #[count]").  This is a quick way to switch between
 			files.
 			See |CTRL-^| above for further details.
@@ -331,14 +335,18 @@ expected are mentioned at |cmdline-special|.
 
 When using a command that accepts a single file name (like ":edit file")
 spaces in the file name are allowed, but trailing spaces are ignored.
-Example: The command ":e   Long File Name " will edit the file "Long File
-Name".  When using a command that accepts more than one file name (like ":next
-file1 file2") embedded spaces must be escaped with a backslash.
+Example: The command >
+	":e   Long File Name "
+will edit the file "Long File Name".  When using a command that accepts more
+than one file name (like ":next file1 file2") embedded spaces must be escaped
+with a backslash.
 
 						*wildcard* *wildcards*
 Wildcards in {file} are expanded, but as with file completion, 'wildignore'
 and 'suffixes' apply.  Which wildcards are supported depends on the system.
 These are the common ones:
+
+	Item	Meaning ~
 	`?`	matches one character
 	`*`	matches anything, including nothing
 	`**`	matches anything, including nothing, recurses into directories
@@ -426,13 +434,15 @@ Or: >
 	++{optname}={value}
 
 Where {optname} is one of:	    *++ff* *++enc* *++bin* *++nobin* *++edit*
-    ff     or  fileformat   overrides 'fileformat'
-    enc    or  encoding	    overrides 'fileencoding'
-    bin    or  binary	    sets 'binary'
-    nobin  or  nobinary	    resets 'binary'
-    bad			    specifies behavior for bad characters
-    edit		    for |:read|: keeps options as if editing a file
-    p			    for |:write|: creates the file's parent directory
+
+    Name		Meaning ~
+    ff or fileformat	overrides 'fileformat'
+    enc or encoding	overrides 'fileencoding'
+    bin or binary	sets 'binary'
+    nobin or nobinary	resets 'binary'
+    bad			specifies behavior for bad characters
+    edit		for |:read|: keeps options as if editing a file
+    p			for |:write|: creates the file's parent directory
 
 {value} cannot contain whitespace.  It can be any valid value for the options.
 Examples: >
@@ -466,10 +476,10 @@ directories, add this autocmd to your config: >
 								*++bad*
 The argument of "++bad=" specifies what happens with characters that can't be
 converted and illegal bytes.  It can be one of three things:
-    ++bad=X      A single-byte character that replaces each bad character.
-    ++bad=keep   Keep bad characters without conversion.  Note that this may
-		 result in illegal bytes in your text!
-    ++bad=drop   Remove the bad characters.
+    - `++bad=X`: A single-byte character that replaces each bad character.
+    - `++bad=keep`: Keep bad characters without conversion.  Note that this may
+      result in illegal bytes in your text!
+    - `++bad=drop`: Remove the bad characters.
 
 The default is like "++bad=?": Replace each bad character with a question
 mark.  In some places an inverted question mark is used (0xBF).
@@ -485,11 +495,14 @@ will use the old value of the option.  Same for the 'binary' option.
 							*+cmd* *[+cmd]*
 The [+cmd] argument can be used to position the cursor in the newly opened
 file, or execute any other command:
+
+	Item		Meaning ~
 	+		Start at the last line.
 	+{num}		Start at line {num}.
 	+/{pat}		Start at first line containing {pat}.
 	+{command}	Execute {command} after opening the new file.
 			{command} is any Ex command.
+
 To include a white space in the {pat} or {command}, precede it with a
 backslash.  Double the number of backslashes. >
 	:edit  +/The\ book	     file
@@ -713,7 +726,8 @@ list of the current window.
 			Example: >
 				:argdel *.obj
 
-:[range]argd[elete]	Delete the [range] files from the argument list.
+:[range]argd[elete]
+			Delete the [range] files from the argument list.
 			Example: >
 				:10,$argdel
 <			Deletes arguments 10 and further, keeping 1-9. >
@@ -851,10 +865,10 @@ by the shell before executing the find program.
 							*arglist-position*
 When there is an argument list you can see which file you are editing in the
 title of the window (if there is one and 'title' is on) and with the file
-message you get with the "CTRL-G" command.  You will see something like
+message you get with the "CTRL-G" command.  You will see something like >
 	(4 of 11)
 If you are not really editing the file at the current position in the argument
-list it will be
+list it will be >
 	((4) of 11)
 This means that you are position 4 in the argument list, but not editing the
 fourth file in the argument list.  This happens when you do ":e file".
@@ -944,7 +958,8 @@ Note: When the 'write' option is off, you are not able to write any file.
 			++ff and ++enc are effective.
 
 
-:w[rite]! [++opt]	Like ":write", but forcefully write when 'readonly' is
+:w[rite]! [++opt]
+			Like ":write", but forcefully write when 'readonly' is
 			set or there is another reason why writing was
 			refused.
 			Note: This may change the permission and ownership of
@@ -956,7 +971,7 @@ Note: When the 'write' option is off, you are not able to write any file.
 			is unusual, because the file will not contain all
 			lines in the buffer.
 
-:[range]w[rite] [++opt]	{file}				*:w_f* *:write_f*
+:[range]w[rite] [++opt] {file}				*:w_f* *:write_f*
 			Write the specified lines to {file}, unless it
 			already exists and the 'writeany' option is off.
 
@@ -1009,14 +1024,15 @@ slower (but safer).
 
 WRITING WITH MULTIPLE BUFFERS				*buffer-write*
 
-:wa[ll]	[++opt]						*:wa* *:wall*
+:wa[ll] [++opt]						*:wa* *:wall*
 			Write all changed buffers.  Buffers without a file
 			name cause an error message.  Buffers which are
 			readonly are not written.
 			For ++opt see |++opt|, but only ++p is effective, and
 			applies to each written file.
 
-:wa[ll]! [++opt]	Write all changed buffers, even the ones that are
+:wa[ll]! [++opt]
+			Write all changed buffers, even the ones that are
 			readonly.  Buffers without a file name are not
 			written and cause an error message.
 
@@ -1110,16 +1126,19 @@ See also |file-formats| and the 'fileformat' and 'fileformats' options.
 ACL stands for Access Control List.  It is an advanced way to control access
 rights for a file.  It is used on new MS-Windows and Unix systems, but only
 when the filesystem supports it.
-   Vim attempts to preserve the ACL info when writing a file.  The backup file
+
+Vim attempts to preserve the ACL info when writing a file.  The backup file
 will get the ACL info of the original file.
-   The ACL info is also used to check if a file is read-only (when opening the
+
+The ACL info is also used to check if a file is read-only (when opening the
 file).
 
 					*xattr* *E1506* *E1508* *E1509*
 xattr stands for Extended Attributes.  It is an advanced way to save metadata
 alongside the file in the filesystem.  It depends on the actual filesystem
 being used and Vim supports it only on a Linux system.
-   Vim attempts to preserve the extended attribute info when writing a file.
+
+Vim attempts to preserve the extended attribute info when writing a file.
 The backup file will get the extended attribute of the original file.
 
 						*read-only-share*
@@ -1140,12 +1159,13 @@ and MS-Windows: >
 For Unix a device is detected when the name doesn't refer to a normal file or
 a directory.  A fifo or named pipe also looks like a device to Vim.
 For MS-Windows the device is detected by its name:
-	CON
-	CLOCK$
-	NUL
-	PRN
-	COMn	n=1,2,3... etc
-	LPTn	n=1,2,3... etc
+	- `CON`
+	- `CLOCK$`
+	- `NUL`
+	- `PRN`
+	- `COMn`: n=1,2,3... etc
+	- `LPTn`: n=1,2,3... etc
+
 The names can be in upper- or lowercase.
 
 ==============================================================================
@@ -1163,11 +1183,13 @@ Writing and quitting					*write-quit*
 			Triggers the |QuitPre| autocommand event.
 			See |CTRL-W_q| for quitting another window.
 
-:conf[irm] q[uit]	Quit, but give prompt when changes have been made, or
+:conf[irm] q[uit]
+			Quit, but give prompt when changes have been made, or
 			the last file in the argument list has not been
 			edited.  See |:confirm| and 'confirm'.
 
-:q[uit]!		Quit without writing, also when the current buffer has
+:q[uit]!
+			Quit without writing, also when the current buffer has
 			changes.  The buffer is unloaded, also when it has
 			'hidden' set.
 			If this is the last window and there is a modified
@@ -1176,7 +1198,8 @@ Writing and quitting					*write-quit*
 			buffer.
 			Use ":qall!" to exit always.
 
-:cq[uit]		Quit always, without writing, and return an error
+:cq[uit]
+			Quit always, without writing, and return an error
 			code.  See |:cq|.
 
 :wq [++opt]						*:wq*
@@ -1186,15 +1209,18 @@ Writing and quitting					*write-quit*
 			does not have a name.  Quitting fails when the last
 			file in the argument list has not been edited.
 
-:wq! [++opt]		Write the current file and close the window.  If this
+:wq! [++opt]
+			Write the current file and close the window.  If this
 			was the last |edit-window| Vim quits.  Writing fails
 			when the current buffer does not have a name.
 
-:wq [++opt] {file}	Write to {file} and close the window.  If this was the
+:wq [++opt] {file}
+			Write to {file} and close the window.  If this was the
 			last |edit-window| Vim quits.  Quitting fails when the
 			last file in the argument list has not been edited.
 
-:wq! [++opt] {file}	Write to {file} and close the current window.  Quit
+:wq! [++opt] {file}
+			Write to {file} and close the current window.  Quit
 			Vim if this was the last |edit-window|.
 
 :[range]wq[!] [++opt] [file]
@@ -1236,7 +1262,8 @@ MULTIPLE WINDOWS AND BUFFERS				*window-exit*
 		Exit Vim.  Bring up a prompt when some buffers have been
 		changed.  See |:confirm|.
 
-:qa[ll]!	Exit Vim.  Any changes to buffers are lost.
+:qa[ll]!
+		Exit Vim.  Any changes to buffers are lost.
 		Also see |:cquit|, it does the same but exits with a non-zero
 		value.
 
@@ -1256,7 +1283,8 @@ MULTIPLE WINDOWS AND BUFFERS				*window-exit*
 		another reason.  See |:confirm|.
 
 :wqa[ll]! [++opt]
-:xa[ll]!	Write all changed buffers, even the ones that are readonly,
+:xa[ll]!
+		Write all changed buffers, even the ones that are readonly,
 		and exit Vim.  If there are buffers without a file name or
 		which cannot be written for another reason, Vim will not quit.
 
@@ -1365,7 +1393,8 @@ is never cleared, except by |:bcd| or |:bcd!|.
 			If 'cdhome' is disabled this only prints the name.
 			Use |:pwd| to print it regardless of 'cdhome'.
 
-:cd {path}		Change the current directory to {path}, resolved
+:cd {path}
+			Change the current directory to {path}, resolved
 			against 'cdpath' (if {path} is relative). On
 			MS-Windows this also changes the active drive.
 
@@ -1435,10 +1464,12 @@ is never cleared, except by |:bcd| or |:bcd!|.
 			Change to previous buffer-local directory (before the
 			last ":bcd {path}" command).
 
-						*:lcd!* *:tcd!* *:bcd!*
-:lc[d]!			Unset the window-local current-directory.
-:tc[d]!			Unset the tab-local current-directory.
-:bc[d]!			Unset the buffer-local current-directory.
+:lc[d]!							*:lcd!*
+			Unset the window-local current-directory.
+:tc[d]!							*:tcd!*
+			Unset the tab-local current-directory.
+:bc[d]!							*:bcd!*
+			Unset the buffer-local current-directory.
 
 			Each unsets only its own scope, so the next-higher
 			scope takes effect. No-op if the scope has no local
@@ -1525,8 +1556,8 @@ Encryption						*encryption*
 					                *:X* *E817* *E818* *E819* *E820*
 
 Support for editing encrypted files has been removed.
-	https://github.com/neovim/neovim/issues/694
-	https://github.com/neovim/neovim/issues/701
+- https://github.com/neovim/neovim/issues/694
+- https://github.com/neovim/neovim/issues/701
 
 ==============================================================================
 Timestamps					*timestamp* *timestamps*

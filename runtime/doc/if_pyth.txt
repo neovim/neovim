@@ -19,9 +19,11 @@ Commands						*python-commands*
 			the `:python` command is working: >vim
 				:python print("Hello")
 
-:[range]py[thon] << [trim] [{endmarker}]
-{script}
-{endmarker}
+>
+	:[range]py[thon] << [trim] [{endmarker}]
+	{script}
+	{endmarker}
+<
 			Execute Python script {script}.  Useful for including
 			python code in Vim scripts.  Requires Python, see
 			|script-here|.
@@ -171,6 +173,7 @@ vim.eval(str)						*python-eval*
 	- a dictionary if the Vim expression evaluates to a Vim |dict|
 	- a boolean if Vim expression evaluates to |v:true| or |v:false|
 	- `None` if Vim expression evaluates to |v:null|
+
 	Dictionaries and lists are recursively expanded.
 	Examples: >vim
 	    :py text_width = vim.eval("&tw")
@@ -192,8 +195,8 @@ vim.foreach_rtp(callable)				*python-foreach_rtp*
 `vim.fchdir(*args, **kwargs)`				*python-fchdir*
 	Run os.chdir or os.fchdir, then all appropriate vim stuff.
 	Note: you should not use these functions directly, use os.chdir and
-	      os.fchdir instead.  Behavior of vim.fchdir is undefined in case
-	      os.fchdir does not exist.
+	os.fchdir instead.  Behavior of vim.fchdir is undefined in case
+	os.fchdir does not exist.
 
 Error object of the "vim" module
 
@@ -372,7 +375,7 @@ vim.VIM_SPECIAL_PATH				*python-VIM_SPECIAL_PATH*
 	other case it uses special loader.
 
 	Note: you must not use value of this constant directly, always use
-	      vim.VIM_SPECIAL_PATH object.
+	vim.VIM_SPECIAL_PATH object.
 
 vim.find_module(...)					*python-find_module*
 vim.path_hook(path)					*python-path_hook*
@@ -438,18 +441,22 @@ The buffer object attributes are:
 			corresponding buffer is wiped out.
 
 The buffer object methods are:
-	b.append(str)	Append a line to the buffer
-	b.append(str, nr)  Idem, below line "nr"
-	b.append(list)	Append a list of lines to the buffer
-			Note that the option of supplying a list of strings to
-			the append method differs from the equivalent method
-			for Python's built-in list objects.
-	b.append(list, nr)  Idem, below line "nr"
-	b.mark(name)	Return a tuple (row,col) representing the position
-			of the named mark (can also get the []"<> marks)
-	b.range(s,e)	Return a range object (see |python-range|) which
-			represents the part of the given buffer between line
-			numbers s and e |inclusive|.
+
+	Method			Description ~
+	b.append(str)		Append a line to the buffer
+	b.append(str, nr)	Idem, below line "nr"
+	b.append(list)		Append a list of lines to the buffer.  Note
+				that the option of supplying a list of strings
+				to the append method differs from the
+				equivalent method for Python's built-in list
+				objects.
+	b.append(list, nr)	Idem, below line "nr"
+	b.mark(name)		Return a tuple (row,col) representing the
+				position of the named mark (can also get the
+				[]"<> marks)
+	b.range(s,e)		Return a range object (see |python-range|) which
+				represents the part of the given buffer
+				between line numbers s and e |inclusive|.
 
 Note that when adding a line it must not contain a line break character '\n'.
 A trailing '\n' is allowed and ignored, so that you can do: >vim
@@ -492,17 +499,20 @@ The range object attributes are:
 	r.end		Index of last line into the buffer
 
 The range object methods are:
-	r.append(str)	Append a line to the range
-	r.append(str, nr)  Idem, after line "nr"
-	r.append(list)	Append a list of lines to the range
-			Note that the option of supplying a list of strings to
-			the append method differs from the equivalent method
-			for Python's built-in list objects.
-	r.append(list, nr)  Idem, after line "nr"
+
+	Method			Description ~
+	r.append(str)		Append a line to the range
+	r.append(str, nr)	Idem, after line "nr"
+	r.append(list)		Append a list of lines to the range.  Note
+				that the option of supplying a list of strings
+				to the append method differs from the
+				equivalent method for Python's built-in list
+				objects.
+	r.append(list, nr)	Idem, after line "nr"
 
 Range object type is available using "Range" attribute of vim module.
 
-Example (assume r is the current range):
+Example (assume r is the current range): >
 	# Send all lines in a range to the default printer
 	vim.command("%d,%dhardcopy!" % (r.start+1,r.end+1))
 
@@ -593,14 +603,17 @@ versions of Nvim, as well as Vim, should prefer to use "python3" variants
 explicitly if Python 3 is required.
 
 :[range]py3 {stmt}					*:py3*
-:[range]py3 << [trim] [{endmarker}]
-{script}
-{endmarker}
-
+>
+	:[range]py3 << [trim] [{endmarker}]
+	{script}
+	{endmarker}
+<
 :[range]python3 {stmt}					*:python3*
-:[range]python3 << [trim] [{endmarker}]
-{script}
-{endmarker}
+>
+	:[range]python3 << [trim] [{endmarker}]
+	{script}
+	{endmarker}
+<
 	The `:py3` and `:python3` commands work similar to `:python`.  A
 	simple check if the `:py3` command is working: >vim
 		:py3 print("Hello")
@@ -611,8 +624,8 @@ explicitly if Python 3 is required.
 <
 :[range]py3f[ile] {file}				*:py3file*
 	The `:py3file` command works similar to `:pyfile`.
-							*:py3do*
-:[range]py3do {body}
+
+:[range]py3do {body}					*:py3do*
 	The `:py3do` command works similar to `:pydo`.
 
 							*E880*

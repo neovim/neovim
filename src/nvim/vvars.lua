@@ -198,49 +198,52 @@ M.vars = {
       <
       Keys vary by event; see the documentation for the specific
       event, e.g. |DirChanged| or |TextYankPost|.
-        KEY              DESCRIPTION ~
-        abort            Whether the event triggered during
-                         an aborting condition (e.g. |c_Esc| or
-                         |c_CTRL-C| for |CmdlineLeave|).
-        chan             |channel-id|
-        changed_window   Is |v:true| if the event fired while
-                         changing window  (or tab) on |DirChanged|.
-        cmdlevel         Level of cmdline.
-        cmdtype          Type of cmdline, |cmdline-char|.
-        col              Column count of popup menu on |CompleteChanged|,
-                         relative to screen.
-        complete_type    See |complete_info_mode|
-        complete_word    The selected word, or empty if completion
-                         was abandoned/discarded.
-        completed_item   Current selected item on |CompleteChanged|,
-                         or `{}` if no item selected.
-        cwd              Current working directory.
-        height           Height of popup menu on |CompleteChanged|
-        inclusive        Motion is |inclusive|, else exclusive.
-        info             Dict of arbitrary event data.
-        operator         Current |operator|.  Also set for Ex
-                         commands (unlike |v:operator|). For
-                         example if |TextYankPost| is triggered
-                         by the |:yank| Ex command then
-                         `v:event.operator` is "y".
-        reason           |CompleteDone| reason.
-        regcontents      Text stored in the register as a
-                         |readfile()|-style list of lines.
-        regname          Requested register (e.g "x" for "xyy), or
-                         empty string for an unnamed operation.
-        regtype          Type of register as returned by
-                         |getregtype()|.
-        row              Row count of popup menu on |CompleteChanged|,
-                         relative to screen.
-        scope            Event-specific scope name.
-        scrollbar        |v:true| if popup menu has a scrollbar, or
-                         |v:false| if not.
-        size             Total number of completion items on
-                         |CompleteChanged|.
-        status           Job status or exit code, -1 means "unknown". |TermClose|
-        visual           Selection is visual (as opposed to e.g. a motion range).
-        width            Width of popup menu on |CompleteChanged|
-        windows          List of window IDs that changed on |WinResized|
+
+      KEY		DESCRIPTION ~
+      abort		Whether the event triggered during
+      		an aborting condition (e.g. |c_Esc| or
+      		|c_CTRL-C| for |CmdlineLeave|).
+      chan		|channel-id|
+      changed_window	Is |v:true| if the event fired while
+      		changing window  (or tab) on |DirChanged|.
+      cmdlevel	Level of cmdline.
+      cmdtype		Type of cmdline, |cmdline-char|.
+      col		Column count of popup menu on |CompleteChanged|,
+      		relative to screen.
+      complete_type	See |complete_info_mode|
+      complete_word	The selected word, or empty if completion
+      		was abandoned/discarded.
+      completed_item	Current selected item on |CompleteChanged|,
+      		or `{}` if no item selected.
+      cwd		Current working directory.
+      height		Height of popup menu on |CompleteChanged|
+      inclusive	Motion is |inclusive|, else exclusive.
+      info		Dict of arbitrary event data.
+      operator	Current |operator|.  Also set for Ex
+      		commands (unlike |v:operator|). For
+      		example if |TextYankPost| is triggered
+      		by the |:yank| Ex command then
+      		`v:event.operator` is "y".
+      reason		|CompleteDone| reason.
+      regcontents	Text stored in the register as a
+      		|readfile()|-style list of lines.
+      regname		Requested register (e.g "x" for "xyy), or
+      		empty string for an unnamed operation.
+      regtype		Type of register as returned by
+      		|getregtype()|.
+      row		Row count of popup menu on |CompleteChanged|,
+      		relative to screen.
+      scope		Event-specific scope name.
+      scrollbar	|v:true| if popup menu has a scrollbar, or
+      		|v:false| if not.
+      size		Total number of completion items on
+      		|CompleteChanged|.
+      status		Job status or exit code, -1 means "unknown".
+      		|TermClose|
+      visual		Selection is visual (as opposed to e.g. a
+      		motion range).
+      width		Width of popup menu on |CompleteChanged|
+      windows		List of window IDs that changed on |WinResized|
     ]=],
   },
   exception = {
@@ -286,10 +289,10 @@ M.vars = {
       exit was canceled.
 
       Possible values:
-      - ""          Not exiting, or exit was canceled.
-      - "quit"      |:quit|, |:qall|, |:wq|, |ZZ|, |ZQ|, etc.
-      - "restart"   |:restart|, |ZR|.
-      - "restart!"  |:restart!|, |[count]||ZR|.
+      - "": Not exiting, or exit was canceled.
+      - "quit": |:quit|, |:qall|, |:wq|, |ZZ|, |ZQ|, etc.
+      - "restart": |:restart|, |ZR|.
+      - "restart!": |:restart!|, |[count]||ZR|.
 
       Example: >vim
         autocmd ExitPre * if v:exitreason ==# 'restart' | echomsg 'restarting' | endif
@@ -303,19 +306,22 @@ M.vars = {
       What should happen after a |FileChangedShell| event was
       triggered.  Can be used in an autocommand to tell Vim what to
       do with the affected buffer:
-        reload  Reload the buffer (does not work if
-                the file was deleted).
-        edit    Reload the buffer and detect the
-                values for options such as
-                'fileformat', 'fileencoding', 'binary'
-                (does not work if the file was
-                deleted).
-        ask     Ask the user what to do, as if there
-                was no autocommand.  Except that when
-                only the timestamp changed nothing
-                will happen.
-        <empty> Nothing, the autocommand should do
-                everything that needs to be done.
+
+        Value		Meaning ~
+        reload	Reload the buffer (does not work if
+      		the file was deleted).
+        edit		Reload the buffer and detect the
+      		values for options such as
+      		'fileformat', 'fileencoding', 'binary'
+      		(does not work if the file was
+      		deleted).
+        ask		Ask the user what to do, as if there
+      		was no autocommand.  Except that when
+      		only the timestamp changed nothing
+      		will happen.
+        <empty>	Nothing, the autocommand should do
+      		everything that needs to be done.
+
       The default is empty.  If another (invalid) value is used then
       Vim behaves like it is empty, there is no warning message.
     ]=],
@@ -326,12 +332,12 @@ M.vars = {
       The reason why the |FileChangedShell| event was triggered.
       Can be used in an autocommand to decide what to do and/or what
       to set v:fcs_choice to.  Possible values:
-      - deleted   file no longer exists
-      - conflict  file contents, mode or timestamp was
-                  changed and buffer is modified
-      - changed   file contents has changed
-      - mode      mode of file changed
-      - time      only file timestamp changed
+      - deleted: file no longer exists
+      - conflict: file contents, mode or timestamp was changed and
+        buffer is modified
+      - changed: file contents has changed
+      - mode: mode of file changed
+      - time: only file timestamp changed
     ]=],
   },
   fname = {
@@ -352,10 +358,12 @@ M.vars = {
     type = 'string',
     desc = [=[
       The name of the input file.  Valid while evaluating:
-        option         used for ~
-        'charconvert'  file to be converted
-        'diffexpr'     original file
-        'patchexpr'    original file
+
+        option	used for ~
+        'charconvert'	file to be converted
+        'diffexpr'	original file
+        'patchexpr'	original file
+
       And set to the swap file name for |SwapExists|.
     ]=],
   },
@@ -371,10 +379,12 @@ M.vars = {
     desc = [=[
       The name of the output file.  Only valid while
       evaluating:
-        option           used for ~
-        'charconvert'    resulting converted file [1]
-        'diffexpr'       output of diff
-        'patchexpr'      resulting patched file
+
+        option	used for ~
+        'charconvert'	resulting converted file [1]
+        'diffexpr'	output of diff
+        'patchexpr'	resulting patched file
+
       [1] When doing conversion for a write command (e.g., ":w
       file") it will be equal to v:fname_in.  When doing conversion
       for a read command (e.g., ":e file") it will be a temporary
@@ -428,9 +438,11 @@ M.vars = {
     desc = [=[
       Used for the |InsertEnter| and |InsertChange| autocommand
       events.  Values:
-        i    Insert mode
-        r    Replace mode
-        v    Virtual Replace mode
+
+        Value	Meaning ~
+        i	Insert mode
+        r	Replace mode
+        v	Virtual Replace mode
     ]=],
   },
   key = {
@@ -605,11 +617,12 @@ M.vars = {
     desc = [=[
       Command used to set the option.  Valid while executing an
       |OptionSet| autocommand.
-        value        option was set via ~
-        "setlocal"   |:setlocal| or `:let l:xxx`
-        "setglobal"  |:setglobal| or `:let g:xxx`
-        "set"        |:set| or |:let|
-        "modeline"   |modeline|
+
+        value		option was set via ~
+        "setlocal"	|:setlocal| or `:let l:xxx`
+        "setglobal"	|:setglobal| or `:let g:xxx`
+        "set"		|:set| or |:let|
+        "modeline"	|modeline|
     ]=],
   },
   option_new = {
@@ -789,10 +802,10 @@ M.vars = {
     type = 'string',
     desc = [=[
       The reason Nvim started. Possible values:
-      - "normal"      Normal startup, yearning for life, etc.
-      - "restart"     Started by |:restart|.
-      - "restart!"    Started by |:restart!|.
-      - "remote-ssh"  Started by |remote-ssh|.
+      - "normal": Normal startup, yearning for life, etc.
+      - "restart": Started by |:restart|.
+      - "restart!": Started by |:restart!|.
+      - "remote-ssh": Started by |remote-ssh|.
 
       Read-only.
     ]=],
@@ -820,12 +833,15 @@ M.vars = {
     desc = [=[
       |SwapExists| autocommands can set this to the selected choice
       for handling an existing swapfile:
-        'o'    Open read-only
-        'e'    Edit anyway
-        'r'    Recover
-        'd'    Delete swapfile
-        'q'    Quit
-        'a'    Abort
+
+        Value	Meaning ~
+        'o'	Open read-only
+        'e'	Edit anyway
+        'r'	Recover
+        'd'	Delete swapfile
+        'q'	Quit
+        'a'	Abort
+
       The value should be a single-character string.  An empty value
       results in the user being asked, as would happen when there is
       no SwapExists autocommand.  The default is empty.

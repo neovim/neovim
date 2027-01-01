@@ -159,7 +159,8 @@ Vimscript commands are described below.
 			|BufRead| and other common events, it can break
 			plugins, syntax highlighting, etc.
 
-:au[tocmd]! [group]	Remove ALL autocommands.
+:au[tocmd]! [group]
+			Remove ALL autocommands.
 			Note: a quote will be seen as argument to the :autocmd
 			and won't start a comment.
 			Warning: You should normally not do this without a
@@ -182,7 +183,8 @@ with ":augroup"); otherwise, Vim uses the group defined with [group].
 :au[tocmd] [group] {event}
 			Show all autocommands for {event}.
 
-:au[tocmd] [group]	Show all autocommands.
+:au[tocmd] [group]
+			Show all autocommands.
 
 If you provide the [group] argument, Vim lists only the autocommands for
 [group]; otherwise, Vim lists the autocommands for ALL groups.  Note that this
@@ -209,10 +211,13 @@ You can specify a comma-separated list of event names.  No white space can be
 used in this list.  The command applies to all the events in the list.
 
 For READING FILES there are four kinds of events possible:
-	BufNewFile			starting to edit a non-existent file
+
+	Pre		Post		Meaning ~
+	BufNewFile	 		starting to edit a non-existent file
 	BufReadPre	BufReadPost	starting to edit an existing file
 	FilterReadPre	FilterReadPost	read the temp file with filter output
 	FileReadPre	FileReadPost	any other file read
+
 Vim uses only one of these four kinds when reading a file.  The "Pre" and
 "Post" events are both triggered, before and after reading the file.
 
@@ -318,6 +323,7 @@ BufRead or BufReadPost				*BufRead* *BufReadPost*
 				- for the filetypedetect group when executing
 				  ":filetype detect" or when writing an
 				  unnamed buffer in a way that it gets a name
+
 				Not triggered:
 				- for the `:read file` command
 				- when the file doesn't exist
@@ -402,7 +408,7 @@ ChanClose						*ChanClose*
 				This is triggered even when inside an
 				autocommand defined without |autocmd-nested|.
 				Sets these |v:event| keys:
-				    info	as from |nvim_get_chan_info()|
+				- `info`: as from |nvim_get_chan_info()|
 
 ChanInfo						*ChanInfo*
 				State of channel changed, for instance the
@@ -410,14 +416,14 @@ ChanInfo						*ChanInfo*
 				This is triggered even when inside an
 				autocommand defined without |autocmd-nested|.
 				Sets these |v:event| keys:
-				    info	as from |nvim_get_chan_info()|
+				- `info`: as from |nvim_get_chan_info()|
 
 ChanOpen						*ChanOpen*
 				Just after a channel was opened.
 				This is triggered even when inside an
 				autocommand defined without |autocmd-nested|.
 				Sets these |v:event| keys:
-				    info	as from |nvim_get_chan_info()|
+				- `info`: as from |nvim_get_chan_info()|
 
 CmdAtom							*CmdAtom*
 				After a user action (an "atom" of input): any
@@ -524,8 +530,8 @@ CmdlineEnter						*CmdlineEnter*
 				The pattern is matched against |cmdline-char|.
 				<afile> expands to the |cmdline-char|.
 				Sets these |v:event| keys:
-				    cmdlevel
-				    cmdtype
+				- `cmdlevel`
+				- `cmdtype`
 
 CmdlineLeave						*CmdlineLeave*
 				Before leaving the command-line (including
@@ -535,9 +541,10 @@ CmdlineLeave						*CmdlineLeave*
 				Sets the |v:char| to the key that exited the
 				command-line (e.g. <CR>, <CTRL-C>, <Esc>).
 				Sets these |v:event| keys:
-				    abort (mutable)
-				    cmdlevel
-				    cmdtype
+				- `abort` (mutable)
+				- `cmdlevel`
+				- `cmdtype`
+
 				Note: `abort` can only be changed from false
 				to true: cannot execute an already aborted
 				cmdline by changing it to false.
@@ -631,19 +638,18 @@ CompleteDone						*CompleteDone*
 				or empty dict if completion was discarded.
 
 				Sets these |v:event| keys:
-				    complete_word	The word that was
-							selected, empty if
-							completion was
-							abandoned (discarded).
-				    complete_type	|complete_info_mode|
-				    reason	Reason for completion being
-						done. Can be one of:
-						- "accept": completion was
-						  accepted by |complete_CTRL-Y|.
-						- "cancel": completion was
-						  stopped by |complete_CTRL-E|.
-						- "discard": completion was
-						  abandoned for other reason.
+				- `complete_word`: The word that was selected,
+				  empty if completion was abandoned
+				  (discarded).
+				- `complete_type`: |complete_info_mode|
+				- `reason`: Reason for completion being done.
+				  Can be one of:
+				  - "accept": completion was accepted by
+				    |complete_CTRL-Y|.
+				  - "cancel": completion was stopped by
+				    |complete_CTRL-E|.
+				  - "discard": completion was abandoned for
+				    other reason.
 
 CompleteDonePre						*CompleteDonePre*
 				After Insert mode completion is done.  Either
@@ -709,16 +715,19 @@ DiffUpdated						*DiffUpdated*
 DirChanged						*DirChanged*
 				After the |current-directory| was changed.
 				The pattern can be:
-					"auto"    triggered on 'autochdir'.
-					"buffer"  triggered on `:bcd`.
-					"global"  triggered on `:cd`.
-					"tabpage" triggered on `:tcd`.
-					"window"  triggered on `:lcd`.
+				- "auto": triggered on 'autochdir'.
+				- "buffer": triggered on `:bcd`.
+				- "global": triggered on `:cd`.
+				- "tabpage": triggered on `:tcd`.
+				- "window": triggered on `:lcd`.
+
 				Sets these |v:event| keys:
-				    cwd:            current working directory
-				    scope:          "global", "tabpage", "window", "buffer"
-				    changed_window: v:true if we fired the event
-				                    switching window (or tab)
+				- `cwd`: current working directory
+				- `scope`: "global", "tabpage", "window",
+				  "buffer"
+				- `changed_window`: v:true if we fired the event
+				  switching window (or tab)
+
 				<afile> is set to the new directory name.
 				Non-recursive (event cannot trigger itself).
 
@@ -727,10 +736,12 @@ DirChangedPre						*DirChangedPre*
 				changed, as with |DirChanged|.
 				The pattern is like with |DirChanged|.
 				Sets these |v:event| keys:
-				    directory:      new working directory
-				    scope:          "global", "tabpage", "window", "buffer"
-				    changed_window: v:true if we fired the event
-				                    switching window (or tab)
+				- `directory`: new working directory
+				- `scope`: "global", "tabpage", "window",
+				  "buffer"
+				- `changed_window`: v:true if we fired the event
+				  switching window (or tab)
+
 				<afile> is set to the new directory name.
 				Non-recursive (event cannot trigger itself).
 
@@ -780,6 +791,7 @@ FileChangedShell					*FileChangedShell*
 				Also when the file attributes of the file
 				change or when the size of the file changes.
 				|timestamp|
+
 				Triggered for each changed file, after:
 				- executing a shell command or |:terminal| job
 				- |:checktime|
@@ -929,12 +941,12 @@ InsertLeave						*InsertLeave*
 				Just after leaving Insert mode.  Also when
 				using CTRL-O |i_CTRL-O|.  But not for |i_CTRL-C|.
 
-LspAttach			See |LspAttach|
-LspDetach			See |LspDetach|
-LspNotify			See |LspNotify|
-LspProgress			See |LspProgress|
-LspRequest			See |LspRequest|
-LspTokenUpdate			See |LspTokenUpdate|
+- `LspAttach`: See |LspAttach|
+- `LspDetach`: See |LspDetach|
+- `LspNotify`: See |LspNotify|
+- `LspProgress`: See |LspProgress|
+- `LspRequest`: See |LspRequest|
+- `LspTokenUpdate`: See |LspTokenUpdate|
 
 MarkSet							*MarkSet*
 				After a |mark| is set by |m|, |:mark|, and
@@ -958,12 +970,12 @@ MenuPopup						*MenuPopup*
 				pointer.
 				The pattern is matched against one or two
 				characters representing the mode:
-					n	Normal
-					v	Visual
-					o	Operator-pending
-					i	Insert
-					c	Command line
-					tl	Terminal
+				- `n`: Normal
+				- `v`: Visual
+				- `o`: Operator-pending
+				- `i`: Insert
+				- `c`: Command line
+				- `tl`: Terminal
 
 ModeChanged						*ModeChanged*
 				After changing the mode.  The pattern is
@@ -971,10 +983,10 @@ ModeChanged						*ModeChanged*
 				example match against `*:c*` to simulate
 				|CmdlineEnter|.
 				The following values of |v:event| are set:
-				   old_mode	The mode before it changed.
-				   new_mode	The new mode as also returned
-						by |mode()| called with a
-						non-zero argument.
+				- `old_mode`: The mode before it changed.
+				- `new_mode`: The new mode as also returned by
+				  |mode()| called with a non-zero argument.
+
 				When ModeChanged is triggered, old_mode will
 				have the value of new_mode when the event was
 				last triggered.
@@ -1034,8 +1046,8 @@ OptionSet						*OptionSet*
 
 				Not triggered on startup.
 
-PackChangedPre			See |PackChangedPre|
-PackChanged			See |PackChanged|
+- `PackChangedPre`: See |PackChangedPre|
+- `PackChanged`: See |PackChanged|
 
 Progress						*Progress*
 				After a |progress-message| is created or updated via
@@ -1118,8 +1130,8 @@ RecordingLeave						*RecordingLeave*
 				|reg_recorded()| is only updated after this
 				event.
 				Sets these |v:event| keys:
-				    regcontents
-				    regname
+				- `regcontents`
+				- `regname`
 
 RemoteReply						*RemoteReply*
 				When a reply from a Vim that functions as
@@ -1143,12 +1155,14 @@ SafeState						*SafeState*
 				- there is typeahead
 				- Insert mode completion is active
 				- Command line completion is active
+
 				You can use `mode()` to find out what state
 				Vim is in.  That may be:
 				- Visual mode
 				- Normal mode
 				- Insert mode
 				- Command-line mode
+
 				Depending on what you want to do, you may also
 				check more with `state()`, e.g. whether the
 				screen was scrolled for messages.
@@ -1241,12 +1255,13 @@ SwapExists						*SwapExists*
 				The commands should set the |v:swapchoice|
 				variable to a string with one character to
 				tell Vim what should be done next:
-					'o'	open read-only
-					'e'	edit the file anyway
-					'r'	recover
-					'd'	delete the swap file
-					'q'	quit, don't edit the file
-					'a'	abort, like hitting CTRL-C
+				- 'o': open read-only
+				- 'e': edit the file anyway
+				- 'r': recover
+				- 'd': delete the swap file
+				- 'q': quit, don't edit the file
+				- 'a': abort, like hitting CTRL-C
+
 				When set to an empty string the user will be
 				asked, as if there was no SwapExists autocmd.
 							*E812*
@@ -1301,8 +1316,8 @@ TabNewEntered						*TabNewEntered*
 TermClose						*TermClose*
 				When a |terminal| job ends.
 				Sets these |v:event| keys:
-				    status	job exit status, or -1 if the
-						terminal buffer is deleted
+				- `status`: job exit status, or -1 if the
+				  terminal buffer is deleted
 
 TermEnter						*TermEnter*
 				After entering |Terminal-mode|.
@@ -1396,19 +1411,18 @@ TextPutPost						*TextPutPost*
 				After text has been put in the current buffer.
 				The following values in |v:event| are mostly
 				the same as |TextYankPost|:
-				   operator	The operation performed,
-						either 'p' or 'P'.
-				   regcontents	Text that was put. For
-						|quote_=|, this is the result
-						of the expression.
-				   regname	Name of the register or empty
-						string for the unnamed
-						register.  For |nvim_put()|
-						this is set to '_'.
-				   regtype	Type of the register, see
-						|getregtype()|.
-				   visual	True if the operation is
-						performed in |Visual| mode.
+				- `operator`: The operation performed, either
+				  'p' or 'P'.
+				- `regcontents`: Text that was put. For |quote_=|,
+				  this is the result of the expression.
+				- `regname`: Name of the register or empty
+				  string for the unnamed register.  For
+				  |nvim_put()| this is set to '_'.
+				- `regtype`: Type of the register, see
+				  |getregtype()|.
+				- `visual`: True if the operation is performed
+				  in |Visual| mode.
+
 				Not triggered when |quote_| is used nor when
 				called recursively.
 				It is not allowed to change the buffer text,
@@ -1437,12 +1451,13 @@ TextYankPost						*TextYankPost*
 				if the black hole register |quote_| is used nor
 				for |setreg()|. Pattern must be "*".
 				Sets these |v:event| keys:
-				    inclusive
-				    operator
-				    regcontents
-				    regname
-				    regtype
-				    visual
+				- `inclusive`
+				- `operator`
+				- `regcontents`
+				- `regname`
+				- `regtype`
+				- `visual`
+
 				The `inclusive` flag combined with the |'[|
 				and |']| marks can be used to calculate the
 				precise region of the operation.
@@ -1454,13 +1469,13 @@ UIEnter							*UIEnter*
 				After a UI connects via |nvim_ui_attach()|, or
 				after builtin TUI is started, after |VimEnter|.
 				Sets these |v:event| keys:
-				    chan: |channel-id| of the UI
+				- `chan`: |channel-id| of the UI
 
 UILeave							*UILeave*
 				After a UI disconnects from Nvim, or after
 				builtin TUI is stopped, after |VimLeave|.
 				Sets these |v:event| keys:
-				    chan: |channel-id| of the UI
+				- `chan`: |channel-id| of the UI
 
 User							*User*
 				Not executed automatically.  Use |:doautocmd|
@@ -1671,22 +1686,24 @@ The environment variable is expanded when the autocommand is defined, not when
 the autocommand is executed.  This is different from the command!
 
 The pattern is interpreted like mostly used in file names:	*file-pattern*
-	*	matches any sequence of characters; Unusual: includes path
-		separators
-	?	matches any single character
-	\?	matches a '?'
-	.	matches a '.'
-	~	matches a '~'
-	,	separates patterns
-	\,	matches a ','
-	{ }	like \( \) in a |pattern|
-	,	inside { }: like \| in a |pattern|
-	\}	literal }
-	\{	literal {
-	\\\{n,m\}  like \{n,m} in a |pattern|
-	\	special meaning like in a |pattern|
-	[ch]	matches 'c' or 'h'
-	[^ch]   match any character but 'c' and 'h'
+
+	Item		Meaning ~
+	*		matches any sequence of characters; Unusual: includes
+			path separators
+	?		matches any single character
+	\?		matches a '?'
+	.		matches a '.'
+	~		matches a '~'
+	,		separates patterns
+	\,		matches a ','
+	{ }		like \( \) in a |pattern|
+	,		inside { }: like \| in a |pattern|
+	\}		literal }
+	\{		literal {
+	\\\{n,m\}	like \{n,m} in a |pattern|
+	\		special meaning like in a |pattern|
+	[ch]		matches 'c' or 'h'
+	[^ch]		match any character but 'c' and 'h'
 
 Note that for all systems the '/' character is used for path separator (even
 for MS-Windows).  This was done because the backslash is difficult to use in a
@@ -1890,8 +1907,9 @@ option will not cause any commands to be executed.
 For WRITING FILES there are four possible sets of events.  Vim uses only one
 of these sets for a write command:
 
+Cmd		Pre		Post		Meaning ~
 BufWriteCmd	BufWritePre	BufWritePost	writing the whole buffer
-		FilterWritePre	FilterWritePost	writing to filter temp file
+ 		FilterWritePre	FilterWritePost	writing to filter temp file
 FileAppendCmd	FileAppendPre	FileAppendPost	appending to a file
 FileWriteCmd	FileWritePre	FileWritePost	any other file write
 
@@ -1919,6 +1937,7 @@ The '[ and '] marks have a special position:
 - Before executing the "*WriteCmd", "*WritePre" and "*AppendPre" autocommands the '[
   mark is set to the first line that will be written, the '] mark to the last
   line.
+
 Careful: '[ and '] change when using commands that change the buffer.
 
 In commands which expect a file name, you can use "<afile>" for the file name
@@ -2040,9 +2059,12 @@ To insert the current date and time in a "*.html" file when writing it: >
 You need to have a line "Last modified: <date time>" in the first 20 lines
 of the file for this to work.  Vim replaces <date time> (and anything in the
 same line after it) with the current date and time.  Explanation:
+
+	Command		Action ~
 	ks		mark current position with mark 's'
-	call LastMod()  call the LastMod() function to do the work
+	call LastMod()	call the LastMod() function to do the work
 	's		return the cursor to the old position
+
 The LastMod() function checks if the file is shorter than 20 lines, and then
 uses the ":g" command to find lines that contain "Last modified: ".  For those
 lines the ":s" command is executed to replace the existing date with the

@@ -61,9 +61,9 @@ Input                                                           *terminal-input*
 To send input, enter |Terminal-mode| with |i|, |I|, |a|, |A| or
 |:startinsert|. In this mode all keys except <C-\> are sent to the underlying
 program. If <C-\> is pressed, the next key is sent unless it is <C-N> or <C-O>.
-Use <C-\><C-N> to return to normal mode. |CTRL-\_CTRL-N|
-Use <C-\><C-O> to execute one normal mode command and then return to terminal
-mode. *t_CTRL-\_CTRL-O*
+Use <C-\><C-N> to return to normal mode. |CTRL-\_CTRL-N| Use <C-\><C-O> to
+execute one normal mode command and then return to terminal mode.
+*t_CTRL-\_CTRL-O*
 
 Terminal-mode forces these local options:
 
@@ -456,8 +456,9 @@ abandoned.
 
 Gdb gives each breakpoint a number.  In Vim the number shows up in the sign
 column, with a red background.  You can use these gdb commands:
-- info break    list breakpoints
-- delete N      delete breakpoint N
+- info break:   list breakpoints
+- delete N:     delete breakpoint N
+
 You can also use the `:Clear` command if the cursor is in the line with the
 breakpoint, or use the "Clear breakpoint" right-click menu entry.
 
@@ -679,6 +680,7 @@ these entries to the popup menu:
 - Set breakpoint          `:Break`
 - Clear breakpoint        `:Clear`
 - Evaluate                `:Evaluate`
+
 If you don't want this then disable it with: >vim
     let g:termdebug_config['popup'] = 0
 If there is no g:termdebug_config you can use: >vim

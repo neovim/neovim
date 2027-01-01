@@ -37,22 +37,26 @@ operate on the text that was moved over.  That is the text between the cursor
 position before and after the motion.  Operators are generally used to delete
 or change text.  The following operators are available:
 
-	|c|	c	change
-	|d|	d	delete
-	|y|	y	yank into register (does not change the text)
-	|~|	~	swap case (only if 'tildeop' is set)
-	|g~|	g~	swap case
-	|gu|	gu	make lowercase
-	|gU|	gU	make uppercase
-	|!|	!	filter through an external program
-	|=|	=	filter through 'equalprg' or C-indenting if empty
-	|gq|	gq	text formatting
-	|gw|	gw	text formatting with no cursor movement
-	|g?|	g?	ROT13 encoding
-	|>|	>	shift right
-	|<|	<	shift left
-	|zf|	zf	define a fold
-	|g@|	g@	call function set with the 'operatorfunc' option
+	Tag	Operator	Action ~
+	|c|	c		change
+	|d|	d		delete
+	|y|	y		yank into register (does not change the text)
+	|~|	~		swap case (only if 'tildeop' is set)
+	|g~|	g~		swap case
+	|gu|	gu		make lowercase
+	|gU|	gU		make uppercase
+	|!|	!		filter through an external program
+	|=|	=		filter through 'equalprg' or C-indenting if
+				empty
+	|gq|	gq		text formatting
+	|gw|	gw		text formatting with no cursor movement
+	|g?|	g?		ROT13 encoding
+	|>|	>		shift right
+	|<|	<		shift left
+	|zf|	zf		define a fold
+	|g@|	g@		call function set with the 'operatorfunc'
+				option
+
 						*motion-count-multiplied*
 If the motion includes a count and the operator also had a count before it,
 the two counts are multiplied.  For example: "2d3w" deletes six words.
@@ -190,8 +194,8 @@ l							*l*
 			To the first character of the line.  |exclusive|
 			motion.
 
-							*<Home>* *<kHome>*
-<Home>			To the first character of the line.  |exclusive|
+<Home>							*<Home>* *<kHome>*
+			To the first character of the line.  |exclusive|
 			motion.  When moving up or down next, stay in same
 			TEXT column (if possible).  Most other commands stay
 			in the same SCREEN column.  <Home> works like "1|",
@@ -356,8 +360,8 @@ G							*G*
 			set, keep the same column.
 			G is one of the |jump-motions|.
 
-							*<C-End>*
-<C-End>			Goto line [count], default last line, on the last
+<C-End>							*<C-End>*
+			Goto line [count], default last line, on the last
 			character |inclusive|.
 
 <C-Home>						*<C-Home>*
@@ -373,11 +377,13 @@ gg							*gg*
 			or ":'m".
 			In contrast with |G| this command does not modify the
 			|jumplist|.
-							*N%*
-{count}%		Go to {count} percentage in the file, on the first
+
+{count}%						*N%*
+			Go to {count} percentage in the file, on the first
 			non-blank in the line |linewise|.  To compute the new
-			line number this formula is used:
+			line number this formula is used: >
 			    ({count} * number-of-lines + 99) / 100
+<
 			See also 'startofline' option.
 
 :[range]go[to] [count]					*:go* *:goto*
@@ -485,20 +491,20 @@ between Vi and Vim.
 
 ][							*][*
 			[count] |section|s forward or to the next '}' in the
-			first column.  |exclusive|
-			Note that |exclusive-linewise| often applies.
+			first column.  |exclusive| Note that |exclusive-linewise|
+			often applies.
 
 [[							*[[*
 			[count] |section|s backward or to the previous "{" in
-			the first column.  |exclusive|
-			Note that |exclusive-linewise| often applies.
-			In a :terminal buffer each shell prompt is treated as
-			a section. |terminal_]]|
+			the first column.  |exclusive| Note that
+			|exclusive-linewise| often applies.  In a :terminal
+			buffer each shell prompt is treated as a section.
+			|terminal_]]|
 
 []							*[]*
 			[count] |section|s backward or to the previous "}" in
-			the first column.  |exclusive|
-			Note that |exclusive-linewise| often applies.
+			the first column.  |exclusive| Note that
+			|exclusive-linewise| often applies.
 
 These commands move over three kinds of text objects.
 
@@ -732,40 +738,40 @@ i`							*v_i`* *i`*
 
 							*o_object-select*
 When used after an operator:
-For non-block objects:
-	For the "a" commands: The operator applies to the object and the white
-	space after the object.  If there is no white space after the object
-	or when the cursor was in the white space before the object, the white
-	space before the object is included.
-	For the "inner" commands: If the cursor was on the object, the
-	operator applies to the object.  If the cursor was on white space, the
-	operator applies to the white space.
-For a block object:
-	The operator applies to the block where the cursor is in, or the block
-	on which the cursor is on one of the braces.  For the "inner" commands
-	the surrounding braces are excluded.  For the "a" commands, the braces
-	are included.
+- For non-block objects:
+  - For the "a" commands: The operator applies to the object and the white
+    space after the object.  If there is no white space after the object or
+    when the cursor was in the white space before the object, the white space
+    before the object is included.
+  - For the "inner" commands: If the cursor was on the object, the operator
+    applies to the object.  If the cursor was on white space, the operator
+    applies to the white space.
+- For a block object: The operator applies to the block where the cursor is
+  in, or the block on which the cursor is on one of the braces.  For the
+  "inner" commands the surrounding braces are excluded.  For the "a" commands,
+  the braces are included.
 
 							*v_object-select*
 When used in Visual mode:
-When start and end of the Visual area are the same (just after typing "v"):
-	One object is selected, the same as for using an operator.
-When start and end of the Visual area are not the same:
-	For non-block objects the area is extended by one object or the white
-	space up to the next object, or both for the "a" objects.  The
-	direction in which this happens depends on which side of the Visual
-	area the cursor is.  For the block objects the block is extended one
-	level outwards.
+- When start and end of the Visual area are the same (just after typing "v"):
+  One object is selected, the same as for using an operator.
+- When start and end of the Visual area are not the same: For non-block
+  objects the area is extended by one object or the white space up to the next
+  object, or both for the "a" objects.  The direction in which this happens
+  depends on which side of the Visual area the cursor is.  For the block
+  objects the block is extended one level outwards.
 
 For illustration, here is a list of delete commands, grouped from small to big
 objects.  Note that for a single character and a whole line the existing vi
 movement commands are used.
+
+	Command	Action					Tag ~
 	"dl"	delete character (alias: "x")		|dl|
 	"diw"	delete inner word			*diw*
 	"daw"	delete a word				*daw*
 	"diW"	delete inner WORD (see |WORD|)		*diW*
 	"daW"	delete a WORD (see |WORD|)		*daW*
-	"dgn"   delete the next search pattern match    *dgn*
+	"dgn"	delete the next search pattern match	*dgn*
 	"dd"	delete one line				|dd|
 	"dis"	delete inner sentence			*dis*
 	"das"	delete a sentence			*das*
@@ -849,8 +855,9 @@ Jumping to a mark can be done in two ways:
 2. With ' (single quote): The cursor is positioned on the first non-blank
 			  character in the line of the specified location and
 			  the motion is linewise.
-						*mark-view*
-3. Apart from the above if 'jumpoptions' contains "view", they will also try to
+
+							*mark-view*
+Apart from the above if 'jumpoptions' contains "view", they will also try to
 restore the mark view. This is the number of lines between the cursor position
 and the window topline (first buffer line displayed in the window) when it was
 set.
@@ -904,8 +911,9 @@ g'{mark}  g`{mark}					*g'* *g'a* *g`* *g`a*
 
 			The |'(|, |')|, |'{| and |'}| marks are not listed.
 			The first column has number zero.
-						*E283*
-:marks {arg}		List the marks that are mentioned in {arg} (not a
+
+:marks {arg}					*E283*
+			List the marks that are mentioned in {arg} (not a
 			motion command).  For example: >
 				:marks aB
 <			to list marks 'a' and 'B'.
@@ -927,7 +935,8 @@ g'{mark}  g`{mark}					*g'* *g'a* *g`* *g`a*
 			   :delmarks \"	      deletes mark "
 <
 
-:delm[arks]!		Delete all marks for the current buffer, but not marks
+:delm[arks]!
+			Delete all marks for the current buffer, but not marks
 			A-Z or 0-9.  Also clear the |changelist|.
 
 A mark is not visible in any way.  It is just a position in the file that is
@@ -1087,6 +1096,7 @@ These commands are not marks themselves, but jump to a mark:
 			- line numbers in quickfix positions
 			- positions in the |jumplist|
 			- positions in the |tagstack|
+
 			These items will still be adjusted:
 			- previous context mark ''
 			- the cursor position
@@ -1102,6 +1112,7 @@ These commands are not marks themselves, but jump to a mark:
 			  same line number.
 			- When the number of lines decreases, the marks in the
 			  lines that disappeared are deleted.
+
 			In any case the marks below the filtered text have
 			their line numbers adjusted, thus stick to the text,
 			as usual.
@@ -1337,14 +1348,13 @@ remembered.
 			Find the next item in this line after or under the
 			cursor and jump to its match.  |inclusive| motion.
 			Items can be:
-			([{}])		parenthesis or (curly/square) brackets
-					(this can be changed with the
-					'matchpairs' option)
-			`/* */`		start or end of C-style comment
-			#if, #ifdef, #else, #elif, #endif
-					C preprocessor conditionals (when the
-					cursor is on the # or no ([{
-					is following)
+			- `([{}])`: parenthesis or (curly/square) brackets (this
+			  can be changed with the 'matchpairs' option)
+			- `/* */`: start or end of C-style comment
+			- `#if, #ifdef, #else, #elif, #endif`: C preprocessor
+			  conditionals (when the cursor is on the # or no ([{
+			  is following)
+
 			For other items the matchit plugin can be used, see
 			|matchit|.  This plugin also helps to skip matches in
 			comments.
@@ -1403,19 +1413,22 @@ bring you back to the switch statement.
 			similar structured language).  When not before the
 			start of a method, jump to the start or end of the
 			class.  |exclusive| motion.
-						*]M*
-]M			Go to [count] next end of a method (for Java or
+
+]M						*]M*
+			Go to [count] next end of a method (for Java or
 			similar structured language).  When not before the end
 			of a method, jump to the start or end of the class.
 			|exclusive| motion.
-						*[m*
-[m			Go to [count] previous start of a method (for Java or
+
+[m						*[m*
+			Go to [count] previous start of a method (for Java or
 			similar structured language).  When not after the
 			start of a method, jump to the start or end of the
 			class.  When no '{' is found before the cursor this is
 			an error.  |exclusive| motion.
-						*[M*
-[M			Go to [count] previous end of a method (for Java or
+
+[M						*[M*
+			Go to [count] previous end of a method (for Java or
 			similar structured language).  When not after the
 			end of a method, jump to the start or end of the
 			class.  When no '}' is found before the cursor this is
@@ -1488,7 +1501,8 @@ L							*L*
 			scroll.  E.g. "yL" yanks from the cursor to the last
 			visible line.
 
-<LeftMouse>		Moves to the position on the screen where the mouse
+<LeftMouse>
+			Moves to the position on the screen where the mouse
 			click is |exclusive|.  See also |<LeftMouse>|.  If the
 			position is in a status line, that window is made the
 			active window and the cursor is not moved.

@@ -3,9 +3,9 @@
 ==============================================================================
 PowerShell filetype plugin
 
-Author:  Peter Provost <https://www.github.com/PProvost>
-License: Apache 2.0
-URL:     https://github.com/PProvost/vim-ps1
+- Author: Peter Provost <https://www.github.com/PProvost>
+- License: Apache 2.0
+- URL: https://github.com/PProvost/vim-ps1
 
 INTRODUCTION                                                    *ps1-syntax*
 

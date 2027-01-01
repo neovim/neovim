@@ -271,9 +271,7 @@ processing a quickfix or location list command, it will be aborted.
 ]L							*]L*
 			Mapped to |:llast|.
 
-:cq[uit][!]						*:cq* *:cquit*
-:{N}cq[uit][!]
-:cq[uit][!] {N}
+:cq[uit][!], :{N}cq[uit][!], :cq[uit][!] {N}			*:cq* *:cquit*
 			Quit Vim with error code {N}.  {N} defaults to one.
 			Useful when Vim is called from another program:
 			e.g., a compiler will not compile the same file again,
@@ -428,23 +426,24 @@ use the location list.
 			For example, `:filter /\.c:/clist` lists only entries
 			whose displayed text contains `.c:`.  See |:filter|.
 
-:cl[ist] +{count}	List the current and next {count} valid errors.  This
+:cl[ist] +{count}
+			List the current and next {count} valid errors.  This
 			is similar to ":clist from from+count", where "from"
 			is the current error position.
 
 :cl[ist]! [from] [, [to]]
 			List all errors.
 
-:cl[ist]! +{count}	List the current and next {count} error lines.  This
->
+:cl[ist]! +{count}
+			List the current and next {count} error lines.  This
 			is useful to see unrecognized lines after the current
-			one.  For example, if ":clist" shows:
-	8384 testje.java:252: error: cannot find symbol
-			Then using ":cl! +3" shows the reason:
-	8384 testje.java:252: error: cannot find symbol
-	8385:   ZexitCode = Fmainx();
-	8386:               ^
-	8387:   symbol:   method Fmainx()
+			one.  For example, if ":clist" shows: >
+      8384 testje.java:252: error: cannot find symbol
+<			Then using ":cl! +3" shows the reason: >
+      8384 testje.java:252: error: cannot find symbol
+      8385:   ZexitCode = Fmainx();
+      8386:               ^
+      8387:   symbol:   method Fmainx()
 <
 :lli[st] [from] [, [to]]				*:lli* *:llist*
 			Same as ":clist", except the location list for the
@@ -543,9 +542,9 @@ entries parsed from lines.  The following shows how to use a custom
 
 To execute a command for entries or files in a list, use:
 
-				 Quickfix list  Location list
-	Each entry		 :cdo		 :ldo
-	Each file		 :cfdo		 :lfdo
+	 		Quickfix list	Location list ~
+	Each entry	:cdo		:ldo
+	Each file	:cfdo		:lfdo
 
 Use `:cdo` when a command should run for every valid entry, for example
 `:cdo s/old/new/g` to change each matching line.  Use `:cfdo` when it should
@@ -555,8 +554,9 @@ once.  Add the "l" prefix to use the location list instead.
 The commands below describe these differences in more detail.
 
 EXECUTE A COMMAND IN ALL THE BUFFERS IN QUICKFIX OR LOCATION LIST
-							*:cdo*
-:cdo[!] {cmd}		Execute {cmd} in each valid entry in the quickfix
+
+:cdo[!] {cmd}						*:cdo*
+			Execute {cmd} in each valid entry in the quickfix
 			list.  It works like doing this: >
 				:cfirst
 				:{cmd}
@@ -712,6 +712,7 @@ can go back to the unfiltered list using the |:colder|/|:lolder| command.
 Normally the quickfix window is at the bottom of the screen.
 You can move the window around with |window-moving| commands.
 For example, to move it to the top: CTRL-W K
+
 The 'winfixheight' option will be set, which means that the window will mostly
 keep its height, ignoring 'winheight' and 'equalalways'.  You can change the
 height manually (e.g., by dragging the status line above it with the mouse).
@@ -1018,6 +1019,7 @@ To get the number of the current list in the stack: >
 			8. The errorfile is deleted.
 			9. You can now move through the errors with commands
 			   like |:cnext| and |:cprevious|, see above.
+
 			This command does not accept a comment, any "
 			characters are considered part of the arguments.
 			If the encoding of the program output differs from the
@@ -1088,6 +1090,7 @@ read the error messages: >
 	au QuickFixCmdPost make call QfMakeConv()
 
 (Example by Faque Cheng)
+
 Another option is using 'makeencoding'.
 
 ==============================================================================
@@ -1142,22 +1145,19 @@ commands can be combined to create a NewGrep command: >
 			used search pattern is used. |last-pattern|
 
 			Flags:
-			'g'  Without the 'g' flag each line is added only
-			     once.  With 'g' every match is added.
-
-			'j'  Without the 'j' flag Vim jumps to the first
-			     match.  With 'j' only the quickfix list is
-			     updated.  With the [!] any changes in the current
-			     buffer are abandoned.
-
-			'f'  When the 'f' flag is specified, fuzzy string
-			     matching is used to find matching lines.  The
-			     characters in {pattern} must appear in order, but
-			     need not be next to each other.  In this case,
-			     {pattern} is treated as a literal string instead
-			     of a regular expression.  See |fuzzy-matching|
-			     for more information about fuzzy matching
-			     strings.
+			- 'g': Without the 'g' flag each line is added only
+			  once.  With 'g' every match is added.
+			- 'j': Without the 'j' flag Vim jumps to the first
+			  match.  With 'j' only the quickfix list is updated.
+			  With the [!] any changes in the current buffer are
+			  abandoned.
+			- 'f': When the 'f' flag is specified, fuzzy string
+			  matching is used to find matching lines.  The
+			  characters in {pattern} must appear in order, but
+			  need not be next to each other.  In this case,
+			  {pattern} is treated as a literal string instead of
+			  a regular expression.  See |fuzzy-matching| for more
+			  information about fuzzy matching strings.
 
 			|QuickFixCmdPre| and |QuickFixCmdPost| are triggered.
 			A file that is opened for matching may use a buffer
@@ -1186,19 +1186,19 @@ commands can be combined to create a NewGrep command: >
 			Example: >
 				:vimgrep Error *.c
 <
-:lv[imgrep][!] /{pattern}/[g][j][f] {file} ...		*:lv* *:lvimgrep*
-:lv[imgrep][!] {pattern} {file} ...
+:lv[imgrep][!] /{pattern}/[g][j][f] {file} ...		*:lv*
+:lv[imgrep][!] {pattern} {file} ...			*:lvimgrep*
 			Same as ":vimgrep", except the location list for the
 			current window is used instead of the quickfix list.
 
-:vimgrepa[dd][!] /{pattern}/[g][j][f] {file} ...  *:vimgrepa* *:vimgrepadd*
-:vimgrepa[dd][!] {pattern} {file} ...
+:vimgrepa[dd][!] /{pattern}/[g][j][f] {file} ...	*:vimgrepa*
+:vimgrepa[dd][!] {pattern} {file} ...			*:vimgrepadd*
 			Just like ":vimgrep", but instead of making a new list
 			of errors the matches are appended to the current
 			list.
 
-:lvimgrepa[dd][!] /{pattern}/[g][j][f] {file} ...  *:lvimgrepa* *:lvimgrepadd*
-:lvimgrepa[dd][!] {pattern} {file} ...
+:lvimgrepa[dd][!] /{pattern}/[g][j][f] {file} ...	*:lvimgrepa*
+:lvimgrepa[dd][!] {pattern} {file} ...			*:lvimgrepadd*
 			Same as ":vimgrepadd", except the location list for
 			the current window is used instead of the quickfix
 			list.
@@ -1428,11 +1428,9 @@ GCC					*quickfix-gcc*	*compiler-gcc*
 
 There's one variable you can set for the GCC compiler:
 
-g:compiler_gcc_ignore_unmatched_lines
-				Ignore lines that don't match any patterns
-				defined for GCC.  Useful if output from
-				commands run from make are generating false
-				positives.
+- `g:compiler_gcc_ignore_unmatched_lines`: Ignore lines that don't match any
+  patterns defined for GCC.  Useful if output from commands run from make are
+  generating false positives.
 
 JAVAC							*compiler-javac*
 
@@ -1662,9 +1660,9 @@ blank characters in its name and passing this information to SpotBugs: >vim
 		\ 'toPath':	'path/to/dir with blanks',
 	\ }
 
-[0] https://github.com/Konfekt/vim-compilers
-[1] https://github.com/MarcWeber/vim-addon-local-vimrc
-[2] https://github.com/spotbugs/spotbugs/issues/909
+- [0] https://github.com/Konfekt/vim-compilers
+- [1] https://github.com/MarcWeber/vim-addon-local-vimrc
+- [2] https://github.com/spotbugs/spotbugs/issues/909
 
 GNU MAKE						*compiler-make*
 
@@ -1697,9 +1695,9 @@ Additional arguments can be passed to pandoc:
 
 The `--from` argument is an educated guess using the buffer file type;
 it can be overridden by setting `b:pandoc_compiler_from`.
-The `--metadata lang` argument is set using 'spelllang';
-If `--from=markdown` is assumed and no title set in a title header or
-YAML block, then the filename (without extension) is used as the title.
+The `--metadata lang` argument is set using 'spelllang'; If `--from=markdown` is
+assumed and no title set in a title header or YAML block, then the filename
+(without extension) is used as the title.
 
 PERL					*quickfix-perl* *compiler-perl*
 
@@ -1767,7 +1765,7 @@ are parsed by Vim and presented for you in quick-fix mode.
 
 Unfortunately, there is no standard way to run the tests.
 The alltests.py script seems to be used quite often, that's all.
-Useful values for the 'makeprg' options therefore are:
+Useful values for the 'makeprg' options therefore are: >vim
  setlocal makeprg=./alltests.py " Run a testsuite
  setlocal makeprg=python\ %:S   " Run a single testcase
 
@@ -1880,6 +1878,7 @@ rest is ignored.  Items can only be 1023 bytes long.
 
 Basic items
 
+	Item		Meaning ~
 	%f		file name (finds a string)
 	%b		buffer number (finds a number)
 	%o		module name (finds a string)
@@ -1896,12 +1895,16 @@ Basic items
 			number representing screen end column of the error if
 			it's used with %v)
 	%t		error type (finds a single character):
-			    e - error message
-			    w - warning message
-			    i - info message
-			    n - note message
-			The uppercase letters E, W, I and N are also
-			recognized and have the same meaning.
+
+	- e - error message,
+	- w - warning message,
+	- i - info message,
+	- n - note message.
+
+	The uppercase letters E, W, I and N are also recognized and have the
+	same meaning.
+
+	Item		Meaning ~
 	%n		error number (finds a number)
 	%m		error message (finds a string)
 	%r		matches the "rest" of a single-line file message %O/P/Q
@@ -1958,6 +1961,8 @@ Some compilers produce messages that consist of directory names that have to
 be prepended to each file name read by %f (example: GNU make).  The following
 codes can be used to scan these directory names; they will be stored in an
 internal directory stack. *E379*
+
+	Item		Meaning ~
 	%D		"enter directory" format string; expects a following
 			  %f that finds the directory name
 	%X		"leave directory" format string; expects following %f
@@ -1974,6 +1979,8 @@ Multi-line messages				*errorformat-multi-line*
 It is possible to read the output of programs that produce multi-line
 messages, i.e. error strings that consume more than one line.  Possible
 prefixes are:
+
+	Item		Meaning ~
 	%E		start of a multi-line error message
 	%W		start of a multi-line warning message
 	%I		start of a multi-line informational message
@@ -1982,6 +1989,7 @@ prefixes are:
 	%>		for next line start with current pattern again |efm-%>|
 	%C		continuation of a multi-line message
 	%Z		end of a multi-line message
+
 These can be used with '+' and '-', see |efm-ignore| below.
 
 Using "\n" in the pattern won't work to match multi-line messages.
@@ -2001,7 +2009,7 @@ And the |:clist| error message generated for this error is:
  1:42 col 3 error 275:  ' ' expected after '--'
 
 Another example: Think of a Python interpreter that produces the following
-error message (line numbers are not part of the actual output):
+error message (line numbers are not part of the actual output): >
 
      1	==============================================================
      2	FAIL: testGetTypeIdCachesResult (dbfacadeTest.DjsDBFacadeTest)
@@ -2018,7 +2026,7 @@ error message (line numbers are not part of the actual output):
     13	Ran 27 tests in 0.063s
 
 Say you want |:clist| write the relevant information of this message only,
-namely:
+namely: >
  5 unittests/dbfacadeTest.py:89:  AssertionError: 34 != 33
 
 Then the error format string could be defined as follows: >
@@ -2056,12 +2064,14 @@ Separate file name			*errorformat-separate-filename*
 
 These prefixes are useful if the file name is given once and multiple messages
 follow that refer to this file name.
+
+	Item		Meaning ~
 	%O		single-line file message: overread the matched part
 	%P		single-line file message: push file %f onto the stack
 	%Q		single-line file message: pop the last file from stack
 
 Example: Given a compiler that produces the following error logfile (without
-leading line numbers):
+leading line numbers): >
 
      1	[a1.tt]
      2	(1,17)  error: ';' missing
@@ -2079,7 +2089,7 @@ This logfile lists several messages for each file enclosed in [...] which are
 properly parsed by an error format like this: >
   :set efm=%+P[%f],(%l\\,%c)%*[\ ]%t%*[^:]:\ %m,%-Q
 
-A call of |:clist| writes them accordingly with their correct filenames:
+A call of |:clist| writes them accordingly with their correct filenames: >
 
   2 a1.tt:1 col 17 error: ';' missing
   3 a1.tt:21 col 2 warning: variable 'z' not defined
@@ -2108,6 +2118,8 @@ case they have to precede the letter, e.g. '%+A' or '%-G':
 One prefix is only useful in combination with '+' or '-', namely %G.  It
 parses over lines containing general information like compiler version strings
 or other headers that can be skipped.
+
+	Item		Meaning ~
 	%-G		ignore this message
 	%+G		general message
 
@@ -2120,6 +2132,8 @@ with previous versions of Vim.  However, it is also possible to specify
 Since meta characters of the regular expression language can be part of
 ordinary matching strings or file names (and therefore internally have to
 be escaped), meta symbols have to be written with leading '%':
+
+	Item		Meaning ~
 	%\		The single '\' character.  Note that this has to be
 			escaped ("%\\") in ":set errorformat=" definitions.
 	%.		The single '.' character.
@@ -2130,6 +2144,7 @@ be escaped), meta symbols have to be written with leading '%':
 			useful, the pattern already matches end of line.
 	%[		The single '[' character for a [] character range.
 	%~		The single '~' character.
+
 When using character classes in expressions (see |/\i| for an overview),
 terms containing the "\+" quantifier can be written in the scanf() "%*"
 notation.  Example: "%\\d%\\+" ("\d\+", "any number") is equivalent to
@@ -2177,7 +2192,7 @@ For example, the format of the output from the Amiga Aztec compiler is:
 	errornumber	number of the error (for lookup in the manual)
 	errormessage	description of the error
 
-This can be matched with this 'errorformat' entry:
+This can be matched with this 'errorformat' entry: >
 	%f>%l:%c:%t:%n:%m
 
 Some examples for C compilers that produce single-line error outputs: >
@@ -2256,29 +2271,28 @@ assumed that it is in Vim's current directory.
 There are limitations in this algorithm.  These examples assume that make just
 prints information about entering a directory in the form "Making all in dir".
 
-1. Assume you have following directories and files:
-   ./dir1
-   ./dir1/file1.c
-   ./file1.c
-
+1. Assume you have following directories and files: >
+	./dir1
+	./dir1/file1.c
+	./file1.c
+<
    If make processes the directory "./dir1" before the current directory and
    there is an error in the file "./file1.c", you will end up with the file
    "./dir1/file.c" loaded by Vim.
 
    This can only be solved with a "leave directory" message.
 
-2. Assume you have following directories and files:
-   ./dir1
-   ./dir1/dir2
-   ./dir2
-
+2. Assume you have following directories and files: >
+	./dir1
+	./dir1/dir2
+	./dir2
+<
    You get the following:
 
-   Make output			  Directory interpreted by Vim
-   ------------------------	  ----------------------------
-   Making all in dir1		  ./dir1
-   Making all in dir2		  ./dir1/dir2
-   Making all in dir2		  ./dir1/dir2
+   Make output			Directory interpreted by Vim ~
+   Making all in dir1		./dir1
+   Making all in dir2		./dir1/dir2
+   Making all in dir2		./dir1/dir2
 
    This can be solved by printing absolute directories in the "enter
    directory" message or by printing "leave directory" messages.
@@ -2288,14 +2302,14 @@ directory" messages.
 
 Examples for Makefiles:
 
-Unix:
+Unix: >
     libs:
 	    for dn in $(LIBDIRS); do				\
 		(cd $$dn; echo "Entering dir '$$(pwd)'"; make); \
 		echo "Leaving dir";				\
 	    done
 
-Add
+Add >
     %DEntering\ dir\ '%f',%XLeaving\ dir
 to your 'errorformat' to handle the above output.
 

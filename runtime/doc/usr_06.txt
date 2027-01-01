@@ -13,15 +13,9 @@ not only looks nice, it also speeds up your work.  Change the colors used for
 the different sorts of text.  Print your text, with the colors you see on the
 screen.
 
-|06.1|	Switching it on
-|06.2|	No or wrong colors?
-|06.3|	Different colors
-|06.4|	With colors or without colors
-|06.5|	Further reading
-
-     Next chapter: |usr_07.txt|  Editing more than one file
- Previous chapter: |usr_05.txt|  Set your settings
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_07.txt|  Editing more than one file
+- Previous chapter: |usr_05.txt|  Set your settings
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *06.1*	Switching it on
@@ -137,6 +131,7 @@ You could also write your own color scheme.  This is how you do it:
 
 2. Edit the color scheme file.  These entries are useful:
 
+	Entry		Meaning ~
 	cterm		attributes in a color terminal
 	ctermfg		foreground color in a color terminal
 	ctermbg		background color in a color terminal
@@ -195,8 +190,8 @@ buffer, set the 'syntax' option: >
 ==============================================================================
 *06.5*	Further reading
 
-|usr_44.txt|  Your own syntax highlighted.
-|syntax|      All the details.
+- |usr_44.txt|  Your own syntax highlighted.
+- |syntax|  All the details.
 
 Next chapter: |usr_07.txt|  Editing more than one file
 

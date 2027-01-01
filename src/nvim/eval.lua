@@ -308,10 +308,10 @@ M.funcs = {
     desc = [=[
       When {expected} and {actual} are not equal an error message is
       added to |v:errors| and 1 is returned.  Otherwise zero is
-      returned. |assert-return|
-      The error is in the form "Expected {expected} but got
-      {actual}".  When {msg} is present it is prefixed to that,
-      along with the location of the assert when run from a script.
+      returned. |assert-return| The error is in the form "Expected
+      {expected} but got {actual}".  When {msg} is present it is
+      prefixed to that, along with the location of the assert when
+      run from a script.
 
       There is no automatic conversion, the String "4" is different
       from the Number 4.  And the number 4 is different from the
@@ -631,10 +631,13 @@ M.funcs = {
       Put up a file requester.  This only works when "has("browse")"
       returns |TRUE| (only in some GUI versions).
       The input fields are:
+
+          Field	Meaning ~
           {save}	when |TRUE|, select file to write
           {title}	title for the requester
           {initdir}	directory to start browsing in
           {default}	default file name
+
       An empty string is returned when the "Cancel" button is hit,
       something went wrong, or browsing is not possible.
     ]=],
@@ -657,8 +660,11 @@ M.funcs = {
       browser is used.  In that case: select a file in the directory
       to be used.
       The input fields are:
+
+          Field	Meaning ~
           {title}	title for the requester
           {initdir}	directory to start browsing in
+
       When the "Cancel" button is hit, something went wrong, or
       browsing is not possible, an empty string is returned.
     ]=],
@@ -705,6 +711,7 @@ M.funcs = {
       - A full path.
       - The name of a buffer with 'buftype' set to "nofile".
       - A URL name.
+
       Unlisted buffers will be found.
       Note that help files are listed by their short name in the
       output of |:buffers|, but bufexists() requires using their
@@ -1165,11 +1172,14 @@ M.funcs = {
     desc = [=[
       Return the character class of the first character in {string}.
       The character class is one of:
+
+      	Class	Meaning ~
       	0	blank
       	1	punctuation
       	2	word character (depends on 'iskeyword')
       	3	emoji
       	other	specific Unicode class
+
       The class is used in patterns and word motions.
       Returns 0 if {string} is not a |String|.
     ]=],
@@ -1256,10 +1266,10 @@ M.funcs = {
     base = 1,
     desc = [=[
       Sets the |current-directory| of the given {scope}:
-          - "buffer"    Changes the buffer-local directory.  |:bcd|
-          - "window"    Changes the window-local directory.  |:lcd|
-          - "tabpage"   Changes the tabpage-local directory.  |:tcd|
-          - "global"    Changes the global directory.  |:cd|
+      - "buffer": Changes the buffer-local directory.  |:bcd|
+      - "window": Changes the window-local directory.  |:lcd|
+      - "tabpage": Changes the tabpage-local directory.  |:tcd|
+      - "global": Changes the global directory.  |:cd|
 
       If {scope} is not given it is decided as follows:
           - If buffer-local directory (|:bcd|) is set, scope is
@@ -1327,6 +1337,8 @@ M.funcs = {
       Returns a |Dictionary| with information about cmdline
       completion.  See |cmdline-completion|.
       The items are:
+
+         Key		Description ~
          cmdline_orig	The original command-line string before
       		completion began.
          pum_visible	|TRUE| if popup menu is visible.
@@ -1490,15 +1502,17 @@ M.funcs = {
       Returns a |Dictionary| with information about Insert mode
       completion.  See |ins-completion|.
       The items are:
-         auto		|TRUE| when Vim started this completion by
+
+      Key		Description ~
+      auto		|TRUE| when Vim started this completion by
       		itself, which is what 'autocomplete' does,
       		and |FALSE| when a key asked for it, such as
       		|i_CTRL-X_CTRL-O|.  A |complete-functions|
       		function can read this to tell the two apart.
       		Returned only when asked for in {what}.
-         completed	Return a dictionary containing the entries of
+      completed	Return a dictionary containing the entries of
       		the currently selected index item.
-         items	List of all completion candidates.  Each item
+      items		List of all completion candidates.  Each item
       		is a dictionary containing the entries "word",
       		"abbr", "menu", "kind", "info",
       		"abbr_hlgroup", "kind_hlgroup" and
@@ -1508,47 +1522,49 @@ M.funcs = {
       		"equal", "preselect" and "commit_chars" are
       		included only for items that set them.
       		See |complete-items|.
-         matches	Same as "items", but only returns items that
+      matches		Same as "items", but only returns items that
       		are matching current query.  If both "matches"
       		and "items" are in "what", the returned list
       		will still be named "items", but each item
       		will have an additional "match" field.
-         mode		Current completion mode name string.
+      mode		Current completion mode name string.
       		See |complete_info_mode| for the values.
-         preinserted_text
-      		The actual text that is pre-inserted, see
-      		|preinserted()|.
-         pum_visible	|TRUE| if popup menu is visible.
+      preinserted_text	The actual text that is pre-inserted,
+      		see |preinserted()|.
+      pum_visible	|TRUE| if popup menu is visible.
       		See |pumvisible()|.
-         selected	Selected item index.  First index is zero.
+      selected	Selected item index.  First index is zero.
       		Index is -1 if no item is selected (showing
       		typed text only, or the last completion after
       		no item is selected when using the <Up> or
       		<Down> keys)
-         preview_winid     Info floating preview window id.
-         preview_bufnr     Info floating preview buffer id.
+      preview_winid	Info floating preview window id.
+      preview_bufnr	Info floating preview buffer id.
 
       					*complete_info_mode*
       mode values are:
-         ""		     Not in completion mode
-         "keyword"	     Keyword completion |i_CTRL-X_CTRL-N|
-         "ctrl_x"	     Just pressed CTRL-X |i_CTRL-X|
-         "scroll"	     Scrolling with |i_CTRL-X_CTRL-E| or
-      		     |i_CTRL-X_CTRL-Y|
-         "whole_line"	     Whole lines |i_CTRL-X_CTRL-L|
-         "files"	     File names |i_CTRL-X_CTRL-F|
-         "tags"	     Tags |i_CTRL-X_CTRL-]|
-         "path_defines"    Definition completion |i_CTRL-X_CTRL-D|
-         "path_patterns"   Include completion |i_CTRL-X_CTRL-I|
-         "dictionary"	     Dictionary |i_CTRL-X_CTRL-K|
-         "thesaurus"	     Thesaurus |i_CTRL-X_CTRL-T|
-         "cmdline"	     Vim Command line |i_CTRL-X_CTRL-V|
-         "function"	     User defined completion |i_CTRL-X_CTRL-U|
-         "omni"	     Omni completion |i_CTRL-X_CTRL-O|
-         "spell"	     Spelling suggestions |i_CTRL-X_s|
-         "eval"	     |complete()| completion
-         "register"	     Words from registers |i_CTRL-X_CTRL-R|
-         "unknown"	     Other internal modes
+
+         Mode			Meaning ~
+         ""			Not in completion mode
+         "keyword"		Keyword completion |i_CTRL-X_CTRL-N|
+         "ctrl_x"		Just pressed CTRL-X |i_CTRL-X|
+         "scroll"		Scrolling with |i_CTRL-X_CTRL-E| or
+      			|i_CTRL-X_CTRL-Y|
+         "whole_line"		Whole lines |i_CTRL-X_CTRL-L|
+         "files"		File names |i_CTRL-X_CTRL-F|
+         "tags"		Tags |i_CTRL-X_CTRL-]|
+         "path_defines"	Definition completion |i_CTRL-X_CTRL-D|
+         "path_patterns"	Include completion |i_CTRL-X_CTRL-I|
+         "dictionary"		Dictionary |i_CTRL-X_CTRL-K|
+         "thesaurus"		Thesaurus |i_CTRL-X_CTRL-T|
+         "cmdline"		Vim Command line |i_CTRL-X_CTRL-V|
+         "function"		User defined completion
+      			|i_CTRL-X_CTRL-U|
+         "omni"		Omni completion |i_CTRL-X_CTRL-O|
+         "spell"		Spelling suggestions |i_CTRL-X_s|
+         "eval"		|complete()| completion
+         "register"		Words from registers |i_CTRL-X_CTRL-R|
+         "unknown"		Other internal modes
 
       If the optional {what} list argument is supplied, then only
       the items listed in {what} are returned.  Unsupported items in
@@ -1749,9 +1765,10 @@ M.funcs = {
 
       When there is one argument {list} this is used as a |List|
       with two, three or four item:
-      	[{lnum}, {col}]
-      	[{lnum}, {col}, {off}]
-      	[{lnum}, {col}, {off}, {curswant}]
+      - [{lnum}, {col}]
+      - [{lnum}, {col}, {off}]
+      - [{lnum}, {col}, {off}, {curswant}]
+
       This is like the return value of |getpos()| or |getcurpos()|,
       but without the first item.
 
@@ -2067,10 +2084,9 @@ M.funcs = {
     desc = [=[
       Add digraph {chars} to the list.  {chars} must be a string
       with two characters.  {digraph} is a string with one UTF-8
-      encoded character. *E1215*
-      Be careful, composing characters are NOT ignored.  This
-      function is similar to |:digraphs| command, but useful to add
-      digraphs start with a white space.
+      encoded character. *E1215* Be careful, composing characters are
+      NOT ignored.  This function is similar to |:digraphs| command,
+      but useful to add digraphs start with a white space.
 
       The function result is v:true if |digraph| is registered.  If
       this fails an error message is given and v:false is returned.
@@ -2222,8 +2238,11 @@ M.funcs = {
       reasons.
 
       The result is a Number:
+
+      	Value	Meaning ~
       	1	exists
       	0	does not exist
+
       |exepath()| can be used to get the full path of an executable.
 
     ]=],
@@ -2248,9 +2267,12 @@ M.funcs = {
       <	foobar
 
       The optional {silent} argument can have these values:
+
+      	Value		Meaning ~
       	""		no `:silent` used
       	"silent"	`:silent` used
       	"silent!"	`:silent!` used
+
       The default is "silent".  Note that with "silent!", unlike
       `:redir`, error messages are dropped.
 
@@ -2301,55 +2323,44 @@ M.funcs = {
       For checking if a file exists use |filereadable()|.
 
       The {expr} argument is a string, which contains one of these:
-      	varname		internal variable (see
-      	dict.key	|internal-variables|).  Also works
-      	list[i]		for |curly-braces-names|, |Dictionary|
-      			entries, |List| items, etc.
-      			Beware that evaluating an index may
-      			cause an error message for an invalid
-      			expression.  E.g.: >vim
-      			   let l = [1, 2, 3]
-      			   echo exists("l[5]")
-      <			   0 >vim
-      			   echo exists("l[xx]")
-      <			   E121: Undefined variable: xx
-      			   0
-      	&option-name	Vim option (only checks if it exists,
-      			not if it really works)
-      	+option-name	Vim option that works.
-      	$ENVNAME	environment variable (could also be
-      			done by comparing with an empty
-      			string)
-      	`*funcname`	built-in function (see |functions|)
-      			or user defined function (see
-      			|user-function|). Also works for a
-      			variable that is a Funcref.
-      	:cmdname	Ex command: built-in command, user
-      			command or command modifier |:command|.
-      			Returns:
-      			1  for match with start of a command
-      			2  full match with a command
-      			3  matches several user commands
-      			To check for a supported command
-      			always check the return value to be 2.
-      	:2match		The |:2match| command.
-      	:3match		The |:3match| command (but you
-      			probably should not use it, it is
-      			reserved for internal usage)
-      	#event		autocommand defined for this event
-      	#event#pattern	autocommand defined for this event and
-      			pattern (the pattern is taken
-      			literally and compared to the
-      			autocommand patterns character by
-      			character)
-      	#group		autocommand group exists
-      	#group#event	autocommand defined for this group and
-      			event.
-      	#group#event#pattern
-      			autocommand defined for this group,
-      			event and pattern.
-      	##event		autocommand for this event is
-      			supported.
+      - `varname`, `dict.key`, `list[i]`: internal variable (see
+        |internal-variables|).  Also works for |curly-braces-names|,
+        |Dictionary| entries, |List| items, etc.
+        Beware that evaluating an index may cause an error message
+        for an invalid expression.  E.g.: >vim
+          let l = [1, 2, 3]
+          echo exists("l[5]")
+          " 0
+          echo exists("l[xx]")
+          " E121: Undefined variable: xx
+          " 0
+      <
+      - `&option-name`: Vim option (only checks if it exists, not if
+        it really works)
+      - `+option-name`: Vim option that works.
+      - `$ENVNAME`: environment variable (could also be done by
+        comparing with an empty string)
+      - `*funcname`: built-in function (see |functions|) or user
+        defined function (see |user-function|). Also works for a
+        variable that is a Funcref.
+      - `:cmdname`: Ex command: built-in command, user command or
+        command modifier |:command|.  To check for a supported command
+        always check the return value to be 2.  Returns:
+        - 1: for match with start of a command
+        - 2: full match with a command
+        - 3: matches several user commands
+      - `:2match`: The |:2match| command.
+      - `:3match`: The |:3match| command (but you probably should not
+        use it, it is reserved for internal usage)
+      - `#event`: autocommand defined for this event
+      - `#event#pattern`: autocommand defined for this event and
+        pattern (the pattern is taken literally and compared to the
+        autocommand patterns character by character)
+      - `#group`: autocommand group exists
+      - `#group#event`: autocommand defined for this group and event.
+      - `#group#event#pattern`: autocommand defined for this group,
+        event and pattern.
+      - `##event`: autocommand for this event is supported.
 
       Examples: >vim
       	echo exists("&mouse")
@@ -2428,6 +2439,7 @@ M.funcs = {
       done like for the |cmdline-special| variables with their
       associated modifiers.  Here is a short overview:
 
+      	Item		Meaning ~
       	%		Current file name
       	#		Alternate file name
       	#n		Alternate file name n
@@ -2444,14 +2456,18 @@ M.funcs = {
       	<SID>		"<SNR>123_"  where "123" is the
       			current script ID  |<SID>|
       	<script>	Sourced script file, or script file
-      			where the current function was defined.
-      			Lua: see |lua-script-location|.
+      			where the current function was
+      			defined.  Lua: see
+      			|lua-script-location|.
       	<stack>		Call stack
       	<cword>		Word under the cursor
       	<cWORD>		WORD under the cursor
       	<client>	The {clientid} of the last received
       			message
+
       Modifiers:
+
+      	Modifier	Meaning ~
       	:p		Expand to full path
       	:h		Head (last path component removed)
       	:t		Tail (last path component only)
@@ -2540,6 +2556,8 @@ M.funcs = {
 
       The following items are supported in the {options} Dict
       argument:
+
+          Key		Description ~
           errmsg	If set to TRUE, error messages are displayed
       		if an error is encountered during expansion.
       		By default, error messages are not displayed.
@@ -3213,8 +3231,7 @@ M.funcs = {
 
       Note: Command validation is not performed.  Results depend on
       Vim's internal command-specific identification rules.
-      Examples:
-      >vim
+      Examples: >vim
         echo [fullcommand('s')]		|" ['substitute']
         echo [fullcommand('sub')]		|" ['substitute']
         echo [fullcommand(': mark word')]	|" ['mark']
@@ -3418,22 +3435,22 @@ M.funcs = {
     desc = [=[
       Get item {what} from |Funcref| {func}.  Possible values for
       {what} are:
-        "name"    The function name
-        "func"    The function
-        "dict"    The dictionary
-        "args"    The list with arguments
-        "arity"   A dictionary with information about the number of
-      	    arguments accepted by the function (minus the
-      	    {arglist}) with the following fields:
-      		required    the number of positional arguments
-      		optional    the number of optional arguments,
-      			    in addition to the required ones
-      		varargs     |TRUE| if the function accepts a
-      			    variable number of arguments |...|
+      - "name": The function name
+      - "func": The function
+      - "dict": The dictionary
+      - "args": The list with arguments
+      - "arity": A dictionary with information about the number of
+        arguments accepted by the function (minus the {arglist})
+        with the following fields:
+        - `required`: the number of positional arguments
+        - `optional`: the number of optional arguments, in addition to
+          the required ones
+        - `varargs`: |TRUE| if the function accepts a variable number of
+          arguments |...|
 
-      		Note: There is no error, if the {arglist} of
-      		the Funcref contains more arguments than the
-      		Funcref expects, it's not validated.
+      Note: There is no error, if the {arglist} of the Funcref
+      contains more arguments than the Funcref expects, it's not
+      validated.
 
       Returns zero on error.
     ]=],
@@ -3477,39 +3494,34 @@ M.funcs = {
 
       Each returned List item is a dictionary with the following
       entries:
-      	bufnr		Buffer number.
-      	changed		TRUE if the buffer is modified.
-      	changedtick	Number of changes made to the buffer.
-      	command		TRUE if the buffer belongs to the
-      			command-line window |cmdwin|.
-      	hidden		TRUE if the buffer is hidden.
-      	lastused	Timestamp in seconds, like
-      			|localtime()|, when the buffer was
-      			last used.
-      	listed		TRUE if the buffer is listed.
-      	lnum		Line number used for the buffer when
-      			opened in the current window.
-      			Only valid if the buffer has been
-      			displayed in the window in the past.
-      			If you want the line number of the
-      			last known cursor position in a given
-      			window, use |line()|: >vim
-      				echo line('.', {winid})
+      - `bufnr`: Buffer number.
+      - `changed`: TRUE if the buffer is modified.
+      - `changedtick`: Number of changes made to the buffer.
+      - `command`: TRUE if the buffer belongs to the command-line
+        window |cmdwin|.
+      - `hidden`: TRUE if the buffer is hidden.
+      - `lastused`: Timestamp in seconds, like |localtime()|, when the
+        buffer was last used.
+      - `listed`: TRUE if the buffer is listed.
+      - `lnum`: Line number used for the buffer when opened in the
+        current window.  Only valid if the buffer has been displayed
+        in the window in the past.  If you want the line number of
+        the last known cursor position in a given window, use
+        |line()|: >vim
+          echo line('.', {winid})
       <
-      	linecount	Number of lines in the buffer (only
-      			valid when loaded)
-      	loaded		TRUE if the buffer is loaded.
-      	name		Full path to the file in the buffer.
-      	signs		List of signs placed in the buffer.
-      			Each list item is a dictionary with
-      			the following fields:
-      			    id	  sign identifier
-      			    lnum  line number
-      			    name  sign name
-      	variables	A reference to the dictionary with
-      			buffer-local variables.
-      	windows		List of |window-ID|s that display this
-      			buffer
+      - `linecount`: Number of lines in the buffer (only valid when
+        loaded)
+      - `loaded`: TRUE if the buffer is loaded.
+      - `name`: Full path to the file in the buffer.
+      - `signs`: List of signs placed in the buffer.  Each list item
+        is a dictionary with the following fields:
+        - `id`: sign identifier
+        - `lnum`: line number
+        - `name`: sign name
+      - `variables`: A reference to the dictionary with buffer-local
+        variables.
+      - `windows`: List of |window-ID|s that display this buffer
 
       Examples: >vim
       	for buf in getbufinfo()
@@ -3637,9 +3649,12 @@ M.funcs = {
       locations and the current position in the list.  Each
       entry in the change list is a dictionary with the following
       entries:
+
+      	Key		Description ~
       	col		column number
       	coladd		column offset for 'virtualedit'
       	lnum		line number
+
       If buffer {buf} is the current buffer, then the current
       position refers to the position in the list.  For other
       buffers, it is set to the length of the list.
@@ -3654,12 +3669,13 @@ M.funcs = {
     args = { 0, 2 },
     desc = [=[
       Get a single character from the user or input stream.
-      If {expr} is omitted or is -1, wait until a character is
-      	available.
-      If {expr} is 0, only get a character when one is available.
-      	Return zero otherwise.
-      If {expr} is 1, only check if a character is available, it is
-      	not consumed.  Return zero if no character available.
+      - If {expr} is omitted or is -1, wait until a character is
+        available.
+      - If {expr} is 0, only get a character when one is available.
+        Return zero otherwise.
+      - If {expr} is 1, only check if a character is available, it
+        is not consumed.  Return zero if no character available.
+
       To always get a string, specify "number" as |FALSE| in {opts}.
 
       Without {expr} and when {expr} is 0 a whole character or
@@ -3686,28 +3702,20 @@ M.funcs = {
       The optional argument {opts} is a Dict and supports the
       following items:
 
-      	cursor		A String specifying cursor behavior
-      			when waiting for a character.
-      			"hide": hide the cursor.
-      			"keep": keep current cursor unchanged.
-      			"msg": move cursor to message area.
-      			(default: automagically decide
-      			between "keep" and "msg")
-
-      	number		If |TRUE|, return a Number when getting
-      			a single character.
-      			If |FALSE|, the return value is always
-      			converted to a String, and an empty
-      			String (instead of 0) is returned when
-      			no character is available.
-      			(default: |TRUE|)
-
-      	simplify	If |TRUE|, include modifiers in the
-      			character if possible.  E.g., return
-      			the same value for CTRL-I and <Tab>.
-      			If |FALSE|, don't include modifiers in
-      			the character.
-      			(default: |TRUE|)
+      - `cursor`: A String specifying cursor behavior when waiting for
+        a character (default: automagically decide between "keep"
+        and "msg"):
+        - "hide": hide the cursor.
+        - "keep": keep current cursor unchanged.
+        - "msg": move cursor to message area.
+      - `number`: If |TRUE|, return a Number when getting a single
+        character.  If |FALSE|, the return value is always converted
+        to a String, and an empty String (instead of 0) is returned
+        when no character is available.  (default: |TRUE|)
+      - `simplify`: If |TRUE|, include modifiers in the character if
+        possible.  E.g., return the same value for CTRL-I and <Tab>.
+        If |FALSE|, don't include modifiers in the character.
+        (default: |TRUE|)
 
       When the user clicks a mouse button, the mouse event will be
       returned.  The position can then be found in |v:mouse_col|,
@@ -3755,6 +3763,8 @@ M.funcs = {
       Returns the state of the keyboard modifiers for the last
       character obtained with |getchar()| or in another way.
       These values are added together:
+
+      	Value	Meaning ~
       	2	shift
       	4	control
       	8	alt (meta)
@@ -3763,6 +3773,7 @@ M.funcs = {
       	64	mouse triple click
       	96	mouse quadruple click (== 32 + 64)
       	128	command (Mac) or super
+
       Only the modifiers that have not been included in the
       character itself are obtained.  Thus Shift-a results in "A"
       without a modifier.  Returns 0 if no modifiers are used.
@@ -3929,13 +3940,16 @@ M.funcs = {
     desc = [=[
       Return the current command-line type.  Possible return values
       are:
-          :	normal Ex command
-          >	debug mode command |debug-mode|
-          /	forward search command
-          ?	backward search command
-          @	|input()| command
-          `-`	|:insert| or |:append| command
-          =	|i_CTRL-R_=|
+
+      Type	Meaning ~
+      :	normal Ex command
+      >	debug mode command |debug-mode|
+      /	forward search command
+      ?	backward search command
+      @	|input()| command
+      `-`	|:insert| or |:append| command
+      =	|i_CTRL-R_=|
+
       Only works when editing the command line, thus requires use of
       |c_CTRL-\_e| or |c_CTRL-R_=| or an expression mapping.
       Returns an empty string otherwise.
@@ -3965,6 +3979,7 @@ M.funcs = {
       String {type} argument specifies what for.  The following
       completion types are supported:
 
+      Type		Meaning ~
       arglist		file names in argument list
       augroup		autocmd groups
       buffer		buffer names
@@ -3974,7 +3989,7 @@ M.funcs = {
       command		Ex command
       compiler	compilers
       custom,{func}	custom completion, defined via {func}
-      customlist,{func} custom completion, defined via {func}
+      customlist,{func}	custom completion, defined via {func}
       diff_buffer	|:diffget| and |:diffput| completion
       dir		directory names
       dir_in_path	directory names in 'cdpath'
@@ -4260,6 +4275,8 @@ M.funcs = {
       returned.
       Here is a table over different kinds of files and their
       results:
+
+      	Kind			Result ~
       	Normal file		"file"
       	Directory		"dir"
       	Symbolic link		"link"
@@ -4268,6 +4285,7 @@ M.funcs = {
       	Socket			"socket"
       	FIFO			"fifo"
       	All other		"other"
+
       Example: >vim
       	getftype("/home")
       <Note that a type such as "link" will only be returned on
@@ -4292,13 +4310,15 @@ M.funcs = {
       With {winnr} (|window-number| or |window-ID|) only use this
       window in the current tabpage.
       With {winnr} and {tabnr} use the window in the specified tab
-      page.   If {winnr} or {tabnr} is invalid, an empty list is
+      page.  If {winnr} or {tabnr} is invalid, an empty list is
       returned.
 
       The returned list contains two entries: a list with the jump
       locations and the last used jump position number in the list.
       Each entry in the jump location list is a dictionary with
       the following entries:
+
+      	Key		Description ~
       	bufnr		buffer number
       	col		column number
       	coladd		column offset for 'virtualedit'
@@ -4385,6 +4405,7 @@ M.funcs = {
       In addition to the items supported by |getqflist()| in {what},
       the following item is supported by |getloclist()|:
 
+      	Key		Description ~
       	filewinid	id of the window used to display files
       			from the location list.  This field is
       			applicable only when called from a
@@ -4420,11 +4441,13 @@ M.funcs = {
       |':| mark.
 
       Each item in the returned List is a |Dict| with the following:
-          mark   name of the mark prefixed by "'"
-          pos	   a |List| with the position of the mark:
-      		[bufnum, lnum, col, off]
-      	   Refer to |getpos()| for more information.
-          file   file name
+
+          Key		Description ~
+          mark	name of the mark prefixed by "'"
+          pos		a |List| with the position of the mark:
+      		[bufnum, lnum, col, off].
+      		Refer to |getpos()| for more information.
+          file	file name
 
       Refer to |getpos()| for getting information about a specific
       mark.
@@ -4479,6 +4502,8 @@ M.funcs = {
       Returns a |Dictionary| with the last known position of the
       mouse.  This can be used in a mapping for a mouse click.  The
       items are:
+
+      	Key		Description ~
       	screenrow	screen row
       	screencol	screen column
       	winid		Window ID of the click
@@ -4488,6 +4513,7 @@ M.funcs = {
       	column		text column inside "winid"
       	coladd		offset (in screen columns) from the
       			start of the clicked char
+
       All numbers are 1-based.
 
       If not over a window, e.g. when in the command line, then only
@@ -4528,32 +4554,35 @@ M.funcs = {
     base = 1,
     desc = [=[
       Gets a position, where {expr} is one of:
-          .	    Cursor position.
-          $	    Last line in the current buffer.
-          'x	    Position of mark x (if the mark is not set, 0 is
-      	    returned for all values).
-          w0	    First line visible in current window (one if the
-      	    display isn't updated, e.g. in |silent-mode|).
-          w$	    Last line visible in current window (this is one
-      	    less than "w0" if no lines are visible).
-          v	    End of the current Visual selection (unlike |'<|
-      	    |'>| which give the previous, not current, Visual
-      	    selection), or the cursor position if not in Visual
-      	    mode.
 
-      	    To get the current selected region: >vim
-      	      let region = getregionpos(getpos('v'), getpos('.'))
+      Value	Position ~
+      .	Cursor position.
+      $	Last line in the current buffer.
+      'x	Position of mark x (if the mark is not set, 0 is
+      	returned for all values).
+      w0	First line visible in current window (one if the
+      	display isn't updated, e.g. in |silent-mode|).
+      w$	Last line visible in current window (this is one
+      	less than "w0" if no lines are visible).
+      v	End of the current Visual selection (unlike |'<|
+      	|'>| which give the previous, not current, Visual
+      	selection), or the cursor position if not in Visual
+      	mode.
+
+      To get the current selected region: >vim
+        let region = getregionpos(getpos('v'), getpos('.'))
       <
-      	    Explanation: in Visual mode "v" and "." complement each
-      	    other.  While "." refers to the cursor position, "v"
-      	    refers to where |v_o| would move the cursor.  So you can
-      	    use "v" and "." together to get the selected region.
+      Explanation: in Visual mode "v" and "." complement each other.
+      While "." refers to the cursor position, "v" refers to where
+      |v_o| would move the cursor.  So you can use "v" and "."
+      together to get the selected region.
 
       Note that if a mark in another file is used, the line number
       applies to that buffer.
 
-      The result is a |List| with four numbers:
+      The result is a |List| with four numbers: >
           [bufnum, lnum, col, off]
+      <
       "bufnum" is zero, unless a mark like '0 or 'A is used, then it
       is the buffer number of the mark.
       "lnum" and "col" are the position in the buffer.  The first
@@ -4601,23 +4630,23 @@ M.funcs = {
     desc = [=[
       Returns a |List| with all the current quickfix errors.  Each
       list item is a dictionary with these entries:
-      	bufnr	number of buffer that has the file name, use
+
+      Key		Description ~
+      bufnr		number of buffer that has the file name, use
       		|bufname()| to get the name
-      	module	module name
-      	lnum	line number in the buffer (first line is 1)
-      	end_lnum
-      		end of line number if the item is multiline
-      	col	column number (first column is 1)
-      	end_col	end of column number if the item has range
-      	vcol	|TRUE|: "col" is visual column
+      module		module name
+      lnum		line number in the buffer (first line is 1)
+      end_lnum	end of line number if the item is multiline
+      col		column number (first column is 1)
+      end_col		end of column number if the item has range
+      vcol		|TRUE|: "col" is visual column;
       		|FALSE|: "col" is byte index
-      	nr	error number
-      	pattern	search pattern used to locate the error
-      	text	description of the error
-      	type	type of the error, 'E', '1', etc.
-      	valid	|TRUE|: recognized error message
-      	user_data
-      		any type.  This entry is present only when
+      nr		error number
+      pattern		search pattern used to locate the error
+      text		description of the error
+      type		type of the error, 'E', '1', etc.
+      valid		|TRUE|: recognized error message
+      user_data	any type.  This entry is present only when
       		user data was set for this item.
 
       When there is no error list or it's empty, an empty list is
@@ -4645,39 +4674,41 @@ M.funcs = {
       If the optional {what} dictionary argument is supplied, then
       returns only the items listed in {what} as a dictionary.  The
       following string items are supported in {what}:
-      	changedtick	get the total number of changes made
-      			to the list |quickfix-changedtick|
-      	context	get the |quickfix-context|
-      	efm	errorformat to use when parsing "lines".  If
+
+      Key		Description ~
+      changedtick	get the total number of changes made
+      		to the list |quickfix-changedtick|
+      context		get the |quickfix-context|
+      efm		errorformat to use when parsing "lines".  If
       		not present, then the 'errorformat' option
       		value is used.
-      	id	get information for the quickfix list with
+      id		get information for the quickfix list with
       		|quickfix-ID|; zero means the id for the
       		current list or the list specified by "nr"
-      	idx	get information for the quickfix entry at this
+      idx		get information for the quickfix entry at this
       		index in the list specified by "id" or "nr".
       		If set to zero, then uses the current entry.
       		See |quickfix-index|
-      	items	quickfix list entries
-      	lines	parse a list of lines using 'efm' and return
+      items		quickfix list entries
+      lines		parse a list of lines using 'efm' and return
       		the resulting entries.  Only a |List| type is
       		accepted.  The current quickfix list is not
       		modified.  See |quickfix-parse|.
-      	nr	get information for this quickfix list; zero
+      nr		get information for this quickfix list; zero
       		means the current quickfix list and "$" means
       		the last quickfix list
-      	qfbufnr number of the buffer displayed in the quickfix
+      qfbufnr		number of the buffer displayed in the quickfix
       		window.  Returns 0 if the quickfix buffer is
       		not present.  See |quickfix-buffer|.
-      	quickfixtextfunc
-      		function to get the text to display in the
-      		quickfix window.  Returns an empty string if
-      		this function is not set for the list.  See
+      quickfixtextfunc	function to get the text to display in
+      		the quickfix window.  Returns an empty string
+      		if this function is not set for the list.  See
       		|quickfix-window-function|.
-      	size	number of entries in the quickfix list
-      	title	get the list title |quickfix-title|
-      	winid	get the quickfix |window-ID|
-      	all	all of the above quickfix properties
+      size		number of entries in the quickfix list
+      title		get the list title |quickfix-title|
+      winid		get the quickfix |window-ID|
+      all		all of the above quickfix properties
+
       Non-string items in {what} are ignored.  To get the value of a
       particular item, set it to zero.
       If "nr" is not present then the current quickfix list is used.
@@ -4691,28 +4722,29 @@ M.funcs = {
       "items" with the list of entries.
 
       The returned dictionary contains the following entries:
-      	changedtick	total number of changes made to the
-      			list |quickfix-changedtick|
-      	context	quickfix list context.  See |quickfix-context|
+
+      Key		Description ~
+      changedtick	total number of changes made to the
+      		list |quickfix-changedtick|
+      context		quickfix list context.  See |quickfix-context|.
       		If not present, set to "".
-      	id	quickfix list ID |quickfix-ID|.  If not
+      id		quickfix list ID |quickfix-ID|.  If not
       		present, set to 0.
-      	idx	index of the quickfix entry in the list.  If
+      idx		index of the quickfix entry in the list.  If
       		not present, set to 0.
-      	items	quickfix list entries.  If not present, set to
+      items		quickfix list entries.  If not present, set to
       		an empty list.
-      	nr	quickfix list number.  If not present, set to
+      nr		quickfix list number.  If not present, set to
       		0
-      	qfbufnr	number of the buffer displayed in the quickfix
+      qfbufnr		number of the buffer displayed in the quickfix
       		window.  If not present, set to 0.
-      	quickfixtextfunc
-      		'quickfixtextfunc' setting of the list.  If
-      		not present, set to "".
-      	size	number of entries in the quickfix list.  If
+      quickfixtextfunc	'quickfixtextfunc' setting of the
+      		list.  If not present, set to "".
+      size		number of entries in the quickfix list.  If
       		not present, set to 0.
-      	title	quickfix list title text.  If not present, set
+      title		quickfix list title text.  If not present, set
       		to "".
-      	winid	quickfix |window-ID|.  If not present, set to 0
+      winid		quickfix |window-ID|.  If not present, set to 0
 
       Examples (See also |getqflist-examples|): >vim
       	echo getqflist({'all': 1})
@@ -4814,12 +4846,12 @@ M.funcs = {
       The optional argument {opts} is a Dict and supports the
       following items:
 
+      	Key		Description ~
       	type		Specify the region's selection type.
       			See |getregtype()| for possible values,
       			except that the width can be omitted
       			and an empty string cannot be used.
       			(default: "v")
-
       	exclusive	If |TRUE|, use exclusive selection
       			for the end position.
       			(default: follow 'selection')
@@ -4876,8 +4908,9 @@ M.funcs = {
       The segments are a pair of positions for every line: >
       	[[{startpos}, {endpos}], ...]
       <
-      The position is a |List| with four numbers:
+      The position is a |List| with four numbers: >
           [bufnum, lnum, col, off]
+      <
       "bufnum" is the buffer number.
       "lnum" and "col" are the position in the buffer.  The first
       column is 1.
@@ -4893,10 +4926,9 @@ M.funcs = {
       <
       The {opts} Dict supports the following items:
 
+      	Key		Description ~
       	type		See |getregion()|.
-
       	exclusive	See |getregion()|.
-
       	eol		If |TRUE|, indicate positions beyond
       			the end of a line with "col" values
       			one more than the length of the line.
@@ -4906,12 +4938,10 @@ M.funcs = {
       			beyond the end of a line, a "col"
       			value of 0 is used for both positions.
       			(default: |FALSE|)
-
       	bounds		If |TRUE|, return only the outer
       			bounds of the region as a single
-      			pair: >
-      				[[{startpos}, {endpos}]]
-      <			{startpos} is the start position on
+      			pair: `[[{startpos}, {endpos}]]`.
+      			{startpos} is the start position on
       			the first line of the region and
       			{endpos} the end position on its last
       			line.  The lines in between are not
@@ -4947,10 +4977,13 @@ M.funcs = {
     desc = [=[
       Returns the type of register {regname} as a String.
       The value will be one of:
+
+          Value		Meaning ~
           "v"			for |charwise| text
           "V"			for |linewise| text
           "<CTRL-V>{width}"	for |blockwise-visual| text
           ""			for an empty or unknown register
+
       <CTRL-V> is one character with value 0x16.
       The {regname} argument is a string.  If {regname} is not
       specified, |v:register| is used.
@@ -4982,14 +5015,16 @@ M.funcs = {
 
       Each item in the returned List is a |Dict| with the following
       items:
+
+          Key		Description ~
           autoload	Always set to FALSE.
-          functions   List of script-local function names defined in
+          functions	List of script-local function names defined in
       		the script.  Present only when a particular
       		script is specified using the "sid" item in
       		{opts}.
           name	Vim script file name.
           sid		Script ID |<SID>|.
-          variables   A dictionary with the script-local variables.
+          variables	A dictionary with the script-local variables.
       		Present only when a particular script is
       		specified using the "sid" item in {opts}.
       		Note that this is a copy, the value of
@@ -5057,8 +5092,7 @@ M.funcs = {
     base = 1,
     desc = [=[
       Get the value of a tab-local variable {varname} in tabpage
-      {tabnr}. |t:var|
-      Tabs are numbered starting with one.
+      {tabnr}. |t:var| Tabs are numbered starting with one.
       The {varname} argument is a string.  When {varname} is empty a
       dictionary with all tab-local variables is returned.
       Note that the name without "t:" must be used.
@@ -5449,31 +5483,35 @@ M.funcs = {
       	if has("win32")
       	  " ...
       	endif
-      <					*feature-list*
-          List of supported pseudo-feature names:
-      	acl		|ACL| support.
-      	*android*	Android system (not necessarily |termux|).
-      	bsd		BSD system (not macOS, use "mac" for that).
-      	clipboard	|clipboard| provider is available.
-      	fname_case	Case in file names matters (for Darwin and MS-Windows
-      			this is not present).
-      	gui_running	Nvim has a GUI.
-      	hurd		GNU/Hurd system.
-      	iconv		Can use |iconv()| for conversion.
-      	linux		Linux system.
-      	mac		MacOS system.
-      	nvim		This is Nvim.
-      	python3		Legacy Vim |python3| interface. |has-python|
-      	pythonx		Legacy Vim |python_x| interface. |has-pythonx|
-      	sun		SunOS system.
-      	*termux*	Termux, an |android| terminal app and packaging environment.
-      	ttyin		input is a terminal (tty).
-      	ttyout		output is a terminal (tty).
-      	unix		Unix system.
-      	*vim_starting*	True during |startup|.
-      	win32		Windows system (32 or 64 bit).
-      	win64		Windows system (64 bit).
-      	wsl		WSL (Windows Subsystem for Linux) system.
+      <
+      					*feature-list*
+      List of supported pseudo-feature names:
+
+      Name		Description ~
+      acl		|ACL| support.
+      *android*	Android system (not necessarily |termux|).
+      bsd		BSD system (not macOS, use "mac" for that).
+      clipboard	|clipboard| provider is available.
+      fname_case	Case in file names matters (for Darwin and
+      		MS-Windows this is not present).
+      gui_running	Nvim has a GUI.
+      hurd		GNU/Hurd system.
+      iconv		Can use |iconv()| for conversion.
+      linux		Linux system.
+      mac		MacOS system.
+      nvim		This is Nvim.
+      python3		Legacy Vim |python3| interface. |has-python|
+      pythonx		Legacy Vim |python_x| interface. |has-pythonx|
+      sun		SunOS system.
+      *termux*	Termux, an |android| terminal app and packaging
+      		environment.
+      ttyin		input is a terminal (tty).
+      ttyout		output is a terminal (tty).
+      unix		Unix system.
+      *vim_starting*	True during |startup|.
+      win32		Windows system (32 or 64 bit).
+      win64		Windows system (64 bit).
+      wsl		WSL (Windows Subsystem for Linux) system.
 
       					*has-patch*
       3.  Vim patch. For example the "patch123" feature means that
@@ -5561,6 +5599,8 @@ M.funcs = {
       buffer are checked for a match.
       If no matching mapping is found FALSE is returned.
       The following characters are recognized in {mode}:
+
+      	Char	Meaning ~
       	n	Normal mode
       	v	Visual and Select mode
       	x	Visual mode
@@ -5569,6 +5609,7 @@ M.funcs = {
       	i	Insert mode
       	l	Language-Argument ("r", "f", "t", etc.)
       	c	Command-line mode
+
       When {mode} is omitted, "nvo" is used.
 
       This function is useful to check if a mapping already exists
@@ -5614,13 +5655,16 @@ M.funcs = {
     base = 2,
     desc = [=[
       Add the String {item} to the history {history} which can be
-      one of:					*hist-names*
-      	"cmd"	 or ":"	  command line history
-      	"search" or "/"   search pattern history
-      	"expr"	 or "="   typed expression history
-      	"input"  or "@"	  input line history
-      	"debug"  or ">"   debug command history
-      	empty		  the current or last used history
+      one of: *hist-names*
+
+      	Name		Meaning ~
+      	"cmd" or ":"	command line history
+      	"search" or "/"	search pattern history
+      	"expr" or "="	typed expression history
+      	"input" or "@"	input line history
+      	"debug" or ">"	debug command history
+      	empty		the current or last used history
+
       The {history} string does not need to be the whole name, one
       character is sufficient.
       If {item} does already exist in the history, it will be
@@ -5780,7 +5824,7 @@ M.funcs = {
       returned.  When some characters could not be converted they
       are replaced with "?".
       The encoding names are whatever the iconv() library function
-      can accept, see ":!man 3 iconv".
+      can accept, see `:!man 3 iconv`.
       Note that Vim uses UTF-8 for all Unicode encodings, conversion
       from/to UCS-2 is automatically changed to use UTF-8.  You
       cannot use UCS-2 in a string anyway, because of the NUL bytes.
@@ -5908,9 +5952,12 @@ M.funcs = {
 
       The optional argument {opts} is a Dict and supports the
       following items:
+
+          Key		Description ~
           startidx	start evaluating {expr} at the item with this
       		index; may be negative for an item relative to
       		the end
+
       Returns -1 when {expr} evaluates to v:false for all the items.
       Example: >vim
       	let l = [#{n: 10}, #{n: 20}, #{n: 30}]
@@ -5950,13 +5997,14 @@ M.funcs = {
       In the second form it accepts a single dictionary with the
       following keys, any of which may be omitted:
 
-      Key           Default  Description ~
-      prompt        ""       Same as {prompt} in the first form.
-      default       ""       Same as {text} in the first form.
-      completion    nothing  Same as {completion} in the first form.
-      cancelreturn  ""       The value returned when the dialog is
-                             cancelled.
-      highlight     nothing  Highlight handler: |Funcref|.
+      Key		Default	Description ~
+      prompt		""	Same as {prompt} in the first form.
+      default		""	Same as {text} in the first form.
+      completion	nothing	Same as {completion} in the first
+      			form.
+      cancelreturn	""	The value returned when the dialog is
+      			cancelled.
+      highlight	nothing	Highlight handler: |Funcref|.
 
       The highlighting set with |:echohl| is used for the prompt.
       The input is entered just like a command-line, with the same
@@ -5986,9 +6034,10 @@ M.funcs = {
       receives user input as its only argument and must return
       a list of 3-tuples [hl_start_col, hl_end_col + 1, hl_group]
       where
-      	hl_start_col is the first highlighted column,
-      	hl_end_col is the last highlighted column (+ 1!),
-      	hl_group is |:hi| group used for highlighting.
+      - hl_start_col is the first highlighted column,
+      - hl_end_col is the last highlighted column (+ 1!),
+      - hl_group is |:hi| group used for highlighting.
+
       			      *E5403* *E5404* *E5405* *E5406*
       Both hl_start_col and hl_end_col + 1 must point to the start
       of the multibyte character (highlighting must not break
@@ -6315,6 +6364,7 @@ M.funcs = {
       Each |List| item is a list with two items:
       - for a |Dict|: the key and the value
       - for a |List|, |Blob| or |String|: the index and the value
+
       The returned |List| is in arbitrary order for a |Dict|,
       otherwise it's in ascending order of the index.
 
@@ -6414,58 +6464,69 @@ M.funcs = {
 
       					*jobstart-env*
       The job environment is initialized as follows:
-        $NVIM                is set to |v:servername| of the parent Nvim
-        $NVIM_LISTEN_ADDRESS is unset
-        $NVIM_LOG_FILE       is unset
-        $VIM                 is unset
-        $VIMRUNTIME          is unset
+
+        Variable		Value ~
+        $NVIM			is set to |v:servername| of the parent
+      			Nvim
+        $NVIM_LISTEN_ADDRESS	is unset
+        $NVIM_LOG_FILE	is unset
+        $VIM			is unset
+        $VIMRUNTIME		is unset
+
       You can set these with the `env` option.
 
       					*jobstart-options*
       {opts} is a dictionary with these keys:
-        clear_env:  (boolean) `env` defines the job environment
-      	      exactly, instead of merging current environment.
-        cwd:	      (string, default=|current-directory|) Working
-      	      directory of the job.
-        detach:     (boolean) Detach the job process: it will not be
-      	      killed when Nvim exits. If the process exits
-      	      before Nvim, `on_exit` will be invoked.
-        env:	      (dict) Map of environment variable name:value
-      	      pairs extending (or replace with "clear_env")
-      	      the current environment. |jobstart-env|
-        height:     (number) Height of the `pty` terminal.
-        |on_exit|:    (function) Callback invoked when the job exits.
-        |on_stdout|:  (function) Callback invoked when the job emits
-      	      stdout data.
-        |on_stderr|:  (function) Callback invoked when the job emits
-      	      stderr data.
-        overlapped: (boolean) Sets FILE_FLAG_OVERLAPPED for the
-      	      stdio passed to the child process. Only on
-      	      MS-Windows; ignored on other platforms.
-        pty:	      (boolean) Connect the job to a new pseudo
-      	      terminal, and its streams to the master file
-      	      descriptor. `on_stdout` receives all output,
-      	      `on_stderr` is ignored. Note: if the child writes
-      	      a query (DA1, OSC, …), it may hang or timeout waiting
-      	      for a response! To avoid that, `on_stdout` should
-      	      reply via |nvim_chan_send()| on the child's stdin.
-      	      See |terminal-start| |terminal-concepts|
-        rpc:	      (boolean) Use |msgpack-rpc| to communicate with
-      	      the job over stdio. Then `on_stdout` is ignored,
-      	      but `on_stderr` can still be used.
-        stderr_buffered: (boolean) Collect data until EOF (stream closed)
-      	      before invoking `on_stderr`. |channel-buffered|
-        stdout_buffered: (boolean) Collect data until EOF (stream
-      	      closed) before invoking `on_stdout`. |channel-buffered|
-        stdin:      (string) Either "pipe" (default) to connect the
-      	      job's stdin to a channel or "null" to disconnect
-      	      stdin.
-        term:       (boolean) Spawns {cmd} in a new pseudo-terminal
-      	      session connected to the current (unmodified) buffer.
-      	      Implies "pty". Defaults "height" and "width" to the
-      	      current window dimensions. Defaults $TERM to
-      	      "xterm-256color".
-        width:      (number) Width of the `pty` pseudo-terminal.
+
+      Key		Description ~
+      clear_env	(boolean) `env` defines the job environment
+      		exactly, instead of merging current
+      		environment.
+      cwd		(string, default=|current-directory|) Working
+      		directory of the job.
+      detach		(boolean) Detach the job process: it will not
+      		be killed when Nvim exits. If the process
+      		exits before Nvim, `on_exit` will be invoked.
+      env		(dict) Map of environment variable name:value
+      		pairs extending (or replace with "clear_env")
+      		the current environment. |jobstart-env|
+      height		(number) Height of the `pty` terminal.
+      |on_exit|	(function) Callback invoked when the job exits.
+      |on_stdout|	(function) Callback invoked when the job emits
+      		stdout data.
+      |on_stderr|	(function) Callback invoked when the job emits
+      		stderr data.
+      overlapped	(boolean) Sets FILE_FLAG_OVERLAPPED for the
+      		stdio passed to the child process. Only on
+      		MS-Windows; ignored on other platforms.
+      pty		(boolean) Connect the job to a new pseudo
+      		terminal, and its streams to the master file
+      		descriptor. `on_stdout` receives all output,
+      		`on_stderr` is ignored. Note: if the child
+      		writes a query (DA1, OSC, …), it may hang or
+      		timeout waiting for a response! To avoid that,
+      		`on_stdout` should reply via |nvim_chan_send()| on
+      		the child's stdin.  See |terminal-start|
+      		|terminal-concepts|
+      rpc		(boolean) Use |msgpack-rpc| to communicate with
+      		the job over stdio. Then `on_stdout` is ignored,
+      		but `on_stderr` can still be used.
+      stderr_buffered	(boolean) Collect data until EOF (stream
+      		closed) before invoking `on_stderr`.
+      		|channel-buffered|
+      stdout_buffered	(boolean) Collect data until EOF (stream
+      		closed) before invoking `on_stdout`.
+      		|channel-buffered|
+      stdin		(string) Either "pipe" (default) to connect
+      		the job's stdin to a channel or "null" to
+      		disconnect stdin.
+      term		(boolean) Spawns {cmd} in a new
+      		pseudo-terminal session connected to the
+      		current (unmodified) buffer.  Implies "pty".
+      		Defaults "height" and "width" to the current
+      		window dimensions. Defaults $TERM to
+      		"xterm-256color".
+      width		(number) Width of the `pty` pseudo-terminal.
 
       {opts} is passed as |self| dictionary to the callback; the
       caller may set other keys to pass application-specific data.
@@ -6474,6 +6535,7 @@ M.funcs = {
         - |channel-id| on success
         - 0 on invalid arguments
         - -1 if {cmd}[0] is not executable.
+
       See also |job-control|, |channel|, |msgpack-rpc|.
     ]=],
     name = 'jobstart',
@@ -6520,10 +6582,10 @@ M.funcs = {
 
       Returns a list of len({jobs}) integers, where each integer is
       the status of the corresponding job:
-      	Exit-code, if the job exited
-      	-1 if the timeout was exceeded
-      	-2 if the job was interrupted (by |CTRL-C|)
-      	-3 if the job-id is invalid
+      - Exit-code, if the job exited
+      - -1 if the timeout was exceeded
+      - -2 if the job was interrupted (by |CTRL-C|)
+      - -3 if the job-id is invalid
     ]=],
     name = 'jobwait',
     params = { { 'jobs', 'integer[]' }, { 'timeout', 'integer' } },
@@ -6696,7 +6758,7 @@ M.funcs = {
       it's then freed when the DLL is unloaded.
 
       WARNING: If the function returns a non-valid pointer, Vim may
-      crash!	This also happens if the function returns a number,
+      crash!  This also happens if the function returns a number,
       because Vim thinks it's a pointer.
       For Win32 systems, {libname} should be the filename of the DLL
       without the ".DLL" suffix.  A full path is only required if
@@ -7004,6 +7066,8 @@ M.funcs = {
       command.
 
       {mode} can be one of these strings:
+
+      	Mode	Meaning ~
       	"n"	Normal
       	"v"	Visual (including Select)
       	"o"	Operator-pending
@@ -7014,6 +7078,7 @@ M.funcs = {
       	"l"	langmap |language-mapping|
       	"t"	Terminal
       	""	Normal, Visual and Operator-pending
+
       When {mode} is omitted, the modes for "" are used.
 
       When {abbr} is there and it is |TRUE| use abbreviations
@@ -7021,35 +7086,32 @@ M.funcs = {
 
       When {dict} is |TRUE|, return a dictionary describing the
       mapping, with these items: *mapping-dict*
-        "lhs"	     The {lhs} of the mapping as it would be typed
-        "lhsraw"   The {lhs} of the mapping as raw bytes
-        "lhsrawalt" The {lhs} of the mapping as raw bytes, alternate
-      	      form, only present when it differs from "lhsraw"
-        "rhs"	     The {rhs} of the mapping as typed.
-        "callback" Lua function, if RHS was defined as such.
-        "silent"   1 for a |:map-silent| mapping, else 0.
-        "noremap"  1 if the {rhs} of the mapping is not remappable.
-        "script"   1 if mapping was defined with <script>.
-        "expr"     1 for an expression mapping (|:map-<expr>|).
-        "buffer"   1 for a buffer local mapping (|:map-local|).
-        "mode"     Modes for which the mapping is defined.  In
-      	     addition to the modes mentioned above, these
-      	     characters will be used:
-      	     " "     Normal, Visual and Operator-pending
-      	     "!"     Insert and Commandline mode
-      		     (|mapmode-ic|)
-        "sid"	     The script local ID, used for <sid> mappings
-      	     (|<SID>|).  Negative for special contexts.
-        "scriptversion"  The version of the script, always 1.
-        "lnum"     The line number in "sid", zero if unknown.
-        "nowait"   Do not wait for other, longer mappings.
-      	     (|:map-<nowait>|).
-        "abbr"     True if this is an |abbreviation|.
-        "mode_bits" Nvim's internal binary representation of "mode".
-      	     |mapset()| ignores this; only "mode" is used.
-      	     See |maplist()| for usage examples.  The values
-      	     are from src/nvim/state_defs.h and may change in
-      	     the future.
+      - "lhs": The {lhs} of the mapping as it would be typed
+      - "lhsraw": The {lhs} of the mapping as raw bytes
+      - "lhsrawalt": The {lhs} of the mapping as raw bytes,
+        alternate form, only present when it differs from "lhsraw"
+      - "rhs": The {rhs} of the mapping as typed.
+      - "callback": Lua function, if RHS was defined as such.
+      - "silent": 1 for a |:map-silent| mapping, else 0.
+      - "noremap": 1 if the {rhs} of the mapping is not remappable.
+      - "script": 1 if mapping was defined with <script>.
+      - "expr": 1 for an expression mapping (|:map-<expr>|).
+      - "buffer": 1 for a buffer local mapping (|:map-local|).
+      - "mode": Modes for which the mapping is defined.  In addition
+        to the modes mentioned above, these characters will be used:
+        - " ": Normal, Visual and Operator-pending
+        - "!": Insert and Commandline mode (|mapmode-ic|)
+      - "sid": The script local ID, used for <sid> mappings (|<SID>|).
+        Negative for special contexts.
+      - "scriptversion": The version of the script, always 1.
+      - "lnum": The line number in "sid", zero if unknown.
+      - "nowait": Do not wait for other, longer mappings.
+        (|:map-<nowait>|).
+      - "abbr": True if this is an |abbreviation|.
+      - "mode_bits": Nvim's internal binary representation of
+        "mode".  |mapset()| ignores this; only "mode" is used.  See
+        |maplist()| for usage examples.  The values are from
+        src/nvim/state_defs.h and may change in the future.
 
       The dictionary can be used to restore a mapping with
       |mapset()|.
@@ -7202,9 +7264,9 @@ M.funcs = {
       or 'v'. *E1276*
 
       In the first form, {mode} and {abbr} should be the same as
-      for the call to |maparg()|. *E460*
-      {mode} is used to define the mode in which the mapping is set,
-      not the "mode" entry in {dict}.
+      for the call to |maparg()|. *E460* {mode} is used to define the
+      mode in which the mapping is set, not the "mode" entry in
+      {dict}.
       Example for saving and restoring a mapping: >vim
       	let save_map = maparg('K', 'n', 0, 1)
       	nnoremap K somethingelse
@@ -7349,11 +7411,12 @@ M.funcs = {
       conceal character that will be shown for |hl-Conceal|
       highlighted matches.  The dict can have the following members:
 
-      	conceal	    Special character to show instead of the
-      		    match (only for |hl-Conceal| highlighted
-      		    matches, see |:syn-cchar|)
-      	window	    Use this |window-number| or |window-ID| instead
-      		    of the current window.
+      Key		Description ~
+      conceal		Special character to show instead of the
+      		match (only for |hl-Conceal| highlighted
+      		matches, see |:syn-cchar|)
+      window		Use this |window-number| or |window-ID| instead
+      		of the current window.
 
       The number of matches is not limited, as it is the case with
       the |:match| commands.
@@ -7442,8 +7505,9 @@ M.funcs = {
       Selects the {nr} match item, as set with a |:match|,
       |:2match| or |:3match| command.
       Return a |List| with two elements:
-      	The name of the highlight group used
-      	The pattern used.
+      - The name of the highlight group used
+      - The pattern used.
+
       When {nr} is not 1, 2 or 3 returns an empty |List|.
       When there is no match item set returns ['', ''].
       This is useful to save and restore a |:match|.
@@ -7467,12 +7531,17 @@ M.funcs = {
       to refer to the last line in {buf}.
 
       The {dict} argument supports following items:
+
+          Key		Description ~
           submatches	include submatch information (|/\(|)
 
       For each match, a |Dict| with the following items is returned:
+
+          Key		Description ~
           byteidx	starting byte index of the match
           lnum	line number where there is a match
           text	matched string
+
       Note that there can be multiple matches in a single line.
 
       This function works only for loaded buffers.  First call
@@ -7499,6 +7568,7 @@ M.funcs = {
           echo matchbufline(2, '\(a\)\?\(b\)\?\(c\)\?\(.*\)', 2, 2,
       				\ {'submatches': v:true})
       <    `[{'lnum': 2, 'byteidx': 0, 'text': 'acd', 'submatches': ['a', '', 'c', 'd', '', '', '', '', '']}]`
+
       The "submatches" List always contains 9 items.  If a submatch
       is not found, then an empty string is returned for that
       submatch.
@@ -7730,6 +7800,8 @@ M.funcs = {
       string in {list}.
 
       The {dict} argument supports following items:
+
+          Key		Description ~
           submatches	include submatch information (|/\(|)
 
       For each match, a |Dict| with the following items is returned:
@@ -7755,6 +7827,7 @@ M.funcs = {
           echo matchstrlist(['acd'], '\(a\)\?\(b\)\?\(c\)\?\(.*\)',
       				\ #{submatches: v:true})
       <    `[{'idx': 0, 'byteidx': 0, 'text': 'acd', 'submatches': ['a', '', 'c', 'd', '', '', '', '', '']}]`
+
       The "submatches" List always contains 9 items.  If a submatch
       is not found, then an empty string is returned for that
       submatch.
@@ -7880,6 +7953,8 @@ M.funcs = {
       menu names are returned.
 
       {mode} can be one of these strings:
+
+      	Mode	Meaning ~
       	"n"	Normal
       	"v"	Visual (including Select)
       	"o"	Operator-pending
@@ -7890,38 +7965,35 @@ M.funcs = {
       	"t"	Terminal-Job
       	""	Normal, Visual and Operator-pending
       	"!"	Insert and Cmd-line
+
       When {mode} is omitted, the modes for "" are used.
 
       Returns a |Dictionary| containing the following items:
-        accel		menu item accelerator text |menu-text|
-        display	display name (name without '&')
-        enabled	v:true if this menu item is enabled
-      		Refer to |:menu-enable|
-        icon		name of the icon file (for toolbar)
-      		|toolbar-icon|
-        iconidx	index of a built-in icon
-        modes		modes for which the menu is defined.  In
-      		addition to the modes mentioned above, these
-      		characters will be used:
-      		" "	Normal, Visual and Operator-pending
-        name		menu item name.
-        noremenu	v:true if the {rhs} of the menu item is not
-      		remappable else v:false.
-        priority	menu order priority |menu-priority|
-        rhs		right-hand-side of the menu item.  The
-      		returned string has special characters
-      		translated like in the output of the ":menu"
-      		command listing.  When the {rhs} of a menu
-      		item is empty, then "<Nop>" is returned.
-        script	v:true if script-local remapping of {rhs} is
-      		allowed else v:false.  See |:menu-script|.
-        shortcut	shortcut key (character after '&' in
-      		the menu name) |menu-shortcut|
-        silent	v:true if the menu item is created
-      		with <silent> argument |:menu-silent|
-        submenus	|List| containing the names of
-      		all the submenus.  Present only if the menu
-      		item has submenus.
+      - `accel`: menu item accelerator text |menu-text|
+      - `display`: display name (name without '&')
+      - `enabled`: v:true if this menu item is enabled.  Refer to
+        |:menu-enable|
+      - `icon`: name of the icon file (for toolbar) |toolbar-icon|
+      - `iconidx`: index of a built-in icon
+      - `modes`: modes for which the menu is defined.  In addition to
+        the modes mentioned above, these characters will be used:
+        - " ": Normal, Visual and Operator-pending
+      - `name`: menu item name.
+      - `noremenu`: v:true if the {rhs} of the menu item is not
+        remappable else v:false.
+      - `priority`: menu order priority |menu-priority|
+      - `rhs`: right-hand-side of the menu item.  The returned string
+        has special characters translated like in the output of the
+        ":menu" command listing.  When the {rhs} of a menu item is
+        empty, then "<Nop>" is returned.
+      - `script`: v:true if script-local remapping of {rhs} is allowed
+        else v:false.  See |:menu-script|.
+      - `shortcut`: shortcut key (character after '&' in the menu
+        name) |menu-shortcut|
+      - `silent`: v:true if the menu item is created with <silent>
+        argument |:menu-silent|
+      - `submenus`: |List| containing the names of all the submenus.
+        Present only if the menu item has submenus.
 
       Returns an empty dictionary if the menu item is not found.
 
@@ -8034,44 +8106,47 @@ M.funcs = {
       returned, otherwise only the first letter is returned.
       Also see |state()|.
 
-         n	    Normal
-         no	    Operator-pending
-         nov	    Operator-pending (forced charwise |o_v|)
-         noV	    Operator-pending (forced linewise |o_V|)
-         noCTRL-V Operator-pending (forced blockwise |o_CTRL-V|)
+      Mode		Meaning ~
+      n		Normal
+      no		Operator-pending
+      nov		Operator-pending (forced charwise |o_v|)
+      noV		Operator-pending (forced linewise |o_V|)
+      noCTRL-V	Operator-pending (forced blockwise |o_CTRL-V|).
       		CTRL-V is one character
-         niI	    Normal using |i_CTRL-O| in |Insert-mode|
-         niR	    Normal using |i_CTRL-O| in |Replace-mode|
-         niV	    Normal using |i_CTRL-O| in |Virtual-Replace-mode|
-         nt	    Normal in |terminal-emulator| (insert goes to
+      niI		Normal using |i_CTRL-O| in |Insert-mode|
+      niR		Normal using |i_CTRL-O| in |Replace-mode|
+      niV		Normal using |i_CTRL-O| in |Virtual-Replace-mode|
+      nt		Normal in |terminal-emulator| (insert goes to
       		Terminal mode)
-         ntT	    Normal using |t_CTRL-\_CTRL-O| in |Terminal-mode|
-         v	    Visual by character
-         vs	    Visual by character using |v_CTRL-O| in Select mode
-         V	    Visual by line
-         Vs	    Visual by line using |v_CTRL-O| in Select mode
-         CTRL-V   Visual blockwise
-         CTRL-Vs  Visual blockwise using |v_CTRL-O| in Select mode
-         s	    Select by character
-         S	    Select by line
-         CTRL-S   Select blockwise
-         i	    Insert
-         ic	    Insert mode completion |compl-generic|
-         ix	    Insert mode |i_CTRL-X| completion
-         R	    Replace |R|
-         Rc	    Replace mode completion |compl-generic|
-         Rx	    Replace mode |i_CTRL-X| completion
-         Rv	    Virtual Replace |gR|
-         Rvc	    Virtual Replace mode completion |compl-generic|
-         Rvx	    Virtual Replace mode |i_CTRL-X| completion
-         c	    Command-line editing
-         cr	    Command-line editing overstrike mode |c_<Insert>|
-         cv	    Non-interactive Ex mode |-es|
-         r	    Hit-enter prompt
-         rm	    The -- more -- prompt
-         r?	    A |:confirm| query of some sort
-         !	    Shell or external command is executing
-         t	    Terminal mode: keys go to the job
+      ntT		Normal using |t_CTRL-\_CTRL-O| in |Terminal-mode|
+      v		Visual by character
+      vs		Visual by character using |v_CTRL-O| in Select
+      		mode
+      V		Visual by line
+      Vs		Visual by line using |v_CTRL-O| in Select mode
+      CTRL-V		Visual blockwise
+      CTRL-Vs		Visual blockwise using |v_CTRL-O| in Select mode
+      s		Select by character
+      S		Select by line
+      CTRL-S		Select blockwise
+      i		Insert
+      ic		Insert mode completion |compl-generic|
+      ix		Insert mode |i_CTRL-X| completion
+      R		Replace |R|
+      Rc		Replace mode completion |compl-generic|
+      Rx		Replace mode |i_CTRL-X| completion
+      Rv		Virtual Replace |gR|
+      Rvc		Virtual Replace mode completion |compl-generic|
+      Rvx		Virtual Replace mode |i_CTRL-X| completion
+      c		Command-line editing
+      cr		Command-line editing overstrike mode
+      		|c_<Insert>|
+      cv		Non-interactive Ex mode |-es|
+      r		Hit-enter prompt
+      rm		The -- more -- prompt
+      r?		A |:confirm| query of some sort
+      !		Shell or external command is executing
+      t		Terminal mode: keys go to the job
 
       This is useful in the 'statusline' option or RPC calls. In
       most other places it always returns "c" or "n".
@@ -8136,6 +8211,7 @@ M.funcs = {
          (except for 1.) some strings are parsed to
          |msgpack-special-dict| format which is not convenient to
          use.
+
       					*msgpack-special-dict*
       Some messagepack strings may be parsed to special
       dictionaries. Special dictionaries are dictionaries which
@@ -8146,45 +8222,44 @@ M.funcs = {
       3. Value for `_VAL` has the following format (Key column
          contains name of the key from |v:msgpack_types|):
 
-      Key	Value ~
-      nil	Zero, ignored when dumping.  Not returned by
-      	|msgpackparse()| since |v:null| was introduced.
-      boolean	One or zero.  When dumping it is only checked that
-      	value is a |Number|.  Not returned by |msgpackparse()|
-      	since |v:true| and |v:false| were introduced.
-      integer	|List| with four numbers: sign (-1 or 1), highest two
-      	bits, number with bits from 62nd to 31st, lowest 31
-      	bits. I.e. to get actual number one will need to use
-      	code like >
-      		_VAL[0] * ((_VAL[1] << 62)
-      		           & (_VAL[2] << 31)
-      		           & _VAL[3])
-      <	Special dictionary with this type will appear in
-      	|msgpackparse()| output under one of the following
-      	circumstances:
-      	1. |Number| is 32-bit and value is either above
-      	   INT32_MAX or below INT32_MIN.
-      	2. |Number| is 64-bit and value is above INT64_MAX. It
-      	   cannot possibly be below INT64_MIN because msgpack
-      	   C parser does not support such values.
-      float	|Float|. This value cannot possibly appear in
-      	|msgpackparse()| output.
-      string	|String|, or |Blob| if binary string contains zero
-      	byte. This value cannot appear in |msgpackparse()|
-      	output since blobs were introduced.
-      array	|List|. This value cannot appear in |msgpackparse()|
-      	output.
-      					*msgpack-special-map*
-      map	|List| of |List|s with two items (key and value) each.
-      	This value will appear in |msgpackparse()| output if
-      	parsed mapping contains one of the following keys:
-      	1. Any key that is not a string (including keys which
-      	   are binary strings).
-      	2. String with NUL byte inside.
-      	3. Duplicate key.
-      ext	|List| with two values: first is a signed integer
-      	representing extension type. Second is
-      	|readfile()|-style list of strings.
+      - `nil`: Zero, ignored when dumping.  Not returned by
+        |msgpackparse()| since |v:null| was introduced.
+      - `boolean`: One or zero.  When dumping it is only checked that
+        value is a |Number|.  Not returned by |msgpackparse()| since
+        |v:true| and |v:false| were introduced.
+      - `integer`: |List| with four numbers: sign (-1 or 1), highest two
+        bits, number with bits from 62nd to 31st, lowest 31 bits.
+        I.e. to get actual number one will need to use code like >
+          _VAL[0] * ((_VAL[1] << 62)
+                     & (_VAL[2] << 31)
+                     & _VAL[3])
+      <
+        Special dictionary with this type will appear in
+        |msgpackparse()| output under one of the following
+        circumstances:
+        1. |Number| is 32-bit and value is either above INT32_MAX or
+           below INT32_MIN.
+        2. |Number| is 64-bit and value is above INT64_MAX. It cannot
+           possibly be below INT64_MIN because msgpack C parser does
+           not support such values.
+      - `float`: |Float|. This value cannot possibly appear in
+        |msgpackparse()| output.
+      - `string`: |String|, or |Blob| if binary string contains zero byte.
+        This value cannot appear in |msgpackparse()| output since
+        blobs were introduced.
+      - `array`: |List|. This value cannot appear in |msgpackparse()|
+        output.
+      - `map`: *msgpack-special-map* |List| of |List|s with two items
+        (key and value) each.  This value will appear in
+        |msgpackparse()| output if parsed mapping contains one of the
+        following keys:
+        1. Any key that is not a string (including keys which are
+           binary strings).
+        2. String with NUL byte inside.
+        3. Duplicate key.
+      - `ext`: |List| with two values: first is a signed integer
+        representing extension type. Second is |readfile()|-style list
+        of strings.
     ]=],
     name = 'msgpackparse',
     params = { { 'data', 'any' } },
@@ -8424,66 +8499,48 @@ M.funcs = {
 
       	% [pos-argument] [flags] [field-width] [.precision] type
 
-      pos-argument
-      	At most one positional argument specifier.  These take
-      	the form {n$}, where n is >= 1.
-
-      flags
-      	Zero or more of the following flags:
-
-          #	      The value should be converted to an "alternate
-      	      form".  For c, d, and s conversions, this option
-      	      has no effect.  For o conversions, the precision
-      	      of the number is increased to force the first
-      	      character of the output string to a zero (except
-      	      if a zero value is printed with an explicit
-      	      precision of zero).
-      	      For x and X conversions, a non-zero result has
-      	      the string "0x" (or "0X" for X conversions)
-      	      prepended to it.
-
-          0 (zero)  Zero padding.  For all conversions the converted
-      	      value is padded on the left with zeros rather
-      	      than blanks.  If a precision is given with a
-      	      numeric conversion (d, o, x, and X), the 0 flag
-      	      is ignored.
-
-          `-`	      A negative field width flag; the converted value
-      	      is to be left adjusted on the field boundary.
-      	      The converted value is padded on the right with
-      	      blanks, rather than on the left with blanks or
-      	      zeros.  A - overrides a 0 if both are given.
-
-          ' ' (space)  A blank should be left before a positive
-      	      number produced by a signed conversion (d).
-
-          +	      A sign must always be placed before a number
-      	      produced by a signed conversion.  A + overrides
-      	      a space if both are used.
-
-      field-width
-      	An optional decimal digit string specifying a minimum
-      	field width.  If the converted value has fewer bytes
-      	than the field width, it will be padded with spaces on
-      	the left (or right, if the left-adjustment flag has
-      	been given) to fill out the field width.  For the S
-      	conversion the count is in cells.
-
-      .precision
-      	An optional precision, in the form of a period '.'
-      	followed by an optional digit string.  If the digit
-      	string is omitted, the precision is taken as zero.
-      	This gives the minimum number of digits to appear for
-      	d, o, x, and X conversions, the maximum number of
-      	bytes to be printed from a string for s conversions,
-      	or the maximum number of cells to be printed from a
-      	string for S conversions.
-      	For floating point it is the number of digits after
-      	the decimal point.
-
-      type
-      	A character that specifies the type of conversion to
-      	be applied, see below.
+      - `pos-argument`: At most one positional argument specifier.
+        These take the form {n$}, where n is >= 1.
+      - `flags`: Zero or more of the following flags:
+        - `#`: The value should be converted to an "alternate form".
+          For c, d, and s conversions, this option has no effect.
+          For o conversions, the precision of the number is
+          increased to force the first character of the output
+          string to a zero (except if a zero value is printed with
+          an explicit precision of zero).  For x and X conversions,
+          a non-zero result has the string "0x" (or "0X" for X
+          conversions) prepended to it.
+        - `0` (zero): Zero padding.  For all conversions the converted
+          value is padded on the left with zeros rather than blanks.
+          If a precision is given with a numeric conversion (d, o,
+          x, and X), the 0 flag is ignored.
+        - `-`: A negative field width flag; the converted value is to
+          be left adjusted on the field boundary.  The converted
+          value is padded on the right with blanks, rather than on
+          the left with blanks or zeros.  A - overrides a 0 if both
+          are given.
+        - ' ' (space): A blank should be left before a positive
+          number produced by a signed conversion (d).
+        - `+`: A sign must always be placed before a number produced
+          by a signed conversion.  A + overrides a space if both are
+          used.
+      - `field-width`: An optional decimal digit string specifying a
+        minimum field width.  If the converted value has fewer bytes
+        than the field width, it will be padded with spaces on the
+        left (or right, if the left-adjustment flag has been given)
+        to fill out the field width.  For the S conversion the count
+        is in cells.
+      - `.precision`: An optional precision, in the form of a period
+        '.' followed by an optional digit string.  If the digit
+        string is omitted, the precision is taken as zero.  This
+        gives the minimum number of digits to appear for d, o, x,
+        and X conversions, the maximum number of bytes to be printed
+        from a string for s conversions, or the maximum number of
+        cells to be printed from a string for S conversions.  For
+        floating point it is the number of digits after the decimal
+        point.
+      - `type`: A character that specifies the type of conversion to
+        be applied, see below.
 
       A field width or precision, or both, may be indicated by an
       asterisk "*" instead of a digit string.  In this case, a
@@ -8503,9 +8560,9 @@ M.funcs = {
 
       The conversion specifiers and their meanings are:
 
-      		*printf-d* *printf-b* *printf-B* *printf-o* *printf-x* *printf-X*
-      dbBoxX	The Number argument is converted to signed decimal (d),
-      	unsigned binary (b and B), unsigned octal (o), or
+      dbBoxX	*printf-d* *printf-b* *printf-B* *printf-o* *printf-x* *printf-X*
+      	The Number argument is converted to signed decimal
+      	(d), unsigned binary (b and B), unsigned octal (o), or
       	unsigned hexadecimal (x and X) notation.  The letters
       	"abcdef" are used for x conversions; the letters
       	"ABCDEF" are used for X conversions.  The precision, if
@@ -8533,45 +8590,47 @@ M.funcs = {
       U	alias for lu
       O	alias for lo
 
-      					*printf-c*
-      c	The Number argument is converted to a byte, and the
+      c					*printf-c*
+      	The Number argument is converted to a byte, and the
       	resulting character is written.
 
-      					*printf-s*
-      s	The text of the String argument is used.  If a
+      s					*printf-s*
+      	The text of the String argument is used.  If a
       	precision is specified, no more bytes than the number
       	specified are used.
       	If the argument is not a String type, it is
       	automatically converted to text with the same format
       	as ":echo".
-      					*printf-S*
-      S	The text of the String argument is used.  If a
+
+      S					*printf-S*
+      	The text of the String argument is used.  If a
       	precision is specified, no more display cells than the
       	number specified are used.
 
-      					*printf-f* *E807*
-      f F	The Float argument is converted into a string of the
+      f F					*printf-f* *E807*
+      	The Float argument is converted into a string of the
       	form 123.456.  The precision specifies the number of
       	digits after the decimal point.  When the precision is
       	zero the decimal point is omitted.  When the precision
       	is not specified 6 is used.  A really big number
       	(out of range or dividing by zero) results in "inf"
-      	 or "-inf" with %f (INF or -INF with %F).
-      	 "0.0 / 0.0" results in "nan" with %f (NAN with %F).
+      	or "-inf" with %f (INF or -INF with %F).
+      	"0.0 / 0.0" results in "nan" with %f (NAN with %F).
       	Example: >vim
       		echo printf("%.2f", 12.115)
-      <		12.12
+      		" 12.12
+      <
       	Note that roundoff depends on the system libraries.
       	Use |round()| when in doubt.
 
-      					*printf-e* *printf-E*
-      e E	The Float argument is converted into a string of the
+      e E					*printf-e* *printf-E*
+      	The Float argument is converted into a string of the
       	form 1.234e+03 or 1.234E+03 when using 'E'.  The
       	precision specifies the number of digits after the
       	decimal point, like with 'f'.
 
-      					*printf-g* *printf-G*
-      g G	The Float argument is converted like with 'f' if the
+      g G					*printf-g* *printf-G*
+      	The Float argument is converted like with 'f' if the
       	value is between 0.001 (inclusive) and 10000000.0
       	(exclusive).  Otherwise 'e' is used for 'g' and 'E'
       	for 'G'.  When no precision is specified superfluous
@@ -8579,8 +8638,8 @@ M.funcs = {
       	immediately after the decimal point.  Thus 10000000.0
       	results in 1.0e7.
 
-      					*printf-%*
-      %	A '%' is written.  No argument is converted.  The
+      %					*printf-%*
+      	A '%' is written.  No argument is converted.  The
       	complete conversion specification is "%%".
 
       When a Number argument is expected a String argument is also
@@ -8843,6 +8902,8 @@ M.funcs = {
       If the popup menu (see |ins-completion-menu|) is not visible,
       returns an empty |Dictionary|, otherwise, returns a
       |Dictionary| with the following keys:
+
+      	Key		Description ~
       	height		nr of items visible
       	width		screen cells
       	row		top screen row (0 first row)
@@ -8953,6 +9014,7 @@ M.funcs = {
       - If {stride} is specified: [{expr}, {expr} + {stride}, ...,
         {max}] (increasing {expr} with {stride} each time, not
         producing a value past {max}).
+
       When the maximum is one before the start the result is an
       empty list.  When the maximum is more than one before the
       start this is an error.
@@ -9016,12 +9078,13 @@ M.funcs = {
 
       When {expr} is omitted all entries are included.
       When {expr} is given, it is evaluated to check what to do:
-      	If {expr} results in -1 then no further entries will
-      	be handled.
-      	If {expr} results in 0 then this entry will not be
-      	added to the list.
-      	If {expr} results in 1 then this entry will be added
-      	to the list.
+      - If {expr} results in -1 then no further entries will be
+        handled.
+      - If {expr} results in 0 then this entry will not be added to
+        the list.
+      - If {expr} results in 1 then this entry will be added to the
+        list.
+
       Each time {expr} is evaluated |v:val| is set to the entry name.
       When {expr} is a function the name is passed as the argument.
       For example, to get a list of files ending in ".txt": >vim
@@ -9058,6 +9121,7 @@ M.funcs = {
       - When the last line ends in a NL an extra empty list item is
         added.
       - No CR characters are removed.
+
       Otherwise:
       - CR characters that appear before a NL are removed.
       - Whether the last line ends in a NL or not does not matter.
@@ -9204,10 +9268,11 @@ M.funcs = {
     desc = [=[
       Return a Float that represents the time value of {time}.
       Unit of time is seconds.
-      Example:
+      Example: >vim
       	let start = reltime()
       	call MyFunction()
       	let seconds = reltimefloat(reltime(start))
+      <
       See the note of |reltimestr()| about overhead.
       Also see |profiling|.
       If there is an error an empty string is returned
@@ -9552,7 +9617,7 @@ M.funcs = {
       This function is mainly used for testing.
 
       Note: Always returns the current screen column, thus if used
-      in a command (e.g. ":echo screencol()") it will return the
+      in a command (e.g. `:echo screencol()`) it will return the
       column inside the command line, which is 1 when the command is
       executed.  To get the cursor position in the file use one of
       the following mappings: >vim
@@ -9574,10 +9639,13 @@ M.funcs = {
       {winid} at buffer line {lnum} and column {col} as a Dict.
       {col} is a one-based byte index.
       The Dict has these members:
+
+      	Key	Description ~
       	row	screen row
       	col	first screen column
       	endcol	last screen column
       	curscol	cursor screen column
+
       If the specified position is not visible, all values are zero.
       The "endcol" value differs from "col" when the character
       occupies more than one screen cell.  E.g. for a Tab "col" can
@@ -9642,6 +9710,8 @@ M.funcs = {
       To get the matched string, use |matchbufline()|.
 
       {flags} is a String, which can contain these character flags:
+
+      Flag	Meaning ~
       'b'	search Backward instead of forward
       'c'	accept a match at the Cursor position
       'e'	move to the End of the match
@@ -9651,6 +9721,7 @@ M.funcs = {
       'w'	Wrap around the end of the file
       'W'	don't Wrap around the end of the file
       'z'	start searching at the cursor column instead of Zero
+
       If neither 'w' or 'W' is given, the 'wrapscan' option applies.
 
       If the 's' flag is supplied, the ' mark is set, only if the
@@ -9767,8 +9838,8 @@ M.funcs = {
         exact_match	|Boolean|	1 if "current" is matched on
       				"pos", otherwise 0
         total		|Number|	total count of matches found
-        incomplete	|Number|	0: search was fully completed
-      				1: recomputing was timed out
+        incomplete	|Number|	0: search was fully completed,
+      				1: recomputing was timed out,
       				2: max count exceeded
 
       For {options} see further down.
@@ -9855,9 +9926,9 @@ M.funcs = {
       				and different with |@/|.
       				this works as same as the
       				below command is executed
-      				before calling this function >vim
-      				  let @/ = pattern
-      <				(default: |@/|)
+      				before calling this function:
+      				`let @/ = pattern`
+      				(default: |@/|)
         timeout	|Number|	0 or negative number is no
       				timeout. timeout milliseconds
       				for recomputing the result
@@ -9929,10 +10000,13 @@ M.funcs = {
 
       {flags} 'b', 'c', 'n', 's', 'w' and 'W' are used like with
       |search()|.  Additionally:
+
+      Flag	Meaning ~
       'r'	Repeat until no more matches found; will find the
       	outer pair.  Implies the 'W' flag.
       'm'	Return number of matches instead of line number with
       	the match; will be > 1 when 'r' is used.
+
       Note: it's nearly always a good idea to use the 'W' flag, to
       avoid wrapping around the end of the file.
 
@@ -10070,19 +10144,17 @@ M.funcs = {
 
       The optional argument {opts} is a Dict and supports the following items:
 
-        peer  : If |TRUE|, servers not started by |serverstart()|
-                will also be returned. (default: |FALSE|)
-                Not supported on Windows yet.
-
-        info  : If |TRUE|, return a list of Dicts with detailed info
-                instead of addresses. Implies `peer=true`. Each Dict
-                has the following items:
-                  addr          (string)  Server address.
-                  pid           (number)  PID of the Nvim process.
-                  own           (bool)    Whether this server belongs to
-                                          the current Nvim instance.
-                  active        (number)  |v:useractive| of the server.
-                (default: |FALSE|)
+      - `peer`: If |TRUE|, servers not started by |serverstart()| will
+        also be returned. (default: |FALSE|) Not supported on Windows
+        yet.
+      - `info`: If |TRUE|, return a list of Dicts with detailed info
+        instead of addresses. Implies `peer=true`. (default: |FALSE|)
+        Each Dict has the following items:
+        - `addr`: (string) Server address.
+        - `pid`: (number) PID of the Nvim process.
+        - `own`: (bool) Whether this server belongs to the current
+          Nvim instance.
+        - `active`: (number) |v:useractive| of the server.
 
       Example: >vim
       	echo serverlist()
@@ -10232,9 +10304,8 @@ M.funcs = {
       Only characters with value 0x80 and higher can be used.
 
       {width} must be either 1 or 2, indicating the character width
-      in screen cells. *E1112*
-      An error is given if the argument is invalid, also when a
-      range overlaps with another. *E1113*
+      in screen cells. *E1112* An error is given if the argument is
+      invalid, also when a range overlaps with another. *E1113*
 
       If the new value causes 'fillchars' or 'listchars' to become
       invalid it is rejected and an error is given.
@@ -10510,11 +10581,11 @@ M.funcs = {
       	.	the cursor
       	'x	mark x
 
-      {list} must be a |List| with four or five numbers:
+      {list} must be a |List| with four or five numbers: >
           [bufnum, lnum, col, off]
           [bufnum, lnum, col, off, curswant]
-
-      "bufnum" is the buffer number.	Zero can be used for the
+      <
+      "bufnum" is the buffer number.  Zero can be used for the
       current buffer.  When setting an uppercase mark "bufnum" is
       used for the mark position.  For other marks it specifies the
       buffer to set the mark in.  You can use the |bufnr()| function
@@ -10583,25 +10654,25 @@ M.funcs = {
       {list} are ignored.  Each dictionary item can contain the
       following entries:
 
-          bufnr	buffer number; must be the number of a valid
+      Key		Description ~
+      bufnr		buffer number; must be the number of a valid
       		buffer
-          filename	name of a file; only used when "bufnr" is not
+      filename	name of a file; only used when "bufnr" is not
       		present or it is invalid.
-          module	name of a module; if given it will be used in
+      module		name of a module; if given it will be used in
       		quickfix error window instead of the filename.
-          lnum	line number in the file
-          end_lnum	end of lines, if the item spans multiple lines
-          pattern	search pattern used to locate the error
-          col		column number
-          vcol	when non-zero: "col" is visual column
+      lnum		line number in the file
+      end_lnum	end of lines, if the item spans multiple lines
+      pattern		search pattern used to locate the error
+      col		column number
+      vcol		when non-zero: "col" is visual column;
       		when zero: "col" is byte index
-          end_col	end column, if the item spans multiple columns
-          nr		error number
-          text	description of the error
-          type	single-character error type, 'E', 'W', etc.
-          valid	recognized error message
-          user_data
-      		custom data associated with the item, can be
+      end_col		end column, if the item spans multiple columns
+      nr		error number
+      text		description of the error
+      type		single-character error type, 'E', 'W', etc.
+      valid		recognized error message
+      user_data	custom data associated with the item, can be
       		any type.
 
       The "col", "vcol", "nr", "type" and "text" entries are
@@ -10620,24 +10691,20 @@ M.funcs = {
       |getqflist()| returns.
 
       {action} values:		*setqflist-action* *E927*
-      'a'	The items from {list} are added to the existing
-      	quickfix list.  If there is no existing list, then a
-      	new list is created.
-
-      'r'	The items from the current quickfix list are replaced
-      	with the items from {list}.  This can also be used to
-      	clear the list: >vim
-      		call setqflist([], 'r')
+      - 'a': The items from {list} are added to the existing
+        quickfix list.  If there is no existing list, then a new
+        list is created.
+      - 'r': The items from the current quickfix list are replaced
+        with the items from {list}.  This can also be used to clear
+        the list: >vim
+          call setqflist([], 'r')
       <
-
-      Action	Meaning ~
-      'u'	Like 'r', but tries to preserve the current selection
-      	in the quickfix list.  The entry nearest to the
-      	previously selected one becomes the current entry.
-      	Proximity is determined by comparing the file, then
-      	the line number and then the column number.
-      'f'	All the quickfix lists in the quickfix stack are
-      	freed.
+      - 'u': Like 'r', but tries to preserve the current selection
+        in the quickfix list.  The entry nearest to the previously
+        selected one becomes the current entry.  Proximity is
+        determined by comparing the file, then the line number and
+        then the column number.
+      - 'f': All the quickfix lists in the quickfix stack are freed.
 
       If {action} is not present or is set to ' ', then a new list
       is created.  The new quickfix list is added after the current
@@ -10646,32 +10713,35 @@ M.funcs = {
       set "nr" in {what} to "$".
 
       The following items can be specified in dictionary {what}:
-          context	quickfix list context.  See |quickfix-context|
-          efm		errorformat to use when parsing text from
+
+      Key		Description ~
+      context		quickfix list context.  See |quickfix-context|
+      efm		errorformat to use when parsing text from
       		"lines".  If this is not present, then the
       		'errorformat' option value is used.
       		See |quickfix-parse|
-          id		quickfix list identifier |quickfix-ID|
-          idx		index of the current entry in the quickfix
+      id		quickfix list identifier |quickfix-ID|
+      idx		index of the current entry in the quickfix
       		list specified by "id" or "nr".  If set to
       		'$', then the last entry in the list is set as
       		the current entry.  See |quickfix-index|
-          items	list of quickfix entries.  Same as the {list}
+      items		list of quickfix entries.  Same as the {list}
       		argument.
-          lines	use 'errorformat' to parse a list of lines and
+      lines		use 'errorformat' to parse a list of lines and
       		add the resulting entries to the quickfix list
       		{nr} or {id}.  Only a |List| value is supported.
       		See |quickfix-parse|
-          nr		list number in the quickfix stack; zero
+      nr		list number in the quickfix stack; zero
       		means the current quickfix list and "$" means
       		the last quickfix list.
-          quickfixtextfunc
-      		function to get the text to display in the
-      		quickfix window.  The value can be the name of
-      		a function or a funcref or a lambda.  Refer to
-      		|quickfix-window-function| for an explanation
-      		of how to write the function and an example.
-          title	quickfix list title text.  See |quickfix-title|
+      quickfixtextfunc	function to get the text to display in
+      		the quickfix window.  The value can be the
+      		name of a function or a funcref or a lambda.
+      		Refer to |quickfix-window-function| for an
+      		explanation of how to write the function and
+      		an example.
+      title		quickfix list title text.  See |quickfix-title|
+
       Unsupported keys in {what} are ignored.
       If the "nr" item is not present, then the current quickfix
       list is modified.  When creating a new quickfix list, "nr" can
@@ -10715,9 +10785,12 @@ M.funcs = {
       then the value is appended.
 
       {options} can also contain a register type specification:
-          "c" or "v"	      |charwise| mode
-          "l" or "V"	      |linewise| mode
-          "b" or "<CTRL-V>" |blockwise-visual| mode
+
+          Type		Meaning ~
+          "c" or "v"		|charwise| mode
+          "l" or "V"		|linewise| mode
+          "b" or "<CTRL-V>"	|blockwise-visual| mode
+
       If a number immediately follows "b" or "<CTRL-V>" then this is
       used as the width of the selection - if it is not specified
       then the width of the block is set to the number of characters
@@ -10733,8 +10806,8 @@ M.funcs = {
 
       					*E883*
       Note: you may not use |List| containing more than one item to
-            set search and expression registers.  Lists containing
-            no items act like empty strings.
+      set search and expression registers.  Lists containing no
+      items act like empty strings.
 
       Examples: >vim
       	call setreg(v:register, @*)
@@ -10770,8 +10843,7 @@ M.funcs = {
     base = 3,
     desc = [=[
       Set tab-local variable {varname} to {val} in tabpage {tabnr}.
-      |t:var|
-      The {varname} argument is a string.
+      |t:var| The {varname} argument is a string.
       Note that the variable name without "t:" must be used.
       Tabs are numbered starting with one.
       This function is not available in the |sandbox|.
@@ -10841,10 +10913,10 @@ M.funcs = {
       Returns zero for success, -1 for failure.
 
       Examples (for more examples see |tagstack-examples|):
-          Empty the tag stack of window 3: >vim
+      - Empty the tag stack of window 3: >vim
       	call settagstack(3, {'items' : []})
-
-      <    Save and restore the tag stack: >vim
+      <
+      - Save and restore the tag stack: >vim
       	let stack = gettagstack(1003)
       	" do something else
       	call settagstack(1003, stack)
@@ -11090,10 +11162,13 @@ M.funcs = {
       list of signs placed in that buffer is returned.  For the use
       of {buf}, see |bufname()|.  The optional {dict} can contain
       the following entries:
+
+         Key		Description ~
          group	select only signs in this group
          id		select sign with this identifier
          lnum		select signs placed in this line.  For the use
       		of {lnum}, see |line()|.
+
       If {group} is "*", then signs in all the groups including the
       global group are returned.  If {group} is not supplied or is
       an empty string, then only signs in the global group are
@@ -11111,11 +11186,13 @@ M.funcs = {
       		entries
 
       The dictionary for each sign contains the following entries:
-      	group	 sign group.  Set to '' for the global group.
-      	id	 identifier of the sign
-      	lnum	 line number where the sign is placed
-      	name	 name of the defined sign
-      	priority sign priority
+
+      Key		Description ~
+      group		sign group.  Set to '' for the global group.
+      id		identifier of the sign
+      lnum		line number where the sign is placed
+      name		name of the defined sign
+      priority	sign priority
 
       The returned signs in a buffer are ordered by their line
       number and priority.
@@ -11250,12 +11327,14 @@ M.funcs = {
       |sign_place()| function.  The {list} argument specifies the
       List of signs to place.  Each list item is a dict with the
       following sign attributes:
+
+          Key		Description ~
           buffer	Buffer name or number.  For the accepted
       		values, see |bufname()|.
           group	Sign group.  {group} functions as a namespace
       		for {id}, thus two groups can use the same
       		IDs.  If not specified or set to an empty
-      		string, then the global group is used.   See
+      		string, then the global group is used.  See
       		|sign-group| for more information.
           id		Sign identifier.  If not specified or zero,
       		then a new unique identifier is allocated.
@@ -11365,8 +11444,11 @@ M.funcs = {
       The signs in {group} are selected based on the entries in
       {dict}.  The following optional entries in {dict} are
       supported:
+
+      	Key	Description ~
       	buffer	buffer name or number.  See |bufname()|.
       	id	sign identifier
+
       If {dict} is not supplied, then all the signs in {group} are
       removed.
 
@@ -11686,10 +11768,11 @@ M.funcs = {
       The return value is a list with two items:
       - The badly spelled word or an empty string.
       - The type of the spelling error:
-      	"bad"		spelling mistake
-      	"rare"		rare word
-      	"local"		word only valid in another region
-      	"caps"		word should start with Capital
+        - "bad": spelling mistake
+        - "rare": rare word
+        - "local": word only valid in another region
+        - "caps": word should start with Capital
+
       Example: >vim
       	echo spellbadword("the quik brown fox")
       	" ['quik', 'bad']
@@ -11745,11 +11828,11 @@ M.funcs = {
       becomes an item.
       Otherwise the string is split where {pattern} matches,
       removing the matched characters.  'ignorecase' is not used
-      here, add \c to ignore case. |/\c|
-      When the first or last item is empty it is omitted, unless the
-      {keepempty} argument is given and it's non-zero.
-      Other empty items are kept when {pattern} matches at least one
-      character or when {keepempty} is non-zero.
+      here, add \c to ignore case. |/\c| When the first or last item
+      is empty it is omitted, unless the {keepempty} argument is
+      given and it's non-zero.  Other empty items are kept when
+      {pattern} matches at least one character or when {keepempty}
+      is non-zero.
       Example: >vim
       	let words = split(getline('.'), '\W\+')
       <To split a string in individual characters: >vim
@@ -11782,9 +11865,10 @@ M.funcs = {
       {expr} is not a |Float| or a |Number|.
       Examples: >vim
       	echo sqrt(100)
-      <	10.0 >vim
+      	" 10.0
       	echo sqrt(-4.01)
-      <	str2float("nan")
+      	" str2float("nan")
+      <
       NaN may be different, it depends on system libraries.
 
     ]=],
@@ -11826,11 +11910,12 @@ M.funcs = {
       work that may not always be safe.  Roughly this works like:
       - callback uses state() to check if work is safe to do.
         Yes: then do it right away.
-        No:  add to work queue and add a |SafeState| autocommand.
+        No: add to work queue and add a |SafeState| autocommand.
       - When SafeState is triggered and executes your autocommand,
         check with |state()| if the work can be done now, and if yes
         remove it from the queue and execute.
         Remove the autocommand if the queue is now empty.
+
       Also see |mode()|.
 
       When {what} is given only characters in this string will be
@@ -11841,16 +11926,17 @@ M.funcs = {
       These characters indicate the state, generally indicating that
       something is busy:
 
-          Char	Meaning ~
-          m	halfway a mapping, :normal command, |feedkeys()| or
-      	stuffed command
-          o	operator pending, e.g. after |d|
-          a	Insert mode autocomplete active
-          x	executing an autocommand
-          S	not triggering SafeState, e.g. after |f| or a count
-          c	callback invoked, including timer (repeats for
-      	recursiveness up to "ccc")
-          s	screen has scrolled for messages
+      	Char	Meaning ~
+      	m	halfway a mapping, :normal command,
+      		|feedkeys()| or stuffed command
+      	o	operator pending, e.g. after |d|
+      	a	Insert mode autocomplete active
+      	x	executing an autocommand
+      	S	not triggering SafeState, e.g. after |f| or
+      		a count
+      	c	callback invoked, including timer (repeats for
+      		recursiveness up to "ccc")
+      	s	screen has scrolled for messages
     ]=],
     fast = true,
     name = 'state',
@@ -11869,13 +11955,16 @@ M.funcs = {
       to communicate over RPC.
 
       {opts} is a dictionary with these keys:
-        |on_stdin| : callback invoked when stdin is written to.
-        on_print : callback invoked when Nvim needs to print a
-      	     message, with the message (whose type is string)
-      	     as sole argument.
-        stdin_buffered : read stdin in |channel-buffered| mode.
-        rpc      : If set, |msgpack-rpc| will be used to communicate
-      	     over stdio
+
+      Key		Description ~
+      |on_stdin|	callback invoked when stdin is written to.
+      on_print	callback invoked when Nvim needs to print a
+      		message, with the message (whose type is
+      		string) as sole argument.
+      stdin_buffered	read stdin in |channel-buffered| mode.
+      rpc		If set, |msgpack-rpc| will be used to
+      		communicate over stdio
+
       Returns:
         - |channel-id| on success (value is always 1)
         - 0 on invalid arguments
@@ -11893,19 +11982,21 @@ M.funcs = {
       which you can configure via |$NVIM_APPNAME| or the `$XDG_…`
       environment variables.
 
-      {what}       Type    Description ~
-      cache        String  Cache directory: arbitrary temporary
-                           storage for plugins, etc.
-      config       String  User configuration directory. |init.vim|
-                           is stored here.
-      config_dirs  List    Other configuration directories.
-      data         String  User data directory.
-      data_dirs    List    Other data directories.
-      log          String  Logs directory (for use by plugins too).
-      run          String  Run directory: temporary, local storage
-      		     for sockets, named pipes, etc.
-      state        String  Session state: storage for backupdir,
-      		     file drafts, |shada|, swap, undo, 'viewdir'.
+      {what}		Type	Description ~
+      cache		String	Cache directory: arbitrary temporary
+      			storage for plugins, etc.
+      config		String	User configuration directory. |init.vim|
+      			is stored here.
+      config_dirs	List	Other configuration directories.
+      data		String	User data directory.
+      data_dirs	List	Other data directories.
+      log		String	Logs directory (for use by plugins
+      			too).
+      run		String	Run directory: temporary, local
+      			storage for sockets, named pipes, etc.
+      state		String	Session state: storage for backupdir,
+      			file drafts, |shada|, swap, undo,
+      			'viewdir'.
 
       Example: >vim
       	echo stdpath("config")
@@ -12568,7 +12659,9 @@ M.funcs = {
     desc = [=[
       Returns information about the swapfile {fname} as a
       dictionary.  The available fields are:
-      	version Vim version
+
+      	Key	Description ~
+      	version	Vim version
       	user	user name
       	host	host name
       	fname	original file name
@@ -12577,11 +12670,12 @@ M.funcs = {
       	mtime	last modification time in seconds
       	inode	Optional: INODE number of the file
       	dirty	1 if file was modified, 0 if not
+
       In case of failure an "error" item is added with the reason:
-      	Cannot open file: file not found or in accessible
-      	Cannot read file: cannot read first block
-      	Not a swap file: does not contain correct block ID
-      	Magic number mismatch: Info in first block is invalid
+      - Cannot open file: file not found or in accessible
+      - Cannot read file: cannot read first block
+      - Not a swap file: does not contain correct block ID
+      - Magic number mismatch: Info in first block is invalid
 
     ]=],
     name = 'swapinfo',
@@ -12648,7 +12742,8 @@ M.funcs = {
       used, the attributes for the currently active highlighting are
       used (GUI or cterm).
       Use |synIDtrans()| to follow linked highlight groups.
-      {what}		result
+
+      {what}		result ~
       "name"		the name of the syntax item
       "fg"		foreground color (GUI: color name used to set
       		the color, cterm: color number as a string,
@@ -12674,8 +12769,8 @@ M.funcs = {
       "strikethrough"	"1" if struckthrough
       "altfont"	"1" if alternative font
       "nocombine"	"1" if nocombine
-      "dim"	"1" if half-bright/dimmed
-      "blink"	"1" if blinking
+      "dim"		"1" if half-bright/dimmed
+      "blink"		"1" if blinking
       "conceal"	"1" if concealed
       "overline"	"1" if overlined
 
@@ -12701,7 +12796,7 @@ M.funcs = {
       Returns the translated syntax ID of {synID}, following
       highlight links.  This is the syntax group ID of what is
       being used to highlight the character.  Highlight links given with
-      ":highlight link" are followed.
+      `:highlight link` are followed.
 
       Returns zero on error.
 
@@ -12733,12 +12828,12 @@ M.funcs = {
          and replaced by the character "X", then:
 
       	call			returns ~
-      	synconcealed(lnum, 1)   [0, '', 0]
-      	synconcealed(lnum, 2)   [1, 'X', 1]
-      	synconcealed(lnum, 3)   [1, 'X', 1]
-      	synconcealed(lnum, 4)   [1, 'X', 2]
-      	synconcealed(lnum, 5)   [1, 'X', 2]
-      	synconcealed(lnum, 6)   [0, '', 0]
+      	synconcealed(lnum, 1)	[0, '', 0]
+      	synconcealed(lnum, 2)	[1, 'X', 1]
+      	synconcealed(lnum, 3)	[1, 'X', 1]
+      	synconcealed(lnum, 4)	[1, 'X', 2]
+      	synconcealed(lnum, 5)	[1, 'X', 2]
+      	synconcealed(lnum, 6)	[0, '', 0]
 
       Note: Doesn't consider |matchadd()| highlighting items,
       since syntax and matching highlighting are two different
@@ -12900,9 +12995,12 @@ M.funcs = {
       Returns the current |tabpage-number|.
 
       The optional argument {arg} supports the following values:
+
+        Value	Meaning ~
         $	the last |tabpage-number| (the tabpage count).
         #	the last-accessed |tabpage-number| (where |g<Tab>|
-      		goes to), or 0 if there is no previous tabpage.
+      	goes to), or 0 if there is no previous tabpage.
+
       The number can be used with the |:tab| command.
 
       Returns zero on error.
@@ -12963,6 +13061,8 @@ M.funcs = {
 
       Each list item is a dictionary with at least the following
       entries:
+
+      	Key		Description ~
       	name		Name of the tag.
       	filename	Name of the file where the tag is
       			defined.  It is either relative to the
@@ -12976,6 +13076,7 @@ M.funcs = {
       			Universal/Exuberant ctags or hdrtag.
       	static		A file specific tag.  Refer to
       			|static-tag| for more information.
+
       More entries may be present, depending on the content of the
       tags file: access, implementation, inherits and signature.
       Refer to the ctags documentation for information about these
@@ -13103,11 +13204,13 @@ M.funcs = {
 
       For each timer the information is stored in a |Dictionary| with
       these items:
-          "id"	    the timer ID
-          "time"	    time the timer was started with
-          "repeat"	    number of times the timer will still fire;
-      		    -1 means forever
-          "callback"	    the callback
+
+      Key		Description ~
+      "id"		the timer ID
+      "time"		time the timer was started with
+      "repeat"	number of times the timer will still fire;
+      		-1 means forever
+      "callback"	the callback
 
     ]=],
     name = 'timer_info',
@@ -13154,6 +13257,8 @@ M.funcs = {
       waiting for input.
 
       {options} is a dictionary.  Supported entries:
+
+         Key		Description ~
          "repeat"	Number of times to repeat the callback.
       		-1 means forever.  Default is 1.
       		If the timer causes an error three times in a
@@ -13271,9 +13376,12 @@ M.funcs = {
 
       The optional {dir} argument specifies where to remove the
       characters:
+
+      	Value	Meaning ~
       	0	remove from the beginning and end of {text}
       	1	remove only at the beginning of {text}
       	2	remove only at the end of {text}
+
       When omitted both ends are trimmed.
 
       This function deals with multibyte characters properly.
@@ -13328,15 +13436,18 @@ M.funcs = {
       Returns the type of {expr} as a Number.
       Instead of using the number directly, it is better to use the
       v:t_ variable that has the value:
-      	Number:	    0  |v:t_number|
-      	String:	    1  |v:t_string|
-      	Funcref:    2  |v:t_func|
-      	List:	    3  |v:t_list|
-      	Dictionary: 4  |v:t_dict|
-      	Float:	    5  |v:t_float|
-      	Boolean:    6  |v:t_bool| (|v:false| and |v:true|)
-      	Null:	    7  (|v:null|)
-      	Blob:	   10  |v:t_blob|
+
+      	Type		Value	Variable ~
+      	Number		0	|v:t_number|
+      	String		1	|v:t_string|
+      	Funcref		2	|v:t_func|
+      	List		3	|v:t_list|
+      	Dictionary	4	|v:t_dict|
+      	Float		5	|v:t_float|
+      	Boolean		6	|v:t_bool| (|v:false| and |v:true|)
+      	Null		7	(|v:null|)
+      	Blob		10	|v:t_blob|
+
       For backward compatibility, this method can be used: >vim
       	if type(myvar) == type(0) | endif
       	if type(myvar) == type("") | endif
@@ -13387,6 +13498,8 @@ M.funcs = {
       Return the current state of the undo tree for the current
       buffer, or for a specific buffer if {buf} is given.  The
       result is a dictionary with the following items:
+
+        Key		Description ~
         "entries"	A list of dictionaries with information about
       		undo blocks.
         "save_cur"	Number of the current position in the undo
@@ -13407,35 +13520,30 @@ M.funcs = {
       The first item in the "entries" list is the oldest undo item.
       Each List item is a |Dictionary| with these items:
 
-        Key		Description ~
-        "alt"		Alternate entry.  This is again a List of undo
-      		blocks.  Each item may again have an "alt"
-      		item.
-        "chan"	RPC client channel, if "source" is "rpc" and there
-      		was only one client.  |nvim_get_chan_info()|
-      		Not stored in the undofile.
-        "curhead"	Only appears in the item that is the last one
-      		that was undone.  This marks the current
-      		position in the undo tree, the block that will
-      		be used by a redo command.  When nothing was
-      		undone after the last change this item will
-      		not appear anywhere.
-        "newhead"	Only appears in the item that is the last one
-      		that was added.  This marks the last change
-      		and where further changes will be added.
-        "save"	Only appears on the last block before a file
-      		write.  The number is the write count.  The
-      		first write has number 1, the last one the
-      		"save_last" mentioned above.
-        "seq"		Undo sequence number.  Same as what appears in
-      		|:undolist|.
-        "source"	Cause of the change, if known:
-      		- "reload": Buffer was reloaded (|:checktime|,
-      		  'autoread', ":edit!").
-      		- "rpc": Non-UI |RPC| clients made all changes of
-      		  the block.
-        "time"	Timestamp when the change happened.  Use
-      		|strftime()| to convert to something readable.
+      - "alt": Alternate entry.  This is again a List of undo
+        blocks.  Each item may again have an "alt" item.
+      - "chan": RPC client channel, if "source" is "rpc" and there
+        was only one client.  |nvim_get_chan_info()|.  Not stored in
+        the undofile.
+      - "curhead": Only appears in the item that is the last one
+        that was undone.  This marks the current position in the
+        undo tree, the block that will be used by a redo command.
+        When nothing was undone after the last change this item will
+        not appear anywhere.
+      - "newhead": Only appears in the item that is the last one
+        that was added.  This marks the last change and where
+        further changes will be added.
+      - "save": Only appears on the last block before a file write.
+        The number is the write count.  The first write has number
+        1, the last one the "save_last" mentioned above.
+      - "seq": Undo sequence number.  Same as what appears in
+        |:undolist|.
+      - "source": Cause of the change, if known:
+        - "reload": Buffer was reloaded (|:checktime|, 'autoread',
+          ":edit!").
+        - "rpc": Non-UI |RPC| clients made all changes of the block.
+      - "time": Timestamp when the change happened.  Use |strftime()|
+        to convert to something readable.
     ]=],
     name = 'undotree',
     params = { { 'buf', 'integer|string' } },
@@ -13650,10 +13758,10 @@ M.funcs = {
       every {interval} milliseconds (default: 200).
 
       Returns a status integer:
-      	0 if the condition was satisfied before timeout
-      	-1 if the timeout was exceeded
-      	-2 if the function was interrupted (by |CTRL-C|)
-      	-3 if an error occurred
+      - 0 if the condition was satisfied before timeout
+      - -1 if the timeout was exceeded
+      - -2 if the function was interrupted (by |CTRL-C|)
+      - -3 if an error occurred
     ]=],
     name = 'wait',
     params = { { 'timeout', 'integer' }, { 'condition', 'any' }, { 'interval', 'number' } },
@@ -13766,14 +13874,14 @@ M.funcs = {
     desc = [=[
       Gets the type of the given window, or current window if {nr}
       is omitted:
-      - (empty)     Normal window
-      - "autocmd"   Internal "context-switch" window.
-      - "command"   Command-line window |cmdwin|
-      - "loclist"   |location-list-window|
-      - "popup"     Floating window |api-floatwin|
-      - "preview"   Preview window |preview-window|
-      - "quickfix"  |quickfix-window|
-      - "unknown"   Window {nr} not found
+      - (empty): Normal window
+      - "autocmd": Internal "context-switch" window.
+      - "command": Command-line window |cmdwin|
+      - "loclist": |location-list-window|
+      - "popup": Floating window |api-floatwin|
+      - "preview": Preview window |preview-window|
+      - "quickfix": |quickfix-window|
+      - "unknown": Window {nr} not found
 
       See also the 'buftype' option.
 
@@ -14050,6 +14158,8 @@ M.funcs = {
       window, unless it is the current window.
 
       The optional argument {arg} supports the following values:
+
+      	Value	Meaning ~
       	$	the number of the last window (the window
       		count).
       	#	the number of the last accessed window (where
@@ -14066,7 +14176,8 @@ M.funcs = {
       		current window (where |CTRL-W_h| goes to).
       	{N}l	the number of the Nth window right of the
       		current window (where |CTRL-W_l| goes to).
-      The number can be used with |CTRL-W_w| and ":wincmd w"
+
+      The number can be used with |CTRL-W_w| and `:wincmd w"
       |:wincmd|.
       When {arg} is invalid an error is given and zero is returned.
       Also see |tabpagewinnr()| and |win_getid()|.
@@ -14139,6 +14250,8 @@ M.funcs = {
       option to temporarily switch off folding, so that folds are
       not opened when moving around.  This may have side effects.
       The return value includes:
+
+      	Key		Description ~
       	lnum		cursor line number
       	col		cursor column (Note: the first column
       			zero, as opposed to what |getcurpos()|
@@ -14154,6 +14267,7 @@ M.funcs = {
       	leftcol		first column displayed; only used when
       			'wrap' is off
       	skipcol		columns skipped
+
       Note that no option values are saved.
     ]=],
     name = 'winsaveview',
@@ -14192,20 +14306,22 @@ M.funcs = {
       Returns a dictionary of byte/chars/word statistics for the
       current buffer.  This is the same info provided by |g_CTRL-G|.
       The return value includes:
+
+      	Key		Description ~
       	bytes		Number of bytes in the buffer
       	chars		Number of chars in the buffer
       	words		Number of words in the buffer
-      	cursor_bytes    Number of bytes before cursor position
+      	cursor_bytes	Number of bytes before cursor position
       			(not in Visual mode)
-      	cursor_chars    Number of chars before cursor position
+      	cursor_chars	Number of chars before cursor position
       			(not in Visual mode)
-      	cursor_words    Number of words before cursor position
+      	cursor_words	Number of words before cursor position
       			(not in Visual mode)
-      	visual_bytes    Number of bytes visually selected
+      	visual_bytes	Number of bytes visually selected
       			(only in Visual mode)
-      	visual_chars    Number of chars visually selected
+      	visual_chars	Number of chars visually selected
       			(only in Visual mode)
-      	visual_words    Number of words visually selected
+      	visual_words	Number of words visually selected
       			(only in Visual mode)
     ]=],
     name = 'wordcount',
@@ -14231,27 +14347,26 @@ M.funcs = {
 
       {flags} must be a String.  These characters are recognized:
 
-      'b'  Binary mode is used: There will not be a NL after the
-           last list item.  An empty item at the end does cause the
-           last line in the file to end in a NL.
-
-      'a'  Append mode is used, lines are appended to the file: >vim
+      - 'b': Binary mode is used: There will not be a NL after the
+        last list item.  An empty item at the end does cause the
+        last line in the file to end in a NL.
+      - 'a': Append mode is used, lines are appended to the
+        file: >vim
       	call writefile(["foo"], "event.log", "a")
       	call writefile(["bar"], "event.log", "a")
       <
-      'D'  Delete the file when the current function ends.  This
-           works like: >vim
+      - 'D': Delete the file when the current function ends.  This
+        works like: >vim
       	defer delete({fname})
-      <     Fails when not in a function.  Also see |:defer|.
+      <
+        Fails when not in a function.  Also see |:defer|.
+      - 's': fsync() is called after writing the file.  This flushes
+        the file to disk, if possible.  This takes more time but
+        avoids losing the file if the system crashes.
+      - 'S': fsync() is not called, even when 'fsync' is set.
 
-      's'  fsync() is called after writing the file.  This flushes
-           the file to disk, if possible.  This takes more time but
-           avoids losing the file if the system crashes.
-
-      'S'  fsync() is not called, even when 'fsync' is set.
-
-           When {flags} does not contain "S" or "s" then fsync() is
-           called if the 'fsync' option is set.
+      When {flags} does not contain "S" or "s" then fsync() is
+      called if the 'fsync' option is set.
 
       An existing file is overwritten, if possible.
 

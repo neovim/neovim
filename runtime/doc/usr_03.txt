@@ -13,20 +13,9 @@ place.  Vim has a large number of commands to position the cursor.  This
 chapter shows you how to use the most important ones.  You can find a list of
 these commands below |Q_lr|.
 
-|03.1|	Word movement
-|03.2|	Moving to the start or end of a line
-|03.3|	Moving to a character
-|03.4|	Matching a parenthesis
-|03.5|	Moving to a specific line
-|03.6|	Telling where you are
-|03.7|	Scrolling around
-|03.8|	Simple searches
-|03.9|	Simple search patterns
-|03.10|	Using marks
-
-     Next chapter: |usr_04.txt|  Making small changes
- Previous chapter: |usr_02.txt|  The first steps in Vim
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_04.txt|  Making small changes
+- Previous chapter: |usr_02.txt|  The first steps in Vim
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *03.1*	Word movement
@@ -34,24 +23,25 @@ Table of contents: |usr_toc.txt|
 To move the cursor forward one word, use the "w" command.  Like most Vim
 commands, you can use a numeric prefix to move past multiple words.  For
 example, "3w" moves three words.  This figure shows how it works (starting at
-the position marked with "x"):
+the position marked with "x"): >
 
-	This is a line with example text ~
+	This is a line with example text
 	  x-->-->->----------------->
 	   w  w  w    3w
 
 Notice that "w" moves to the start of the next word if it already is at the
 start of a word.
-   The "b" command moves backward to the start of the previous word:
 
-	This is a line with example text ~
+The "b" command moves backward to the start of the previous word: >
+
+	This is a line with example text
 	<----<--<-<---------<--x
 	   b   b b    2b      b
 
 There is also the "e" command that moves to the next end of a word and "ge",
-which moves to the previous end of a word:
+which moves to the previous end of a word: >
 
-	This is a line with example text ~
+	This is a line with example text
 	   <----<----x---->------------>
 	   2ge   ge     e       2e
 
@@ -67,11 +57,11 @@ work: >
 	:set iskeyword&
 It is also possible to move by white-space separated WORDs.  This is not a
 word in the normal sense, that's why the uppercase is used.  The commands for
-moving by WORDs are also uppercase, as this figure shows:
+moving by WORDs are also uppercase, as this figure shows: >
 
 	       ge      b	  w				e
 	       <-     <-	 --->			       --->
-	This is-a line, with special/separated/words (and some more). ~
+	This is-a line, with special/separated/words (and some more).
 	   <----- <-----	 -------------------->	       ----->
 	     gE      B			 W			 E
 
@@ -86,22 +76,23 @@ an <End> key it will do the same thing.
 
 The "^" command moves to the first non-blank character of the line.  The "0"
 command (zero) moves to the very first character of the line, and the <Home>
-key does the same thing.  In a picture ("." indicates a space):
+key does the same thing.  In a picture ("." indicates a space): >
 
 		  ^
 	     <-----------x
-	.....This is a line with example text ~
+	.....This is a line with example text
 	<----------------x   x-------------->
 		0		   $
 
 (the "....." indicates blanks here)
 
-   The "$" command takes a count, like most movement commands.  But moving to
+The "$" command takes a count, like most movement commands.  But moving to
 the end of the line several times doesn't make sense.  Therefore it causes the
 editor to move to the end of another line.  For example, "1$" moves you to
 the end of the first line (the one you're on), "2$" to the end of the next
 line, and so on.
-   The "0" command doesn't take a count argument, because the "0" would be
+
+The "0" command doesn't take a count argument, because the "0" would be
 part of the count.  Unexpectedly, using a count with "^" doesn't have any
 effect.
 
@@ -111,33 +102,35 @@ effect.
 One of the most useful movement commands is the single-character search
 command.  The command "fx" searches forward in the line for the single
 character x.  Hint: "f" stands for "Find".
-   For example, you are at the beginning of the following line.  Suppose you
-want to go to the h of human.  Just execute the command "fh" and the cursor
-will be positioned over the h:
 
-	To err is human.  To really foul up you need a computer. ~
+For example, you are at the beginning of the following line.  Suppose you
+want to go to the h of human.  Just execute the command "fh" and the cursor
+will be positioned over the h: >
+
+	To err is human.  To really foul up you need a computer.
 	---------->--------------->
 	    fh		 fy
 
 This also shows that the command "fy" moves to the end of the word really.
-   You can specify a count; therefore, you can go to the "l" of "foul" with
-"3fl":
 
-	To err is human.  To really foul up you need a computer. ~
+You can specify a count; therefore, you can go to the "l" of "foul" with
+"3fl": >
+
+	To err is human.  To really foul up you need a computer.
 		  --------------------->
 			   3fl
 
-The "F" command searches to the left:
+The "F" command searches to the left: >
 
-	To err is human.  To really foul up you need a computer. ~
+	To err is human.  To really foul up you need a computer.
 		  <---------------------
 			    Fh
 
 The "tx" command works like the "fx" command, except it stops one character
 before the searched character.  Hint: "t" stands for "To".  The backward
-version of this command is "Tx".
+version of this command is "Tx". >
 
-	To err is human.  To really foul up you need a computer. ~
+	To err is human.  To really foul up you need a computer.
 		   <------------  ------------->
 			Th		tn
 
@@ -157,11 +150,11 @@ operations, not just searches.
 When writing a program you often end up with nested () constructs.  Then the
 "%" command is very handy: It moves to the matching paren.  If the cursor is
 on a "(" it will move to the matching ")".  If it's on a ")" it will move to
-the matching "(".
+the matching "(". >
 
 			    %
 			 <----->
-		if (a == (b * c) / d) ~
+		if (a == (b * c) / d)
 		   <---------------->
 			    %
 
@@ -170,9 +163,9 @@ This also works for [] and {} pairs.  (This can be defined with the
 
 When the cursor is not on a useful character, "%" will search forward to find
 one.  Thus if the cursor is at the start of the line of the previous example,
-"%" will search forward and find the first "(".  Then it moves to its match:
+"%" will search forward and find the first "(".  Then it moves to its match: >
 
-		if (a == (b * c) / d) ~
+		if (a == (b * c) / d)
 		---+---------------->
 			   %
 
@@ -182,9 +175,9 @@ Other ways to move around code can be found in |usr_29.txt|.
 *03.5*	Moving to a specific line
 
 If you are a C or C++ programmer, you are familiar with error messages such as
-the following:
+the following: >
 
-	prog.c:33: j   undeclared (first use in this function) ~
+	prog.c:33: j   undeclared (first use in this function)
 
 This tells you that you might want to fix something on line 33.  So how do you
 find line 33?  One way is to do "9999k" to go to the top of the file and "32j"
@@ -193,9 +186,10 @@ better way of doing things is to use the "G" command.  With a count, this
 command positions you at the given line number.  For example, "33G" puts you
 on line 33.  (For a better way of going through a compiler's error list, see
 |usr_30.txt|, for information on the :make command.)
-   With no argument, "G" positions you at the end of the file.  A quick way to
+
+With no argument, "G" positions you at the end of the file.  A quick way to
 go to the start of a file use "gg".  "1G" will do the same, but is a tiny bit
-more typing.
+more typing. >
 
 	    |	first line of a file   ^
 	    |	text text text text    |
@@ -214,7 +208,7 @@ end.
 
 The previous assumes that you want to move to a line in the file, no matter if
 it's currently visible or not.  What if you want to move to one of the lines
-you can see?  This figure shows the three commands you can use:
+you can see?  This figure shows the three commands you can use: >
 
 			+---------------------------+
 		H -->	| text sample text	    |
@@ -237,14 +231,15 @@ Hints: "H" stands for Home, "M" for Middle and "L" for Last.  Alternatively,
 To see where you are in a file, there are three ways:
 
 1.  Use the CTRL-G command.  You get a message like this (assuming the 'ruler'
-    option is off):
+    option is off): >
 
-	"usr_03.txt" line 233 of 650 --35%-- col 45-52 ~
-
+	"usr_03.txt" line 233 of 650 --35%-- col 45-52
+<
     This shows the name of the file you are editing, the line number where the
     cursor is, the total number of lines, the percentage of the way through
     the file and the column of the cursor.
-       Sometimes you will see a split column number.  For example, "col 2-9".
+
+    Sometimes you will see a split column number.  For example, "col 2-9".
     This indicates that the cursor is positioned on the second character, but
     because character one is a tab, occupying eight spaces worth of columns,
     the screen column is 9.
@@ -261,7 +256,8 @@ To see where you are in a file, there are three ways:
     Since 'number' is a boolean option, prepending "no" to its name has the
     effect of switching it off.  A boolean option has only these two values,
     it is either on or off.
-       Vim has many options.  Besides the boolean ones there are options with
+
+    Vim has many options.  Besides the boolean ones there are options with
     a numerical value and string options.  You will see examples of this where
     they are used.
 
@@ -281,8 +277,9 @@ through a viewing window at the text and moving this window up by half the
 height of the window.  Thus the window moves up over the text, which is
 backward in the file.  Don't worry if you have a little trouble remembering
 which end is up.  Most users have the same problem.
-   The CTRL-D command moves the viewing window down half a screen in the file,
-thus scrolls the text up half a screen.
+
+The CTRL-D command moves the viewing window down half a screen in the file,
+thus scrolls the text up half a screen. >
 
 				       +----------------+
 				       | some text	|
@@ -312,7 +309,7 @@ Forwards and B for Backwards.
 
 A common issue is that after moving down many lines with "j" your cursor is at
 the bottom of the screen.  You would like to see the context of the line with
-the cursor.  That's done with the "zz" command.
+the cursor.  That's done with the "zz" command. >
 
 	+------------------+		 +------------------+
 	| earlier text	   |		 | earlier text	    |
@@ -340,7 +337,8 @@ You will notice that when you type the "/" the cursor jumps to the last line
 of the Vim window, like with colon commands.  That is where you type the word.
 You can press the backspace key (backarrow or <BS>) to make corrections.  Use
 the <Left> and <Right> cursor keys when necessary.
-   Pressing <Enter> executes the command.
+
+Pressing <Enter> executes the command.
 
 	Note:
 	The characters `.*[]^%/\?~$` have special meanings.  If you want to use
@@ -391,7 +389,8 @@ you press <Up> (the cursor key), Vim puts "/three" on the command line.
 Pressing <Enter> at this point searches for three.  If you do not press
 <Enter>, but press <Up> instead, Vim changes the prompt to "/two".  Another
 press of <Up> moves you to "/one".
-   You can also use the <Down> cursor key to move through the history of
+
+You can also use the <Down> cursor key to move through the history of
 search commands in the other direction.
 
 If you know what a previously used pattern starts with, and you want to use it
@@ -407,10 +406,12 @@ SEARCHING FOR A WORD IN THE TEXT
 Suppose you see the word "TheLongFunctionName" in the text and you want to
 find the next occurrence of it.  You could type "/TheLongFunctionName", but
 that's a lot of typing.  And when you make a mistake Vim won't find it.
-   There is an easier way: Position the cursor on the word and use the "*"
+
+There is an easier way: Position the cursor on the word and use the "*"
 command.  Vim will grab the word under the cursor and use it as the search
 string.
-   The "#" command does the same in the other direction.  You can prepend a
+
+The "#" command does the same in the other direction.  You can prepend a
 count: "3*" searches for the third occurrence of the word under the cursor.
 
 
@@ -440,7 +441,8 @@ and press "n" to go along all the matches.
 
 Vim will highlight all matches. That is a very good way to see where the
 variable is used, without the need to type commands.
-   To switch this off: >
+
+To switch this off: >
 
 	:set nohlsearch
 
@@ -503,7 +505,8 @@ The Vim editor uses regular expressions to specify what to search for.
 Regular expressions are an extremely powerful and compact way to specify a
 search pattern.  Unfortunately, this power comes at a price, because regular
 expressions are a bit tricky to specify.
-   In this section we mention only a few essential ones.  More about search
+
+In this section we mention only a few essential ones.  More about search
 patterns and commands can be found in chapter 27 |usr_27.txt|.  You can find
 the full explanation here: |pattern|.
 
@@ -514,21 +517,22 @@ The ^ character matches the beginning of a line.  On an English-US keyboard
 you find it above the 6.  The pattern "include" matches the word include
 anywhere on the line.  But the pattern "^include" matches the word include
 only if it is at the beginning of a line.
-   The $ character matches the end of a line.  Therefore, "was$" matches the
+
+The $ character matches the end of a line.  Therefore, "was$" matches the
 word was only if it is at the end of a line.
 
-Let's mark the places where "/the" matches in this example line with "x"s:
+Let's mark the places where "/the" matches in this example line with "x"s: >
 
-	the solder holding one of the chips melted and the ~
+	the solder holding one of the chips melted and the
 	xxx			  xxx		       xxx
 
-Using "/the$" we find this match:
+Using "/the$" we find this match: >
 
-	the solder holding one of the chips melted and the ~
+	the solder holding one of the chips melted and the
 						       xxx
 
-And with "/^the" we find this one:
-	the solder holding one of the chips melted and the ~
+And with "/^the" we find this one: >
+	the solder holding one of the chips melted and the
 	xxx
 
 You can try searching with "/^the$"; it will only match a single line
@@ -540,9 +544,9 @@ MATCHING ANY SINGLE CHARACTER
 
 The . (dot) character matches any existing character.  For example, the
 pattern "c.m" matches a string whose first character is a c, whose second
-character is anything, and whose third character is m.  Example:
+character is anything, and whose third character is m.  Example: >
 
-	We use a computer that became the cummin winter. ~
+	We use a computer that became the cummin winter.
 		 xxx		 xxx	  xxx
 
 
@@ -550,9 +554,10 @@ MATCHING SPECIAL CHARACTERS
 
 If you really want to match a dot, you must avoid its special meaning by
 putting a backslash before it.
-   If you search for "ter.", you will find these matches:
 
-	We use a computer that became the cummin winter. ~
+If you search for "ter.", you will find these matches: >
+
+	We use a computer that became the cummin winter.
 		      xxxx			    xxxx
 
 Searching for "ter\." only finds the second match.
@@ -567,7 +572,8 @@ where you came from, use this command: >
 	``
 
 This ` is a backtick or open single-quote character.
-   If you use the same command a second time you will jump back again.  That's
+
+If you use the same command a second time you will jump back again.  That's
 because the "`" command is a jump itself, and the position from before this
 jump is remembered.
 
@@ -575,7 +581,8 @@ Generally, every time you do a command that can move the cursor further than
 within the same line, this is called a jump.  This includes the search
 commands "/" and "n" (it doesn't matter how far away the match is).  But not
 the character searches with "fx" and "tx" or the word movements "w" and "e".
-   Also, "j" and "k" are not considered to be a jump, even when you use a
+
+Also, "j" and "k" are not considered to be a jump, even when you use a
 count to make them move the cursor quite a long way away.
 
 The "``" command jumps back and forth, between two points.  The CTRL-O command
@@ -590,7 +597,7 @@ Consider this sequence of commands: >
 You first jump to line 33, then search for a line that starts with "The".
 Then with CTRL-O you jump back to line 33.  Another CTRL-O takes you back to
 where you started.  If you now use CTRL-I you jump to line 33 again.  And
-to the match for "The" with another CTRL-I.
+to the match for "The" with another CTRL-I. >
 
 
 	     |	example text   ^	     |
@@ -601,7 +608,7 @@ to the match for "The" with another CTRL-I.
        /^The |	example text   |  CTRL-O     | CTRL-I
 	     V	There you are  |	     V
 		example text
-
+<
 	Note:
 	CTRL-I is the same as <Tab>.
 
@@ -614,7 +621,8 @@ NAMED MARKS							*bookmark*
 Vim enables you to place your own marks in the text.  The command "ma" marks
 the place under the cursor as mark a.  You can place 26 marks (a through z) in
 your text.  You can't see them, it's just a position that Vim remembers.
-   To go to a mark, use the command `{mark}, where {mark} is the mark letter.
+
+To go to a mark, use the command `{mark}, where {mark} is the mark letter.
 Thus to move to the a mark:
 >
 	`a
@@ -626,7 +634,8 @@ command, which also moves you to the marked column.
 The marks can be very useful when working on two related parts in a file.
 Suppose you have some text near the start of the file you need to look at,
 while working on some text near the end of the file.
-   Move to the text at the start and place the s (start) mark there: >
+
+Move to the text at the start and place the s (start) mark there: >
 
 	ms
 
@@ -641,7 +650,8 @@ you use this to jump there: >
 
 Then you can use '' to jump back to where you were, or 'e to jump to the text
 you were working on at the end.
-   There is nothing special about using s for start and e for end, they are
+
+There is nothing special about using s for start and e for end, they are
 just easy to remember.
 
 You can use this command to get a list of marks: >
@@ -650,6 +660,7 @@ You can use this command to get a list of marks: >
 
 You will notice a few special marks.  These include:
 
+	Mark	Meaning ~
 	'	The cursor position before doing a jump
 	"	The cursor position when last editing the file
 	[	Start of the last change

@@ -180,8 +180,7 @@ level is found.
 
 If this proves difficult, the next best thing could be to cache all fold
 levels in a buffer-local variable (b:foldlevels) that is only updated on
-|b:changedtick|:
->lua
+|b:changedtick|: >lua
   vim.wo.foldexpr = function()
     if vim.b.lasttick == vim.b.changedtick then
       return vim.b.foldlevels[vim.v.lnum]
@@ -310,6 +309,7 @@ This does not work properly when:
   comments don't work.  For example with C: adding `/* {{{ */` inside a comment
   will truncate the existing comment.  Either put the marker before or after
   the comment, or add the marker manually.
+
 Generally it's not a good idea to let Vim create markers when you already have
 markers with a level number.
 
@@ -333,8 +333,7 @@ of paper, if you look at it from the side.
 
 
 CREATING AND DELETING FOLDS ~
-zf{motion}						*zf* *E350*
-{Visual}zf
+zf{motion}, {Visual}zf					*zf* *E350*
 		Operator to create a fold.
 		This only works when 'foldmethod' is "manual" or "marker".
 		The new fold will be closed for the "manual" method.
@@ -467,8 +466,8 @@ zi							*zi*
 
 
 MOVING OVER FOLDS ~
-							*[z*
-[z		Move to the start of the current open fold.  If already at the
+[z							*[z*
+		Move to the start of the current open fold.  If already at the
 		start, move to the start of the fold that contains it.  If
 		there is no containing fold, the command fails.
 		When a count is used, repeats the command [count] times.

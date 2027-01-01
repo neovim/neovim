@@ -110,7 +110,7 @@ Scrolling in Insert mode				*scroll-insert*
 
 If you are in insert mode and you want to see something that is just off the
 screen, you can use CTRL-X CTRL-E and CTRL-X CTRL-Y to scroll the screen.
-						|i_CTRL-X_CTRL-E|
+|i_CTRL-X_CTRL-E|
 
 To make this easier, you could use these mappings: >
 	:inoremap <C-E> <C-X><C-E>
@@ -160,11 +160,11 @@ If you want to find matches in multiple files use |:vimgrep|.
 
 							*count-bytes*
 If you want to count bytes, you can use this:
-
-	Visually select the characters (block is also possible)
-	Use "y" to yank the characters
-	Use the strlen() function: >
-		:echo strlen(@")
+- Visually select the characters (block is also possible)
+- Use "y" to yank the characters
+- Use the strlen() function: >
+	:echo strlen(@")
+<
 A line break is counted for one byte.
 
 ==============================================================================
@@ -176,6 +176,8 @@ example, to change the date mark in a file: >
    :map <F2> msHmtgg/Last [cC]hange:\s*/e+1<CR>"_D"=strftime("%Y %b %d")<CR>p'tzt`s
 
 Breaking up saving the position:
+
+	Command	Action ~
 	ms	store cursor position in the 's' mark
 	H	go to the first line in the window
 	mt	store this position in the 't' mark
@@ -193,12 +195,12 @@ For something more advanced see |winsaveview()| and |winrestview()|.
 Renaming files						*rename-files*
 
 Say I have a directory with the following files in them (directory picked at
-random :-):
+random :-): >
 
-buffer.c
-charset.c
-digraph.c
-...
+	buffer.c
+	charset.c
+	digraph.c
+	...
 
 and I want to rename `*.c` `*.bla`.  I'd do it like this: >
 

@@ -19,7 +19,8 @@ explanations are in chapter 27 |usr_27.txt|.
 			Search forward for the [count]'th occurrence of
 			{pattern} |exclusive|.
 
-/{pattern}/{offset}<CR>	Search forward for the [count]'th occurrence of
+/{pattern}/{offset}<CR>
+			Search forward for the [count]'th occurrence of
 			{pattern} and go |{offset}| lines up or down.
 			|linewise|.
 
@@ -28,7 +29,8 @@ explanations are in chapter 27 |usr_27.txt|.
 			latest used pattern |last-pattern| with latest used
 			|{offset}|.
 
-//{offset}<CR>		Search forward for the [count]'th occurrence of the
+//{offset}<CR>
+			Search forward for the [count]'th occurrence of the
 			latest used pattern |last-pattern| with new
 			|{offset}|.  If {offset} is empty no offset is used.
 
@@ -36,7 +38,8 @@ explanations are in chapter 27 |usr_27.txt|.
 			Search backward for the [count]'th previous
 			occurrence of {pattern} |exclusive|.
 
-?{pattern}?{offset}<CR>	Search backward for the [count]'th previous
+?{pattern}?{offset}<CR>
+			Search backward for the [count]'th previous
 			occurrence of {pattern} and go |{offset}| lines up or
 			down |linewise|.
 
@@ -45,7 +48,8 @@ explanations are in chapter 27 |usr_27.txt|.
 			latest used pattern |last-pattern| with latest used
 			|{offset}|.
 
-??{offset}<CR>		Search backward for the [count]'th occurrence of the
+??{offset}<CR>
+			Search backward for the [count]'th occurrence of the
 			latest used pattern |last-pattern| with new
 			|{offset}|.  If {offset} is empty no offset is used.
 
@@ -69,21 +73,22 @@ N							*N*
 				3. the non-blank word under the cursor
 				4. the first non-blank word after the cursor,
 				   in the current line
+
 			Only whole keywords are searched for, like with the
 			command "/\<keyword\>".  |exclusive|
 			'ignorecase' is used, 'smartcase' is not.
-							*v_star-default*
-{Visual}*		In Visual mode, search forward for the current selection.
-			|default-mappings|
+{Visual}*						*v_star-default*
+			In Visual mode, search forward for the current
+			selection.  |default-mappings|
 
 #							*#*
 			Same as "*", but search backward.  The pound sign
 			(character 163) also works.  If the "#" key works as
 			backspace, try using "stty erase <BS>" before starting
 			Vim (<BS> is CTRL-H or a real backspace).
-							*v_#-default*
-{Visual}#		In Visual mode, search backward for the current selection.
-			|default-mappings|
+{Visual}#						*v_#-default*
+			In Visual mode, search backward for the current
+			selection.  |default-mappings|
 
 g*							*gstar*
 			Like "*", but don't put "\<" and "\>" around the word.
@@ -186,6 +191,8 @@ additional offset may be given.  There are two types of offsets: line offsets
 and character offsets.
 
 The offset gives the cursor position relative to the found match:
+
+    Offset	Cursor position ~
     [num]	[num] lines downwards, in column 1
     +[num]	[num] lines downwards, in column 1
     -[num]	[num] lines upwards, in column 1
@@ -195,7 +202,7 @@ The offset gives the cursor position relative to the found match:
     s[-num]	[num] characters to the left of the start of the match
     b[+num]	[num] identical to s[+num] above (mnemonic: begin)
     b[-num]	[num] identical to s[-num] above (mnemonic: begin)
-    ;{pattern}  perform another search, see |//;|
+    ;{pattern}	perform another search, see |//;|
 
 If a '-' or '+' is given but [num] is omitted, a count of one will be used.
 When including an offset with 'e', the search becomes inclusive (the
@@ -263,8 +270,9 @@ everywhere.  The pattern is really cleared, like when starting Vim.
 The search usually skips matches that don't move the cursor.  Whether the next
 match is found at the next character or after the skipped match depends on the
 'c' flag in 'cpoptions'.  See |cpo-c|.
-	   with 'c' flag:   "/..." advances 1 to 3 characters
-	without 'c' flag:   "/..." advances 1 character
+- with 'c' flag: "/..." advances 1 to 3 characters
+- without 'c' flag: "/..." advances 1 character
+
 The unpredictability with the 'c' flag is caused by starting the search in the
 first column, skipping matches until one is found past the cursor position.
 
@@ -309,6 +317,7 @@ order, the first one that is found is used:
 - The first keyword to the right of the cursor, in the same line.
 - The WORD currently under the cursor.
 - The first WORD to the right of the cursor, in the same line.
+
 The keyword may only contain letters and characters in 'iskeyword'.
 The WORD may contain any non-blanks (<Tab>s and/or <Space>s).
 Note that if you type with ten fingers, the characters are easy to remember:
@@ -334,53 +343,54 @@ For starters, read chapter 27 of the user manual |usr_27.txt|.
 						*/bar* */\bar* */pattern*
 1. A pattern is one or more branches, separated by "\|".  It matches anything
    that matches one of the branches.  Example: "foo\|beep" matches "foo" and
-   matches "beep".  If more than one branch matches, the first one is used.
+   matches "beep".  If more than one branch matches, the first one is used. >
 
-   pattern ::=	    branch
+	pattern ::= branch
 		or  branch \| branch
 		or  branch \| branch \| branch
 		etc.
-
+<
 						*/branch* */\&*
 2. A branch is one or more concats, separated by "\&".  It matches the last
    concat, but only if all the preceding concats also match at the same
    position.  Examples: >
 	"foobeep\&..." matches "foo" in "foobeep".
 	".*Peter\&.*Bob" matches in a line containing both "Peter" and "Bob"
-<
-   branch ::=	    concat
+
+	branch  ::= concat
 		or  concat \& concat
 		or  concat \& concat \& concat
 		etc.
-
+<
 						*/concat*
 3. A concat is one or more pieces, concatenated.  It matches a match for the
    first piece, followed by a match for the second piece, etc.  Example:
-   "f[0-9]b", first matches "f", then a digit and then "b".
+   "f[0-9]b", first matches "f", then a digit and then "b". >
 
-   concat  ::=	    piece
+	concat  ::= piece
 		or  piece piece
 		or  piece piece piece
 		etc.
-
+<
 						*/piece*
 4. A piece is an atom, possibly followed by a multi, an indication of how many
    times the atom can be matched.  Example: "a*" matches any sequence of "a"
-   characters: "", "a", "aa", etc.  See |/multi|.
+   characters: "", "a", "aa", etc.  See |/multi|. >
 
-   piece   ::=	    atom
+	piece   ::= atom
 		or  atom  multi
-
+<
 						*/atom*
 5. An atom can be one of a long list of items.  Many atoms match one character
    in the text.  It is often an ordinary character or a character class.
    Parentheses can be used to make a pattern into an atom.  The "\z(\)"
    construct is only for syntax highlighting.
 
-   atom    ::=	    ordinary-atom		|/ordinary-atom|
-		or  \( pattern \)		|/\(|
-		or  \%( pattern \)		|/\%(|
-		or  \z( pattern \)		|/\z(|
+	atom ::=		See ~
+	ordinary-atom		|/ordinary-atom|
+	or  \( pattern \)	|/\(|
+	or  \%( pattern \)	|/\%(|
+	or  \z( pattern \)	|/\z(|
 
 
 				*/\%#=* *two-engines* *NFA*
@@ -388,7 +398,8 @@ Vim includes two regexp engines:
 1. An old, backtracking engine that supports everything.
 2. A new, NFA engine that works much faster on some patterns, possibly slower
    on some patterns.
-								 *E1281*
+
+								*E1281*
 Vim will automatically select the right engine for you.  However, if you run
 into a problem or want to specifically select one engine or the other, you can
 prepend one of the following to the pattern:
@@ -434,19 +445,19 @@ character (usually / or ?) have special meaning: "very nomagic"
 
 Examples:
 
-after:	  \v	   \m	    \M	     \V		matches ~
-		'magic' 'nomagic'
-	  a	   a	    a	     a		literal 'a'
-	  \a	   \a	    \a	     \a		any alphabetic character
-	  .	   .	    \.	     \.		any character
-	  \.	   \.	    .	     .		literal dot
-	  $	   $	    $	     \$		end-of-line
-	  *	   *	    \*	     \*		any number of the previous atom
-	  ~	   ~	    \~	     \~		latest substitute string
-	  ()	   \(\)     \(\)     \(\)	group as an atom
-	  |	   \|	    \|	     \|		nothing: separates alternatives
-	  \\	   \\	    \\	     \\		literal backslash
-	  \{	   {	    {	     {		literal curly brace
+after:	\v	\m	\M	\V		matches ~
+ 	 	'magic'	'nomagic'
+ 	a	a	a	a		literal 'a'
+ 	\a	\a	\a	\a		any alphabetic character
+ 	.	.	\.	\.		any character
+ 	\.	\.	.	.		literal dot
+ 	$	$	$	\$		end-of-line
+ 	*	*	\*	\*		any number of the previous atom
+ 	~	~	\~	\~		latest substitute string
+ 	()	\(\)	\(\)	\(\)		group as an atom
+ 	|	\|	\|	\|		nothing: separates alternatives
+ 	\\	\\	\\	\\		literal backslash
+ 	\{	{	{	{		literal curly brace
 
 If you want to you can make a pattern immune to the 'magic' option being set
 or not by putting "\m" or "\M" at the start of the pattern.
@@ -604,15 +615,17 @@ An atom can be followed by an indication of how many times the atom can be
 matched and in what way.  This is called a multi.  See |/multi| for an
 overview.
 
-*	(use \* when 'magic' is not set)		*/star* */\star*
-	Matches 0 or more of the preceding atom, as many as possible.
-	Example  'nomagic'	matches >
-	a*	   a\*		"", "a", "aa", "aaa", etc.
-	.*	   \.\*		anything, also an empty string, no end-of-line
-	\_.*	   \_.\*	everything up to the end of the buffer
-	\_.*END	   \_.\*END	everything up to and including the last "END"
+*							*/star* */\star*
+	(use \* when 'magic' is not set)  Matches 0 or more of the preceding
+	atom, as many as possible.
+
+	Example	'nomagic'	matches ~
+	a*	a\*		"", "a", "aa", "aaa", etc.
+	.*	\.\*		anything, also an empty string, no end-of-line
+	\_.*	\_.\*		everything up to the end of the buffer
+	\_.*END	\_.\*END	everything up to and including the last "END"
 				in the buffer
-<
+
 	Exception: When "*" is used at the start of the pattern or just after
 	"^" it matches the star character.
 
@@ -641,19 +654,21 @@ overview.
 	command.
 
 					*/\{* *E60* *E554* *E870*
+
+Item	Meaning ~
 \{n,m}	Matches n to m of the preceding atom, as many as possible
 \{n}	Matches n of the preceding atom
 \{n,}	Matches at least n of the preceding atom, as many as possible
 \{,m}	Matches 0 to m of the preceding atom, as many as possible
 \{}	Matches 0 or more of the preceding atom, as many as possible (like "*")
-							*/\{-*
-\{-n,m}	matches n to m of the preceding atom, as few as possible
+\{-n,m}	matches n to m of the preceding atom, as few as possible  */\{-*
 \{-n}	matches n of the preceding atom
 \{-n,}	matches at least n of the preceding atom, as few as possible
 \{-,m}	matches 0 to m of the preceding atom, as few as possible
 \{-}	matches 0 or more of the preceding atom, as few as possible
 
 	n and m are positive decimal numbers or zero
+
 								*non-greedy*
 	If a "-" appears immediately after the "{", then a shortest match
 	first algorithm is used (see example below).  In particular, "\{-}" is
@@ -680,8 +695,8 @@ overview.
 	Example			matches ~
 	foo\(bar\)\@=		"foo" in "foobar"
 	foo\(bar\)\@=foo	nothing
-							*/zero-width*
 
+							*/zero-width*
 	When using "\@=" (or "^", "$", "\<", "\>") no characters are included
 	in the match.  These items are only used to check if a match can be
 	made.  This can be tricky, because a match with following items will
@@ -696,8 +711,7 @@ overview.
 
 \@!							*/\@!*
 	Matches with zero width if the preceding atom does NOT match at the
-	current position. |/zero-width|
-	Like "(?!pattern)" in Perl.
+	current position. |/zero-width|  Like "(?!pattern)" in Perl.
 
 	Example			matches ~
 	foo\(bar\)\@!		any "foo" not followed by "bar"
@@ -727,17 +741,17 @@ overview.
 
 \@<=							*/\@<=*
 	Matches with zero width if the preceding atom matches just before what
-	follows. |/zero-width|
-	Like "(?<=pattern)" in Perl, but Vim allows non-fixed-width patterns.
+	follows. |/zero-width|  Like "(?<=pattern)" in Perl, but Vim allows
+	non-fixed-width patterns.
 
 	Example			matches ~
 	\(an\_s\+\)\@<=file	"file" after "an" and white space or an
 				end-of-line
 
 	For speed it's often much better to avoid this multi.  Try using "\zs"
-	instead |/\zs|.  To match the same as the above example:
+	instead |/\zs|.  To match the same as the above example: >
 		an\_s\+\zsfile
-	At least set a limit for the look-behind, see below.
+<	At least set a limit for the look-behind, see below.
 
 	"\@<=" and "\@<!" check for matches just before what follows.
 	Theoretically these matches could start anywhere before this position.
@@ -759,36 +773,34 @@ overview.
 	Example				matches ~
 	\([a-z]\+\)\zs,\1		",abc" in "abc,abc"
 
-\@123<=
-	Like "\@<=" but only look back 123 bytes.  This avoids trying lots
-	of matches that are known to fail and make executing the pattern very
-	slow.  Example, check if there is a "<" just before "span":
-		/<\@1<=span
-	This will try matching "<" only one byte before "span", which is the
-	only place that works anyway.
-	After crossing a line boundary, the limit is relative to the end of
-	the line.  Thus the characters at the start of the line with the match
-	are not counted (this is just to keep it simple).
-	The number zero is the same as no limit.
+- `\@123<=`: Like "\@<=" but only look back 123 bytes.  This avoids trying
+  lots of matches that are known to fail and make executing the pattern very
+  slow.  Example, check if there is a "<" just before "span": >
+      /<\@1<=span
+< This will try matching "<" only one byte before "span", which is the only
+  place that works anyway.  After crossing a line boundary, the limit is
+  relative to the end of the line.  Thus the characters at the start of the
+  line with the match are not counted (this is just to keep it simple).  The
+  number zero is the same as no limit.
 
 \@<!							*/\@<!*
 	Matches with zero width if the preceding atom does NOT match just
 	before what follows.  Thus this matches if there is no position in the
 	current or previous line where the atom matches such that it ends just
-	before what follows.  |/zero-width|
-	Like "(?<!pattern)" in Perl, but Vim allows non-fixed-width patterns.
+	before what follows. |/zero-width|  Like "(?<!pattern)" in Perl, but
+	Vim allows non-fixed-width patterns.
 	The match with the preceding atom is made to end just before the match
 	with what follows, thus an atom that ends in `.*` will work.
 	Warning: This can be slow (because many positions need to be checked
 	for a match).  Use a limit if you can, see below.
-	Example			matches >
+
+	Example			matches ~
 	\(foo\)\@<!bar		any "bar" that's not in "foobar"
 	\(\/\/.*\)\@<!in	"in" which is not after "//"
-<
-\@123<!
-	Like "\@<!" but only look back 123 bytes.  This avoids trying lots of
-	matches that are known to fail and make executing the pattern very
-	slow.
+
+- `\@123<!`: Like "\@<!" but only look back 123 bytes.  This avoids trying
+  lots of matches that are known to fail and make executing the pattern very
+  slow.
 
 \@>							*/\@>*
 	Matches the preceding atom like matching a whole pattern.
@@ -848,8 +860,9 @@ $							*/$*
 	foo\_$\_s*	"foo" at end-of-line and following white space and
 			blank lines
 
-.	(with 'nomagic': \.)				*/.* */\.*
-	Matches any single character, but not an end-of-line.
+.							*/.* */\.*
+	(with 'nomagic': \.)  Matches any single character, but not an
+	end-of-line.
 
 \_.							*/\_.*
 	Matches any single character or end-of-line.
@@ -868,8 +881,7 @@ $							*/$*
 \zs							*/\zs*
 	Matches at any position, but not inside [], and sets the start of the
 	match there: The next char is the first char of the whole match.
-	|/zero-width|
-	Example: >
+	|/zero-width|  Example: >
 		/^\s*\zsif
 <	matches an "if" at the start of a line, ignoring white space.
 	Can be used multiple times, the last one encountered in a matching
@@ -881,9 +893,8 @@ $							*/$*
 \ze							*/\ze*
 	Matches at any position, but not inside [], and sets the end of the
 	match there: The previous char is the last char of the whole match.
-	|/zero-width|
-	Can be used multiple times, the last one encountered in a matching
-	branch is used.
+	|/zero-width|  Can be used multiple times, the last one encountered in
+	a matching branch is used.
 	Example: "end\ze\(if\|for\)" matches the "end" in "endif" and
 	"endfor".
 	This cannot be followed by a multi. |E888|
@@ -932,10 +943,11 @@ $							*/$*
 <	When 'hlsearch' is set and you move the cursor around and make changes
 	this will clearly show when the match is updated or not.
 
-						*/\%'m* */\%<'m* */\%>'m*
-\%'m	Matches with the position of mark m.
-\%<'m	Matches before the position of mark m.
-\%>'m	Matches after the position of mark m.
+Item	Meaning ~
+\%'m	Matches with the position of mark m.            */\%'m*
+\%<'m	Matches before the position of mark m.          */\%<'m*
+\%>'m	Matches after the position of mark m.           */\%>'m*
+
 	Example, to highlight the text from mark 's to 'e: >
 		/.\%>'s.*\%<'e..
 <	Note that two dots are required to include mark 'e in the match.  That
@@ -945,13 +957,14 @@ $							*/$*
 	becomes invalid.  Vim doesn't automatically update the matches.
 	Similar to moving the cursor for "\%#" |/\%#|.
 
-				*/\%l* */\%>l* */\%<l* *E951* *E1204* *E1273*
-\%23l	Matches in a specific line.
-\%<23l	Matches above a specific line (lower line number).
-\%>23l	Matches below a specific line (higher line number).
+Item	Meaning ~
+\%23l	Matches in a specific line.             */\%l* *E951* *E1204* *E1273*
+\%<23l	Matches above a specific line (lower line number).  */\%<l*
+\%>23l	Matches below a specific line (higher line number). */\%>l*
 \%.l	Matches at the cursor line.
 \%<.l	Matches above the cursor line.
 \%>.l	Matches below the cursor line.
+
 	These six can be used to match specific lines in a buffer.  The "23"
 	can be any line number.  The first line is 1.
 	WARNING: When inserting or deleting lines Vim does not automatically
@@ -966,13 +979,14 @@ $							*/$*
 <	When 'hlsearch' is set and you move the cursor around and make changes
 	this will clearly show when the match is updated or not.
 
-						*/\%c* */\%>c* */\%<c*
-\%23c	Matches in a specific column.
-\%<23c	Matches before a specific column.
-\%>23c	Matches after a specific column.
+Item	Meaning ~
+\%23c	Matches in a specific column.                   */\%c*
+\%<23c	Matches before a specific column.               */\%<c*
+\%>23c	Matches after a specific column.                */\%>c*
 \%.c	Matches at the cursor column.
 \%<.c	Matches before the cursor column.
 \%>.c	Matches after the cursor column.
+
 	These six can be used to match specific columns in a buffer or string.
 	The "23" can be any column number.  The first column is 1.  Actually,
 	the column is the byte number (thus it's not exactly right for
@@ -992,13 +1006,15 @@ $							*/$*
 		/\%>43c.\%<46c
 <	Note that "\%<46c" matches in column 45 when the "." matches a byte in
 	column 44.
-						*/\%v* */\%>v* */\%<v*
-\%23v	Matches in a specific virtual column.
-\%<23v	Matches before a specific virtual column.
-\%>23v	Matches after a specific virtual column.
+
+Item	Meaning ~
+\%23v	Matches in a specific virtual column.           */\%v*
+\%<23v	Matches before a specific virtual column.       */\%<v*
+\%>23v	Matches after a specific virtual column.        */\%>v*
 \%.v	Matches at the current virtual column.
 \%<.v	Matches before the current virtual column.
 \%>.v	Matches after the current virtual column.
+
 	These six can be used to match specific virtual columns in a buffer or
 	string.  When not matching with a buffer in a window, the option
 	values of the current window are used (e.g., 'tabstop').
@@ -1034,37 +1050,39 @@ $							*/$*
 
 
 Character classes:
-\i	identifier character (see 'isident' option)	*/\i*
-\I	like "\i", but excluding digits			*/\I*
-\k	keyword character (see 'iskeyword' option)	*/\k*
-\K	like "\k", but excluding digits			*/\K*
-\f	file name character (see 'isfname' option)	*/\f*
-\F	like "\f", but excluding digits			*/\F*
-\p	printable character				*/\p*
-\P	like "\p", but excluding digits			*/\P*
+
+Item	Meaning ~
+\i	identifier character (see 'isident' option)     */\i*
+\I	like "\i", but excluding digits                 */\I*
+\k	keyword character (see 'iskeyword' option)      */\k*
+\K	like "\k", but excluding digits                 */\K*
+\f	file name character (see 'isfname' option)      */\f*
+\F	like "\f", but excluding digits                 */\F*
+\p	printable character                             */\p*
+\P	like "\p", but excluding digits                 */\P*
 
 NOTE: the above also work for multibyte characters.  The ones below only
 match ASCII characters, as indicated by the range.
 
-						*whitespace* *white-space*
-\s	whitespace character: <Space> and <Tab>		*/\s*
-\S	non-whitespace character; opposite of \s	*/\S*
-\d	digit:				[0-9]		*/\d*
-\D	non-digit:			[^0-9]		*/\D*
-\x	hex digit:			[0-9A-Fa-f]	*/\x*
-\X	non-hex digit:			[^0-9A-Fa-f]	*/\X*
-\o	octal digit:			[0-7]		*/\o*
-\O	non-octal digit:		[^0-7]		*/\O*
-\w	word character:			[0-9A-Za-z_]	*/\w*
-\W	non-word character:		[^0-9A-Za-z_]	*/\W*
-\h	head of word character:		[A-Za-z_]	*/\h*
-\H	non-head of word character:	[^A-Za-z_]	*/\H*
-\a	alphabetic character:		[A-Za-z]	*/\a*
-\A	non-alphabetic character:	[^A-Za-z]	*/\A*
-\l	lowercase character:		[a-z]		*/\l*
-\L	non-lowercase character:	[^a-z]		*/\L*
-\u	uppercase character:		[A-Z]		*/\u*
-\U	non-uppercase character:	[^A-Z]		*/\U*
+Item	Meaning				Range ~
+\s	whitespace character: <Space> and <Tab>   */\s* *whitespace* *white-space*
+\S	non-whitespace character; opposite of \s        */\S*
+\d	digit:				[0-9]           */\d*
+\D	non-digit:			[^0-9]          */\D*
+\x	hex digit:			[0-9A-Fa-f]     */\x*
+\X	non-hex digit:			[^0-9A-Fa-f]    */\X*
+\o	octal digit:			[0-7]           */\o*
+\O	non-octal digit:		[^0-7]          */\O*
+\w	word character:			[0-9A-Za-z_]    */\w*
+\W	non-word character:		[^0-9A-Za-z_]   */\W*
+\h	head of word character:		[A-Za-z_]       */\h*
+\H	non-head of word character:	[^A-Za-z_]      */\H*
+\a	alphabetic character:		[A-Za-z]        */\a*
+\A	non-alphabetic character:	[^A-Za-z]       */\A*
+\l	lowercase character:		[a-z]           */\l*
+\L	non-lowercase character:	[^a-z]          */\L*
+\u	uppercase character:		[A-Z]           */\u*
+\U	non-uppercase character:	[^A-Z]          */\U*
 
 	NOTE: Using the atom is faster than the [] form.
 
@@ -1077,48 +1095,56 @@ match ASCII characters, as indicated by the range.
 \_x							*/\_x*
 	Where "x" is any of the characters above: The character class with
 	end-of-line added
+
 (end of character classes)
 
-\e	matches <Esc>					*/\e*
-\t	matches <Tab>					*/\t*
-\r	matches <CR>					*/\r*
-\b	matches <BS>					*/\b*
-\n	matches an end-of-line				*/\n*
+Item	Meaning ~
+\e	matches <Esc>                                   */\e*
+\t	matches <Tab>                                   */\t*
+\r	matches <CR>                                    */\r*
+\b	matches <BS>                                    */\b*
+\n	matches an end-of-line.
 	When matching in a string instead of buffer text a literal newline
-	character is matched.
+	character is matched.                           */\n*
+~	matches the last given substitute string        */~* */\~*
 
-~	matches the last given substitute string	*/~* */\~*
-
-\(\)	A pattern enclosed by escaped parentheses.	*/\(* */\(\)* */\)*
+\(\)							*/\(* */\(\)* */\)*
+	A pattern enclosed by escaped parentheses.
 	E.g., "\(^a\)" matches 'a' at the start of a line.
 	There can only be nine of these.  You can use "\%(" to add more, but
 	not counting it as a sub-expression.
 	*E51* *E54* *E55* *E872* *E873*
 
-\1      Matches the same string that was matched by	*/\1* *E65*
-	the first sub-expression in \( and \).
+\1							*/\1* *E65*
+	Matches the same string that was matched by the first sub-expression
+	in \( and \).
 	Example: "\([a-z]\).\1" matches "ata", "ehe", "tot", etc.
-\2      Like "\1", but uses second sub-expression,	*/\2*
-   ...							*/\3*
-\9      Like "\1", but uses ninth sub-expression.	*/\9*
+
+\2							*/\2*
+	Like "\1", but uses second sub-expression, ... */\3*
+
+\9							*/\9*
+	Like "\1", but uses ninth sub-expression.
 	Note: The numbering of groups is done based on which "\(" comes first
 	in the pattern (going left to right), NOT based on what is matched
 	first.
 
-\%(\)	A pattern enclosed by escaped parentheses.	*/\%(\)* */\%(* *E53*
+\%(\)							*/\%(\)* */\%(* *E53*
+	A pattern enclosed by escaped parentheses.
 	Just like \(\), but without counting it as a sub-expression.  This
 	allows using more groups and it's a little bit faster.
 
-x	A single character, with no special meaning, matches itself
+- `x`: A single character, with no special meaning, matches itself
 
 \x							*/\* */\\*
 	A backslash followed by a single character, with no special meaning,
 	is reserved for future expansions
 
-[]	(with 'nomagic': \[])		*/[]* */\[]* */\_[]* */collection* *E76*
-\_[]
-	A collection.  This is a sequence of characters enclosed in square
-	brackets.  It matches any single character in the collection.
+[]						*/[]* */\[]* */collection* *E76*
+\_[]							*/\_[]*
+	(with 'nomagic': \[])  A collection.  This is a sequence of characters
+	enclosed in square brackets.  It matches any single character in the
+	collection.
 
 	Example		matches ~
 	[xyz]		any 'x', 'y' or 'z'
@@ -1197,19 +1223,17 @@ Name		Func	Contents ~
 
 	  The "Func" column shows what library function is used.  The
 	  implementation depends on the system.  Otherwise:
-	  (1) Uses islower() for ASCII and Vim builtin rules for other
-	  characters.
-	  (2) Uses Vim builtin rules
-	  (3) As with (1) but using isupper()
+	  - (1) Uses islower() for ASCII and Vim builtin rules for other
+	    characters.
+	  - (2) Uses Vim builtin rules
+	  - (3) As with (1) but using isupper()
 							*/[[=* *[==]*
 	- An equivalence class.  This means that characters are matched that
 	  have almost the same meaning, e.g., when ignoring accents.  This
-	  only works for Unicode, latin1 and latin9.  The form is:
-		[=a=]
+	  only works for Unicode, latin1 and latin9.  The form is: `[=a=]`
 							*/[[.* *[..]*
 	- A collation element.  This currently simply accepts a single
-	  character in the form:
-		[.a.]
+	  character in the form: `[.a.]`
 							  */\]*
 	- To include a literal ']', '^', '-' or '\' in the collection, put a
 	  backslash before it: "[xyz\]]", "[\^xyz]", "[xy\-z]" and "[xyz\\]".
@@ -1225,9 +1249,11 @@ Name		Func	Contents ~
 	  "[]]", it matches the ']' character.
 	- The following translations are accepted when the 'l' flag is not
 	  included in 'cpoptions':
+
+		Item	Meaning ~
 		\e	<Esc>
 		\t	<Tab>
-		\r	<CR>	(NOT end-of-line!)
+		\r	<CR> (NOT end-of-line!)
 		\b	<BS>
 		\n	line break, see above |/[\n]|
 		\d123	decimal number of character
@@ -1236,6 +1262,7 @@ Name		Func	Contents ~
 		\u20AC	hex. number of multibyte character up to 0xffff
 		\U1234	hex. number of multibyte character up to 8 characters
 			0xffffffff |E1541|
+
 	  NOTE: The other backslash codes mentioned above do not work inside
 	  []!
 	- Matching with a collection can be slow, because each character in
@@ -1264,17 +1291,24 @@ Name		Func	Contents ~
 		/index\%[[[]0[]]]
 <	matches "index" "index[", "index[0" and "index[0]".
 
-				*/\%d* */\%x* */\%o* */\%u* */\%U* *E678*
-
-\%d123	Matches the character specified with a decimal number.  Must be
+\%d123							*/\%d* *E678*
+	Matches the character specified with a decimal number.  Must be
 	followed by a non-digit.
-\%o40	Matches the character specified with an octal number up to 0o377.
+
+\%o40							*/\%o*
+	Matches the character specified with an octal number up to 0o377.
 	Numbers below 0o40 must be followed by a non-octal digit or a
 	non-digit.
-\%x2a	Matches the character specified with up to two hexadecimal characters.
-\%u20AC	Matches the character specified with up to four hexadecimal
+
+\%x2a							*/\%x*
+	Matches the character specified with up to two hexadecimal characters.
+
+\%u20AC							*/\%u*
+	Matches the character specified with up to four hexadecimal
 	characters.
-\%U1234abcd	Matches the character specified with up to eight hexadecimal
+
+\%U1234abcd						*/\%U*
+	Matches the character specified with up to eight hexadecimal
 	characters, up to 0x7fffffff (the maximum allowed value is INT_MAX
 	|E1541|, but the maximum valid Unicode codepoint is U+10FFFF).
 
@@ -1482,11 +1516,10 @@ Finally, these constructs are unique to Perl:
 
 
 :2mat[ch] {group} /{pattern}/					*:2match*
-:2mat[ch]
-:2mat[ch] none
-:3mat[ch] {group} /{pattern}/					*:3match*
-:3mat[ch]
-:3mat[ch] none
+:3mat[ch] {group} /{pattern}/				*:3match*
+- `:2mat[ch]`, `:2mat[ch] none`
+- `:3mat[ch]`, `:3mat[ch] none`
+
 		Just like |:match| above, but set a separate match.  Thus
 		there can be three matches active at the same time.  The match
 		with the lowest number has priority if several match at the

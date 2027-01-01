@@ -120,7 +120,8 @@ file for a moment and come back to the same file and be in diff mode again.
 		Switch off diff mode for the current window.  Resets related
 		options also when 'diff' was not set.
 
-:diffo[ff]!	Switch off diff mode for the current window and in all windows
+:diffo[ff]!
+		Switch off diff mode for the current window and in all windows
 		in the current tabpage where 'diff' is set.  Resetting
 		related options only happens in a window that has 'diff' set,
 		if the current window does not have 'diff' set then no options
@@ -176,8 +177,8 @@ loaded.  Since Vim doesn't allow having two buffers for the same file, you
 need another buffer.  This command is useful: >
 	 command DiffOrig vert new | set buftype=nofile | read ++edit # | 0d_
 		\ | diffthis | wincmd p | diffthis
-Then use ":DiffOrig" to see the differences
-between the current buffer and the file it was loaded from.
+Then use ":DiffOrig" to see the differences between the current buffer and the
+file it was loaded from.
 
 A buffer that is unloaded cannot be used for the diff.  But it does work for
 hidden buffers.  You can use ":hide" to close a window without unloading the
@@ -216,6 +217,7 @@ lines: >
 
 The diffs are highlighted with these groups:
 
+Link		Group		Meaning ~
 |hl-DiffAdd|	DiffAdd		Added (inserted) lines.  These lines exist in
 				this buffer but not in another.
 |hl-DiffChange|	DiffChange	Changed lines.
@@ -237,8 +239,8 @@ The diffs are highlighted with these groups:
 				two.  Will respect any 'diffopt' flag that
 				affects internal diff.
 				Not used when `inline:` is set to "none".
-|hl-DiffTextAdd|  DiffTextAdd	Added text inside a Changed line.  Similar to
-				DiffText, but used when there is no
+|hl-DiffTextAdd|	DiffTextAdd	Added text inside a Changed line.
+				Similar to DiffText, but used when there is no
 				corresponding text in other buffers.  Not used
 				when `inline:` is set to "simple" or "none".
 |hl-DiffDelete|	DiffDelete	Deleted lines.  Also called filler lines,
@@ -249,11 +251,11 @@ The diffs are highlighted with these groups:
 3. Jumping to diffs					*jumpto-diffs*
 
 Two commands can be used to jump to diffs:
-								*[c*
-	[c		Jump backwards to the previous start of a change.
+	[c							*[c*
+			Jump backwards to the previous start of a change.
 			When a count is used, do it that many times.
-								*]c*
-	]c		Jump forwards to the next start of a change.
+	]c							*]c*
+			Jump forwards to the next start of a change.
 			When a count is used, do it that many times.
 
 It is an error if there is no change for the cursor to move to.
@@ -547,6 +549,7 @@ get an error message.  Possible causes:
 -  The 'shell' and associated options are not set correctly.  Try if filtering
    works with a command like ":!sort".
 -  You are using 'diffexpr' and it doesn't work.
+
 If it's not clear what the problem is set the 'verbose' option to one or more
 to see more messages.
 
@@ -588,7 +591,8 @@ Example (this does the same as 'patchexpr' being empty): >lua
 Make sure that using the "patch" program doesn't have unwanted side effects.
 For example, watch out for additionally generated files, which should be
 deleted.  It should just patch the file and nothing else.
-   Vim will change directory to "/tmp" or another temp directory before
+
+Vim will change directory to "/tmp" or another temp directory before
 evaluating 'patchexpr'.  This hopefully avoids that files in the current
 directory are accidentally patched.  Vim will also delete files starting with
 v:fname_in and ending in ".rej" and ".orig".

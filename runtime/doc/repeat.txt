@@ -272,10 +272,8 @@ q{0-9a-zA-Z"}					*q* *recording* *macro*
 			mapping.  This matters, for example, for undo, which
 			only syncs when commands were typed.
 
-q			Stops recording.
-			Implementation note: The 'q' that stops recording is
-			not stored in the register, unless it was the result
-			of a mapping
+- `q`: Stops recording.  Implementation note: The 'q' that stops recording is
+  not stored in the register, unless it was the result of a mapping
 
 @{0-9a-z".=*+}						*@*
 			Execute the contents of register {0-9a-z".=*+} [count]
@@ -292,8 +290,7 @@ q			Stops recording.
 @@							*@@* *E748*
 			Repeat the previous @{0-9a-z":*} [count] times.
 
-{Visual}@{0-9a-z".=*+}					*v_@-default*
-{Visual}@@
+{Visual}@{0-9a-z".=*+}, {Visual}@@			*v_@-default*
 			In linewise Visual mode, execute the contents of the
 			register for each selected line.
 			See |visual-repeat|, |default-mappings|.
@@ -318,8 +315,7 @@ q			Stops recording.
 			Repeat last command-line.  First set cursor at line
 			[addr] (default is current line).
 
-:[addr]@						*:@@*
-:[addr]@@
+:[addr]@, :[addr]@@					*:@@*
 			Repeat the previous :@{register}.  First set cursor at
 			line [addr] (default is current line).
 
@@ -362,8 +358,8 @@ Example: place a cursor at every named mark: >
 <
 
 COMMANDS
-							*Q*
-Q			Toggles a multicursor at the current cursor position.
+Q							*Q*
+			Toggles a multicursor at the current cursor position.
 			Disables 'follow' mode.
 
 			Use [count] to force (un)placement instead of toggling:
@@ -407,8 +403,8 @@ zq{motion}						*zq*
 			cursor column. Same as "{Visual}zqj". |v_zq|
 			Enables 'follow' mode.
 
-							*mcursor-mouse* *<C-LeftMouse>*
-<C-LeftMouse>		Toggles a multicursor at the click position, without
+<C-LeftMouse>					*mcursor-mouse* *<C-LeftMouse>*
+			Toggles a multicursor at the click position, without
 			moving the primary cursor (or changing windows). No-op
 			in Insert-mode.
 

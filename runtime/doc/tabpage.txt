@@ -107,10 +107,12 @@ For the related autocommands see |tabnew-autocmd|.
 		    :$tab help	    " opens tabpage with help after the last
 				    " one
 
-CTRL-W gf	Open a new tabpage and edit the file name under the cursor.
+CTRL-W gf
+		Open a new tabpage and edit the file name under the cursor.
 		See |CTRL-W_gf|.
 
-CTRL-W gF	Open a new tabpage and edit the file name under the cursor
+CTRL-W gF
+		Open a new tabpage and edit the file name under the cursor
 		and jump to the line number following the file name.
 		See |CTRL-W_gF|.
 
@@ -129,6 +131,7 @@ something else.
 		- There is only one tabpage on the screen.		*E784*
 		- When 'hidden' is not set, [!] is not used, a buffer has
 		  changes, and there is no other window on this buffer.
+
 		Changes to the buffer are not written and won't get lost, so
 		this is a "safe" command. >
                     :tabclose   " close the current tabpage
@@ -207,7 +210,8 @@ gt							*gt*
 		    :tabnext +1	" as above
 
 {count}<C-PageDown>
-{count}gt	Go to tabpage {count}.  The first tabpage has number one.
+{count}gt
+			Go to tabpage {count}.  The first tabpage has number one.
 
 :tabp[revious]						*:tabp* *:tabprevious*
 :tabN[ext]						*:tabN* *:tabNext*
@@ -219,7 +223,8 @@ gT							*gT*
 :tabp[revious] {count}
 :tabN[ext] {count}
 {count}<C-PageUp>
-{count}gT	Go {count} tabpages back.  Wraps around from the first one
+{count}gT
+		Go {count} tabpages back.  Wraps around from the first one
 		to the last one.  Note that the use of {count} is different
 		from |:tabnext|, where it is used as the tabpage number.
 
@@ -236,8 +241,9 @@ CTRL-W g<Tab>						*CTRL-W_g<Tab>*
 		Go to the last accessed tabpage.
 
 Other commands:
-							*:tabs*
-:tabs		List the tabpages and the windows they contain.
+
+:tabs							*:tabs*
+		List the tabpages and the windows they contain.
 		Shows a ">" for the current window.
 		Shows a "+" for modified buffers.
 		For example: >
@@ -250,8 +256,8 @@ Other commands:
 
 REORDERING TABPAGES
 
-:tabm[ove] [N]						*:tabm* *:tabmove*
-:[N]tabm[ove]
+:tabm[ove] [N]						*:tabm*
+:[N]tabm[ove]						*:tabmove*
 		Move the current tabpage to after tabpage N.  Use zero to
 		make the current tabpage the first one.  N is counted before
 		the move, thus if the second tabpage is the current one,
@@ -334,6 +340,8 @@ switching from one tabpage to another.  The exact order depends on what you
 are doing.  When creating a new tabpage this works as if you create a new
 window on the same buffer and then edit another buffer.  Thus ":tabnew"
 triggers:
+
+	Event			Meaning ~
 	WinLeave		leave current window
 	TabLeave		leave current tabpage
 	WinEnter		enter window in new tabpage
@@ -342,12 +350,12 @@ triggers:
 	BufEnter		enter new empty buffer
 
 When switching to another tabpage the order is:
-	BufLeave
-	WinLeave
-	TabLeave
-	WinEnter
-	TabEnter
-	BufEnter
+- BufLeave
+- WinLeave
+- TabLeave
+- WinEnter
+- TabEnter
+- BufEnter
 
 When entering a new tabpage (|:tabnew|), TabNew is triggered before TabEnter
 and after WinEnter.
