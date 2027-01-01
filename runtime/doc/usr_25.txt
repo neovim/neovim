@@ -12,15 +12,9 @@ Text hardly ever comes in one sentence per line.  This chapter is about
 breaking sentences to make them fit on a page and other formatting.
 Vim also has useful features for editing single-line paragraphs and tables.
 
-|25.1|	Breaking lines
-|25.2|	Aligning text
-|25.3|	Indents and tabs
-|25.4|	Dealing with long lines
-|25.5|	Editing tables
-
-     Next chapter: |usr_26.txt|  Repeating
- Previous chapter: |usr_24.txt|  Inserting quickly
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_26.txt|  Repeating
+- Previous chapter: |usr_24.txt|  Inserting quickly
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *25.1*	Breaking lines
@@ -30,9 +24,10 @@ the editor does not perform automatic line breaks.  In other words, you have
 to press <Enter> yourself.  This is useful when you are writing programs where
 you want to decide where the line ends.  It is not so good when you are
 creating documentation and want the text to be at most 70 character wide.
-   If you set the 'textwidth' option, Vim automatically inserts line breaks.
+
+If you set the 'textwidth' option, Vim automatically inserts line breaks.
 Suppose, for example, that you want a very narrow column of only 30
-characters.  You need to execute the following command: >
+characters.  You need to execute the following command: >vim
 
 	:set textwidth=30
 
@@ -84,7 +79,8 @@ all you get is a short line: >
 
 This does not look good.  To get the paragraph into shape you use the "gq"
 operator.
-   Let's first use this with a Visual selection.  Starting from the first
+
+Let's first use this with a Visual selection.  Starting from the first
 line, type: >
 
 	v4jgq
@@ -105,30 +101,35 @@ layouts, see |auto-format|.
 
 Since "gq" is an operator, you can use one of the three ways to select the
 text it works on: With Visual mode, with a movement and with a text object.
-   The example above could also be done with "gq4j".  That's less typing, but
+
+The example above could also be done with "gq4j".  That's less typing, but
 you have to know the line count.  A more useful motion command is "}".  This
 moves to the end of a paragraph.  Thus "gq}" formats from the cursor to the
 end of the current paragraph.
-   A very useful text object to use with "gq" is the paragraph.  Try this: >
+
+A very useful text object to use with "gq" is the paragraph.  Try this: >
 
 	gqap
 
 "ap" stands for "a-paragraph".  This formats the text of one paragraph
 (separated by empty lines).  Also the part before the cursor.
-   If you have your paragraphs separated by empty lines, you can format the
+
+If you have your paragraphs separated by empty lines, you can format the
 whole file by typing this: >
 
 	gggqG
 
 "gg" to move to the first line, "gqG" to format until the last line.
-   Warning: If your paragraphs are not properly separated, they will be joined
+
+Warning: If your paragraphs are not properly separated, they will be joined
 together.  A common mistake is to have a line with a space or tab.  That's a
 blank line, but not an empty line.
 
 Vim is able to format more than just plain text.  See |fo-table| for how to
 change this.  See the 'joinspaces' option to change the number of spaces used
 after a full stop.
-   It is possible to use an external program for formatting.  This is useful
+
+It is possible to use an external program for formatting.  This is useful
 if your text can't be properly formatted with Vim's builtin command.  See the
 'formatprg' option.
 
@@ -142,7 +143,8 @@ To center a range of lines, use the following command: >
 {range} is the usual command-line range.  [width] is an optional line width to
 use for centering.  If [width] is not specified, it defaults to the value of
 'textwidth'.  (If 'textwidth' is 0, the default is 80.)
-   For example: >
+
+For example: >vim
 
 	:1,5center 40
 
@@ -157,7 +159,7 @@ results in the following: >
 
 RIGHT ALIGNMENT
 
-Similarly, the ":right" command right-justifies the text: >
+Similarly, the `:right` command right-justifies the text: >vim
 
 	:1,5right 37
 
@@ -175,11 +177,11 @@ Finally there is this command: >
 
 	:{range}left [margin]
 
-Unlike ":center" and ":right", however, the argument to ":left" is not the
+Unlike `:center` and `:right`, however, the argument to `:left` is not the
 length of the line.  Instead it is the left margin.  If it is omitted, the
 text will be put against the left side of the screen (using a zero margin
 would do the same).  If it is 5, the text will be indented 5 spaces.  For
-example, use these commands: >
+example, use these commands: >vim
 
 	:1left 5
 	:2,5left
@@ -207,10 +209,11 @@ Or put this line in your |vimrc|: >vim
 
 This Vim script file defines a new visual command "_j".  To justify a block of
 text, highlight the text in Visual mode and then execute "_j".
-   Look in the file for more explanations.  To go there, do "gf" on this name:
+
+Look in the file for more explanations.  To go there, do "gf" on this name:
 $VIMRUNTIME/pack/dist/opt/justify/plugin/justify.vim.
 
-An alternative is to filter the text through an external program.  Example: >
+An alternative is to filter the text through an external program.  Example: >vim
 
 	:%!fmt
 
@@ -225,7 +228,8 @@ text: >
 	the second line
 
 This is entered by typing <Tab>, some text, <Enter>, <Tab> and more text.
-   The 'autoindent' option inserts indents automatically: >
+
+The 'autoindent' option inserts indents automatically: >vim
 
 	:set autoindent
 
@@ -238,9 +242,10 @@ INCREASING INDENT
 To increase the amount of indent in a line, use the ">" operator, in Normal
 mode.  Often this is used as ">>", which adds indent to the current line.
 In Insert mode, use <C-t>.
-   The amount of indent added is specified with the 'shiftwidth' option.  The
+
+The amount of indent added is specified with the 'shiftwidth' option.  The
 default value is 8.  To make ">>" insert four columns worth of indent, for
-example, type this: >
+example, type this: >vim
 
 	:set shiftwidth=4
 
@@ -256,7 +261,7 @@ SOFT TAB STOPS
 
 If you want to make indents a multiple of 4, you set 'shiftwidth' to 4.  But
 when pressing a <Tab> you still get 8 columns worth of indent.  To change
-this, set the 'softtabstop' option: >
+this, set the 'softtabstop' option: >vim
 
 	:set softtabstop=4
 
@@ -279,14 +284,17 @@ needed.
 Sometimes you will be editing a file that is wider than the number of columns
 in the window.  When that occurs, Vim wraps the lines so that everything fits
 on the screen.
-   If you switch the 'wrap' option off, each line in the file shows up as one
+
+If you switch the 'wrap' option off, each line in the file shows up as one
 line on the screen.  Then the ends of the long lines disappear off the screen
 to the right.
-   When you move the cursor to a character that can't be seen, Vim will scroll
+
+When you move the cursor to a character that can't be seen, Vim will scroll
 the text to show it.  This is like moving a viewport over the text in the
 horizontal direction.
-   By default, Vim does not display a horizontal scrollbar in the GUI.  If you
-want to enable one, use the following command: >
+
+By default, Vim does not display a horizontal scrollbar in the GUI.  If you
+want to enable one, use the following command: >vim
 
 	:set guioptions+=b
 
@@ -296,6 +304,7 @@ If you don't have a scrollbar or don't want to use it, use these commands to
 scroll the text.  The cursor will stay in the same place, but it's moved back
 into the visible text if necessary.
 
+	Command		Action ~
 	zh		scroll right
 	4zh		scroll four characters right
 	zH		scroll half a window width right
@@ -346,10 +355,12 @@ When preparing text for use by another program, you might have to make
 paragraphs without a line break.  A disadvantage of using 'nowrap' is that you
 can't see the whole sentence you are working on.  When 'wrap' is on, words are
 broken halfway, which makes them hard to read.
-   A good solution for editing this kind of paragraph is setting the
+
+A good solution for editing this kind of paragraph is setting the
 'linebreak' option.  Vim then breaks lines at an appropriate place when
 displaying the line.  The text in the file remains unchanged.
-   Without 'linebreak' text might look like this:
+
+Without 'linebreak' text might look like this:
 >
 	+---------------------------------+
 	|letter generation program for a b|
@@ -359,7 +370,7 @@ displaying the line.  The text in the file remains unchanged.
 	|rtunately for the programmer, he |
 	+---------------------------------+
 <
-After: >
+After: >vim
 
 	:set linebreak
 
@@ -383,11 +394,13 @@ MOVING BY VISIBLE LINES
 
 The "j" and "k" commands move to the next and previous lines.  When used on
 a long line, this means moving a lot of screen lines at once.
-   To move only one screen line, use the "gj" and "gk" commands.  When a line
+
+To move only one screen line, use the "gj" and "gk" commands.  When a line
 doesn't wrap they do the same as "j" and "k".  When the line does wrap, they
 move to a character displayed one line below or above.
-   You might like to use these mappings, which bind these movement commands to
-the cursor keys: >
+
+You might like to use these mappings, which bind these movement commands to
+the cursor keys: >vim
 
 	:map <Up> gk
 	:map <Down> gj
@@ -397,17 +410,18 @@ TURNING A PARAGRAPH INTO ONE LINE			*edit-paragraph-join*
 
 If you want to import text into a program like MS-Word, each paragraph should
 be a single line.  If your paragraphs are currently separated with empty
-lines, this is how you turn each paragraph into a single line: >
+lines, this is how you turn each paragraph into a single line: >vim
 
 	:g/./,/^$/join
 
 That looks complicated.  Let's break it up in pieces:
 
-	:g/./		A ":global" command that finds all lines that contain
+	Part		Meaning ~
+	:g/./		A `:global` command that finds all lines that contain
 			at least one character.
 	     ,/^$/	A range, starting from the current line (the non-empty
 			line) until an empty line.
-		  join	The ":join" command joins the range of lines together
+		  join	The `:join` command joins the range of lines together
 			into one line.
 
 Starting with this text, containing eight lines broken at column 30:
@@ -435,7 +449,7 @@ You end up with two lines:
 <
 Note that this doesn't work when the separating line is blank but not empty;
 when it contains spaces and/or tabs.  This command does work with blank lines:
->
+>vim
 	:g/\S/,/^\s*$/join
 
 This still requires a blank or empty line at the end of the file for the last
@@ -452,13 +466,15 @@ Suppose you are editing a table with four columns: >
 
 You need to enter numbers in the third column.  You could move to the second
 line, use "A", enter a lot of spaces and type the text.
-   For this kind of editing there is a special option: >
+
+For this kind of editing there is a special option: >
 
 	set virtualedit=all
 
 Now you can move the cursor to positions where there isn't any text.  This is
 called "virtual space".  Editing a table is a lot easier this way.
-   Move the cursor by searching for the header of the last column: >
+
+Move the cursor by searching for the header of the last column: >
 
 	/test 3
 
@@ -504,7 +520,7 @@ The result should be: >
 Notice that the whole "test 1" column was shifted right, also the line where
 the "test 3" column didn't have text.
 
-Go back to non-virtual cursor movements with: >
+Go back to non-virtual cursor movements with: >vim
 
 	:set virtualedit=
 
@@ -514,7 +530,8 @@ VIRTUAL REPLACE MODE
 The disadvantage of using 'virtualedit' is that it "feels" different.  You
 can't recognize tabs or spaces beyond the end of line when moving the cursor
 around.  Another method can be used: Virtual Replace mode.
-   Suppose you have a line in a table that contains both tabs and other
+
+Suppose you have a line in a table that contains both tabs and other
 characters.  Use "rx" on the first tab: >
 
 	inp	0.693   0.534	0.693
@@ -540,7 +557,8 @@ right amount of screen space.  Extra spaces or tabs are inserted to fill the
 gap.  Thus what actually happens is that a tab is replaced by "x" and then
 blanks added to make the text after it keep its place.  In this case a
 tab is inserted.
-   When you need to replace more than one character, you use the "R" command
+
+When you need to replace more than one character, you use the "R" command
 to go to Replace mode (see |04.9|).  This messes up the layout and replaces
 the wrong characters: >
 
@@ -569,22 +587,25 @@ You edit a file that contains tabular data and the original author of the file
 decided to align the tabular data using tab characters (instead of spaces).
 Alas, they were using tab stops separated by 4 columns and Vim's default
 is 8 columns; the table looks wrong!  What can be done?
-  To fix the appearance without modifying the file, adjust the setting
-temporarily: >
+
+To fix the appearance without modifying the file, adjust the setting
+temporarily: >vim
 
 	:set tabstop=4
 
 This updates the visual layout, but the file itself remains unchanged.
-  Another possibility is to permanently reformat the file.  For this Vim
+
+Another possibility is to permanently reformat the file.  For this Vim
 provides the |:retab| command.  First, set 'tabstop' to match original layout
-(as above), then run: >
+(as above), then run: >vim
 
 	:retab 8
 
-The ":retab" command will change 'tabstop' to 8, while changing the text such
+The `:retab` command will change 'tabstop' to 8, while changing the text such
 that it looks the same.  It changes spans of white space into tabs and spaces
 for this.  You can now write the file.
-   Warning: When using ":retab" on a program, it may change white space inside
+
+Warning: When using `:retab` on a program, it may change white space inside
 a string constant.  Therefore it's a good habit to use "\t" instead of a
 real tab.
 

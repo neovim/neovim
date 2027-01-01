@@ -37,26 +37,26 @@ The following command line arguments are available:
    --remote-silent [+{cmd}] {file} ...			*--remote-silent*
 				As above, but don't complain if there is no
 				server and the file is edited locally.
-							*--remote-tab*
-   --remote-tab			Like --remote but open each file in a new
+   --remote-tab							*--remote-tab*
+				Like --remote but open each file in a new
 				tabpage.
-							*--remote-tab-silent*
-   --remote-tab-silent		Like --remote-silent but open each file in a
+   --remote-tab-silent					*--remote-tab-silent*
+				Like --remote-silent but open each file in a
 				new tabpage.
-								*--remote-send*
-   --remote-send {keys}		Send {keys} to server and exit.  The {keys}
+   --remote-send {keys}						*--remote-send*
+				Send {keys} to server and exit.  The {keys}
 				are not mapped.  Special key names are
 				recognized, e.g., "<CR>" results in a CR
 				character.
-								*--remote-expr*
-   --remote-expr {expr}		Evaluate {expr} in server and print the result
+   --remote-expr {expr}						*--remote-expr*
+				Evaluate {expr} in server and print the result
 				on stdout.
-								*--remote-ui*
-   --remote-ui			Display the UI of the server in the terminal.
+   --remote-ui							*--remote-ui*
+				Display the UI of the server in the terminal.
 				Fully interactive: keyboard and mouse input
 				are forwarded to the server.
-								*--server*
-   --server {addr}		Connect to the named pipe or socket at the
+   --server {addr}						*--server*
+				Connect to the named pipe or socket at the
 				given address for executing remote commands.
 				See |--listen| for specifying an address when
 				starting a server.
@@ -100,12 +100,12 @@ yet. The following command line arguments are not yet available:
 				Not yet supported by Nvim.
 				As --remote-wait, but don't complain if there
 				is no server.
-							*--remote-tab-wait*
-   --remote-tab-wait		Not yet supported by Nvim.
+   --remote-tab-wait					*--remote-tab-wait*
+				Not yet supported by Nvim.
 				Like --remote-wait but open each file in a new
 				tabpage.
-						*--remote-tab-wait-silent*
-   --remote-tab-wait-silent	Not yet supported by Nvim.
+   --remote-tab-wait-silent			*--remote-tab-wait-silent*
+				Not yet supported by Nvim.
 				Like --remote-wait-silent but open each file
 				in a new tabpage.
 

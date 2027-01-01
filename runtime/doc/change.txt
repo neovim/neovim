@@ -211,11 +211,13 @@ gR							*gR*
 			Delete the highlighted lines [into register x] and
 			start insert.  In Visual block mode it works
 			differently |v_b_C|.
-							*v_S*
-{Visual}["x]S		Delete the highlighted lines [into register x] and
+
+{Visual}["x]S						*v_S*
+			Delete the highlighted lines [into register x] and
 			start insert (for {Visual} see |Visual-mode|).
-							*v_R*
-{Visual}["x]R		Currently just like {Visual}["x]S.  In a next version
+
+{Visual}["x]R						*v_R*
+			Currently just like {Visual}["x]S.  In a next version
 			it might work differently.
 
 Notes:
@@ -245,9 +247,10 @@ If you prefer "cw" to include the space after a word, see |cpo-_| to change
 the behavior.  Alternatively, use "caw" (see |aw|).
 
 :[range]c[hange][!]					*:c* *:ch* *:change*
-{text}
-.
-			Replace [range] lines of text with some different
+ >
+	{text}
+	.
+<			Replace [range] lines of text with some different
 			text.  A line containing only "." terminates the
 			replacement text.
 			If [range] is not given, the text will replace the
@@ -256,10 +259,10 @@ the behavior.  Alternatively, use "caw" (see |aw|).
 			command is executed.
 			See |ex-text-input|.
 
-:[range]c[hange][!] {count}
-{text}
-.
-			Replace {count} lines of text, starting with [range]
+:[range]c[hange][!] {count} >
+	{text}
+	.
+<			Replace {count} lines of text, starting with [range]
 			(default: current line |cmdline-ranges|), with some
 			different text.
 
@@ -321,7 +324,8 @@ The following commands change the case of letters.  The currently active
 			under the cursor and move the cursor to the right.
 			If a [count] is given, do that many characters.
 
-~{motion}		'tildeop' option: switch case of {motion} text.
+~{motion}
+			'tildeop' option: switch case of {motion} text.
 
 g~{motion}						*g~*
 			Switch case of {motion} text.
@@ -340,7 +344,7 @@ g~~							*g~~*
 
 gU{motion}						*gU* *uppercase*
 			Make {motion} text uppercase.
-			Example: >
+			Example: >vim
 				:map! <C-F> <Esc>gUiw`]a
 <			This works in Insert mode: press CTRL-F to make the
 			word before the cursor uppercase.  Handy to type
@@ -374,13 +378,14 @@ g??							*g??*
 			Rot13 encode current line.
 
 To turn one line into title caps, make every first letter of a word
-uppercase: >
+uppercase: >vim
 	:s/\v<(.)(\w*)/\u\1\L\2/g
 
 
 Adding and subtracting ~
-							*CTRL-A*
-CTRL-A			Add [count] to the number or alphabetic character at
+
+CTRL-A							*CTRL-A*
+			Add [count] to the number or alphabetic character at
 			or after the cursor.
 
 {Visual}CTRL-A						*v_CTRL-A*
@@ -480,27 +485,29 @@ steps to make a numbered list.
 
 SHIFTING LINES LEFT OR RIGHT				*shift-left-right*
 
-							*<*
- <{motion}		Shift {motion} lines one 'shiftwidth' leftwards.
+ <{motion}						*<*
+			Shift {motion} lines one 'shiftwidth' leftwards.
 
 			If the 'shiftwidth' option is set to zero, the amount
 			of indent is calculated at the first non-blank
 			character in the line.
-							*<<*
- <<			Shift [count] lines one 'shiftwidth' leftwards.
+
+ <<							*<<*
+			Shift [count] lines one 'shiftwidth' leftwards.
 
 {Visual}[count]<					*v_<*
 			Shift the highlighted lines [count] 'shiftwidth'
 			leftwards (for {Visual} see |Visual-mode|).
 
-							*>*
- >{motion}		Shift {motion} lines one 'shiftwidth' rightwards.
+ >{motion}						*>*
+			Shift {motion} lines one 'shiftwidth' rightwards.
 
 			If the 'shiftwidth' option is set to zero, the amount
 			of indent is calculated at the first non-blank
 			character in the line.
-							*>>*
- >>			Shift [count] lines one 'shiftwidth' rightwards.
+
+ >>							*>>*
+			Shift [count] lines one 'shiftwidth' rightwards.
 
 {Visual}[count]>					*v_>*
 			Shift the highlighted lines [count] 'shiftwidth'
@@ -510,11 +517,13 @@ SHIFTING LINES LEFT OR RIGHT				*shift-left-right*
 			Shift [range] lines one 'shiftwidth' left.  Repeat '<'
 			for shifting multiple 'shiftwidth's.
 
-:[range]< {count}	Shift {count} lines one 'shiftwidth' left, starting
+:[range]< {count}
+			Shift {count} lines one 'shiftwidth' left, starting
 			with [range] (default current line |cmdline-ranges|).
 			Repeat '<' for shifting multiple 'shiftwidth's.
 
-:[range]le[ft] [indent]	left align lines in [range].  Sets the indent in the
+:[range]le[ft] [indent]
+			left align lines in [range].  Sets the indent in the
 			lines to [indent] (default 0).
 
 :[range]> [flags]					*:>*
@@ -597,7 +606,7 @@ with ".".  Vim does not recognize a comment (starting with '"') after the
 			are used when possible (on Unix).
 			When the 'R' flag is included in 'cpoptions' marks in
 			the filtered lines are deleted, unless the
-			|:keepmarks| command is used.  Example: >
+			|:keepmarks| command is used.  Example: >vim
 				:keepmarks '<,'>!sort
 <			When the number of lines after filtering is less than
 			before, marks in the missing lines are deleted anyway.
@@ -625,8 +634,8 @@ serve as storage for all temporary files (including `stdpath("run")` files
 |$XDG_RUNTIME_DIR|) in the current session.
 
 The Nvim tempdir is created in the first available system tempdir:
-	Unix:    $TMPDIR, /tmp, current-dir, $HOME.
-	Windows: $TMPDIR, $TMP, $TEMP, $USERPROFILE, current-dir.
+	- `Unix`: $TMPDIR, /tmp, current-dir, $HOME.
+	- `Windows`: $TMPDIR, $TMP, $TEMP, $USERPROFILE, current-dir.
 
 On unix the tempdir is created with permissions 0700 (only accessible by the
 current user) to avoid security problems (e.g. symlink attacks).  On exit,
@@ -643,8 +652,8 @@ original user.
 
 
 4.2 Substitute						*:substitute*
-							*:s* *:su*
-:[range]s[ubstitute]/{pattern}/{string}/[flags] [count]
+
+:[range]s[ubstitute]/{pattern}/{string}/[flags] [count]		*:s* *:su*
 			For each line in [range] replace a match of {pattern}
 			with {string}.
 			For the {pattern} see |pattern|.
@@ -688,7 +697,7 @@ original user.
 			the flags.
 
 								*&-default*
-			Mapped to ":&&<CR>" by default. |default-mappings|
+			Mapped to `:&&<CR>` by default. |default-mappings|
 
 g&							*g&*
 			Synonym for `:%s//~/&` (repeat last substitute with
@@ -709,13 +718,14 @@ The flags that you can use for the substitute commands:
 
 [&]							*:&&*
 	Must be the first one: Keep the flags from the previous substitute
-	command.  Examples: >
+	command.  Examples: >vim
 		:&&
 		:s/this/that/&
 <	Note that `:s` and `:&` don't keep the flags.
 
-[c]	Confirm each substitution.  Vim highlights the matching string (with
-	|hl-IncSearch|).  You can type:				*:s_c*
+[c]							*:s_c*
+	Confirm each substitution.  Vim highlights the matching string (with
+	|hl-IncSearch|).  You can type:
 
 	    Key		Action ~
 	    'y'		to substitute this match
@@ -727,8 +737,8 @@ The flags that you can use for the substitute commands:
 	    CTRL-E	to scroll the screen up
 	    CTRL-Y	to scroll the screen down
 
-							*:s_e*
-[e]     When the search pattern fails, do not issue an error message and, in
+[e]							*:s_e*
+	When the search pattern fails, do not issue an error message and, in
 	particular, continue in maps as if no error occurred.  This is most
 	useful to prevent the "No match" error from breaking a mapping.  Vim
 	does not suppress the following error messages, however:
@@ -759,11 +769,14 @@ The flags that you can use for the substitute commands:
 	If \= |sub-replace-expression| is used, the expression will be
 	evaluated in the |sandbox| at every match.
 
-[p]	Print the line containing the last substitute.  *:s_p*
+[p]							*:s_p*
+	Print the line containing the last substitute.
 
-[#]	Like [p] and prepend the line number.  *:s_#*
+[#]							*:s_#*
+	Like [p] and prepend the line number.
 
-[l]	Like [p] but print the text like |:list|.  *:s_l*
+[l]							*:s_l*
+	Like [p] but print the text like |:list|.
 
 [r]							*:s_r*
 	Only useful in combination with `:&` or `:s` without arguments.  `:&r`
@@ -796,7 +809,7 @@ command.
 
 If the {string} is omitted the substitute is done as if it's empty.  Thus the
 matched pattern is deleted.  The separator after {pattern} can also be left
-out then.  Example: >
+out then.  Example: >vim
 	:%s/TESTING
 This deletes "TESTING" from all lines, but only one per line.
 
@@ -806,7 +819,7 @@ For compatibility with Vi these two exceptions are allowed:
 						*pattern-delimiter* *E146*
 Instead of the '/' which surrounds the pattern and replacement string, you can
 use another single-byte character.  This is useful if you want to include a
-'/' in the search pattern or replacement string.  Example: >
+'/' in the search pattern or replacement string.  Example: >vim
 	:s+/+//+
 
 You can use most characters, but not an alphanumeric character, '\', '"' or
@@ -866,7 +879,7 @@ the |substitute()| function with the following exceptions:
   - <CR> and \r inserts a carriage-return (CTRL-M).
   - \<CR> does not have a special meaning.  It's just one of \x.
 
-Examples: >
+Examples: >vim
   :s/a\|b/xxx\0xxx/g		 modifies "a b"	     to "xxxaxxx xxxbxxx"
   :s/\([abc]\)\([efg]\)/\2\1/g	 modifies "af fa bg" to "fa fa gb"
   :s/abcde/abc^Mde/		 modifies "abcde"    to "abc", "de" (two lines)
@@ -909,7 +922,7 @@ either the first or second pattern in parentheses did not match, so either
 
 These commands repeat the previous `:substitute` command with the given flags.
 The first letter is always "s", followed by one or two of the possible flag
-characters.  For example ":sce" works like ":s ce".  The table lists the
+characters.  For example `:sce` works like `:s ce`.  The table lists the
 possible combinations, not all flags are possible, because the command is
 short for another command.
 
@@ -967,7 +980,7 @@ Be careful: The separation character must not appear in the expression!
 Consider using a character like "@" or ":".  There is no problem if the result
 of the expression contains the separation character.
 
-Examples: >
+Examples: >vim
 	:s@\n@\="\r" .. expand("$HOME") .. "\r"@
 This replaces an end-of-line with a new line containing the value of $HOME. >
 
@@ -976,8 +989,8 @@ This replaces each 'E' character with a euro sign.  Read more in |<Char->|.
 
 
 4.3 Changing tabs					*change-tabs*
-							*:ret* *:retab* *:retab!*
-:[range]ret[ab][!] [-indentonly] [{new-tabstop}]
+
+:[range]ret[ab][!] [-indentonly] [{new-tabstop}]	*:ret* *:retab* *:retab!*
 			Replace all sequences of white-space containing a
 			<Tab> with new strings of white-space using
 			{new-tabstop}.  If you do not specify {new-tabstop} or
@@ -1007,7 +1020,7 @@ This replaces each 'E' character with a euro sign.  Read more in |<Char->|.
 			value which applies to all following tabstops.
 
 							*retab-example*
-Example for using autocommands and ":retab" to edit a file which is stored
+Example for using autocommands and `:retab` to edit a file which is stored
 with tabstops at 8 but edited with tabstops set at 4.  Warning: white space
 inside of strings can change!  Also see 'softtabstop' option. >
 
@@ -1029,13 +1042,14 @@ inside of strings can change!  Also see 'softtabstop' option. >
 			named registers.  If a register is written to for
 			|:redir| it will not be listed.
 			Type can be one of:
-			"c"	for |characterwise| text
-			"l"	for |linewise| text
-			"b"	for |blockwise-visual| text
+			- "c": for |characterwise| text
+			- "l": for |linewise| text
+			- "b": for |blockwise-visual| text
 
 
-:reg[isters] {arg}	Display the contents of the numbered and named
-			registers that are mentioned in {arg}.  For example: >
+:reg[isters] {arg}
+			Display the contents of the numbered and named
+			registers that are mentioned in {arg}.  For example: >vim
 				:reg 1a
 <			to display registers '1' and 'a'.  Spaces are allowed
 			in {arg}.
@@ -1101,7 +1115,7 @@ inside of strings can change!  Also see 'softtabstop' option. >
 			or 'a'.
 			If you have a scrollwheel and often accidentally paste
 			text, you can use these mappings to disable the
-			pasting with the middle mouse button: >
+			pasting with the middle mouse button: >vim
 				:map <MiddleMouse> <Nop>
 				:imap <MiddleMouse> <Nop>
 <			You might want to disable the multi-click versions
@@ -1130,18 +1144,20 @@ inside of strings can change!  Also see 'softtabstop' option. >
 			expression.  The expression continues until the end of
 			the command.  You need to escape the '|' and '"'
 			characters to prevent them from terminating the
-			command.  Example: >
+			command.  Example: >vim
 				:put ='path' .. \",/test\"
 <			If there is no expression after '=', Vim uses the
-			previous expression.  You can see it with ":dis =".
+			previous expression.  You can see it with `:dis =`.
 
-:[line]pu[t]! [x]	Put the text [from register x] before [line] (default
+:[line]pu[t]! [x]
+			Put the text [from register x] before [line] (default
 			current line).
 
 :[line]ip[ut] [x]					*:ip* *:iput*
 			Like |:put|, but adjust indent to the current line.
 
-:[line]ip[ut]! [x]	Like |:put|!, but adjust indent to the current line.
+:[line]ip[ut]! [x]
+			Like |:put|!, but adjust indent to the current line.
 
 ["x]]p							*]p*
 ["x]]<MiddleMouse>					*]<MiddleMouse>*
@@ -1176,7 +1192,7 @@ You can repeat the put commands with "." (except for :put) and undo them.  If
 the command that was used to get the text into the register was |linewise|,
 Vim inserts the text below ("p") or above ("P") the line where the cursor is.
 Otherwise Vim inserts the text after ("p") or before ("P") the cursor.  With
-the ":put" command, Vim always inserts the text in the next line.  You can
+the `:put` command, Vim always inserts the text in the next line.  You can
 exchange two characters with the command sequence "xp".  You can exchange two
 lines with the command sequence "ddp".  You can exchange two words with the
 command sequence "deep" (start with the cursor in the blank space before the
@@ -1207,14 +1223,16 @@ blockwise Visual selection, putting that register will paste that text
 repeatedly in each of the selected lines, thus replacing the blockwise
 selected region by multiple copies of the register text.  For example:
 	- yank the word "TEXT" into a register with `yw`
-	- select a visual block, marked with "v" in this text:
+	- select a visual block, marked with "v" in this text: >
 	    aaavvaaa
 	    bbbvvbbb
 	    cccvvccc
-	- press `p`, results in:
+<
+	- press `p`, results in: >
 	    aaaTEXTaaa
 	    bbbTEXTbbb
 	    cccTEXTccc
+<
 
 							*blockwise-register*
 If you use a blockwise Visual mode command to get the text into the register,
@@ -1232,10 +1250,12 @@ spaces.
 Note that after a charwise yank command, Vim leaves the cursor on the first
 yanked character that is closest to the start of the buffer.  This means that
 "yl" doesn't move the cursor, but "yh" moves the cursor one character left.
-Rationale:	In Vi the "y" command followed by a backwards motion would
-		sometimes not move the cursor to the first yanked character,
-		because redisplaying was skipped.  In Vim it always moves to
-		the first character, as specified by Posix.
+
+Rationale: In Vi the "y" command followed by a backwards motion would
+sometimes not move the cursor to the first yanked character, because
+redisplaying was skipped.  In Vim it always moves to the first character, as
+specified by Posix.
+
 With a linewise yank command the cursor is put in the first line, but the
 column is unmodified, thus it may not be on the first yanked character.
 
@@ -1321,7 +1341,7 @@ a line break is inserted before the appended text.
 5. Read-only registers ":, ". and "%
 
 These are '%', ':' and '.'.  You can use them only with the "p", "P",
-and ":put" commands and with CTRL-R.
+and `:put` commands and with CTRL-R.
 
 						*quote_.* *quote.* *E29*
    - ".	Contains the last inserted text (the same as what is inserted
@@ -1349,9 +1369,9 @@ A String is matched against existing buffer names, like |:buffer|: >
 Also supports using buffer number and |file-pattern|.
 
 Throws
-  |E86| when the buffer number does not exist
-  |E93| when more than one buffer matches
-  |E94| when none match
+- |E86| when the buffer number does not exist
+- |E93| when more than one buffer matches
+- |E94| when none match
 
 Clear the register with empty String: >
     let @# = ''
@@ -1371,7 +1391,7 @@ read-write.
   expression.  If you do not enter an expression, Vim uses the previous
   expression (like with the "/" command).
 - The expression must evaluate to a String.  A Number is always automatically
-  converted to a String.  For the "p" and ":put" command, if the result is
+  converted to a String.  For the "p" and `:put` command, if the result is
   a Float it's converted into a String.  If the result is a List each element
   is turned into a String and used as a line. A Dictionary is converted into
   a String.  A Funcref results in an error message (use string() to convert).
@@ -1406,7 +1426,7 @@ Note that the value is restored when returning from a function
 |function-search-undo|.
 
 							*@/*
-You can write to a register with a `:let` command |:let-@|.  Example: >
+You can write to a register with a `:let` command |:let-@|.  Example: >vim
 	:let @/ = "the"
 
 If you use a put command without specifying a register, Vim uses the register
@@ -1487,7 +1507,7 @@ gww							*gww*
 			Format the highlighted text as with "gw".  (for
 			{Visual} see |Visual-mode|).
 
-Example: To format the current paragraph use:			*gqap*  >
+Example: To format the current paragraph use: *gqap* >
 	gqap
 
 The "gq" command leaves the cursor in the line where the motion command takes
@@ -1585,49 +1605,36 @@ white space).  Three types of comments can be used:
 	 */
 
 The 'comments' option is a comma-separated list of parts.  Each part defines a
-type of comment string.  A part consists of:
+type of comment string.  A part consists of: >
 	{flags}:{string}
 
 {string} is the literal text that must appear.
 
 {flags}:
-  n	Nested comment.  Nesting with mixed parts is allowed.  If 'comments'
-	is "n:),n:>" a line starting with "> ) >" is a comment.
-
-  b	Blank (<Space>, <Tab> or <EOL>) required after {string}.
-
-  f	Only the first line has the comment string.  Do not repeat comment on
-	the next line, but preserve indentation (e.g., a bullet-list).
-	When joining lines with |fo-j| the comment string is not removed.
-
-  s	Start of three-piece comment
-
-  m	Middle of a three-piece comment
-
-  e	End of a three-piece comment
-
-  l	Left align.  Used together with 's' or 'e', the leftmost character of
-	start or end will line up with the leftmost character from the middle.
-	This is the default and can be omitted.  See below for more details.
-
-  r	Right align.  Same as above but rightmost instead of leftmost.  See
-	below for more details.
-
-  O	Don't consider this comment for the "O" command.
-
-  x	Allows three-piece comments to be ended by just typing the last
-	character of the end-comment string as the first action on a new
-	line when the middle-comment string has been inserted automatically.
-	See below for more details.
-
-  {digits}
-	When together with 's' or 'e': add {digit} amount of offset to an
-	automatically inserted middle or end comment leader.  The offset
-	begins from a left alignment.  See below for more details.
-
-  -{digits}
-	Like {digits} but reduce the indent.  This only works when there is
-	some indent for the start or end part that can be removed.
+  - `n`: Nested comment.  Nesting with mixed parts is allowed.  If 'comments' is
+    "n:),n:>" a line starting with "> ) >" is a comment.
+  - `b`: Blank (<Space>, <Tab> or <EOL>) required after {string}.
+  - `f`: Only the first line has the comment string.  Do not repeat comment on
+    the next line, but preserve indentation (e.g., a bullet-list).  When
+    joining lines with |fo-j| the comment string is not removed.
+  - `s`: Start of three-piece comment
+  - `m`: Middle of a three-piece comment
+  - `e`: End of a three-piece comment
+  - `l`: Left align.  Used together with 's' or 'e', the leftmost character of
+    start or end will line up with the leftmost character from the middle.
+    This is the default and can be omitted.  See below for more details.
+  - `r`: Right align.  Same as above but rightmost instead of leftmost.  See
+    below for more details.
+  - `O`: Don't consider this comment for the "O" command.
+  - `x`: Allows three-piece comments to be ended by just typing the last
+    character of the end-comment string as the first action on a new line when
+    the middle-comment string has been inserted automatically.  See below for
+    more details.
+  - `{digits}`: When together with 's' or 'e': add {digit} amount of offset to
+    an automatically inserted middle or end comment leader.  The offset begins
+    from a left alignment.  See below for more details.
+  - `-{digits}`: Like {digits} but reduce the indent.  This only works when
+    there is some indent for the start or end part that can be removed.
 
 When a string has none of the 'f', 's', 'm' or 'e' flags, Vim assumes the
 comment string repeats at the start of each line.  The {flags} field may be
@@ -1638,7 +1645,7 @@ Any blank space in the text before and after the {string} is part of the
 required part of the comment string.
 
 When one comment leader is part of another, specify the part after the whole.
-For example, to include both "-" and "->", use >
+For example, to include both "-" and "->", use >vim
 	:set comments=f:->,f:-
 
 A three-piece comment must always be given as start,middle,end, with no other
@@ -1706,37 +1713,36 @@ You can use the 'formatoptions' option  to influence how Vim formats text.
 'formatoptions' is a string that can contain any of the letters below.  You
 can separate the option letters with commas for readability.
 
-letter   meaning when present in 'formatoptions'    ~
-							*fo-t*
-t	Auto-wrap text using 'textwidth'
-							*fo-c*
-c	Auto-wrap comments using 'textwidth', inserting the current comment
+t							*fo-t*
+	Auto-wrap text using 'textwidth'
+c							*fo-c*
+	Auto-wrap comments using 'textwidth', inserting the current comment
 	leader automatically.
-							*fo-r*
-r	Automatically insert the current comment leader after hitting
+r							*fo-r*
+	Automatically insert the current comment leader after hitting
 	<Enter> in Insert mode.
-							*fo-o*
-o	Automatically insert the current comment leader after hitting 'o' or
+o							*fo-o*
+	Automatically insert the current comment leader after hitting 'o' or
 	'O' in Normal mode.  In case comment is unwanted in a specific place
 	use CTRL-U to quickly delete it. |i_CTRL-U|
-							*fo-/*
-/	When 'o' is included: do not insert the comment leader for a //
+/							*fo-/*
+	When 'o' is included: do not insert the comment leader for a //
 	comment after a statement, only when // is at the start of the line.
-							*fo-q*
-q	Allow formatting of comments with "gq".
+q							*fo-q*
+	Allow formatting of comments with "gq".
 	Note that formatting will not change blank lines or lines containing
 	only the comment leader.  A new paragraph starts after such a line,
 	or when the comment leader changes.
-							*fo-w*
-w	Trailing white space indicates a paragraph continues in the next line.
+w							*fo-w*
+	Trailing white space indicates a paragraph continues in the next line.
 	A line that ends in a non-white character ends a paragraph.
-							*fo-a*
-a	Automatic formatting of paragraphs.  Every time text is inserted or
+a							*fo-a*
+	Automatic formatting of paragraphs.  Every time text is inserted or
 	deleted the paragraph will be reformatted.  See |auto-format|.
 	When the 'c' flag is present this only happens for recognized
 	comments.
-							*fo-n*
-n	When formatting text, recognize numbered lists.  This actually uses
+n							*fo-n*
+	When formatting text, recognize numbered lists.  This actually uses
 	the 'formatlistpat' option, thus any kind of list can be used.  The
 	indent of the text after the number is used for the next line.  The
 	default is to find a number, optionally followed by '.', ':', ')',
@@ -1757,42 +1763,42 @@ n	When formatting text, recognize numbered lists.  This actually uses
 		second line of the same paragraph
 		third line.
 <	This also works inside comments, ignoring the comment leader.
-							*fo-v*
-v	Vi-compatible auto-wrapping in insert mode: Only break a line at a
+v							*fo-v*
+	Vi-compatible auto-wrapping in insert mode: Only break a line at a
 	blank that you have entered during the current insert command.  (Note:
 	this is not 100% Vi compatible.  Vi has some "unexpected features" or
 	bugs in this area.  It uses the screen column instead of the line
 	column.)
-							*fo-b*
-b	Like 'v', but only auto-wrap if you enter a blank at or before
+b							*fo-b*
+	Like 'v', but only auto-wrap if you enter a blank at or before
 	the wrap margin.  If the line was longer than 'textwidth' when you
 	started the insert, or you do not enter a blank in the insert before
 	reaching 'textwidth', Vim does not perform auto-wrapping.
-							*fo-l*
-l	Long lines are not broken in insert mode: When a line was longer than
+l							*fo-l*
+	Long lines are not broken in insert mode: When a line was longer than
 	'textwidth' when the insert command started, Vim does not
 	automatically format it.
-							*fo-m*
-m	Also break at a multibyte character above 255.  This is useful for
+m							*fo-m*
+	Also break at a multibyte character above 255.  This is useful for
 	Asian text where every character is a word on its own.  Note that
 	line breaks may also be added after punctuation characters such as
 	colons to match the CJK linebreaking rules.
-							*fo-M*
-M	When joining lines, don't insert a space before or after a multibyte
+M							*fo-M*
+	When joining lines, don't insert a space before or after a multibyte
 	character.  Overrules the 'B' flag.
-							*fo-B*
-B	When joining lines, don't insert a space between two multibyte
+B							*fo-B*
+	When joining lines, don't insert a space between two multibyte
 	characters.  Overruled by the 'M' flag.
-							*fo-1*
-1	Don't break a line after a one-letter word.  It's broken before it
+1							*fo-1*
+	Don't break a line after a one-letter word.  It's broken before it
 	instead (if possible).
-							*fo-]*
-]	Respect 'textwidth' rigorously.  With this flag set, no line can be
+]							*fo-]*
+	Respect 'textwidth' rigorously.  With this flag set, no line can be
 	longer than 'textwidth', unless line-break-prohibition rules make this
 	impossible.  Mainly for CJK scripts and works only if 'encoding' is
 	"utf-8".
-							*fo-j*
-j	Where it makes sense, remove a comment leader when joining lines.  For
+j							*fo-j*
+	Where it makes sense, remove a comment leader when joining lines.  For
 	example, joining: >
 		int i;   // the index
 			 // in the list
@@ -1848,9 +1854,10 @@ All of this should be really cool, especially in conjunction with the new
 :autocmd command to prepare different settings for different types of file.
 
 Some examples:
-  for C code (only format comments): >
+- for C code (only format comments): >vim
 	:set fo=croq
-< for Mail/news	(format all, don't start comment with "o" command): >
+<
+- for Mail/news (format all, don't start comment with "o" command): >vim
 	:set fo=tcrq
 <
 
@@ -1868,7 +1875,7 @@ editing text paragraphs.  A few hints on how to use this:
 - You can set the 'formatoptions' based on the type of file |filetype| or
   specifically for one file with a |modeline|.
 
-- Set 'formatoptions' to "aw2tq" to make text with indents like this:
+- Set 'formatoptions' to "aw2tq" to make text with indents like this: >
 
 	    bla bla foobar bla 
 	bla foobar bla foobar bla
@@ -1883,7 +1890,7 @@ editing text paragraphs.  A few hints on how to use this:
 And a few warnings:
 
 - When part of the text is not properly separated in paragraphs, making
-  changes in this text will cause it to be formatted anyway.  Consider doing >
+  changes in this text will cause it to be formatted anyway.  Consider doing >vim
 
 	:set fo-=a
 
@@ -1914,7 +1921,7 @@ Also see |:uniq|.
 			With [l] sort uses the current collation locale.
 			Implementation details: strcoll() is used to compare
 			strings.  See |:language| to check or set the collation
-			locale.  Example: >
+			locale.  Example: >vim
 				:language collate en_US.UTF-8
 				:%sort l
 <			|v:collate| can also used to check the current locale.
@@ -1958,20 +1965,20 @@ Also see |:uniq|.
 			is not used.
 			Instead of the slash any non-letter can be used.
 			For example, to sort on the second comma-separated
-			field: >
+			field: >vim
 				:sort /[^,]*,/
 <			To sort on the text at virtual column 10 (thus
-			ignoring the difference between tabs and spaces): >
+			ignoring the difference between tabs and spaces): >vim
 				:sort /.*\%10v/
 <			To sort on the first number in the line, no matter
-			what is in front of it: >
+			what is in front of it: >vim
 				:sort /.\{-}\ze\d/
 <			(Explanation: ".\{-}" matches any text, "\ze" sets the
 			end of the match and \d matches a digit.)
 			With [r] sorting is done on the matching {pattern}
 			instead of skipping past it as described above.
 			For example, to sort on only the first three letters
-			of each line: >
+			of each line: >vim
 				:sort /\a\a\a/ r
 
 <			If a {pattern} is used, any lines which don't have a
@@ -2033,10 +2040,10 @@ Also see |:sort-uniq|.
 			Instead of the slash any non-letter can be used.
 
 			For example, to remove adjacent duplicate lines based
-			on the second comma-separated field: >
+			on the second comma-separated field: >vim
 				:uniq /[^,]*,/
 <			Or to keep only unique lines ignoring the first 5
-			characters: >
+			characters: >vim
 				:uniq u /.\{5}/
 <			If {pattern} is empty (e.g. // is used), the last
 			search pattern is used.

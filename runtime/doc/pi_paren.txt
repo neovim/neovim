@@ -10,7 +10,7 @@ Highlighting matching parens			*matchparen*
 The functionality mentioned here is a |standard-plugin|.
 This plugin is only available if 'compatible' is not set.
 
-You can avoid loading this plugin by setting the "loaded_matchparen" variable: >
+You can avoid loading this plugin by setting the "loaded_matchparen" variable: >vim
 
 	:let loaded_matchparen = 1
 
@@ -18,16 +18,16 @@ The plugin installs CursorMoved, CursorMovedI and WinEnter autocommands to
 redefine the match highlighting.
 
 					*:NoMatchParen* *:DoMatchParen*
-To disable the plugin after it was loaded use this command: >
+To disable the plugin after it was loaded use this command: >vim
 
 	:NoMatchParen
 
-And to enable it again: >
+And to enable it again: >vim
 
 	:DoMatchParen
 
 The highlighting used is MatchParen.  You can specify different colors with
-the ":highlight" command.  Example: >
+the `:highlight` command.  Example: >vim
 
 	:hi MatchParen ctermbg=blue guibg=lightblue
 
@@ -37,7 +37,7 @@ the cursor briefly disappearing from the screen as the MatchParen colors take
 over the cursor highlight.  To prevent this from happening and have the plugin
 only highlight the matching paren and not the one under the cursor
 (effectively leaving the cursor style unchanged), you can set the
-"matchparen_disable_cursor_hl" variable: >
+"matchparen_disable_cursor_hl" variable: >vim
 
 	:let matchparen_disable_cursor_hl = 1
 

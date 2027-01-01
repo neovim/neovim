@@ -91,8 +91,8 @@ This does the same: >lua
 	  return 1
 	end
 
-When setting an expression string with ":set" instead, backslashes must be
-used to escape characters that ":set" handles differently (space, backslash,
+When setting an expression string with `:set` instead, backslashes must be
+used to escape characters that `:set` handles differently (space, backslash,
 double quote, etc., see |option-backslash|): >vim
 	:set foldexpr=getline(v:lnum)[0]==\"\\t\"
 
@@ -180,8 +180,7 @@ level is found.
 
 If this proves difficult, the next best thing could be to cache all fold
 levels in a buffer-local variable (b:foldlevels) that is only updated on
-|b:changedtick|:
->lua
+|b:changedtick|: >lua
   vim.wo.foldexpr = function()
     if vim.b.lasttick == vim.b.changedtick then
       return vim.b.foldlevels[vim.v.lnum]
@@ -206,7 +205,7 @@ with 'foldnestmax'.
 Be careful to specify proper syntax syncing.  If this is not done right, folds
 may differ from the displayed highlighting.  This is especially relevant when
 using patterns that match more than one line.  In case of doubt, try using
-brute-force syncing: >
+brute-force syncing: >vim
 	:syn sync fromstart
 
 
@@ -221,7 +220,7 @@ one big fold.
 
 The 'diffopt' option can be used to specify the context.  That is, the number
 of lines between the fold and a change that are not included in the fold.  For
-example, to use a context of 8 lines: >
+example, to use a context of 8 lines: >vim
 	:set diffopt=filler,context:8
 The default context is six lines.
 
@@ -310,6 +309,7 @@ This does not work properly when:
   comments don't work.  For example with C: adding `/* {{{ */` inside a comment
   will truncate the existing comment.  Either put the marker before or after
   the comment, or add the marker manually.
+
 Generally it's not a good idea to let Vim create markers when you already have
 markers with a level number.
 
@@ -333,8 +333,7 @@ of paper, if you look at it from the side.
 
 
 CREATING AND DELETING FOLDS ~
-zf{motion}						*zf* *E350*
-{Visual}zf
+zf{motion}, {Visual}zf					*zf* *E350*
 		Operator to create a fold.
 		This only works when 'foldmethod' is "manual" or "marker".
 		The new fold will be closed for the "manual" method.
@@ -467,8 +466,8 @@ zi							*zi*
 
 
 MOVING OVER FOLDS ~
-							*[z*
-[z		Move to the start of the current open fold.  If already at the
+[z							*[z*
+		Move to the start of the current open fold.  If already at the
 		start, move to the start of the fold that contains it.  If
 		there is no containing fold, the command fails.
 		When a count is used, repeats the command [count] times.
@@ -499,19 +498,19 @@ EXECUTING COMMANDS ON FOLDS ~
 		When [range] is given, only these lines are used.
 		Each time {cmd} is executed the cursor is positioned on the
 		line it is executed for.
-		This works like the ":global" command: First all lines that
+		This works like the `:global` command: First all lines that
 		are not in a closed fold are marked.  Then the {cmd} is
 		executed for all marked lines.  Thus when {cmd} changes the
 		folds, this has no influence on where it is executed (except
 		when lines are deleted, of course).
-		Example: >
+		Example: >vim
 			:folddoopen s/end/loop_end/ge
 <		Note the use of the "e" flag to avoid getting an error message
 		where "end" doesn't match.
 
 :[range]folddoc[losed] {cmd}			*:folddoc* *:folddoclosed*
 		Execute {cmd} on all lines that are in a closed fold.
-		Otherwise like ":folddoopen".
+		Otherwise like `:folddoopen`.
 
 ==============================================================================
 3. Fold options					*fold-options*
@@ -520,7 +519,7 @@ COLORS							*fold-colors*
 
 The colors of a closed fold are set with the Folded group |hl-Folded|.  The
 colors of the fold column are set with the FoldColumn group |hl-FoldColumn|.
-Example to set the colors: >
+Example to set the colors: >vim
 
 	:highlight Folded guibg=grey guifg=blue
 	:highlight FoldColumn guibg=darkgrey guifg=white
@@ -552,7 +551,7 @@ is evaluated to obtain the text displayed for a closed fold.  Example: >lua
 
 This shows the first line of the fold, with "/*" and "*/" removed.
 Note the use of backslashes to avoid some characters to be interpreted by the
-":set" command.  It is much simpler to define a function and call it: >
+`:set` command.  It is much simpler to define a function and call it: >vim
 
     :set foldtext=MyFoldText()
     :function MyFoldText()
@@ -591,7 +590,7 @@ with the script ID (|local-function|).  Examples: >
 		set foldtext=s:MyFoldText()
 		set foldtext=<SID>SomeFoldText()
 <
-Note that backslashes need to be used for characters that the ":set" command
+Note that backslashes need to be used for characters that the `:set` command
 handles differently: Space, backslash and double-quote. |option-backslash|
 
 
@@ -661,7 +660,7 @@ deletes the whole closed fold under the cursor.
 
 For Ex commands that operate on buffer lines, the range is adjusted to always
 start at the first line of a closed fold and end at the last line of a closed
-fold.  Thus, this command: >
+fold.  Thus, this command: >vim
 	:s/foo/bar/g
 when used with the cursor on a closed fold, will replace "foo" with "bar" in
 all lines of the fold.

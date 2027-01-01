@@ -69,7 +69,7 @@ For the related autocommands see |tabnew-autocmd|.
 		Open a new tabpage with an empty window, after the current
 		tabpage. If [count] is given the new tabpage appears after
 		the tabpage [count] otherwise the new tabpage will appear
-		after the current one. >
+		after the current one. >vim
 		    :tabnew     " opens tabpage after the current one
 		    :.tabnew    " as above
 		    :+tabnew    " opens tabpage after the next tabpage
@@ -94,7 +94,7 @@ For the related autocommands see |tabnew-autocmd|.
 		If [count] is given the new tabpage appears after the tab
 		page [count] otherwise the new tabpage will appear after the
 		current one.
-		Examples: >
+		Examples: >vim
 		    :tab split	    " opens current buffer in new tabpage
 		    :tab help gt    " opens tabpage with help for "gt"
 		    :.tab help gt   " as above
@@ -107,10 +107,12 @@ For the related autocommands see |tabnew-autocmd|.
 		    :$tab help	    " opens tabpage with help after the last
 				    " one
 
-CTRL-W gf	Open a new tabpage and edit the file name under the cursor.
+CTRL-W gf
+		Open a new tabpage and edit the file name under the cursor.
 		See |CTRL-W_gf|.
 
-CTRL-W gF	Open a new tabpage and edit the file name under the cursor
+CTRL-W gF
+		Open a new tabpage and edit the file name under the cursor
 		and jump to the line number following the file name.
 		See |CTRL-W_gF|.
 
@@ -129,14 +131,15 @@ something else.
 		- There is only one tabpage on the screen.		*E784*
 		- When 'hidden' is not set, [!] is not used, a buffer has
 		  changes, and there is no other window on this buffer.
+
 		Changes to the buffer are not written and won't get lost, so
-		this is a "safe" command. >
+		this is a "safe" command. >vim
                     :tabclose   " close the current tabpage
 
 :{count}tabc[lose][!]
 :tabc[lose][!] {count}
 		Close tabpage {count}.  Fails in the same way as `:tabclose`
-		above. >
+		above. >vim
 		    :-tabclose	    " close the previous tabpage
 		    :+tabclose	    " close the next tabpage
 		    :1tabclose	    " close the first tabpage
@@ -158,11 +161,11 @@ behaviour can be customized using the 'tabclose' option.
 		modified buffers are written.  Otherwise, windows that have
 		buffers that are modified are not removed, unless the [!] is
 		given, then they become hidden.  But modified buffers are
-		never abandoned, so changes cannot get lost. >
+		never abandoned, so changes cannot get lost. >vim
 		    :tabonly " close all tabpages except the current one
 
 :tabo[nly][!] {count}
-		Close all tabpages except {count} one. >
+		Close all tabpages except {count} one. >vim
 		    :.tabonly	    " as above
 		    :-tabonly	    " close all tabpages except the previous
 				    " one
@@ -207,7 +210,8 @@ gt							*gt*
 		    :tabnext +1	" as above
 
 {count}<C-PageDown>
-{count}gt	Go to tabpage {count}.  The first tabpage has number one.
+{count}gt
+			Go to tabpage {count}.  The first tabpage has number one.
 
 :tabp[revious]						*:tabp* *:tabprevious*
 :tabN[ext]						*:tabN* *:tabNext*
@@ -219,7 +223,8 @@ gT							*gT*
 :tabp[revious] {count}
 :tabN[ext] {count}
 {count}<C-PageUp>
-{count}gT	Go {count} tabpages back.  Wraps around from the first one
+{count}gT
+		Go {count} tabpages back.  Wraps around from the first one
 		to the last one.  Note that the use of {count} is different
 		from |:tabnext|, where it is used as the tabpage number.
 
@@ -236,8 +241,9 @@ CTRL-W g<Tab>						*CTRL-W_g<Tab>*
 		Go to the last accessed tabpage.
 
 Other commands:
-							*:tabs*
-:tabs		List the tabpages and the windows they contain.
+
+:tabs							*:tabs*
+		List the tabpages and the windows they contain.
 		Shows a ">" for the current window.
 		Shows a "+" for modified buffers.
 		For example: >
@@ -250,8 +256,8 @@ Other commands:
 
 REORDERING TABPAGES
 
-:tabm[ove] [N]						*:tabm* *:tabmove*
-:[N]tabm[ove]
+:tabm[ove] [N]						*:tabm*
+:[N]tabm[ove]						*:tabmove*
 		Move the current tabpage to after tabpage N.  Use zero to
 		make the current tabpage the first one.  N is counted before
 		the move, thus if the second tabpage is the current one,
@@ -332,8 +338,10 @@ Currently there is only one option local to a tabpage: 'cmdheight'.
 The TabLeave and TabEnter autocommand events can be used to do something when
 switching from one tabpage to another.  The exact order depends on what you
 are doing.  When creating a new tabpage this works as if you create a new
-window on the same buffer and then edit another buffer.  Thus ":tabnew"
+window on the same buffer and then edit another buffer.  Thus `:tabnew`
 triggers:
+
+	Event			Meaning ~
 	WinLeave		leave current window
 	TabLeave		leave current tabpage
 	WinEnter		enter window in new tabpage
@@ -342,12 +350,12 @@ triggers:
 	BufEnter		enter new empty buffer
 
 When switching to another tabpage the order is:
-	BufLeave
-	WinLeave
-	TabLeave
-	WinEnter
-	TabEnter
-	BufEnter
+- BufLeave
+- WinLeave
+- TabLeave
+- WinEnter
+- TabEnter
+- BufEnter
 
 When entering a new tabpage (|:tabnew|), TabNew is triggered before TabEnter
 and after WinEnter.
@@ -377,7 +385,7 @@ For basics see the 'statusline' option.  The same items can be used in the
 |tabpagewinnr()| functions are useful.
 
 Since the number of tab labels will vary, you need to use an expression for
-the whole option.  Something like: >
+the whole option.  Something like: >vim
 	:set tabline=%!MyTabLine()
 
 Then define the MyTabLine() function to list all the tabpages labels.  A
@@ -448,7 +456,7 @@ Note that syntax highlighting is not used for the option.  The %T and %X
 items are also ignored.
 
 A simple example that puts the tabpage number and the buffer name in the
-label: >
+label: >vim
 	:set guitablabel=%N\ %f
 
 An example that resembles the default 'guitablabel': Show the number of

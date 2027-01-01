@@ -13,20 +13,9 @@ and avoid typing mistakes.  Use Insert mode completion to repeat previously
 typed words.  Abbreviate long words to short ones.  Type characters that
 aren't on your keyboard.
 
-|24.1|	Making corrections
-|24.2|	Showing matches
-|24.3|	Completion
-|24.4|	Repeating an insert
-|24.5|	Copying from another line
-|24.6|	Inserting a register
-|24.7|	Abbreviations
-|24.8|	Entering special characters
-|24.9|	Digraphs
-|24.10|	Normal mode commands
-
-     Next chapter: |usr_25.txt|  Editing formatted text
- Previous chapter: |usr_23.txt|  Editing other files
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_25.txt|  Editing formatted text
+- Previous chapter: |usr_23.txt|  Editing other files
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *24.1*	Making corrections
@@ -34,32 +23,34 @@ Table of contents: |usr_toc.txt|
 The <BS> key was already mentioned.  It deletes the character just before the
 cursor.  The <Del> key does the same for the character under (after) the
 cursor.
-   When you typed a whole word wrong, use CTRL-W:
 
-	The horse had fallen to the sky ~
+When you typed a whole word wrong, use CTRL-W: >
+
+	The horse had fallen to the sky
 				       CTRL-W
-	The horse had fallen to the ~
+	The horse had fallen to the
 
 If you really messed up a line and want to start over, use CTRL-U to delete
 it.  This keeps the text after the cursor and the indent.  Only the text from
 the first non-blank to the cursor is deleted.  With the cursor on the "f" of
-"fallen" in the next line pressing CTRL-U does this:
+"fallen" in the next line pressing CTRL-U does this: >
 
-	The horse had fallen to the ~
+	The horse had fallen to the
 		      CTRL-U
-	fallen to the ~
+	fallen to the
 
 When you spot a mistake a few words back, you need to move the cursor there to
-correct it.  For example, you typed this:
+correct it.  For example, you typed this: >
 
-	The horse had follen to the ground ~
+	The horse had follen to the ground
 
 You need to change "follen" to "fallen".  With the cursor at the end, you
 would type this to correct it: >
 
 					<Esc>4blraA
-
-<	get out of Insert mode		<Esc>
+<
+	Action				Keys ~
+	get out of Insert mode		<Esc>
 	four words back			     4b
 	move on top of the "o"		       l
 	replace with "a"			ra
@@ -68,8 +59,9 @@ would type this to correct it: >
 Another way to do this: >
 
 		<C-Left><C-Left><C-Left><C-Left><Right><Del>a<End>
-
-<	four words back		     <C-Left><C-Left><C-Left><C-Left>
+<
+	Action				Keys ~
+	four words back		     <C-Left><C-Left><C-Left><C-Left>
 	move on top of the "o"			<Right>
 	delete the "o"				       <Del>
 	insert an "a"					    a
@@ -79,10 +71,13 @@ This uses special keys to move around, while remaining in Insert mode.  This
 resembles what you would do in a modeless editor.  It's easier to remember,
 but takes more time (you have to move your hand from the letters to the cursor
 keys, and the <End> key is hard to press without looking at the keyboard).
-   These special keys are most useful when writing a mapping that doesn't
-leave Insert mode.  The extra typing doesn't matter then.
-   An overview of the keys you can use in Insert mode:
 
+These special keys are most useful when writing a mapping that doesn't
+leave Insert mode.  The extra typing doesn't matter then.
+
+An overview of the keys you can use in Insert mode:
+
+	Key		Action ~
 	<C-Home>	to start of the file
 	<PageUp>	a whole screenful up
 	<Home>		to start of line
@@ -100,20 +95,23 @@ There are a few more, see |ins-special-special|.
 *24.2*	Showing matches
 
 When you type a ) it would be nice to see with which ( it matches.  To make
-Vim do that use this command: >
+Vim do that use this command: >vim
 
 	:set showmatch
 
 When you now type a text like "(example)", as soon as you type the ) Vim will
 briefly move the cursor to the matching (, keep it there for half a second,
 and move back to where you were typing.
-   In case there is no matching (, Vim will beep.  Then you know that you
+
+In case there is no matching (, Vim will beep.  Then you know that you
 might have forgotten the ( somewhere, or typed a ) too many.
-   The match will also be shown for [] and {} pairs.  You don't have to wait
+
+The match will also be shown for [] and {} pairs.  You don't have to wait
 with typing the next character, as soon as Vim sees it the cursor will move
 back and inserting continues as before.
-   You can change the time Vim waits with the 'matchtime' option.  For
-example, to make Vim wait one and a half second: >
+
+You can change the time Vim waits with the 'matchtime' option.  For
+example, to make Vim wait one and a half second: >vim
 
 	:set matchtime=15
 
@@ -124,25 +122,26 @@ The time is specified in tenths of a second.
 
 Vim can automatically complete words on insertion.  You type the first part of
 a word, press CTRL-P, and Vim guesses the rest.
-   Suppose, for example, that you are creating a C program and want to type in
-the following:
 
-	total = ch_array[0] + ch_array[1] + ch_array[2]; ~
+Suppose, for example, that you are creating a C program and want to type in
+the following: >
 
-You start by entering the following:
+	total = ch_array[0] + ch_array[1] + ch_array[2];
 
-	total = ch_array[0] + ch_ ~
+You start by entering the following: >
+
+	total = ch_array[0] + ch_
 
 At this point, you tell Vim to complete the word using the command CTRL-P.
 Vim searches for a word that starts with what's in front of the cursor.  In
 this case, it is "ch_", which matches with the word ch_array.  So typing
-CTRL-P gives you the following:
+CTRL-P gives you the following: >
 
-	total = ch_array[0] + ch_array ~
+	total = ch_array[0] + ch_array
 
-After a little more typing, you get this (ending in a space):
+After a little more typing, you get this (ending in a space): >
 
-	total = ch_array[0] + ch_array[1] +  ~
+	total = ch_array[0] + ch_array[1] +
 
 If you now type CTRL-P Vim will search again for a word that completes the
 word before the cursor.  Since there is nothing in front of the cursor, it
@@ -185,6 +184,7 @@ COMPLETING SPECIFIC ITEMS
 If you know what you are looking for, you can use these commands to complete
 with a certain type of item:
 
+	Keys			Completes ~
 	CTRL-X CTRL-F		file names
 	CTRL-X CTRL-L		whole lines
 	CTRL-X CTRL-D		macro definitions (also in included files)
@@ -197,7 +197,8 @@ with a certain type of item:
 
 After each of them CTRL-N can be used to find the next match, CTRL-P to find
 the previous match.
-   More information for each of these commands here: |ins-completion|.
+
+More information for each of these commands here: |ins-completion|.
 
 
 COMPLETING FILE NAMES
@@ -205,33 +206,34 @@ COMPLETING FILE NAMES
 Let's take CTRL-X CTRL-F as an example.  This will find file names.  It scans
 the current directory for files and displays each one that matches the word in
 front of the cursor.
-   Suppose, for example, that you have the following files in the current
-directory:
+
+Suppose, for example, that you have the following files in the current
+directory: >
 
 	main.c  sub_count.c  sub_done.c  sub_exit.c
 
-Now enter Insert mode and start typing:
+Now enter Insert mode and start typing: >
 
-	The exit code is in the file sub ~
+	The exit code is in the file sub
 
 At this point, you enter the command CTRL-X CTRL-F.  Vim now completes the
 current word "sub" by looking at the files in the current directory.  The
 first match is sub_count.c.  This is not the one you want, so you match the
 next file by typing CTRL-N.  This match is sub_done.c.  Typing CTRL-N again
-takes you to sub_exit.c.  The results:
+takes you to sub_exit.c.  The results: >
 
-	The exit code is in the file sub_exit.c ~
+	The exit code is in the file sub_exit.c
 
 If the file name starts with / (Unix) or C:\ (MS-Windows) you can find all
 files in the file system.  For example, type "/u" and CTRL-X CTRL-F.  This
-will match "/usr" (this is on Unix):
+will match "/usr" (this is on Unix): >
 
-	the file is found in /usr/ ~
+	the file is found in /usr/
 
 If you now press CTRL-N you go back to "/u".  Instead, to accept the "/usr/"
-and go one directory level deeper, use CTRL-X CTRL-F again:
+and go one directory level deeper, use CTRL-X CTRL-F again: >
 
-	the file is found in /usr/X11R6/ ~
+	the file is found in /usr/X11R6/
 
 The results depend on what is found in your file system, of course.  The
 matches are sorted alphabetically.
@@ -274,7 +276,8 @@ work.
 
 If you press CTRL-A, the editor inserts the text you typed the last time you
 were in Insert mode.
-   Assume, for example, that you have a file that begins with the following: >
+
+Assume, for example, that you have a file that begins with the following: >
 
 	"file.h" ~
 	/* Main program begins */ ~
@@ -311,26 +314,26 @@ way of doing exactly the same insertion again.
 
 The CTRL-Y command inserts the character above the cursor.  This is useful
 when you are duplicating a previous line.  For example, you have this line of
-C code:
+C code: >
 
-	b_array[i]->s_next = a_array[i]->s_next; ~
+	b_array[i]->s_next = a_array[i]->s_next;
 
 Now you need to type the same line, but with "s_prev" instead of "s_next".
 Start the new line, and press CTRL-Y 14 times, until you are at the "n" of
-"next":
+"next": >
 
-	b_array[i]->s_next = a_array[i]->s_next; ~
-	b_array[i]->s_ ~
+	b_array[i]->s_next = a_array[i]->s_next;
+	b_array[i]->s_
 
-Now you type "prev":
+Now you type "prev": >
 
-	b_array[i]->s_next = a_array[i]->s_next; ~
-	b_array[i]->s_prev ~
+	b_array[i]->s_next = a_array[i]->s_next;
+	b_array[i]->s_prev
 
-Continue pressing CTRL-Y until the following "next":
+Continue pressing CTRL-Y until the following "next": >
 
-	b_array[i]->s_next = a_array[i]->s_next; ~
-	b_array[i]->s_prev = a_array[i]->s_ ~
+	b_array[i]->s_next = a_array[i]->s_next;
+	b_array[i]->s_prev = a_array[i]->s_
 
 Now type "prev;" to finish it off.
 
@@ -342,9 +345,9 @@ cursor.
 
 The command CTRL-R {register} inserts the contents of the register.  This is
 useful to avoid having to type a long word.  For example, you need to type
-this:
+this: >
 
-	r = VeryLongFunction(a) + VeryLongFunction(b) + VeryLongFunction(c) ~
+	r = VeryLongFunction(a) + VeryLongFunction(b) + VeryLongFunction(c)
 
 The function name is defined in a different file.  Edit that file and move the
 cursor on top of the function name there, and yank it into register v: >
@@ -352,17 +355,18 @@ cursor on top of the function name there, and yank it into register v: >
 	"vyiw
 
 "v is the register specification, "yiw" is yank-inner-word.  Now edit the file
-where the new line is to be inserted, and type the first letters:
+where the new line is to be inserted, and type the first letters: >
 
-	r = ~
+	r =
 
-Now use CTRL-R v to insert the function name:
+Now use CTRL-R v to insert the function name: >
 
-	r = VeryLongFunction ~
+	r = VeryLongFunction
 
 You continue to type the characters in between the function name, and use
 CTRL-R v two times more.
-   You could have done the same with completion.  Using a register is useful
+
+You could have done the same with completion.  Using a register is useful
 when there are many words that start with the same characters.
 
 If the register contains characters such as <BS> or other special characters,
@@ -376,8 +380,9 @@ use the command CTRL-R CTRL-R {register}.
 An abbreviation is a short word that takes the place of a long one.  For
 example, "ad" stands for "advertisement".  Vim enables you to type an
 abbreviation and then will automatically expand it for you.
-   To tell Vim to expand "ad" into "advertisement" every time you insert it,
-use the following command: >
+
+To tell Vim to expand "ad" into "advertisement" every time you insert it,
+use the following command: >vim
 
 	:iabbrev ad advertisement
 
@@ -398,11 +403,11 @@ for abbreviations.
 ABBREVIATING SEVERAL WORDS
 
 It is possible to define an abbreviation that results in multiple words.  For
-example, to define "JB" as "Jack Benny", use the following command: >
+example, to define "JB" as "Jack Benny", use the following command: >vim
 
 	:iabbrev JB Jack Benny
 
-As a programmer, I use two rather unusual abbreviations: >
+As a programmer, I use two rather unusual abbreviations: >vim
 
 	:iabbrev #b /****************************************
 	:iabbrev #e <Space>****************************************/
@@ -410,20 +415,21 @@ As a programmer, I use two rather unusual abbreviations: >
 These are used for creating boxed comments.  The comment starts with #b, which
 draws the top line.  I then type the comment text and use #e to draw the
 bottom line.
-   Notice that the #e abbreviation begins with a space.  In other words, the
+
+Notice that the #e abbreviation begins with a space.  In other words, the
 first two characters are space-star.  Usually Vim ignores spaces between the
 abbreviation and the expansion.  To avoid that problem, I spell space as seven
 characters: <, S, p, a, c, e, >.
 
 	Note:
-	":iabbrev" is a long word to type.  ":iab" works just as well.
+	`:iabbrev` is a long word to type.  `:iab` works just as well.
 	That's abbreviating the abbreviate command!
 
 
 FIXING TYPING MISTAKES
 
 It's very common to make the same typing mistake every time.  For example,
-typing "teh" instead of "the".  You can fix this with an abbreviation: >
+typing "teh" instead of "the".  You can fix this with an abbreviation: >vim
 
 	:abbreviate teh the
 
@@ -433,7 +439,7 @@ mistake.
 
 LISTING ABBREVIATIONS
 
-The ":abbreviate" command lists the abbreviations: >
+The `:abbreviate` command lists the abbreviations: >
 
 	:abbreviate
 	i  #e		  ****************************************/
@@ -445,50 +451,52 @@ The ":abbreviate" command lists the abbreviations: >
 The "i" in the first column indicates Insert mode.  These abbreviations are
 only active in Insert mode.  Other possible characters are:
 
-	c	Command-line mode			:cabbrev
-	!	both Insert and Command-line mode	:abbreviate
+	Character	Mode					Command ~
+	c		Command-line mode			:cabbrev
+	!		both Insert and Command-line mode	:abbreviate
 
 Since abbreviations are not often useful in Command-line mode, you will mostly
-use the ":iabbrev" command.  That avoids, for example, that "ad" gets expanded
-when typing a command like: >
+use the `:iabbrev` command.  That avoids, for example, that "ad" gets expanded
+when typing a command like: >vim
 
 	:edit ad
 
 
 DELETING ABBREVIATIONS
 
-To get rid of an abbreviation, use the ":unabbreviate" command.  Suppose you
-have the following abbreviation: >
+To get rid of an abbreviation, use the `:unabbreviate` command.  Suppose you
+have the following abbreviation: >vim
 
 	:abbreviate @f fresh
 
-You can remove it with this command: >
+You can remove it with this command: >vim
 
 	:unabbreviate @f
 
 While you type this, you will notice that @f is expanded to "fresh".  Don't
 worry about this, Vim understands it anyway (except when you have an
 abbreviation for "fresh", but that's very unlikely).
-   To remove all the abbreviations: >
+
+To remove all the abbreviations: >vim
 
 	:abclear
 
-":unabbreviate" and ":abclear" also come in the variants for Insert mode
-(":iunabbreviate and ":iabclear") and Command-line mode (":cunabbreviate" and
-":cabclear").
+`:unabbreviate` and `:abclear` also come in the variants for Insert mode
+(":iunabbreviate and `:iabclear`) and Command-line mode (`:cunabbreviate` and
+`:cabclear`).
 
 
 REMAPPING ABBREVIATIONS
 
 There is one thing to watch out for when defining an abbreviation: The
-resulting string should not be mapped.  For example: >
+resulting string should not be mapped.  For example: >vim
 
 	:abbreviate @a adder
 	:imap dd disk-door
 
 When you now type @a, you will get "adisk-doorer".  That's not what you want.
-To avoid this, use the ":noreabbrev" command.  It does the same as
-":abbreviate", but avoids that the resulting string is used for mappings: >
+To avoid this, use the `:noreabbrev` command.  It does the same as
+`:abbreviate`, but avoids that the resulting string is used for mappings: >vim
 
 	:noreabbrev @a adder
 
@@ -520,7 +528,8 @@ character (but not necessarily the <Del> key!).  To insert <Del> type: >
 You can enter characters up to 255 this way.  When you type fewer than two
 digits, a non-digit will terminate the command.  To avoid the need of typing a
 non-digit, prepend one or two zeros to make three digits.
-   All the next commands insert a <Tab> and then a dot:
+
+All the next commands insert a <Tab> and then a dot: >
 
 	CTRL-V 9.
 	CTRL-V 09.
@@ -547,32 +556,34 @@ represent one.  To enter a ©, for example, you press three keys: >
 
 	CTRL-K Co
 
-To find out what digraphs are available, use the following command: >
+To find out what digraphs are available, use the following command: >vim
 
 	:digraphs
 
-Vim will display the digraph table.  Here are three lines of it:
+Vim will display the digraph table.  Here are three lines of it: >
 
-  AC ~_ 159  NS |  160  !I ¡  161  Ct ¢  162  Pd £  163  Cu ¤  164  Ye ¥  165 ~
-  BB ¦  166  SE §  167  ': ¨  168  Co ©  169  -a ª  170  << «  171  NO ¬  172 ~
-  -- ­  173  Rg ®  174  'm ¯  175  DG °  176  +- ±  177  2S ²  178  3S ³  179 ~
+  AC ~_ 159  NS |  160  !I ¡  161  Ct ¢  162  Pd £  163  Cu ¤  164  Ye ¥  165
+  BB ¦  166  SE §  167  ': ¨  168  Co ©  169  -a ª  170  << «  171  NO ¬  172
+  -- ­  173  Rg ®  174  'm ¯  175  DG °  176  +- ±  177  2S ²  178  3S ³  179
 
 This shows, for example, that the digraph you get by typing CTRL-K Pd is the
 character (£).  This is character number 163 (decimal).
-   Pd is short for Pound.  Most digraphs are selected to give you a hint about
+
+Pd is short for Pound.  Most digraphs are selected to give you a hint about
 the character they will produce.  If you look through the list you will
 understand the logic.
-   You can exchange the first and second character, if there is no digraph for
+
+You can exchange the first and second character, if there is no digraph for
 that combination.  Thus CTRL-K dP also works.  Since there is no digraph for
 "dP" Vim will also search for a "Pd" digraph.
 
 	Note:
 	The digraphs depend on the character set that Vim assumes you are
-	using.  Always use ":digraphs" to find out which digraphs are
+	using.  Always use `:digraphs` to find out which digraphs are
 	currently available.
 
 You can define your own digraphs by specifying the target character with a
-decimal number.  Example: >
+decimal number.  Example: >vim
 
 	:digraph a\" 228
 
@@ -580,7 +591,8 @@ This defines that CTRL-K a" inserts an ä character.  Note: we had to escape
 the " character since otherwise it would act as a comment character.
 
 More information about digraphs here: |digraphs|
-   Another way to insert special characters is with a keymap.  More about that
+
+Another way to insert special characters is with a keymap.  More about that
 here: |45.5|
 
 ==============================================================================
@@ -589,7 +601,8 @@ here: |45.5|
 Insert mode offers a limited number of commands.  In Normal mode you have many
 more.  When you want to use one, you usually leave Insert mode with <Esc>,
 execute the Normal mode command, and re-enter Insert mode with "i" or "a".
-   There is a quicker way.  With CTRL-O {command} you can execute any Normal
+
+There is a quicker way.  With CTRL-O {command} you can execute any Normal
 mode command from Insert mode.  For example, to delete from the cursor to the
 end of the line: >
 

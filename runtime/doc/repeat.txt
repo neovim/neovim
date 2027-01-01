@@ -64,7 +64,7 @@ produced.
 	,Dw		"dw"		Incomplete mapping: ended mid-
 					operation (`:nnoremap ,D d`),
 					captures its continuation ("w").
-	ds)		":call …<NL>)"	"Payload" mapping (e.g. vim-surround
+	ds)		`:call …<NL>)`	"Payload" mapping (e.g. vim-surround
 					"ds'" reads |getchar()|).
 	]q		nil		Lua mapping.
 	V<C-E>d		""		Unreplayable: viewport-dependent
@@ -190,17 +190,17 @@ like that, you can use this snippet to get Vim's behavior instead: >lua
 Multiple repeat					*multi-repeat*
 
 :[range]g[lobal]/{pattern}/[cmd]			*:g* *:global* *E148*
-			Execute the Ex command [cmd] (default ":p") on the
+			Execute the Ex command [cmd] (default `:p`) on the
 			lines within [range] where {pattern} matches.
 
 :[range]g[lobal]!/{pattern}/[cmd]
-			Execute the Ex command [cmd] (default ":p") on the
+			Execute the Ex command [cmd] (default `:p`) on the
 			lines within [range] where {pattern} does NOT match.
 
 :[range]v[global]/{pattern}/[cmd]			*:v* *:vglobal*
 			Same as :g!.
 
-Example: >
+Example: >vim
 	:g/^Obsolete/d _
 Using the underscore after `:d` avoids clobbering registers or the clipboard.
 This also makes it faster.
@@ -219,7 +219,7 @@ The global commands work by first scanning through the [range] lines and
 marking each line where a match occurs (for a multi-line pattern, only the
 start of the match matters).
 In a second scan the [cmd] is executed for each marked line, as if the cursor
-was in that line.  For ":v" and ":g!" the command is executed for each not
+was in that line.  For `:v` and `:g!` the command is executed for each not
 marked line.  If a line is deleted its mark disappears.
 The default for [range] is the whole buffer (1,$).  Use "CTRL-C" to interrupt
 the command.  If an error message is given for a line, the command for that
@@ -234,7 +234,7 @@ This first finds all lines containing "found", but only executes {cmd} when
 there is no match for "notfound".
 
 Any Ex command can be used, see |ex-cmd-index|.  To execute a Normal mode
-command, you can use the `:normal` command: >
+command, you can use the `:normal` command: >vim
 	:g/pat/normal {commands}
 Make sure that {commands} ends with a whole command, otherwise Vim will wait
 for you to type the rest of the command for each match.  The screen will not
@@ -246,9 +246,9 @@ where the cursor was before the global command).
 
 The global command sets both the last used search pattern and the last used
 substitute pattern (this is vi compatible).  This makes it easy to globally
-replace a string: >
+replace a string: >vim
 	:g/pat/s//PAT/g
-This replaces all occurrences of "pat" with "PAT".  The same can be done with: >
+This replaces all occurrences of "pat" with "PAT".  The same can be done with: >vim
 	:%s/pat/PAT/g
 Which is two characters shorter!
 
@@ -272,10 +272,8 @@ q{0-9a-zA-Z"}					*q* *recording* *macro*
 			mapping.  This matters, for example, for undo, which
 			only syncs when commands were typed.
 
-q			Stops recording.
-			Implementation note: The 'q' that stops recording is
-			not stored in the register, unless it was the result
-			of a mapping
+- `q`: Stops recording.  Implementation note: The 'q' that stops recording is
+  not stored in the register, unless it was the result of a mapping
 
 @{0-9a-z".=*+}						*@*
 			Execute the contents of register {0-9a-z".=*+} [count]
@@ -292,8 +290,7 @@ q			Stops recording.
 @@							*@@* *E748*
 			Repeat the previous @{0-9a-z":*} [count] times.
 
-{Visual}@{0-9a-z".=*+}					*v_@-default*
-{Visual}@@
+{Visual}@{0-9a-z".=*+}, {Visual}@@			*v_@-default*
 			In linewise Visual mode, execute the contents of the
 			register for each selected line.
 			See |visual-repeat|, |default-mappings|.
@@ -304,7 +301,7 @@ q			Stops recording.
 			is current line).  When the last line in the register
 			does not have a <CR> it will be added automatically
 			when the 'e' flag is present in 'cpoptions'.
-			For ":@=" the last used expression is used.  The
+			For `:@=` the last used expression is used.  The
 			result of evaluating the expression is executed as an
 			Ex command.
 			Mappings are not recognized in these commands.
@@ -318,8 +315,7 @@ q			Stops recording.
 			Repeat last command-line.  First set cursor at line
 			[addr] (default is current line).
 
-:[addr]@						*:@@*
-:[addr]@@
+:[addr]@, :[addr]@@					*:@@*
 			Repeat the previous :@{register}.  First set cursor at
 			line [addr] (default is current line).
 
@@ -350,10 +346,10 @@ context), multicursor replays actions "semantically" (|CmdAtom|).
   (terminal) UI supports the Kitty multiple-cursors protocol.
 - CTRL-C interrupts the cascade.
 
-Example: place a cursor on every matching pattern: >
+Example: place a cursor on every matching pattern: >vim
     :g/pattern/normal! nQ
 
-Example: place a cursor at each |quickfix| item, or a range: >
+Example: place a cursor at each |quickfix| item, or a range: >vim
     :cdo normal! Q
     :2,4cdo normal! Q
 
@@ -362,8 +358,8 @@ Example: place a cursor at every named mark: >
 <
 
 COMMANDS
-							*Q*
-Q			Toggles a multicursor at the current cursor position.
+Q							*Q*
+			Toggles a multicursor at the current cursor position.
 			Disables 'follow' mode.
 
 			Use [count] to force (un)placement instead of toggling:
@@ -407,8 +403,8 @@ zq{motion}						*zq*
 			cursor column. Same as "{Visual}zqj". |v_zq|
 			Enables 'follow' mode.
 
-							*mcursor-mouse* *<C-LeftMouse>*
-<C-LeftMouse>		Toggles a multicursor at the click position, without
+<C-LeftMouse>					*mcursor-mouse* *<C-LeftMouse>*
+			Toggles a multicursor at the click position, without
 			moving the primary cursor (or changing windows). No-op
 			in Insert-mode.
 
@@ -464,7 +460,7 @@ Adding an extmark (|nvim_buf_set_extmark()|) adds a cursor, unless one is
 already there. Query them with |nvim_buf_get_extmarks()|. Deleting an extmark
 deletes the cursor.
 
-You can also use |:marks| to peek at cursors: >
+You can also use |:marks| to peek at cursors: >vim
     :marks nvim.multicursor
 <
 
@@ -520,7 +516,7 @@ LIMITATIONS						*mcursor-limitations*
 - Cursor is removed if its Insert-entering operation fails. E.g. "ct;" on
   a line without ";", "cgn" with no match.
 - Explicit clipboard registers (`"*yy`, `"+yy`) are global, not per-cursor. On
-  multicursor exit, you can set the clipboard to the joined yank: >
+  multicursor exit, you can set the clipboard to the joined yank: >vim
       :let @+=@"
 - Implicit 'clipboard' ("unnamed"/"unnamedplus") updates the clipboard on
   multicursor exit.

@@ -21,15 +21,18 @@ u							*u* *undo*
 
 :u[ndo]							*:u* *:un* *:undo*
 			Undo one change.
-								*E830*
-:u[ndo] {N}		Jump to after change number {N}.  See |undo-branches|
+
+:u[ndo] {N}							*E830*
+			Jump to after change number {N}.  See |undo-branches|
 			for the meaning of {N}.
 
-:u[ndo]!		Undo one change and remove it from undo history.
-								*E5767*
-:u[ndo]! {N}		Like ":u[ndo] {N}", but forget all changes in the
+:u[ndo]!
+			Undo one change and remove it from undo history.
+
+:u[ndo]! {N}							*E5767*
+			Like `:u[ndo] {N}`, but forget all changes in the
 			current undo branch up until {N}. You may only use
-			":undo! {N}" to move backwards in the same undo
+			`:undo! {N}` to move backwards in the same undo
 			branch, not to redo or switch to a different undo
 			branch.
 
@@ -79,9 +82,9 @@ Examples	Vim way			Vi-compatible way	~
 "uu"		two times undo		no-op
 "u CTRL-R"	no-op			two times undo
 
-Rationale:  Nvi uses the "." command instead of CTRL-R.  Unfortunately, this
-	    is not Vi compatible.  For example "dwdwu." in Vi deletes two
-	    words, in Nvi it does nothing.
+Rationale: Nvi uses the "." command instead of CTRL-R.  Unfortunately, this is
+not Vi compatible.  For example "dwdwu." in Vi deletes two words, in Nvi it
+does nothing.
 
 ==============================================================================
 3. Undo blocks						*undo-blocks*
@@ -105,7 +108,7 @@ For example in a function that calls |getchar()|.  Do make sure that there was
 a related change before this that you must join with.
 
 This doesn't work by itself, because the next key press will start a new
-change again.  But you can do something like this: >
+change again.  But you can do something like this: >vim
 
 	:undojoin | delete
 
@@ -157,10 +160,11 @@ This is explained in the user manual: |usr_32.txt|.
 			leaf from the root of the tree.
 			The "when" column is the date and time when this
 			change was made.  The four possible formats are:
-			    N seconds ago
-			    HH:MM:SS             hour, minute, seconds
-			    MM/DD HH:MM:SS       idem, with month and day
-			    YYYY/MM/DD HH:MM:SS  idem, with year
+			    - `N seconds ago`
+			    - `HH:MM:SS`: hour, minute, seconds
+			    - `MM/DD HH:MM:SS`: idem, with month and day
+			    - `YYYY/MM/DD HH:MM:SS`: idem, with year
+
 			The "saved" column specifies, if this change was
 			written to disk and which file write it was.  This can
 			be used with the |:later| and |:earlier| commands.
@@ -169,34 +173,40 @@ This is explained in the user manual: |usr_32.txt|.
 g-							*g-*
 			Go to older text state.  With a count repeat that many
 			times.
-							*:ea* *:earlier*
-:ea[rlier] {count}	Go to older text state {count} times.
-:ea[rlier] {N}s		Go to older text state about {N} seconds before.
-:ea[rlier] {N}m		Go to older text state about {N} minutes before.
-:ea[rlier] {N}h		Go to older text state about {N} hours before.
-:ea[rlier] {N}d		Go to older text state about {N} days before.
 
-:ea[rlier] {N}f		Go to older text state {N} file writes before.
+:ea[rlier] {count}					*:ea* *:earlier*
+			Go to older text state {count} times.
+
+- `:ea[rlier] {N}s`: Go to older text state about {N} seconds before.
+- `:ea[rlier] {N}m`: Go to older text state about {N} minutes before.
+- `:ea[rlier] {N}h`: Go to older text state about {N} hours before.
+- `:ea[rlier] {N}d`: Go to older text state about {N} days before.
+
+:ea[rlier] {N}f
+			Go to older text state {N} file writes before.
 			When changes were made since the last write
-			":earlier 1f" will revert the text to the state when
+			`:earlier 1f` will revert the text to the state when
 			it was written.  Otherwise it will go to the write
 			before that.
 			When at the state of the first file write, or when
-			the file was not written, ":earlier 1f" will go to
+			the file was not written, `:earlier 1f` will go to
 			before the first change.
 
 g+							*g+*
 			Go to newer text state.  With a count repeat that many
 			times.
-							*:lat* *:later*
-:lat[er] {count}	Go to newer text state {count} times.
-:lat[er] {N}s		Go to newer text state about {N} seconds later.
-:lat[er] {N}m		Go to newer text state about {N} minutes later.
-:lat[er] {N}h		Go to newer text state about {N} hours later.
-:lat[er] {N}d		Go to newer text state about {N} days later.
 
-:lat[er] {N}f		Go to newer text state {N} file writes later.
-			When at the state of the last file write, ":later 1f"
+:lat[er] {count}					*:lat* *:later*
+			Go to newer text state {count} times.
+
+- `:lat[er] {N}s`: Go to newer text state about {N} seconds later.
+- `:lat[er] {N}m`: Go to newer text state about {N} minutes later.
+- `:lat[er] {N}h`: Go to newer text state about {N} hours later.
+- `:lat[er] {N}d`: Go to newer text state about {N} days later.
+
+:lat[er] {N}f
+			Go to newer text state {N} file writes later.
+			When at the state of the last file write, `:later 1f`
 			will go to the newest text state.
 
 
@@ -238,10 +248,10 @@ You are now back in the first undo branch, after deleting "one".  Repeating
 	ne two three
 	one two three
 <
-Jump to the last change with ":later 1h": >
+Jump to the last change with `:later 1h`: >
 	one  three
 <
-And back to the start again with ":earlier 1h": >
+And back to the start again with `:earlier 1h`: >
 	one two three
 <
 
@@ -273,10 +283,10 @@ message about that when opening a file.
 Location of the undo files is controlled by the 'undodir' option, by default
 they are saved to the dedicated directory in the application data folder.
 
-You can also save and restore undo histories by using ":wundo" and ":rundo"
+You can also save and restore undo histories by using `:wundo` and `:rundo`
 respectively:
-							*:wu* *:wundo*
-:wu[ndo][!] {file}
+
+:wu[ndo][!] {file}					*:wu* *:wundo*
 		Write undo history to {file}.
 		When {file} exists and it does not look like an undo file
 		(the magic number at the start of the file is wrong), then
@@ -323,38 +333,35 @@ error messages, e.g., when the file cannot be read or written.
 NOTE: undo files are never deleted by Vim.  You need to delete them yourself.
 
 Reading an existing undo file may fail for several reasons:
-*E822*	It cannot be opened, because the file permissions don't allow it.
-*E823*	The magic number at the start of the file doesn't match.  This usually
-	means it is not an undo file.
-*E824*	The version number of the undo file indicates that it's written by a
-	newer version of Vim.  You need that newer version to open it.  Don't
-	write the buffer if you want to keep the undo info in the file.
-"File contents changed, cannot use undo info"
-	The file text differs from when the undo file was written.  This means
-	the undo file cannot be used, it would corrupt the text.  This also
-	happens when 'encoding' differs from when the undo file was written.
-*E825*  The undo file does not contain valid contents and cannot be used.
-"Not reading undo file, owner differs"
-	The undo file is owned by someone else than the owner of the text
-	file.  For safety the undo file is not used.
+- It cannot be opened, because the file permissions don't allow it. *E822*
+- The magic number at the start of the file doesn't match.  This usually means
+  it is not an undo file. *E823*
+- The version number of the undo file indicates that it's written by a newer
+  version of Vim.  You need that newer version to open it.  Don't write the
+  buffer if you want to keep the undo info in the file. *E824*
+- "File contents changed, cannot use undo info": The file text differs from
+  when the undo file was written.  This means the undo file cannot be used, it
+  would corrupt the text.  This also happens when 'encoding' differs from when
+  the undo file was written.
+- The undo file does not contain valid contents and cannot be used. *E825*
+- "Not reading undo file, owner differs": The undo file is owned by someone
+  else than the owner of the text file.  For safety the undo file is not used.
 
 Writing an undo file may fail for these reasons:
-*E828*	The file to be written cannot be created.  Perhaps you do not have
-	write permissions in the directory.
-"Cannot write undo file in any directory in 'undodir'"
-	None of the directories in 'undodir' can be used.
-"Will not overwrite with undo file, cannot read"
-	A file exists with the name of the undo file to be written, but it
-	cannot be read.  You may want to delete this file or rename it.
-"Will not overwrite, this is not an undo file"
-	A file exists with the name of the undo file to be written, but it
-	does not start with the right magic number.  You may want to delete
-	this file or rename it.
-"Skipping undo file write, nothing to undo"
-	There is no undo information to be written, nothing has been changed
-	or 'undolevels' is negative.
-*E829*	An error occurred while writing the undo file.  You may want to try
-	again.
+- The file to be written cannot be created.  Perhaps you do not have write
+  permissions in the directory. *E828*
+- "Cannot write undo file in any directory in 'undodir'": None of the
+  directories in 'undodir' can be used.
+- "Will not overwrite with undo file, cannot read": A file exists with the
+  name of the undo file to be written, but it cannot be read.  You may want to
+  delete this file or rename it.
+- "Will not overwrite, this is not an undo file": A file exists with the name
+  of the undo file to be written, but it does not start with the right magic
+  number.  You may want to delete this file or rename it.
+- "Skipping undo file write, nothing to undo": There is no undo information to
+  be written, nothing has been changed or 'undolevels' is negative.
+- An error occurred while writing the undo file.  You may want to try again.
+  *E829*
 
 ==============================================================================
 6. Remarks about undo					*undo-remarks*
@@ -366,7 +373,7 @@ undo is possible.  Use this if you are running out of memory.
 							*clear-undo*
 When you set 'undolevels' to -1 the undo information is not immediately
 cleared, this happens at the next change.  To force clearing the undo
-information you can use these commands: >
+information you can use these commands: >vim
 	:let old_undolevels = &l:undolevels
 	:setlocal undolevels=-1
 	:exe "normal a \<BS>\<Esc>"
@@ -386,9 +393,9 @@ Marks for the buffer ('a to 'z) are also saved and restored, together with the
 text.
 
 When all changes have been undone, the buffer is not considered to be changed.
-It is then possible to exit Vim with ":q" instead of ":q!".
+It is then possible to exit Vim with `:q` instead of `:q!`.
 Note that this is relative to the last write of the file.  Typing "u" after
-":w" actually changes the buffer, compared to what was written, so the buffer
+`:w` actually changes the buffer, compared to what was written, so the buffer
 is considered changed then.
 
 When manual |folding| is being used, the folds are not saved and restored.
@@ -409,8 +416,7 @@ special feature of the repeat command ".".  It will increase the number of the
 register used.  So if you first do '"1P', the following "." will result in a
 '"2P'.  Repeating this will result in all numbered registers being inserted.
 
-Example:	If you deleted text with 'dd....' it can be restored with
-		'"1P....'.
+Example: If you deleted text with 'dd....' it can be restored with '"1P....'.
 
 If you don't know in which register the deleted text is, you can use the
 :display command.  An alternative is to try the first register with '"1P', and

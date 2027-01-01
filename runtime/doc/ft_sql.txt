@@ -234,7 +234,7 @@ supply a parameter.  The function takes the name of the Vim script you want to
 source.  Using the |cmdline-completion| feature, the SQLSetType function will
 search the 'runtimepath' for all Vim scripts with a name containing "sql".
 This takes the guess work out of the spelling of the names.  The following are
-examples: >
+examples: >vim
     :SQLSetType
     :SQLSetType sqloracle
     :SQLSetType sqlanywhere
@@ -243,7 +243,7 @@ examples: >
 
 The easiest approach is to the use <Tab> character which will first complete
 the command name (SQLSetType), after a space and another <Tab>, display a list
-of available Vim script names: >
+of available Vim script names: >vim
     :SQL<Tab><space><Tab>
 
 
@@ -413,23 +413,22 @@ to display a list of tables, procedures, views and columns. >
 To enable the popup, while in INSERT mode, use the following key combinations
 for each group (where <C-C> means hold the CTRL key down while pressing
 the space bar):
-     Table List		   - <C-C>t
-			   - <C-X><C-O> (the default map assumes tables)
-     Stored Procedure List - <C-C>p
-     View List		   - <C-C>v
-     Column List	   - <C-C>c
-
-     Drilling In / Out     - When viewing a popup window displaying the list
-			     of tables, you can press <Right>, this will
-			     replace the table currently highlighted with
-			     the column list for that table.
-			   - When viewing a popup window displaying the list
-			     of columns, you can press <Left>, this will
-			     replace the column list with the list of tables.
-			   - This allows you to quickly drill down into a
-			     table to view its columns and back again.
-			   - <Right> and <Left> can also be chosen via
-			     your |init.vim| >
+     - Table List
+       - <C-C>t
+       - <C-X><C-O> (the default map assumes tables)
+     - Stored Procedure List - <C-C>p
+     - View List - <C-C>v
+     - Column List - <C-C>c
+     - Drilling In / Out
+       - When viewing a popup window displaying the list of tables, you can
+         press <Right>, this will replace the table currently highlighted with
+         the column list for that table.
+       - When viewing a popup window displaying the list of columns, you can
+         press <Left>, this will replace the column list with the list of
+         tables.
+       - This allows you to quickly drill down into a table to view its
+         columns and back again.
+       - <Right> and <Left> can also be chosen via your |init.vim| >
                                 let g:ftplugin_sql_omni_key_right = '<Right>'
                                 let g:ftplugin_sql_omni_key_left  = '<Left>'
 <
@@ -450,21 +449,21 @@ completion plugin so that: >
      c) Show how to customize it to your preferences
      d) Demonstrate "Best of Use" of the plugin (easiest way to configure).
 
-First, create a new buffer: >
+First, create a new buffer: >vim
      :e tutorial.sql
 
 
 Static features ~
 
-To take you through the various lists, simply enter insert mode, hit:
+To take you through the various lists, simply enter insert mode, hit: >
     <C-C>s   (show SQL statements)
 At this point, you can page down through the list until you find "select".
 If you are familiar with the item you are looking for, for example you know
 the statement begins with the letter "s".  You can type ahead (without the
-quotes) "se" then press:
+quotes) "se" then press: >
     <C-Space>t
 Assuming "select" is highlighted in the popup list press <Enter> to choose
-the entry.  Now type:
+the entry.  Now type: >
     * fr<C-C>a (show all syntax items)
 choose "from" from the popup list.
 
@@ -510,7 +509,7 @@ The SQL completion plugin can also display a list of columns for particular
 tables.  The column completion is triggered via <C-C>c.
 
 NOTE: The following example uses <Right> to trigger a column list while
-      the popup window is active.
+the popup window is active.
 
 Example of using column completion:
      - Press <C-C>t again to display the list of tables.
@@ -530,9 +529,10 @@ Example of using column completion:
 
 Let's look at how we can build a SQL statement dynamically.  A select statement
 requires a list of columns.  There are two ways to build a column list using
-the SQL completion plugin. >
+the SQL completion plugin.
+
     One column at a time:
-<       1. After typing SELECT press <C-C>t to display a list of tables.
+	1. After typing SELECT press <C-C>t to display a list of tables.
 	2. Choose a table from the list.
 	3. Press <Right> to display a list of columns.
 	4. Choose the column from the list and press enter.
@@ -542,15 +542,16 @@ the SQL completion plugin. >
 	   In this step, since we are pressing <C-C>c without the cursor
 	   on a table name the column list displayed will be for the previous
 	   table.  Choose a different column and move on.
-	6. Repeat step 5 as often as necessary. >
+	6. Repeat step 5 as often as necessary.
+
     All columns for a table:
-<	1. After typing SELECT press <C-C>t to display a list of tables.
+	1. After typing SELECT press <C-C>t to display a list of tables.
 	2. Highlight the table you need the column list for.
 	3. Press <Enter> to choose the table from the list.
 	4. Press <C-C>l to request a comma-separated list of all columns
 	   for this table.
 	5. Based on the table name chosen in step 3, the plugin attempts to
-	   decide on a reasonable table alias.	You are then prompted to
+	   decide on a reasonable table alias.  You are then prompted to
 	   either accept of change the alias.  Press OK.
 	6. The table name is replaced with the column list of the table is
 	   replaced with the comma separate list of columns with the alias
@@ -593,18 +594,19 @@ database.
 4.4 Completion Customization			*sql-completion-customization*
 
 The SQL completion plugin can be customized through various options set in
-your |init.vim|: >
+your |init.vim|:
+
     omni_sql_no_default_maps
-<       - Default: This variable is not defined
+	- Default: This variable is not defined
 	- If this variable is defined, no maps are created for OMNI
 	  completion.  See |sql-completion-maps| for further discussion.
->
+
     omni_sql_use_tbl_alias
-<	- Default: a
+	- Default: a
 	- This setting is only used when generating a comma-separated
-	  column list.	By default the map is <C-C>l.  When generating
+	  column list.  By default the map is <C-C>l.  When generating
 	  a column list, an alias can be prepended to the beginning of each
-	  column, for example:	e.emp_id, e.emp_name.  This option has three
+	  column, for example:  e.emp_id, e.emp_name.  This option has three
 	  settings: >
 		n - do not use an alias
 		d - use the default (calculated) alias
@@ -622,25 +624,26 @@ your |init.vim|: >
 		   use mixed case then the first letter of the table is used: >
 		   mytablename --> m
 		   MYTABLENAME --> M
+<
 
     omni_sql_ignorecase
-<	- Default: Current setting for 'ignorecase'
+	- Default: Current setting for 'ignorecase'
 	- Valid settings are 0 or 1.
 	- When entering a few letters before initiating completion, the list
 	  will be filtered to display only the entries which begin with the
 	  list of characters.  When this option is set to 0, the list will be
-	  filtered using case sensitivity. >
+	  filtered using case sensitivity.
 
     omni_sql_include_owner
-<	- Default: 0, unless dbext.vim 3.00 has been installed
+	- Default: 0, unless dbext.vim 3.00 has been installed
 	- Valid settings are 0 or 1.
 	- When completing tables, procedure or views and using dbext.vim 3.00
 	  or higher the list of objects will also include the owner name.
 	  When completing these objects and omni_sql_include_owner is enabled
-	  the owner name will be replaced. >
+	  the owner name will be replaced.
 
     omni_sql_precache_syntax_groups
-<	- Default:
+	- Default:
 	  ['syntax','sqlKeyword','sqlFunction','sqlOption','sqlType','sqlStatement']
 	- sqlcomplete can be used in conjunction with other completion
 	  plugins.  This is outlined at |sql-completion-filetypes|.  When the
@@ -658,51 +661,66 @@ greater detail.  Here is a list of the maps with a brief description of each.
 Static Maps ~
 
 These are maps which use populate the completion list using Vim's syntax
-highlighting rules. >
+highlighting rules.
+
     <C-C>a
-<       - Displays all SQL syntax items. >
+	- Displays all SQL syntax items.
+
     <C-C>k
-<       - Displays all SQL syntax items defined as 'sqlKeyword'. >
+	- Displays all SQL syntax items defined as 'sqlKeyword'.
+
     <C-C>f
-<       - Displays all SQL syntax items defined as 'sqlFunction. >
+	- Displays all SQL syntax items defined as 'sqlFunction.
+
     <C-C>o
-<       - Displays all SQL syntax items defined as 'sqlOption'. >
+	- Displays all SQL syntax items defined as 'sqlOption'.
+
     <C-C>T
-<       - Displays all SQL syntax items defined as 'sqlType'. >
+	- Displays all SQL syntax items defined as 'sqlType'.
+
     <C-C>s
-<       - Displays all SQL syntax items defined as 'sqlStatement'.
+	- Displays all SQL syntax items defined as 'sqlStatement'.
 
 Dynamic Maps ~
 
 These are maps which use populate the completion list using the dbext.vim
-plugin. >
+plugin.
+
     <C-C>t
-<       - Displays a list of tables. >
+	- Displays a list of tables.
+
     <C-C>p
-<       - Displays a list of procedures. >
+	- Displays a list of procedures.
+
     <C-C>v
-<       - Displays a list of views. >
+	- Displays a list of views.
+
     <C-C>c
-<       - Displays a list of columns for a specific table. >
+	- Displays a list of columns for a specific table.
+
     <C-C>l
-<       - Displays a comma-separated list of columns for a specific table. >
+	- Displays a comma-separated list of columns for a specific table.
+
     <C-C>L
-<       - Displays a comma-separated list of columns for a specific table.
-	  This should only be used when the completion window is active. >
+	- Displays a comma-separated list of columns for a specific table.
+	  This should only be used when the completion window is active.
+
     <Right>
-<	- Displays a list of columns for the table currently highlighted in
+	- Displays a list of columns for the table currently highlighted in
 	  the completion window.  <Right> is not recognized on most Unix
 	  systems, so this maps is only created on the Windows platform.
 	  If you would like the same feature on Unix, choose a different key
-	  and make the same map in your vimrc. >
+	  and make the same map in your vimrc.
+
     <Left>
-<	- Displays the list of tables.
+	- Displays the list of tables.
 	  <Left> is not recognized on most Unix systems, so this maps is
 	  only created on the Windows platform.  If you would like the same
 	  feature on Unix, choose a different key and make the same map in
-	  your vimrc. >
+	  your vimrc.
+
     <C-C>R
-<	- This maps removes all cached items and forces the SQL completion
+	- This maps removes all cached items and forces the SQL completion
 	  to regenerate the list of items.
 
 Customizing Maps ~

@@ -16,7 +16,7 @@ manual.
 1. Key mapping				*keybind* *key-mapping* *mapping*
 
 Key mapping is used to change the meaning of typed keys.  The most common use
-is to define a sequence of commands for a function key.  Example: >
+is to define a sequence of commands for a function key.  Example: >vim
 
 	:map <F2> a<C-R>=strftime("%c")<CR><Esc>
 
@@ -29,20 +29,22 @@ There are commands to enter new mappings, remove mappings and list mappings.
 See |map-overview| for the various forms of "map" and their relationships with
 modes.
 
-{lhs}	means left-hand-side	*{lhs}*
-{rhs}	means right-hand-side	*{rhs}*
+- {lhs} means left-hand-side *{lhs}*
+- {rhs} means right-hand-side *{rhs}*
 
-:map	{lhs} {rhs}		|mapmode-nvo|		*:map*
-:nm[ap]	{lhs} {rhs}		|mapmode-n|		*:nm* *:nmap*
-:vm[ap]	{lhs} {rhs}		|mapmode-v|		*:vm* *:vmap*
-:xm[ap]	{lhs} {rhs}		|mapmode-x|		*:xm* *:xmap*
-:smap	{lhs} {rhs}		|mapmode-s|		    *:smap*
-:om[ap]	{lhs} {rhs}		|mapmode-o|		*:om* *:omap*
-:map!	{lhs} {rhs}		|mapmode-ic|		*:map!*
-:im[ap]	{lhs} {rhs}		|mapmode-i|		*:im* *:imap*
-:lm[ap]	{lhs} {rhs}		|mapmode-l|		*:lm* *:lma* *:lmap*
-:cm[ap]	{lhs} {rhs}		|mapmode-c|		*:cm* *:cmap*
-:tma[p]	{lhs} {rhs}		|mapmode-t|		*:tma* *:tmap*
+Command			Modes ~
+:map {lhs} {rhs}	|mapmode-nvo|   *:map*
+:nm[ap] {lhs} {rhs}	|mapmode-n|     *:nm* *:nmap*
+:vm[ap] {lhs} {rhs}	|mapmode-v|     *:vm* *:vmap*
+:xm[ap] {lhs} {rhs}	|mapmode-x|     *:xm* *:xmap*
+:smap {lhs} {rhs}	|mapmode-s|     *:smap*
+:om[ap] {lhs} {rhs}	|mapmode-o|     *:om* *:omap*
+:map! {lhs} {rhs}	|mapmode-ic|    *:map!*
+:im[ap] {lhs} {rhs}	|mapmode-i|     *:im* *:imap*
+:lm[ap] {lhs} {rhs}	|mapmode-l|     *:lm* *:lma* *:lmap*
+:cm[ap] {lhs} {rhs}	|mapmode-c|     *:cm* *:cmap*
+:tma[p] {lhs} {rhs}	|mapmode-t|     *:tma* *:tmap*
+
 			Map the key sequence {lhs} to {rhs} for the modes
 			where the map command applies.  The result, including
 			{rhs}, is then further scanned for mappings.  This
@@ -51,18 +53,19 @@ modes.
 			because space is a valid Normal mode command.
 			See |map-trailing-white|.
 
-						*:nore* *:norem*
-:no[remap]  {lhs} {rhs}		|mapmode-nvo|	*:no*  *:noremap* *:nor*
-:nn[oremap] {lhs} {rhs}		|mapmode-n|	*:nn*  *:nnoremap*
-:vn[oremap] {lhs} {rhs}		|mapmode-v|	*:vn*  *:vnoremap*
-:xn[oremap] {lhs} {rhs}		|mapmode-x|	*:xn*  *:xnoremap*
-:snor[emap] {lhs} {rhs}		|mapmode-s|	*:snor* *:snore* *:snoremap*
-:ono[remap] {lhs} {rhs}		|mapmode-o|	*:ono* *:onoremap*
-:no[remap]! {lhs} {rhs}		|mapmode-ic|	*:no!* *:noremap!*
-:ino[remap] {lhs} {rhs}		|mapmode-i|	*:ino* *:inor* *:inoremap*
-:ln[oremap] {lhs} {rhs}		|mapmode-l|	*:ln*  *:lnoremap*
-:cno[remap] {lhs} {rhs}		|mapmode-c|	*:cno* *:cnor* *:cnoremap*
-:tno[remap] {lhs} {rhs}		|mapmode-t|	*:tno* *:tnoremap*
+Command			Modes ~
+:no[remap] {lhs} {rhs}	|mapmode-nvo|   *:no* *:noremap* *:nor* *:nore* *:norem*
+:nn[oremap] {lhs} {rhs}	|mapmode-n|     *:nn* *:nnoremap*
+:vn[oremap] {lhs} {rhs}	|mapmode-v|     *:vn* *:vnoremap*
+:xn[oremap] {lhs} {rhs}	|mapmode-x|     *:xn* *:xnoremap*
+:snor[emap] {lhs} {rhs}	|mapmode-s|     *:snor* *:snore* *:snoremap*
+:ono[remap] {lhs} {rhs}	|mapmode-o|     *:ono* *:onoremap*
+:no[remap]! {lhs} {rhs}	|mapmode-ic|    *:no!* *:noremap!*
+:ino[remap] {lhs} {rhs}	|mapmode-i|     *:ino* *:inor* *:inoremap*
+:ln[oremap] {lhs} {rhs}	|mapmode-l|     *:ln* *:lnoremap*
+:cno[remap] {lhs} {rhs}	|mapmode-c|     *:cno* *:cnor* *:cnoremap*
+:tno[remap] {lhs} {rhs}	|mapmode-t|     *:tno* *:tnoremap*
+
 			Map the key sequence {lhs} to {rhs} for the modes
 			where the map command applies.  Disallow mapping of
 			{rhs}, to avoid nested and recursive mappings.  Often
@@ -73,17 +76,19 @@ modes.
 			always applied even if remapping is disallowed.
 
 
-:unm[ap]  {lhs}			|mapmode-nvo|		*:unm*  *:unmap*
-:nun[map] {lhs}			|mapmode-n|		*:nun*  *:nunmap*
-:vu[nmap] {lhs}			|mapmode-v|		*:vu*   *:vunmap*
-:xu[nmap] {lhs}			|mapmode-x|		*:xu*   *:xunmap*
-:sunm[ap] {lhs}			|mapmode-s|		*:sunm* *:sunmap*
-:ou[nmap] {lhs}			|mapmode-o|		*:ou*   *:ounmap*
-:unm[ap]! {lhs}			|mapmode-ic|		*:unm!* *:unmap!*
-:iu[nmap] {lhs}			|mapmode-i|		*:iu*   *:iunmap*
-:lu[nmap] {lhs}			|mapmode-l|		*:lu*   *:lunmap*
-:cu[nmap] {lhs}			|mapmode-c|		*:cu*   *:cun* *:cunmap*
-:tunma[p] {lhs}			|mapmode-t|		*:tunma* *:tunmap*
+Command			Modes ~
+:unm[ap] {lhs}		|mapmode-nvo|   *:unm* *:unmap*
+:nun[map] {lhs}		|mapmode-n|     *:nun* *:nunmap*
+:vu[nmap] {lhs}		|mapmode-v|     *:vu* *:vunmap*
+:xu[nmap] {lhs}		|mapmode-x|     *:xu* *:xunmap*
+:sunm[ap] {lhs}		|mapmode-s|     *:sunm* *:sunmap*
+:ou[nmap] {lhs}		|mapmode-o|     *:ou* *:ounmap*
+:unm[ap]! {lhs}		|mapmode-ic|    *:unm!* *:unmap!*
+:iu[nmap] {lhs}		|mapmode-i|     *:iu* *:iunmap*
+:lu[nmap] {lhs}		|mapmode-l|     *:lu* *:lunmap*
+:cu[nmap] {lhs}		|mapmode-c|     *:cu* *:cun* *:cunmap*
+:tunma[p] {lhs}		|mapmode-t|     *:tunma* *:tunmap*
+
 			Remove the mapping of {lhs} for the modes where the
 			map command applies.  The mapping may remain defined
 			for other modes where it applies.
@@ -94,49 +99,55 @@ modes.
 			Note: Trailing spaces are included in the {lhs}.
 			See |map-trailing-white|.
 
-:mapc[lear]			|mapmode-nvo|		*:mapc*   *:mapclear*
-:nmapc[lear]			|mapmode-n|		*:nmapc*  *:nmapclear*
-:vmapc[lear]			|mapmode-v|		*:vmapc*  *:vmapclear*
-:xmapc[lear]			|mapmode-x|		*:xmapc*  *:xmapclear*
-:smapc[lear]			|mapmode-s|		*:smapc*  *:smapclear*
-:omapc[lear]			|mapmode-o|		*:omapc*  *:omapclear*
-:mapc[lear]!			|mapmode-ic|		*:mapc!*  *:mapclear!*
-:imapc[lear]			|mapmode-i|		*:imapc*  *:imapclear*
-:lmapc[lear]			|mapmode-l|		*:lmapc*  *:lmapclear*
-:cmapc[lear]			|mapmode-c|		*:cmapc*  *:cmapclear*
-:tmapc[lear]			|mapmode-t|		*:tmapc*  *:tmapclear*
+Command			Modes ~
+:mapc[lear]		|mapmode-nvo|   *:mapc* *:mapclear*
+:nmapc[lear]		|mapmode-n|     *:nmapc* *:nmapclear*
+:vmapc[lear]		|mapmode-v|     *:vmapc* *:vmapclear*
+:xmapc[lear]		|mapmode-x|     *:xmapc* *:xmapclear*
+:smapc[lear]		|mapmode-s|     *:smapc* *:smapclear*
+:omapc[lear]		|mapmode-o|     *:omapc* *:omapclear*
+:mapc[lear]!		|mapmode-ic|    *:mapc!* *:mapclear!*
+:imapc[lear]		|mapmode-i|     *:imapc* *:imapclear*
+:lmapc[lear]		|mapmode-l|     *:lmapc* *:lmapclear*
+:cmapc[lear]		|mapmode-c|     *:cmapc* *:cmapclear*
+:tmapc[lear]		|mapmode-t|     *:tmapc* *:tmapclear*
+
 			Remove ALL mappings for the modes where the map
 			command applies.
 			Use the <buffer> argument to remove buffer-local
-			mappings |:map-<buffer>|
-			Warning: This also removes the |default-mappings|.
+			mappings |:map-<buffer>|  Warning: This also removes
+			the |default-mappings|.
 
-:map				|mapmode-nvo|
-:nm[ap]				|mapmode-n|
-:vm[ap]				|mapmode-v|
-:xm[ap]				|mapmode-x|
-:sm[ap]				|mapmode-s|
-:om[ap]				|mapmode-o|
-:map!				|mapmode-ic|
-:im[ap]				|mapmode-i|
-:lm[ap]				|mapmode-l|
-:cm[ap]				|mapmode-c|
-:tma[p]				|mapmode-t|
+Command			Modes ~
+:map			|mapmode-nvo|
+:nm[ap]			|mapmode-n|
+:vm[ap]			|mapmode-v|
+:xm[ap]			|mapmode-x|
+:sm[ap]			|mapmode-s|
+:om[ap]			|mapmode-o|
+:map!			|mapmode-ic|
+:im[ap]			|mapmode-i|
+:lm[ap]			|mapmode-l|
+:cm[ap]			|mapmode-c|
+:tma[p]			|mapmode-t|
+
 			List all key mappings for the modes where the map
-			command applies.  Note that ":map" and ":map!" are
+			command applies.  Note that `:map` and `:map!` are
 			used most often, because they include the other modes.
 
-:map    {lhs}			|mapmode-nvo|		*:map_l*
-:nm[ap] {lhs}			|mapmode-n|		*:nmap_l*
-:vm[ap] {lhs}			|mapmode-v|		*:vmap_l*
-:xm[ap] {lhs}			|mapmode-x|		*:xmap_l*
-:sm[ap] {lhs}			|mapmode-s|		*:smap_l*
-:om[ap] {lhs}			|mapmode-o|		*:omap_l*
-:map!   {lhs}			|mapmode-ic|		*:map_l!*
-:im[ap] {lhs}			|mapmode-i|		*:imap_l*
-:lm[ap] {lhs}			|mapmode-l|		*:lmap_l*
-:cm[ap] {lhs}			|mapmode-c|		*:cmap_l*
-:tma[p] {lhs}			|mapmode-t|		*:tmap_l*
+Command			Modes ~
+:map {lhs}		|mapmode-nvo|   *:map_l*
+:nm[ap] {lhs}		|mapmode-n|     *:nmap_l*
+:vm[ap] {lhs}		|mapmode-v|     *:vmap_l*
+:xm[ap] {lhs}		|mapmode-x|     *:xmap_l*
+:sm[ap] {lhs}		|mapmode-s|     *:smap_l*
+:om[ap] {lhs}		|mapmode-o|     *:omap_l*
+:map! {lhs}		|mapmode-ic|    *:map_l!*
+:im[ap] {lhs}		|mapmode-i|     *:imap_l*
+:lm[ap] {lhs}		|mapmode-l|     *:lmap_l*
+:cm[ap] {lhs}		|mapmode-c|     *:cmap_l*
+:tma[p] {lhs}		|mapmode-t|     *:tmap_l*
+
 			List the key mappings for the key sequences starting
 			with {lhs} in the modes where the map command applies.
 
@@ -147,7 +158,7 @@ restore the current mappings.
 
 							*map-ambiguous*
 When two mappings start with the same sequence of characters, they are
-ambiguous.  Example: >
+ambiguous.  Example: >vim
 	:imap aa foo
 	:imap aaa bar
 When Vim has read "aa", it will need to get another character to be able to
@@ -158,7 +169,7 @@ type "a", then "bar" will get inserted.
 
 Trailing white space ~
 							*map-trailing-white*
-This unmap command does NOT work: >
+This unmap command does NOT work: >vim
 	:map @@ foo
 	:unmap @@ | print
 
@@ -184,13 +195,13 @@ command, before any other arguments.
 					*:map-local* *:map-<buffer>* *:map-buffer*
 					*E224* *E225*
 If the first argument to one of these commands is "<buffer>" the mapping will
-be effective in the current buffer only.  Example: >
+be effective in the current buffer only.  Example: >vim
 	:map <buffer>  ,w  /[.,;]<CR>
-Then you can map ",w" to something else in another buffer: >
+Then you can map ",w" to something else in another buffer: >vim
 	:map <buffer>  ,w  /[#&!]<CR>
 The local buffer mappings are used before the global ones.  See <nowait> below
 to make a short local mapping take effect when a longer global one exists.
-The "<buffer>" argument can also be used to clear mappings: >
+The "<buffer>" argument can also be used to clear mappings: >vim
 	:unmap <buffer> ,w
 	:mapclear <buffer>
 Local mappings are also cleared when a buffer is deleted, but not when it is
@@ -213,11 +224,11 @@ before any partial matches.  This works when:
 
 						*:map-<silent>* *:map-silent*
 To define a mapping which will not be echoed on the command line, add
-"<silent>" as the first argument.  Example: >
+"<silent>" as the first argument.  Example: >vim
 	:map <silent> ,h /Header<CR>
 The search string will not be echoed when using this mapping.  Messages from
 the executed command are still given though.  To shut them up too, add a
-":silent" in the executed command: >
+`:silent` in the executed command: >vim
 	:map <silent> ,h :exe ":silent normal /Header\r"<CR>
 Note that the effect of a command might also be silenced, e.g., when the
 mapping selects another entry for command line completion it won't be
@@ -233,18 +244,18 @@ in the {rhs} using mappings that were defined local to a script, starting with
 "<SID>".  This can be used to avoid that mappings from outside a script
 interfere (e.g., when CTRL-V is remapped in mswin.vim), but do use other
 mappings defined in the script.
-Note: ":map <script>" and ":noremap <script>" do the same thing.  The
-"<script>" overrules the command name.  Using ":noremap <script>" is
+Note: `:map <script>` and `:noremap <script>` do the same thing.  The
+"<script>" overrules the command name.  Using `:noremap <script>` is
 preferred, because it's clearer that remapping is (mostly) disabled.
 
 				*:map-<unique>* *:map-unique* *E226* *E227*
 If the first argument to one of these commands is "<unique>" and it is used to
 define a new mapping or abbreviation, the command will fail if the mapping or
-abbreviation already exists.  Example: >
+abbreviation already exists.  Example: >vim
 	:map <unique> ,w  /[#&!]<CR>
 When defining a local mapping, there will also be a check if a global map
 already exists which is equal.
-Example of what will fail: >
+Example of what will fail: >vim
 	:map ,w  /[#&!]<CR>
 	:map <buffer> <unique> ,w  /[.,;]<CR>
 If you want to map a key and then have it do what it was originally mapped to,
@@ -253,7 +264,7 @@ have a look at |maparg()|.
 						*:map-<expr>* *:map-expression*
 If the first argument to one of these commands is "<expr>" and it is used to
 define a new mapping or abbreviation, the argument is an expression.  The
-expression is evaluated to obtain the {rhs} that is used.  Example: >
+expression is evaluated to obtain the {rhs} that is used.  Example: >vim
 	:inoremap <expr> . <SID>InsertDot()
 The result of the s:InsertDot() function will be inserted.  It could check the
 text before the cursor and start omni completion when some condition is met.
@@ -293,6 +304,7 @@ Therefore the following is blocked for <expr> mappings:
 - The |:normal| command.
 - Moving the cursor is allowed, but it is restored afterwards.
 - If the cmdline is changed, the old text and cursor position are restored.
+
 If you want the mapping to do any of these let the returned characters do
 that, or use a |<Cmd>| mapping instead.
 
@@ -380,34 +392,34 @@ to type a count with a zero.
 
 						*map-overview* *map-modes*
 Overview of which map command works in which mode.  More details below.
-     COMMANDS                    MODES ~
-:map   :noremap  :unmap     Normal, Visual, Select, Operator-pending
-:nmap  :nnoremap :nunmap    Normal
-:vmap  :vnoremap :vunmap    Visual and Select
-:smap  :snoremap :sunmap    Select
-:xmap  :xnoremap :xunmap    Visual
-:omap  :onoremap :ounmap    Operator-pending
-:map!  :noremap! :unmap!    Insert and Command-line
-:imap  :inoremap :iunmap    Insert
-:lmap  :lnoremap :lunmap    Insert, Command-line, Lang-Arg
-:cmap  :cnoremap :cunmap    Command-line
-:tmap  :tnoremap :tunmap    Terminal
 
-Same information in a table:
-							*map-table*
-         Mode  | Norm | Ins | Cmd | Vis | Sel | Opr | Term | Lang | ~
-Command        +------+-----+-----+-----+-----+-----+------+------+ ~
-[nore]map      | yes  |  -  |  -  | yes | yes | yes |  -   |  -   |
-n[nore]map     | yes  |  -  |  -  |  -  |  -  |  -  |  -   |  -   |
-[nore]map!     |  -   | yes | yes |  -  |  -  |  -  |  -   |  -   |
-i[nore]map     |  -   | yes |  -  |  -  |  -  |  -  |  -   |  -   |
-c[nore]map     |  -   |  -  | yes |  -  |  -  |  -  |  -   |  -   |
-v[nore]map     |  -   |  -  |  -  | yes | yes |  -  |  -   |  -   |
-x[nore]map     |  -   |  -  |  -  | yes |  -  |  -  |  -   |  -   |
-s[nore]map     |  -   |  -  |  -  |  -  | yes |  -  |  -   |  -   |
-o[nore]map     |  -   |  -  |  -  |  -  |  -  | yes |  -   |  -   |
-t[nore]map     |  -   |  -  |  -  |  -  |  -  |  -  | yes  |  -   |
-l[nore]map     |  -   | yes | yes |  -  |  -  |  -  |  -   | yes  |
+COMMANDS			MODES ~
+:map   :noremap  :unmap		Normal, Visual, Select, Operator-pending
+:nmap  :nnoremap :nunmap	Normal
+:vmap  :vnoremap :vunmap	Visual and Select
+:smap  :snoremap :sunmap	Select
+:xmap  :xnoremap :xunmap	Visual
+:omap  :onoremap :ounmap	Operator-pending
+:map!  :noremap! :unmap!	Insert and Command-line
+:imap  :inoremap :iunmap	Insert
+:lmap  :lnoremap :lunmap	Insert, Command-line, Lang-Arg
+:cmap  :cnoremap :cunmap	Command-line
+:tmap  :tnoremap :tunmap	Terminal
+
+Same information in a table: *map-table*
+
+Command		Norm	Ins	Cmd	Vis	Sel	Opr	Term	Lang ~
+[nore]map	yes	-	-	yes	yes	yes	-	-
+n[nore]map	yes	-	-	-	-	-	-	-
+[nore]map!	-	yes	yes	-	-	-	-	-
+i[nore]map	-	yes	-	-	-	-	-	-
+c[nore]map	-	-	yes	-	-	-	-	-
+v[nore]map	-	-	-	yes	yes	-	-	-
+x[nore]map	-	-	-	yes	-	-	-	-
+s[nore]map	-	-	-	-	yes	-	-	-
+o[nore]map	-	-	-	-	-	yes	-	-
+t[nore]map	-	-	-	-	-	-	yes	-
+l[nore]map	-	yes	yes	-	-	-	-	yes
 
 
 COMMANDS				Normal	Visual+Select	Op-pending ~
@@ -420,10 +432,9 @@ COMMANDS				Normal	Visual+Select	Op-pending ~
 						*mapmode-x* *mapmode-s*
 Some commands work both in Visual and Select mode, some in only one.  Note
 that quite often "Visual" is mentioned where both Visual and Select mode
-apply. |Select-mode-mapping|
-NOTE: Mapping a printable character in Select mode may confuse the user.  It's
-better to explicitly use :xmap and :smap for printable characters.  Or use
-:sunmap after defining the mapping.
+apply. |Select-mode-mapping|  NOTE: Mapping a printable character in Select
+mode may confuse the user.  It's better to explicitly use :xmap and :smap for
+printable characters.  Or use :sunmap after defining the mapping.
 
 COMMANDS				Visual	Select ~
 :vmap  :vnoremap  :vunmap  :vmapclear	yes	yes
@@ -443,13 +454,13 @@ COMMANDS				Insert	Command-line	Lang-Arg ~
 
 The original Vi did not have separate mappings for
 Normal/Visual/Operator-pending mode and for Insert/Command-line mode.
-Therefore the ":map" and ":map!" commands enter and display mappings for
-several modes.  In Vim you can use the ":nmap", ":vmap", ":omap", ":cmap" and
-":imap" commands to enter mappings for each mode separately.
+Therefore the `:map` and `:map!` commands enter and display mappings for
+several modes.  In Vim you can use the `:nmap`, `:vmap`, `:omap`, `:cmap` and
+`:imap` commands to enter mappings for each mode separately.
 
 							*omap-info*
 Operator-pending mappings can be used to define a movement command that can be
-used with any operator.  Simple example: >
+used with any operator.  Simple example: >vim
 	:omap { w
 makes "y{" work like "yw" and "d{" like "dw".
 
@@ -472,26 +483,30 @@ Likewise for a mapping for Visual and Operator-pending mode or Normal and
 Operator-pending mode.
 
 						*language-mapping*
-":lmap" defines a mapping that applies to:
+`:lmap` defines a mapping that applies to:
 - Insert mode
 - Command-line mode
 - when entering a search pattern
 - the argument of the commands that accept a text character, such as "r" and
   "f"
 - for the input() line
+
 Generally: Whenever a character is to be typed that is part of the text in the
 buffer, not a Vim command character.  "Lang-Arg" isn't really another mode,
 it's just used here for this situation.
-   The simplest way to load a set of related language mappings is by using the
+
+The simplest way to load a set of related language mappings is by using the
 'keymap' option.  See |45.5|.
-   In Insert mode and in Command-line mode the mappings can be disabled with
+
+In Insert mode and in Command-line mode the mappings can be disabled with
 the CTRL-^ command |i_CTRL-^| |c_CTRL-^|.  These commands change the value of
 the 'iminsert' option.  When starting to enter a normal command line (not a
 search pattern) the mappings are disabled until a CTRL-^ is typed.  The state
 last used is remembered for Insert mode and Search patterns separately.  The
 state for Insert mode is also used when typing a character as an argument to
 command like "f" or "t".
-   Language mappings will never be applied to already mapped characters.  They
+
+Language mappings will never be applied to already mapped characters.  They
 are only used for typed characters.  This assumes that the language mapping
 was already done when typing the mapping. Correspondingly, language mappings
 are applied when recording macros, rather than when applying them.
@@ -510,7 +525,7 @@ When listing mappings the characters in the first two columns are:
 	o	Operator-pending
 	!	Insert and Command-line
 	i	Insert
-	l	":lmap" mappings for Insert, Command-line and Lang-Arg
+	l	`:lmap` mappings for Insert, Command-line and Lang-Arg
 	c	Command-line
 	t	Terminal-Job
 
@@ -580,16 +595,16 @@ single CTRL-V (you have to type CTRL-V two times).
 You can create an empty {rhs} by typing nothing after a single CTRL-V (you
 have to type CTRL-V two times).  Unfortunately, you cannot do this in a vimrc
 file.
-							|<Nop>|
+
 An easier way to get a mapping that doesn't produce anything, is to use
-"<Nop>" for the {rhs}.  For example, to disable function key 8: >
+"<Nop>" |<Nop>| for the {rhs}.  For example, to disable function key 8: >vim
 	:map  <F8>  <Nop>
 	:map! <F8>  <Nop>
 <
 							*map-multibyte*
 It is possible to map multibyte characters, but only the whole character.  You
 cannot map the first byte only.  This was done to prevent problems in this
-scenario: >
+scenario: >vim
 	:set encoding=latin1
 	:imap <M-C> foo
 	:set encoding=utf-8
@@ -618,7 +633,7 @@ mappings.
 					*<LocalLeader>* *maplocalleader*
 <LocalLeader> is just like <Leader>, except that it uses "maplocalleader"
 instead of "mapleader".  <LocalLeader> is to be used for mappings which are
-local to a buffer.  Example: >
+local to a buffer.  Example: >vim
       :map <buffer> <LocalLeader>A  oanother line<Esc>
 <
 In a global plugin <Leader> should be used and in a filetype plugin
@@ -645,10 +660,13 @@ The |getmousepos()| function can be used to obtain the mouse position.
 							*<Char>* *<Char->*
 To map a character by its decimal, octal or hexadecimal number the <Char>
 construct can be used:
+
+	Notation	Meaning ~
 	<Char-123>	character 123
 	<Char-033>	character 27
 	<Char-0x7f>	character 127
-	<S-Char-114>    character 114 ('r') shifted ('R')
+	<S-Char-114>	character 114 ('r') shifted ('R')
+
 This is useful to specify a (multibyte) character in a 'keymap' file.
 Upper and lowercase differences are ignored.
 
@@ -679,7 +697,7 @@ illogical when compared to other commands.
 						*map_return* *map-return*
 When you have a mapping that contains an Ex command, you need to put a line
 terminator after it to have it executed.  The use of <CR> is recommended for
-this (see |<>|).  Example: >
+this (see |<>|).  Example: >vim
    :map  _ls  :!ls -l %:S<CR>:echo "the end"<CR>
 
 To avoid mapping of the characters you type in insert or Command-line mode,
@@ -712,7 +730,7 @@ suggestions:
   useful in scripts. |mapleader|
 
 See the file "index" for keys that are not used and thus can be mapped without
-losing any builtin function.  You can also use ":help {key}^D" to find out if
+losing any builtin function.  You can also use `:help {key}^D` to find out if
 a key is used for some command.  ({key} is the specific key you want to find
 out about, ^D is CTRL-D).
 
@@ -730,10 +748,10 @@ A few examples (as you type them: for "<CR>" you type four characters). >
 Multiplying a count
 
 When you type a count before triggering a mapping, it's like the count was
-typed before the {lhs}.  For example, with this mapping: >
+typed before the {lhs}.  For example, with this mapping: >vim
    :map <F4>  3w
 Typing 2<F4> will result in "23w".  Thus not moving 2 * 3 words but 23 words.
-If you want to multiply counts use the expression register: >
+If you want to multiply counts use the expression register: >vim
    :map <F4>  @='3w'<CR>
 The part between quotes is the expression being executed. |@=|
 
@@ -781,8 +799,9 @@ mapping fails.  There are two actions needed to avoid this problem:
 	:set <F1>=<type CTRL-V><type F1>
 < Type the <F1> as four characters.  The part after the "=" must be done with
   the actual keys, not the literal text.
+
 Another solution is to use the actual key code in the mapping for the second
-special key: >
+special key: >vim
 	:map <F1><Esc>OP :echo "yes"<CR>
 Don't type a real <Esc>, Vim will recognize the key code and replace it with
 <F1> anyway.
@@ -796,19 +815,19 @@ only problem is that the only way to stop this is by causing an error.  The
 macros to solve a maze uses this, look there for an example.  There is one
 exception: If the {rhs} starts with {lhs}, the first character is not mapped
 again (this is Vi compatible).
-For example: >
+For example: >vim
    :map ab abcd
 will execute the "a" command and insert "bcd" in the text.  The "ab" in the
 {rhs} will not be mapped again.
 
 If you want to exchange the meaning of two keys you should use the :noremap
-command.  For example: >
+command.  For example: >vim
    :noremap k j
    :noremap j k
 This will exchange the cursor up and down commands.
 
 With the normal :map command mapping takes place until the text is found not
-to be a part of a {lhs}.  For example, if you use: >
+to be a part of a {lhs}.  For example, if you use: >vim
    :map x y
    :map y x
 Vim will replace x with y, and then y with x, etc.  When this has happened
@@ -834,9 +853,9 @@ In the GUI Nvim handles the |ALT| key itself, thus mapping keys with ALT
 should always work.  But in a terminal Nvim gets a sequence of bytes and has
 to figure out whether ALT was pressed.  Terminals may use ESC to indicate that
 ALT was pressed.  If ESC is followed by a {key} within 'ttimeoutlen'
-milliseconds, the ESC is interpreted as:
+milliseconds, the ESC is interpreted as: >
         <ALT-{key}>
-otherwise it is interpreted as two key presses:
+otherwise it is interpreted as two key presses: >
         <ESC> {key}
 
 1.11 MAPPING META-KEYS					*:map-meta-keys*
@@ -849,7 +868,7 @@ Note that mapping <M-a> actually is for using the Alt key.  That can be
 confusing!  It cannot be changed, it would not be backwards compatible.
 
 For the Meta modifier the "T" character is used.  For example, to map Meta-b
-in Insert mode: >
+in Insert mode: >vim
 	:imap <T-b> terrible
 
 1.12 MAPPING SUPER-KEYS or COMMAND-KEYS		*:map-super-keys* *:map-cmd-key*
@@ -857,7 +876,7 @@ in Insert mode: >
 The Super / Command modifier is available if the terminal or GUI supports it.
 The character "D" is used for the Super / Command modifier.
 
-For example, to map Command-b in Insert mode: >
+For example, to map Command-b in Insert mode: >vim
 	:imap <D-b> barritone
 
 1.13 MAPPING AN OPERATOR				*:map-operator*
@@ -882,9 +901,12 @@ g@{motion}						*g@* *E774* *E775*
 			    local empty = e < s
 <
 			The function is called with one String argument:
-			    "line"	{motion} was |linewise|
-			    "char"	{motion} was |charwise|
-			    "block"	{motion} was |blockwise-visual|
+
+			Argument	Meaning ~
+			"line"		{motion} was |linewise|
+			"char"		{motion} was |charwise|
+			"block"		{motion} was |blockwise-visual|
+
 			The type can be forced, see |forced-motion|.
 
 Here is an example that counts the number of spaces with <F4>: >
@@ -980,28 +1002,28 @@ Abbreviations are used in Insert mode, Replace mode and Command-line mode.
 If you enter a word that is an abbreviation, it is replaced with the word it
 stands for.  This can be used to save typing for often used long words.  And
 you can use it to automatically correct obvious spelling errors.
-Examples:
+Examples: >vim
 
 	:iab ms Microsoft
 	:iab tihs this
 
 There are three types of abbreviations:
 
-full-id	  The "full-id" type consists entirely of keyword characters (letters
-	  and characters from 'iskeyword' option).  This is the most common
-	  abbreviation.
+- full-id: The "full-id" type consists entirely of keyword characters (letters
+  and characters from 'iskeyword' option).  This is the most common
+  abbreviation.
 
-	  Examples: "foo", "g3", "-1"
+  Examples: "foo", "g3", "-1"
 
-end-id	  The "end-id" type ends in a keyword character, but all the other
-	  characters are not keyword characters.
+- end-id: The "end-id" type ends in a keyword character, but all the other
+  characters are not keyword characters.
 
-	  Examples: "#i", "..f", "$/7"
+  Examples: "#i", "..f", "$/7"
 
-non-id	  The "non-id" type ends in a non-keyword character, the other
-	  characters may be of any type, excluding space and tab.
+- non-id: The "non-id" type ends in a non-keyword character, the other
+  characters may be of any type, excluding space and tab.
 
-	  Examples: "def#", "4/7$"
+  Examples: "def#", "4/7$"
 
 Examples of strings that cannot be abbreviations: "a.b", "#def", "a b", "_$r"
 
@@ -1014,38 +1036,43 @@ characters.
 
 Example: >
    :ab hh	hello
-<	    "hh<Space>" is expanded to "hello<Space>"
-	    "hh<C-]>" is expanded to "hello"
+<
+- "hh<Space>" is expanded to "hello<Space>"
+- "hh<C-]>" is expanded to "hello"
 
 The characters before the cursor must match the abbreviation.  Each type has
 an additional rule:
 
-full-id	  In front of the match is a non-keyword character, or this is where
-	  the line or insertion starts.  Exception: When the abbreviation is
-	  only one character, it is not recognized if there is a non-keyword
-	  character in front of it, other than a space or a tab.  However, for
-	  the command line "'<,'>" (or any other marks) is ignored, as if the
-	  command line starts after it.
+- full-id: In front of the match is a non-keyword character, or this is where
+  the line or insertion starts.  Exception: When the abbreviation is only one
+  character, it is not recognized if there is a non-keyword character in front
+  of it, other than a space or a tab.  However, for the command line "'<,'>"
+  (or any other marks) is ignored, as if the command line starts after it.
 
-end-id	  In front of the match is a keyword character, or a space or a tab,
-	  or this is where the line or insertion starts.
+- end-id: In front of the match is a keyword character, or a space or a tab,
+  or this is where the line or insertion starts.
 
-non-id	  In front of the match is a space, tab or the start of the line or
-	  the insertion.
+- non-id: In front of the match is a space, tab or the start of the line or
+  the insertion.
 
 Examples: ({CURSOR} is where you type a non-keyword character) >
    :ab foo   four old otters
-<		" foo{CURSOR}"	  is expanded to " four old otters"
-		" foobar{CURSOR}" is not expanded
-		"barfoo{CURSOR}"  is not expanded
->
+<
+- " foo{CURSOR}" is expanded to " four old otters"
+- " foobar{CURSOR}" is not expanded
+- "barfoo{CURSOR}" is not expanded
+
+>vim
    :ab #i #include
-<		"#i{CURSOR}"	  is expanded to "#include"
-		">#i{CURSOR}"	  is not expanded
->
+<
+- "#i{CURSOR}" is expanded to "#include"
+- ">#i{CURSOR}" is not expanded
+
+>vim
    :ab ;; <endofline>
-<		"test;;"	  is not expanded
-		"test ;;"	  is expanded to "test <endofline>"
+<
+- "test;;" is not expanded
+- "test ;;" is expanded to "test <endofline>"
 
 To avoid the abbreviation in Insert mode: Type CTRL-V before the character
 that would trigger the abbreviation.  E.g. CTRL-V <Space>.  Or type part of
@@ -1056,7 +1083,7 @@ To avoid the abbreviation in Command-line mode: Type CTRL-V twice somewhere in
 the abbreviation to avoid it to be replaced.  A CTRL-V in front of a normal
 character is mostly ignored otherwise.
 
-It is possible to move the cursor after an abbreviation: >
+It is possible to move the cursor after an abbreviation: >vim
    :iab if if ()<Left>
 
 You can even do more complicated things.  For example, to consume the space
@@ -1069,12 +1096,12 @@ typed after an abbreviation: >
 
 There are no default abbreviations.
 
-Abbreviations are never recursive.  You can use ":ab f f-o-o" without any
+Abbreviations are never recursive.  You can use `:ab f f-o-o` without any
 problem.  But abbreviations can be mapped.
 
 				*:abbreviate-local* *:abbreviate-<buffer>*
 Just like mappings, abbreviations can be local to a buffer.  This is mostly
-used in a |filetype-plugin| file.  Example for a C plugin file: >
+used in a |filetype-plugin| file.  Example for a C plugin file: >vim
 	:abb <buffer> FF  for (i = 0; i < ; ++i)
 <
 :ab[breviate]						*:ab* *:abbreviate*
@@ -1094,7 +1121,8 @@ was last defined.  Example: >
 
 See |:verbose-cmd| for more information.
 
-:ab[breviate] {lhs}	list the abbreviations that start with {lhs}
+:ab[breviate] {lhs}
+			list the abbreviations that start with {lhs}
 			You may need to insert a CTRL-V (type it twice) to
 			avoid that a typed {lhs} is expanded, since
 			command-line abbreviations apply here.
@@ -1114,26 +1142,26 @@ See |:verbose-cmd| for more information.
 			expansion insert a CTRL-V (type it twice).
 
 :norea[bbrev] [<expr>] [<buffer>] [lhs] [rhs]		*:norea* *:noreabbrev*
-			same as ":ab", but no remapping for this {rhs}
+			same as `:ab`, but no remapping for this {rhs}
 
 :ca[bbrev] [<expr>] [<buffer>] [lhs] [rhs]		*:ca* *:cab* *:cabbrev*
-			same as ":ab", but for Command-line mode only.
+			same as `:ab`, but for Command-line mode only.
 
 :cuna[bbrev] [<buffer>] {lhs}				*:cuna* *:cunabbrev*
-			Same as ":una", but for Command-line mode only.
+			Same as `:una`, but for Command-line mode only.
 
 :cnorea[bbrev] [<expr>] [<buffer>] [lhs] [rhs]		*:cnorea* *:cnoreabbrev*
-			same as ":ab", but for Command-line mode only and no
+			same as `:ab`, but for Command-line mode only and no
 			remapping for this {rhs}
 
 :ia[bbrev] [<expr>] [<buffer>] [lhs] [rhs]		*:ia* *:iabbrev*
-			same as ":ab", but for Insert mode only.
+			same as `:ab`, but for Insert mode only.
 
 :iuna[bbrev] [<buffer>] {lhs}				*:iuna* *:iunabbrev*
-			Same as ":una", but for insert mode only.
+			Same as `:una`, but for insert mode only.
 
 :inorea[bbrev] [<expr>] [<buffer>] [lhs] [rhs]		*:inorea* *:inoreabbrev*
-			same as ":ab", but for Insert mode only and no
+			same as `:ab`, but for Insert mode only and no
 			remapping for this {rhs}
 
 :abc[lear] [<buffer>]					*:abc* *:abclear*
@@ -1152,17 +1180,19 @@ characters.  How many CTRL-Vs need to be typed depends on how you enter the
 abbreviation.  This also applies to mappings.  Let's use an example here.
 
 Suppose you want to abbreviate "esc" to enter an <Esc> character.  When you
-type the ":ab" command in Vim, you have to enter this: (here ^V is a CTRL-V
+type the `:ab` command in Vim, you have to enter this: (here ^V is a CTRL-V
 and ^[ is <Esc>)
 
-You type:   ab esc ^V^V^V^V^V^[
-
+You type: >
+	ab esc ^V^V^V^V^V^[
+<
 	All keyboard input is subjected to ^V quote interpretation, so
 	the first, third, and fifth ^V  characters simply allow the second,
 	and fourth ^Vs, and the ^[, to be entered into the command-line.
 
-You see:    ab esc ^V^V^[
-
+You see: >
+	ab esc ^V^V^[
+<
 	The command-line contains two actual ^Vs before the ^[.  This is
 	how it should appear in your vimrc file, if you choose to go that
 	route.  The first ^V is there to quote the second ^V; the :ab
@@ -1172,8 +1202,9 @@ You see:    ab esc ^V^V^[
 	to be quoted.  (Although quoting isn't harmful; that's why typing 7
 	[but not 8!] ^Vs works.)
 
-Stored as:  esc     ^V^[
-
+Stored as: >
+	esc     ^V^[
+<
 	After parsing, the abbreviation's short form ("esc") and long form
 	(the two characters "^V^[") are stored in the abbreviation table.
 	If you give the :ab command with no arguments, this is how the
@@ -1185,8 +1216,9 @@ Stored as:  esc     ^V^[
 	character from being interpreted as the "exit Insert mode" character.
 	Instead, the ^[ is inserted into the text.
 
-Expands to: ^[
-
+Expands to: >
+	^[
+<
 [example given by Steve Kirkendall]
 
 ==============================================================================
@@ -1200,9 +1232,10 @@ this, they can be made local to the script.
 The string "<SID>" can be used in a mapping or menu.  This is useful if you
 have a script-local function that you want to call from a mapping in the same
 script.
-   When executing the map command, Vim will replace "<SID>" with the special
+
+When executing the map command, Vim will replace "<SID>" with the special
 key code <SNR>, followed by a number that's unique for the script, and an
-underscore.  Example: >
+underscore.  Example: >vim
 	:map <SID>Add
 would define a mapping "<SNR>23_Add".
 
@@ -1253,14 +1286,14 @@ For starters: See section |40.2| in the user manual.
 
 					*E183* *E841* *user-cmd-ambiguous*
 All user defined commands must start with an uppercase letter, to avoid
-confusion with builtin commands.  Exceptions are these builtin commands:
+confusion with builtin commands.  Exceptions are these builtin commands: >vim
 	:Next
 They cannot be used for a user defined command.
 
 The other characters of the user command can be uppercase letters, lowercase
 letters or digits.  When using digits, note that other commands that take a
-numeric argument may become ambiguous.  For example, the command ":Cc2" could
-be the user command ":Cc2" without an argument, or the command ":Cc" with
+numeric argument may become ambiguous.  For example, the command `:Cc2` could
+be the user command `:Cc2` without an argument, or the command `:Cc` with
 argument "2".  It is advised to put a space between the command name and the
 argument to avoid these problems.
 
@@ -1282,17 +1315,21 @@ scripts.
 :com[mand]						*:com* *:command*
 			List all user-defined commands.  When listing
 			commands, the characters in the first columns are:
-			    !	Command has the -bang attribute
-			    "	Command has the -register attribute
-			    |   Command has the -bar attribute
-			    b	Command is local to current buffer
+
+			Char	Meaning ~
+			!	Command has the -bang attribute
+			"	Command has the -register attribute
+			|	Command has the -bar attribute
+			b	Command is local to current buffer
+
 			(see below for details on attributes)
 			The list can be filtered on command name with
 			|:filter|, e.g., to list all commands with "Pyth" in
 			the name: >
 				filter Pyth command
 
-:com[mand] {cmd}	List the user-defined commands that start with {cmd}
+:com[mand] {cmd}
+			List the user-defined commands that start with {cmd}
 
 							*:command-verbose*
 When 'verbose' is non-zero, listing a command will also display where it was
@@ -1350,15 +1387,16 @@ By default, a user defined command will take no arguments (and an error is
 reported if any are supplied).  However, it is possible to specify that the
 command can take arguments, using the -nargs attribute.  Valid cases are:
 
-	-nargs=0    No arguments are allowed (the default)
-	-nargs=1    Exactly one argument is required, it includes spaces;
-		    completion treats white spaces as argument separation
-	-nargs=_    Exactly one argument is required, it includes spaces;
-		    completion treats white spaces as part of the argument
-	-nargs=*    Any number of arguments are allowed (0, 1, or many),
-		    separated by white space
-	-nargs=?    0 or 1 arguments are allowed
-	-nargs=+    Arguments must be supplied, but any number are allowed
+	Attribute	Meaning ~
+	-nargs=0	No arguments are allowed (the default)
+	-nargs=1	Exactly one argument is required, it includes spaces;
+			completion treats white spaces as argument separation
+	-nargs=_	Exactly one argument is required, it includes spaces;
+			completion treats white spaces as part of the argument
+	-nargs=*	Any number of arguments are allowed (0, 1, or many),
+			separated by white space
+	-nargs=?	0 or 1 arguments are allowed
+	-nargs=+	Arguments must be supplied, but any number are allowed
 
 Arguments are considered to be separated by (unescaped) spaces or tabs in this
 context, except when there is one argument, then the white space is part of
@@ -1371,11 +1409,11 @@ the argument. The difference between the "-nargs=1" and "-nargs=_": >
 	:command -nargs=1 -complete=customlist,MyComplete MyCmd1 echo <q-args>
 	:command -nargs=_ -complete=customlist,MyComplete MyCmd2 echo <q-args>
 
-Completing ":MyCmd1 two va<tab>" will complete with: >
+Completing `:MyCmd1 two va<tab>` will complete with: >vim
 
 	:MyCmd1 two one value
 
-Completing ":MyCmd2 two va<tab>" will complete with: >
+Completing `:MyCmd2 two va<tab>` will complete with: >vim
 
 	:MyCmd2 two values
 
@@ -1383,13 +1421,14 @@ Completing ":MyCmd2 two va<tab>" will complete with: >
 Note that arguments are used as text, not as expressions.  Specifically,
 "s:var" will use the script-local variable in the script where the command was
 defined, not where it is invoked!  Example:
-    script1.vim: >
+- script1.vim: >vim
 	:let s:error = "None"
 	:command -nargs=1 Error echoerr <args>
-<   script2.vim: >
+- script2.vim: >vim
 	:source script1.vim
 	:let s:error = "Wrong!"
 	:Error s:error
+<
 Executing script2.vim will result in "None" being echoed.  Not what you
 intended!  Calling a function may be an alternative.
 
@@ -1400,6 +1439,7 @@ By default, the arguments of user defined commands do not undergo completion.
 However, by specifying one or the other of the following attributes, argument
 completion can be enabled:
 
+	Attribute		Completion ~
 	-complete=arglist	file names in argument list
 	-complete=augroup	autocmd groups
 	-complete=breakpoint	|:breakadd| suboptions
@@ -1444,8 +1484,8 @@ completion can be enabled:
 	-complete=tag_listfiles	tags, file names are shown when CTRL-D is hit
 	-complete=user		user names
 	-complete=var		user variables
-	-complete=custom,{func} custom completion, defined via {func}
-	-complete=customlist,{func} custom completion, defined via {func}
+	-complete=custom,{func}	custom completion, defined via {func}
+	-complete=customlist,{func}	custom completion, defined via {func}
 
 If you specify completion while there is nothing to complete (-nargs=0, the
 default) then you get error *E1208* .
@@ -1457,7 +1497,7 @@ Custom completion ~
 				*:command-completion-customlist* *E467* *E468*
 It is possible to define customized completion schemes via the "custom,{func}"
 or the "customlist,{func}" completion argument.  The {func} part should be a
-function with the following signature: >
+function with the following signature: >vim
 
 	:function {func}(ArgLead, CmdLine, CursorPos)
 
@@ -1470,6 +1510,8 @@ candidates one per line in a newline separated string.
 For the "customlist" argument, the function should return the completion
 candidates as a Vim List.  Each item may be either a string or a |Dictionary|.
 A Dictionary item may have the following keys:
+
+	Key	Value ~
 	word	(required) the text inserted into the command line when the
 		item is selected
 	abbr	alternative text shown in the popup menu in place of "word",
@@ -1479,16 +1521,20 @@ A Dictionary item may have the following keys:
 		menu when 'wildoptions' contains "pum"
 	menu	extra text shown after the match in the popup menu
 	info	long description shown in the info popup
+
 Items that are neither a string nor a Dictionary, and Dictionary items without
 a "word" key, are ignored.  When 'wildoptions' does not contain "pum", only
 "word" is shown.
 
 The function arguments are:
+
+	Argument	Meaning ~
 	ArgLead		the leading portion of the argument currently being
 			completed on; note that this only captures the current
 			space-separated word, even when using "-nargs=1"
 	CmdLine		the entire command line
 	CursorPos	the cursor position in it (byte index)
+
 The function may use these for determining context.  For the "custom"
 argument, it is not necessary to filter candidates against the (implicit
 pattern in) ArgLead.  Vim will filter the candidates with its regexp engine
@@ -1526,14 +1572,16 @@ available in the argument with |<count>|.
 
 Possible attributes are:
 
-	-range	    Range allowed, default is current line
-	-range=%    Range allowed, default is whole file (1,$)
-	-range=N    A count (default N) which is specified in the line
-		    number position (like |:split|); allows for zero line
-		    number.
-	-count=N    A count (default N) which is specified either in the line
-		    number position, or as an initial argument (like |:Next|).
-	-count	    Acts like -count=0
+	Attribute	Meaning ~
+	-range		Range allowed, default is current line
+	-range=%	Range allowed, default is whole file (1,$)
+	-range=N	A count (default N) which is specified in the line
+			number position (like |:split|); allows for zero line
+			number.
+	-count=N	A count (default N) which is specified either in the
+			line number position, or as an initial argument (like
+			|:Next|).
+	-count		Acts like -count=0
 
 Note that -range=N and -count=N are mutually exclusive - only one should be
 specified.
@@ -1544,19 +1592,24 @@ by default correspond to the current line, last line and the whole buffer,
 relate to arguments, (loaded) buffers, windows or tabpages.
 
 Possible values are (second column is the short name used in listing):
-    -addr=lines			Range of lines (the default for -range)
-    -addr=arguments	  arg	Range for arguments
-    -addr=buffers	  buf	Range for buffers (also not loaded buffers)
-    -addr=loaded_buffers  load	Range for loaded buffers
-    -addr=windows	  win	Range for windows
-    -addr=tabs		  tab	Range for tabpages
-    -addr=quickfix	  qf	Range for quickfix entries
-    -addr=other		  ?	Other kind of range; can use ".", "$" and "%"
-				as with "lines" (the default for -count)
+
+    Attribute			Name	Meaning ~
+    -addr=lines			 	Range of lines (the default for
+					-range)
+    -addr=arguments		arg	Range for arguments
+    -addr=buffers		buf	Range for buffers (also not loaded
+					buffers)
+    -addr=loaded_buffers	load	Range for loaded buffers
+    -addr=windows		win	Range for windows
+    -addr=tabs			tab	Range for tabpages
+    -addr=quickfix		qf	Range for quickfix entries
+    -addr=other			?	Other kind of range; can use ".", "$"
+					and "%" as with "lines" (the default
+					for -count)
 
 
-Incremental preview ~
-					*:command-preview* {nvim-api}
+Incremental preview {nvim-api} ~
+					*:command-preview*
 Commands can show an 'inccommand' (as-you-type) preview by defining a preview
 handler (only from Lua, see |nvim_create_user_command()|).
 
@@ -1583,10 +1636,11 @@ Your command preview routine must implement this protocol:
    argument to the preview callback (see |vim.hl.range()| and
    |nvim_buf_set_extmark()| for help on how to add highlights to a namespace).
 4. Return an integer (0, 1, 2) which controls how Nvim behaves as follows:
-   0: No preview is shown.
-   1: Preview is shown without preview window (even with "inccommand=split").
-   2: Preview is shown and preview window is opened (if "inccommand=split").
-      For "inccommand=nosplit" this is the same as 1.
+   - 0: No preview is shown.
+   - 1: Preview is shown without preview window (even with
+     "inccommand=split").
+   - 2: Preview is shown and preview window is opened (if "inccommand=split").
+     For "inccommand=nosplit" this is the same as 1.
 
 After preview ends, Nvim discards all changes to all buffers made during the
 preview and clears all highlights in the preview namespace.
@@ -1669,21 +1723,24 @@ supports incremental command preview: >lua
 
 
 Special cases ~
-					*:command-bang* *:command-bar*
-					*:command-register* *:command-buffer*
-					*:command-keepscript*
 There are some special cases as well:
 
-	-bang	    The command can take a ! modifier (like :q or :w)
-	-bar	    The command can be followed by a "|" and another command.
-		    A "|" inside the command argument is not allowed then.
-		    Also checks for a " to start a comment.
-	-register   The first argument to the command can be an optional
-		    register name (like :del, :put, :yank).
-	-buffer	    The command will only be available in the current buffer.
-	-keepscript Do not use the location of where the user command was
-		    defined for verbose messages, use the location of where
-		    the user command was invoked.
+	-bang					*:command-bang*
+			The command can take a ! modifier (like :q or :w)
+	-bar					*:command-bar*
+			The command can be followed by a "|" and another
+			command.  A "|" inside the command argument is not
+			allowed then.  Also checks for a " to start a comment.
+	-register				*:command-register*
+			The first argument to the command can be an optional
+			register name (like :del, :put, :yank).
+	-buffer					*:command-buffer*
+			The command will only be available in the current
+			buffer.
+	-keepscript				*:command-keepscript*
+			Do not use the location of where the user command was
+			defined for verbose messages, use the location of
+			where the user command was invoked.
 
 In the cases of the -count and -register attributes, if the optional argument
 is supplied, it is removed from the argument list and is available to the
@@ -1703,21 +1760,21 @@ use <lt> in place of the initial <.  Thus to include "<bang>" literally use
 
 The valid escape sequences are
 
-						*<line1>*
-	<line1>	The starting line of the command range.
-						*<line2>*
-	<line2>	The final line of the command range.
-						*<range>*
-	<range> The number of items in the command range: 0, 1 or 2
-						*<count>*
-	<count>	Any count supplied (as described for the '-range'
+	<line1>					*<line1>*
+		The starting line of the command range.
+	<line2>					*<line2>*
+		The final line of the command range.
+	<range>					*<range>*
+		The number of items in the command range: 0, 1 or 2
+	<count>					*<count>*
+		Any count supplied (as described for the '-range'
 		and '-count' attributes).
-						*<bang>*
-	<bang>	(See the '-bang' attribute) Expands to a ! if the
+	<bang>					*<bang>*
+		(See the '-bang' attribute) Expands to a ! if the
 		command was executed with a ! modifier, otherwise
 		expands to nothing.
-					*<mods>* *<q-mods>* *:command-modifiers*
-	<mods>  The command modifiers, if specified.  Otherwise, expands to
+	<mods>				*<mods>* *<q-mods>* *:command-modifiers*
+		The command modifiers, if specified.  Otherwise, expands to
 		nothing.  Supported modifiers are |:aboveleft|, |:belowright|,
 		|:botright|, |:browse|, |:confirm|, |:hide|, |:horizontal|,
 		|:keepalt|, |:keepjumps|, |:keepmarks|, |:keeppatterns|,
@@ -1739,18 +1796,18 @@ The valid escape sequences are
 		    command! -nargs=+ -complete=file Sedit
 				\ call SpecialEdit(<q-args>, <q-mods>)
 <
-						*<reg>* *<register>*
-	<reg>	(See the '-register' attribute) The optional register,
+	<reg>					*<reg>* *<register>*
+		(See the '-register' attribute) The optional register,
 		if specified.  Otherwise, expands to nothing.  <register>
 		is a synonym for this.
-						*<args>*
-	<args>	The command arguments, exactly as supplied (but as
+	<args>					*<args>*
+		The command arguments, exactly as supplied (but as
 		noted above, any count or register can consume some
 		of the arguments, which are then not part of <args>).
-	<lt>	A single '<' (Less-Than) character.  This is needed if you
-		want to get a literal copy of one of these escape sequences
-		into the expansion - for example, to get <bang>, use
-		<lt>bang>.
+
+	- `<lt>`: A single '<' (Less-Than) character.  This is needed if you
+	  want to get a literal copy of one of these escape sequences into the
+	  expansion - for example, to get <bang>, use <lt>bang>.
 
 							*<q-args>*
 If the first two characters of an escape sequence are "q-" (for example,
@@ -1764,7 +1821,8 @@ is a special form <f-args> ("function args").  This splits the command
 arguments at spaces and tabs, quotes each argument individually, and the
 <f-args> sequence is replaced by the comma-separated list of quoted arguments.
 See the Mycmd example below.  If no arguments are given <f-args> is removed.
-   To embed whitespace into an argument of <f-args>, prepend a backslash.
+
+To embed whitespace into an argument of <f-args>, prepend a backslash.
 <f-args> replaces every pair of backslashes (\\) with one backslash.  A
 backslash followed by a character other than white space or a backslash
 remains unmodified.  Also see |f-args-example| below.  Overview:
@@ -1803,12 +1861,12 @@ Examples for user commands: >
    :com! -range -nargs=0 Lines  echo <line2> - <line1> + 1 "lines"
 
 <						*f-args-example*
-Call a user function (example of <f-args>) >
+Call a user function (example of <f-args>) >vim
    :com -nargs=* Mycmd call Myfunc(<f-args>)
 
-When executed as: >
+When executed as: >vim
 	:Mycmd arg1 arg2
-This will invoke: >
+This will invoke: >vim
 	:call Myfunc("arg1","arg2")
 
 <						*q-args-example*
@@ -1827,9 +1885,9 @@ A more substantial example: >
 
 The command Allargs takes any Vim command(s) as argument and executes it on
 all files in the argument list.  Usage example (note use of the "e" flag to
-ignore errors and the "update" command to write modified buffers): >
+ignore errors and the "update" command to write modified buffers): >vim
 	:Allargs %s/foo/bar/ge|update
-This will invoke: >
+This will invoke: >vim
 	:call Allargs("%s/foo/bar/ge|update")
 <
 

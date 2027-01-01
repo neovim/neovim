@@ -24,8 +24,8 @@ move around in the command-line with the left and right cursor keys.  With the
 <Insert> key, you can toggle between inserting and overstriking characters.
 
 Note that if your keyboard does not have working cursor keys or any of the
-other special keys, you can use ":cnoremap" to define another key for them.
-For example, to define tcsh style editing keys:		*tcsh-style*  >
+other special keys, you can use `:cnoremap` to define another key for them.
+For example, to define tcsh style editing keys: *tcsh-style* >vim
 	:cnoremap <C-A> <Home>
 	:cnoremap <C-F> <Right>
 	:cnoremap <C-B> <Left>
@@ -77,8 +77,8 @@ CTRL-V							*c_CTRL-V*
 		character for the key then its |key-notation| is inserted.
 		Note: Under Windows CTRL-V is often mapped to paste text.
 		Use CTRL-Q instead then.
-							*c_CTRL-Q*
-CTRL-Q		Same as CTRL-V.  But with some terminals it is used for
+CTRL-Q							*c_CTRL-Q*
+		Same as CTRL-V.  But with some terminals it is used for
 		control flow, it doesn't work then.
 
 CTRL-SHIFT-V						*c_CTRL-SHIFT-V*
@@ -90,17 +90,15 @@ CTRL-SHIFT-Q						*c_CTRL-SHIFT-Q*
 		However, in some terminals (e.g. GNOME Terminal), CTRL-SHIFT-Q
 		quits the terminal without confirmation.
 
-							*c_<Left>* *c_Left*
-<Left>		cursor left.  See 'wildmenu' for behavior during wildmenu
+<Left>							*c_<Left>* *c_Left*
+		cursor left.  See 'wildmenu' for behavior during wildmenu
 		completion mode.
-							*c_<Right>* *c_Right*
-<Right>		cursor right.  See 'wildmenu' for behavior during wildmenu
+<Right>							*c_<Right>* *c_Right*
+		cursor right.  See 'wildmenu' for behavior during wildmenu
 		completion mode.
-							*c_<S-Left>*
-<S-Left> or <C-Left>					*c_<C-Left>*
+<S-Left> or <C-Left>				*c_<S-Left>* *c_<C-Left>*
 		cursor one WORD left
-							*c_<S-Right>*
-<S-Right> or <C-Right>					*c_<C-Right>*
+<S-Right> or <C-Right>				*c_<S-Right>* *c_<C-Right>*
 		cursor one WORD right
 CTRL-B or <Home>				*c_CTRL-B* *c_<Home>* *c_Home*
 		cursor to beginning of command-line
@@ -108,31 +106,32 @@ CTRL-E or <End>					*c_CTRL-E* *c_<End>* *c_End*
 		cursor to end of command-line.  See 'wildmenu' for behavior
 		during wildmenu completion mode.
 
-							*c_<LeftMouse>*
-<LeftMouse>	Move the cursor to the position of the mouse click.
+<LeftMouse>						*c_<LeftMouse>*
+		Move the cursor to the position of the mouse click.
 
-							*c_<MiddleMouse>*
-<MiddleMouse>	Paste the contents of the clipboard (for X11 the primary
+<MiddleMouse>						*c_<MiddleMouse>*
+		Paste the contents of the clipboard (for X11 the primary
 		selection).  This is similar to using `CTRL-R *`, but no CR
 		characters are inserted between lines.
 
-CTRL-H						*c_<BS>* *c_CTRL-H* *c_BS*
-<BS>		Delete the character in front of the cursor.
-							*c_<Del>* *c_Del*
-<Del>		Delete the character under the cursor (at end of line:
+CTRL-H							*c_CTRL-H*
+<BS>							*c_<BS>* *c_BS*
+		Delete the character in front of the cursor.
+<Del>							*c_<Del>* *c_Del*
+		Delete the character under the cursor (at end of line:
 		character before the cursor).
-							*c_CTRL-W*
-CTRL-W		Delete the |word| before the cursor.  This depends on the
+CTRL-W							*c_CTRL-W*
+		Delete the |word| before the cursor.  This depends on the
 		'iskeyword' option.
-							*c_CTRL-U*
-CTRL-U		Remove all characters between the cursor position and
+CTRL-U							*c_CTRL-U*
+		Remove all characters between the cursor position and
 		the beginning of the line.  Previous versions of Vim
 		deleted all characters on the line.  If that is the
-		preferred behavior, add the following to your vimrc: >
+		preferred behavior, add the following to your vimrc: >vim
 			:cnoremap <C-U> <C-E><C-U>
 <
-						*c_<Insert>* *c_Insert*
-<Insert>	Toggle between insert and overstrike.
+<Insert>					*c_<Insert>* *c_Insert*
+		Toggle between insert and overstrike.
 
 {char1} <BS> {char2}					*c_digraph*
 CTRL-K {char1} {char2}					*c_CTRL-K*
@@ -155,35 +154,31 @@ CTRL-R {register}					*c_CTRL-R* *c_<C-R>*
 		interpreted in another mode, which might not be what you
 		intended.
 		Special registers:
-			'"'	the unnamed register, containing the text of
-				the last delete or yank
-			'%'	the current file name
-			'#'	the alternate file name
-			"*"	the clipboard contents (X11: primary
-				selection)
-			'+'	the clipboard contents
-			'/'	the last search pattern
-			':'	the last command-line
-			'-'	the last small (less than a line) delete
-			'.'	the last inserted text
-							*c_CTRL-R_=*
-			'='	the expression register: you are prompted to
-				enter an expression (see |expression|)
-				(doesn't work at the expression prompt; some
-				things such as changing the buffer or current
-				window are not allowed to avoid side effects)
-				When the result is a |List| the items are used
-				as lines.  They can have line breaks inside
-				too.
-				When the result is a Float it's automatically
-				converted to a String.
-				Note that when you only want to move the
-				cursor and not insert anything, you must make
-				sure the expression evaluates to an empty
-				string.  E.g.: >
-					<C-R><C-R>=setcmdpos(2)[-1]<CR>
-<				You can use this to insert a register as
-				typed with CTRL-R =@reg.
+		- '"': the unnamed register, containing the text of the last
+		  delete or yank
+		- '%': the current file name
+		- '#': the alternate file name
+		- "*": the clipboard contents (X11: primary selection)
+		- '+': the clipboard contents
+		- '/': the last search pattern
+		- ':': the last command-line
+		- '-': the last small (less than a line) delete
+		- '.': the last inserted text
+		- '=': the expression register: you are prompted to enter an
+		  expression (see |expression|) *c_CTRL-R_=*
+		  (doesn't work at the expression prompt; some things such as
+		  changing the buffer or current window are not allowed to
+		  avoid side effects)  When the result is a |List| the items
+		  are used as lines.  They can have line breaks inside too.
+		  When the result is a Float it's automatically converted to a
+		  String.
+		  Note that when you only want to move the cursor and not
+		  insert anything, you must make sure the expression evaluates
+		  to an empty string.  E.g.: >
+			<C-R><C-R>=setcmdpos(2)[-1]<CR>
+<		  You can use this to insert a register as typed with
+		  CTRL-R =@reg.
+
 		See |registers| about registers.
 		Implementation detail: When using the |expression| register
 		and invoking setcmdpos(), this sets the position before
@@ -196,21 +191,22 @@ CTRL-R CTRL-W				*c_CTRL-R_CTRL-W* *c_<C-R>_<C-W>*
 CTRL-R CTRL-A				*c_CTRL-R_CTRL-A* *c_<C-R>_<C-A>*
 CTRL-R CTRL-L				*c_CTRL-R_CTRL-L* *c_<C-R>_<C-L>*
 		Insert the object under the cursor:
-			CTRL-F	the Filename under the cursor
-			CTRL-P	the Filename under the cursor, expanded with
-				'path' as in |gf|
-			CTRL-W	the Word under the cursor
-			CTRL-A	the WORD under the cursor; see |WORD|
-			CTRL-L	the line under the cursor
+
+		Key	Object ~
+		CTRL-F	the Filename under the cursor
+		CTRL-P	the Filename under the cursor, expanded with 'path' as
+			in |gf|
+		CTRL-W	the Word under the cursor
+		CTRL-A	the WORD under the cursor; see |WORD|
+		CTRL-L	the line under the cursor
 
 		When 'incsearch' is set the cursor position at the end of the
 		currently displayed match is used.  With CTRL-W the part of
 		the word that was already typed is not inserted again.
 
-					*c_CTRL-R_CTRL-R* *c_<C-R>_<C-R>*
-					*c_CTRL-R_CTRL-O* *c_<C-R>_<C-O>*
-CTRL-R CTRL-R `{register CTRL-F CTRL-P CTRL-W CTRL-A CTRL-L}`
-CTRL-R CTRL-O `{register CTRL-F CTRL-P CTRL-W CTRL-A CTRL-L}`
+					*c_<C-R>_<C-R>* *c_<C-R>_<C-O>*
+CTRL-R CTRL-R `{register CTRL-F CTRL-P CTRL-W CTRL-A CTRL-L}`  *c_CTRL-R_CTRL-R*
+CTRL-R CTRL-O `{register CTRL-F CTRL-P CTRL-W CTRL-A CTRL-L}`  *c_CTRL-R_CTRL-O*
 		Insert register or object under the cursor.  Works like
 		|c_CTRL-R| but inserts the text literally.  For example, if
 		register a contains "xy^Hz" (where ^H is a backspace),
@@ -250,11 +246,13 @@ CTRL-Y							*c_CTRL-Y*
 CTRL-Z							*c_CTRL-Z*
 		Trigger 'wildmode'. Same as 'wildcharm', but always available.
 
-CTRL-M or CTRL-J		*c_CTRL-M* *c_CTRL-J* *c_<NL>* *c_<CR>* *c_CR*
-<CR> or <NL>	start entered command
+CTRL-M or CTRL-J				*c_CTRL-M* *c_CTRL-J*
+<CR> or <NL>					*c_<NL>* *c_<CR>* *c_CR*
+		start entered command
 
-CTRL-[						*c_CTRL-[* *c_<Esc>* *c_Esc*
-<Esc>		When typed and 'x' not present in 'cpoptions', quit
+CTRL-[							*c_CTRL-[*
+<Esc>							*c_<Esc>* *c_Esc*
+		When typed and 'x' not present in 'cpoptions', quit
 		Command-line mode without executing, otherwise start entered
 		command (this is vi compatible).  Use CTRL-C in a mapping
 		to abandon the command-line (see below).
@@ -264,32 +262,30 @@ CTRL-[						*c_CTRL-[* *c_<Esc>* *c_Esc*
 		ALT (|META|) may act like <Esc> if the chord is not mapped.
 		For example <A-x> acts like <Esc>x if <A-x> does not have a
 		command-line mode mapping.
-							*c_CTRL-C*
-CTRL-C		quit command-line without executing
+CTRL-C							*c_CTRL-C*
+		quit command-line without executing
 
-							*c_<Up>* *c_Up*
-<Up>		recall older command-line from history, whose beginning
+<Up>							*c_<Up>* *c_Up*
+		recall older command-line from history, whose beginning
 		matches the current command-line (see below).  See 'wildmenu'
 		for behavior during wildmenu completion mode.
-							*c_<Down>* *c_Down*
-<Down>		recall more recent command-line from history, whose beginning
+<Down>							*c_<Down>* *c_Down*
+		recall more recent command-line from history, whose beginning
 		matches the current command-line (see below).  See 'wildmenu'
 		for behavior during wildmenu completion mode.
 
-							*c_<S-Up>* *c_<PageUp>*
-<S-Up> or <PageUp>
+<S-Up> or <PageUp>					*c_<S-Up>* *c_<PageUp>*
 		recall older command-line from history
-						*c_<S-Down>* *c_<PageDown>*
-<S-Down> or <PageDown>
+<S-Down> or <PageDown>				*c_<S-Down>* *c_<PageDown>*
 		recall more recent command-line from history
 
-CTRL-D		command-line completion (see |cmdline-completion|)
-'wildchar' option
-		command-line completion (see |cmdline-completion|)
-CTRL-N		command-line completion (see |cmdline-completion|)
-CTRL-P		command-line completion (see |cmdline-completion|)
-CTRL-A		command-line completion (see |cmdline-completion|)
-CTRL-L		command-line completion (see |cmdline-completion|)
+Key			Action ~
+CTRL-D			command-line completion (see |cmdline-completion|)
+'wildchar' option	command-line completion (see |cmdline-completion|)
+CTRL-N			command-line completion (see |cmdline-completion|)
+CTRL-P			command-line completion (see |cmdline-completion|)
+CTRL-A			command-line completion (see |cmdline-completion|)
+CTRL-L			command-line completion (see |cmdline-completion|)
 
 CTRL-^							*c_CTRL-^*
 		Toggle the use of language |:lmap| mappings and/or Input
@@ -302,11 +298,13 @@ CTRL-^							*c_CTRL-^*
 		  mappings used).
 		- If VAL was not 1 it becomes 1, thus langmap mappings are
 		  enabled.
+
 		When no language mappings are defined:
 		- If VAL is 2 (Input Method is used) it becomes 0 (no input
 		  method used)
 		- If VAL has another value it becomes 2, thus the Input Method
 		  is enabled.
+
 		These language mappings are normally used to type characters
 		that are different from what the keyboard produces.  The
 		'keymap' option can be used to install a whole number of them.
@@ -324,7 +322,7 @@ The <Up> and <Down> keys take the current command-line as a search string.
 The beginning of the next/previous command-lines are compared with this
 string.  The first line that matches is the new command-line.  When typing
 these two keys repeatedly, the same string is used again.  For example, this
-can be used to find the previous substitute command: Type ":s" and then <Up>.
+can be used to find the previous substitute command: Type `:s` and then <Up>.
 The same could be done by typing <S-Up> a number of times until the desired
 command-line is shown.  (Note: the shifted arrow keys do not work on all
 terminals)
@@ -334,12 +332,14 @@ terminals)
 
 :his[tory] [{name}] [{first}][, [{last}]]
 		List the contents of history {name} which can be:
-		c[md]	 or :		command-line history
-		s[earch] or / or ?	search string history
-		e[xpr]	 or =		expression register history
-		i[nput]	 or @		input line history
-		d[ebug]	 or >		debug command history
-		a[ll]			all of the above
+
+	Name			Meaning ~
+	c[md] or :		command-line history
+	s[earch] or / or ?	search string history
+	e[xpr] or =		expression register history
+	i[nput] or @		input line history
+	d[ebug] or >		debug command history
+	a[ll]			all of the above
 
 		If the numbers {first} and/or {last} are given, the respective
 		range of entries from a history is listed.  These numbers can
@@ -354,13 +354,13 @@ terminals)
 		counted from the newest entry (which has index -1) backwards.
 
 		Examples:
-		List entries 6 to 12 from the search history: >
+		List entries 6 to 12 from the search history: >vim
 			:history / 6,12
 <
-		List the penultimate entry from all histories: >
+		List the penultimate entry from all histories: >vim
 			:history all -2
 <
-		List the most recent two entries from all histories: >
+		List the most recent two entries from all histories: >vim
 			:history all -2,
 
 :keepp[atterns] {command}			*:keepp* *:keeppatterns*
@@ -376,14 +376,14 @@ word before the cursor.  This is available for:
 
 - Command names: At the start of the command-line.
 - |++opt| values.
-- Tags: Only after the ":tag" command.
+- Tags: Only after the `:tag` command.
 - File names: Only after a command that accepts a file name or a setting for
   an option that can be set to a file name.  This is called file name
   completion.
-- Shell command names: After ":!cmd", ":r !cmd" and ":w !cmd".  $PATH is used.
-- Options: Only after the ":set" command.
-- Mappings: Only after a ":map" or similar command.
-- Variable and function names: Only after a ":if", ":call" or similar command.
+- Shell command names: After `:!cmd`, `:r !cmd` and `:w !cmd`.  $PATH is used.
+- Options: Only after the `:set` command.
+- Mappings: Only after a `:map` or similar command.
+- Variable and function names: Only after a `:if`, `:call` or similar command.
 
 The number of help item matches is limited (currently to 300) to avoid a long
 delay when there are very many matches.
@@ -416,8 +416,8 @@ CTRL-D							*c_CTRL-D*
 
 		The behavior can be changed with the 'wildmode' option.
 
-							*c_<S-Tab>*
-<S-Tab>		Like 'wildchar' or <Tab>, but begin with the last match and
+<S-Tab>							*c_<S-Tab>*
+		Like 'wildchar' or <Tab>, but begin with the last match and
 		then go to the previous match.
 
 CTRL-N							*c_CTRL-N*
@@ -484,13 +484,13 @@ The 'wildignorecase' option can be set to ignore case in filenames.  For
 completing other texts (e.g. command names), the 'ignorecase' option is used
 instead (fuzzy matching always ignores case, however).
 
-If you like tcsh's autolist completion, you can use this mapping: >
+If you like tcsh's autolist completion, you can use this mapping: >vim
 	:cnoremap X <C-L><C-D>
 (Where X is the command key to use, <C-L> is CTRL-L and <C-D> is CTRL-D)
 This will find the longest match and then list all matching files.
 
 If you like tcsh's autolist completion, you can use the 'wildmode' option to
-emulate it.  For example, this mimics autolist=ambiguous: >
+emulate it.  For example, this mimics autolist=ambiguous: >vim
 	:set wildmode=longest,list
 This will find the longest match with the first 'wildchar', then list all
 matching files with the next.
@@ -529,19 +529,19 @@ extensions matching the 'suffixes' option.
 To completely ignore files with some extension use 'wildignore'.
 
 To match only files that end at the end of the typed text append a "$".  For
-example, to match only files that end in ".c": >
+example, to match only files that end in ".c": >vim
 	:e *.c$
 This will not match a file ending in ".cpp".  Without the "$" it does match.
 
 If you would like using <S-Tab> for CTRL-P in an xterm, put this command in
 your .cshrc: >
 	xmodmap -e "keysym Tab = Tab Find"
-And this in your vimrc: >
+And this in your vimrc: >vim
 	:cmap <Esc>[1~ <C-P>
 <						*complete-set-option*
 When setting an option using |:set=|, the old value of an option can be
 obtained by hitting 'wildchar' just after the '='.  For example, typing
-'wildchar' after ":set dir=" will insert the current value of 'dir'.  This
+'wildchar' after `:set dir=` will insert the current value of 'dir'.  This
 overrules file name completion for the options that take a file name.
 
 When using |:set=|, |:set+=|, or |:set^=|, string options that have
@@ -564,43 +564,43 @@ The Ex commands have a few specialties:
 after a command causes the rest of the line to be ignored.  This can be used
 to add comments.  Example: >
 	:set ai		"set 'autoindent' option
-It is not possible to add a comment to a shell command ":!cmd" or to the
-":map" command and a few others (mainly commands that expect expressions)
+It is not possible to add a comment to a shell command `:!cmd` or to the
+`:map` command and a few others (mainly commands that expect expressions)
 that see the '"' as part of their argument:
 
-    :argdo
-    :autocmd
-    :bufdo
-    :cexpr (and the like)
-    :cdo (and the like)
-    :command
-    :debug
-    :display
-    :echo (and the like)
-    :elseif
-    :execute
-    :folddoopen
-    :folddoclosed
-    :for
-    :grep (and the like)
-    :help (and the like)
-    :if
-    :let
-    :make
-    :map (and the like including :abbrev commands)
-    :menu (and the like)
-    :mkspell
-    :normal
-    :popup
-    :registers
-    :return
-    :sort
-    :syntax
-    :tabdo
-    :tearoff
-    :vimgrep (and the like)
-    :while
-    :windo
+    - :argdo
+    - :autocmd
+    - :bufdo
+    - :cexpr (and the like)
+    - :cdo (and the like)
+    - :command
+    - :debug
+    - :display
+    - :echo (and the like)
+    - :elseif
+    - :execute
+    - :folddoopen
+    - :folddoclosed
+    - :for
+    - :grep (and the like)
+    - :help (and the like)
+    - :if
+    - :let
+    - :make
+    - :map (and the like including :abbrev commands)
+    - :menu (and the like)
+    - :mkspell
+    - :normal
+    - :popup
+    - :registers
+    - :return
+    - :sort
+    - :syntax
+    - :tabdo
+    - :tearoff
+    - :vimgrep (and the like)
+    - :while
+    - :windo
 
 							*:bar* *:\bar*
 '|' can be used to separate commands, so you can give multiple commands in one
@@ -608,51 +608,51 @@ line.  If you want to use '|' in an argument, precede it with '\'.
 
 These commands see the '|' as their argument, and can therefore not be
 followed by another Vim command:
-    :append
-    :argdo
-    :autocmd
-    :bufdo
-    :cdo
-    :cfdo
-    :change
-    :command
-    :debug
-    :folddoopen
-    :folddoclosed
-    :function
-    :global
-    :help
-    :helpgrep
-    :insert
-    :ldo
-    :lfdo
-    :lhelpgrep
-    :lsp
-    :make
-    :normal
-    :perlfile
-    :pyfile
-    :python
-    :registers
-    :read !
-    :sign
-    :tabdo
-    :terminal
-    :vglobal
-    :windo
-    :write !
-    :[range]!
-    a user defined command without the "-bar" argument |:command|
+    - :append
+    - :argdo
+    - :autocmd
+    - :bufdo
+    - :cdo
+    - :cfdo
+    - :change
+    - :command
+    - :debug
+    - :folddoopen
+    - :folddoclosed
+    - :function
+    - :global
+    - :help
+    - :helpgrep
+    - :insert
+    - :ldo
+    - :lfdo
+    - :lhelpgrep
+    - :lsp
+    - :make
+    - :normal
+    - :perlfile
+    - :pyfile
+    - :python
+    - :registers
+    - :read !
+    - :sign
+    - :tabdo
+    - :terminal
+    - :vglobal
+    - :windo
+    - :write !
+    - :[range]!
+    - a user defined command without the "-bar" argument |:command|
 
-Note that this is confusing (inherited from Vi): With ":g" the '|' is included
-in the command, with ":s" it is not.
+Note that this is confusing (inherited from Vi): With `:g` the '|' is included
+in the command, with `:s` it is not.
 
-To be able to use another command anyway, use the ":execute" command.
-Example (append the output of "ls" and jump to the first line): >
+To be able to use another command anyway, use the `:execute` command.
+Example (append the output of "ls" and jump to the first line): >vim
 	:execute 'r !ls' | '[
 
 There is one exception: When the 'b' flag is present in 'cpoptions', with the
-":map" and ":abbr" commands and friends CTRL-V needs to be used instead of
+`:map` and `:abbr` commands and friends CTRL-V needs to be used instead of
 '\'.  You can also use "<Bar>" instead.  See also |map_bar|.
 
 Examples: >
@@ -668,7 +668,7 @@ You can also use <NL> to separate commands in the same way as with '|'.  To
 insert a <NL> use CTRL-V CTRL-J.  "^@" will be shown.  Using '|' is the
 preferred method.  But for external commands a <NL> must be used, because a
 '|' is included in the external command.  To avoid the special meaning of <NL>
-it must be preceded with a backslash.  Example: >
+it must be preceded with a backslash.  Example: >vim
 	:r !date<NL>-join
 This reads the current date into the file and joins it with the previous line.
 
@@ -682,7 +682,7 @@ Because of Vi compatibility the following strange commands are supported: >
 	:3			goto line 3
 
 A colon is allowed between the range and the command name.  It is ignored
-(this is Vi compatible).  For example: >
+(this is Vi compatible).  For example: >vim
 	:1,$:s/pat/string
 
 When the character '%' or '#' is used where a file name is expected, they are
@@ -690,14 +690,14 @@ expanded to the current and alternate file name (see the chapter "editing
 files" |:_%| |:_#|).
 
 Trailing spaces in filenames will be ignored, unless escaped with a backslash
-or CTRL-V.  Note that the ":next" command uses spaces to separate file names.
-Escape the spaces to include them in a file name.  Example: >
+or CTRL-V.  Note that the `:next` command uses spaces to separate file names.
+Escape the spaces to include them in a file name.  Example: >vim
 	:next foo\ bar goes\ to school\
 starts editing the three files "foo bar", "goes to" and "school ".
 
 When you want to use the special characters '"' or '|' in a command, or want
 to use '%' or '#' in a file name, precede them with a backslash.  The
-backslash is not required in a range and in the ":substitute" command.
+backslash is not required in a range and in the `:substitute` command.
 See also |`=|.
 
 							*:_!*
@@ -705,6 +705,8 @@ The '!' (bang) character after an Ex command makes the command behave in a
 different way.  The '!' should be placed immediately after the command,
 without any blanks in between.  If you insert blanks the '!' will be seen as
 an argument for the command, which has a different meaning.  For example:
+
+	Command		Action ~
 	:w! name	write the current buffer to file "name", overwriting
 			any existing file
 	:w !name	send the current buffer as standard input to command
@@ -729,64 +731,62 @@ Examples: >
 <	from line 5 till match with "that line" after line 5.
 
 The default line specifier for most commands is the cursor position, but the
-commands ":write" and ":global" have the whole buffer (1,$) as default.
+commands `:write` and `:global` have the whole buffer (1,$) as default.
 
 If more line specifiers are given than required for the command, when comma
-separated, the leftmost one(s) will be ignored, e.g., the -2,+ in this: >
+separated, the leftmost one(s) will be ignored, e.g., the -2,+ in this: >vim
 	:-2,+,-2,. print
 <When semicolon separated, the leftmost specifier to the penultimate one are
-summed, e.g., -4 + 3 - 1 = -2, in this: >
+summed, e.g., -4 + 3 - 1 = -2, in this: >vim
 	:-4;+3;-1;+2 print
 <
 Line numbers may be specified with:		*:range* *{address}*
-	{number}	an absolute line number  *E1247*
-	.		the current line			   *:.*
-	$		the last line of the buffer		   *:$*
-	%		equal to 1,$ (the entire buffer)	   *:%*
-	*		equal to '<,'> (the lines of the last
-			selected Visual area; see |:star| below)
-	'x		the line of the position of mark x	   *:'x*
-			(where x is any {a-z} mark)
-	'X		the line of the position of mark X	   *:'X*
-			(where X is any {A-Z0-9} mark, though
-			when X is in another buffer it cannot
-			be used in a range)
-	'[		the first line of the most recent	   *:'[*
-			change or yank
-	']		the last line of the most recent	   *:']*
-			change or yank
-	'<		the first line of the most recently	   *:'<*
-			selected Visual area
-	'>		the last line of the most recently	   *:'>*
-			selected Visual area
-	''		the line of the position before the	   *:''*
-			latest jump, or where the last "m'"/"m`"
-			command was given (though '' is 1 if it
-			isn't in the current buffer)
-	'"		the line of the cursor position when	   *:'quote*
-			last exiting the buffer
-	'^		the line of the cursor position the	   *:'^*
-			last time Insert mode was stopped
-	'.		the line of the cursor position when the   *:'.*
-			buffer was last changed
-	'(		the line of the first character of the	   *:'(*
-			current sentence
-	')		the line of the first character after	   *:')*
-			the end of the current sentence
-	'{		the first empty line before the		   *:'{*
-			paragraph containing the cursor
-	'}		the first empty line after the		   *:'}*
-			paragraph containing the cursor
-	/{pattern}[/]	the next line where {pattern} matches	   *:/*
-				also see |:range-pattern| below
-	?{pattern}[?]	the previous line where {pattern} matches  *:?*
-				also see |:range-pattern| below
-	\/		the next line where the most recent
-			search pattern matches
-	\?		the previous line where the most recent
-			search pattern matches
-	\&		the next line where the most recent
-			substitute pattern matches
+
+	Specifier	Meaning ~
+	{number}	an absolute line number *E1247*
+	.		the current line *:.*
+	$		the last line of the buffer *:$*
+	%		equal to 1,$ (the entire buffer) *:%*
+	*		equal to '<,'> (the lines of the last selected
+			Visual area; see |:star| below)
+	'x		the line of the position of mark x (where x is any
+			{a-z} mark) *:'x*
+	'X		the line of the position of mark X (where X is any
+			{A-Z0-9} mark, though when X is in another buffer it
+			cannot be used in a range) *:'X*
+	'[		the first line of the most recent change or yank *:'[*
+	']		the last line of the most recent change or yank *:']*
+	'<		the first line of the most recently selected Visual
+			area *:'<*
+	'>		the last line of the most recently selected Visual
+			area *:'>*
+	''		the line of the position before the latest jump, or
+			where the last "m'"/"m`" command was given (though ''
+			is 1 if it isn't in the current buffer) *:''*
+	'"		the line of the cursor position when last exiting
+			the buffer *:'quote*
+	'^		the line of the cursor position the last time Insert
+			mode was stopped *:'^*
+	'.		the line of the cursor position when the buffer was
+			last changed *:'.*
+	'(		the line of the first character of the current
+			sentence *:'(*
+	')		the line of the first character after the end of the
+			current sentence *:')*
+	'{		the first empty line before the paragraph containing
+			the cursor *:'{*
+	'}		the first empty line after the paragraph containing
+			the cursor *:'}*
+	/{pattern}[/]	the next line where {pattern} matches; also see
+			|:range-pattern| below *:/*
+	?{pattern}[?]	the previous line where {pattern} matches; also see
+			|:range-pattern| below *:?*
+	\/		the next line where the most recent search pattern
+			matches
+	\?		the previous line where the most recent search
+			pattern matches
+	\&		the next line where the most recent substitute
+			pattern matches
 
 	Note: "next line" and "previous line" do not include matches appearing
 	in the current line.
@@ -802,7 +802,7 @@ starting point.  So, -,. means, "the line before the current line to the
 current line".  The value of the second line number in [range] depends on
 whether a comma or semicolon separates the line numbers (see |:,| and |:;|).
 Examples: If the cursor is within the line below this one, any of these
-commands will print the tag line ":range-offset" and the line, "Each...": >
+commands will print the tag line `:range-offset` and the line, "Each...": >vim
 	:-11;+1 print
 	:-----------,-10 print
 	:?Each line?-;+ print
@@ -814,7 +814,7 @@ last line of the fold, thus the whole fold is included.
 
 When a number is added this is done after the adjustment to the last line of
 the fold.  This means these lines are additionally included in the range.  For
-example: >
+example: >vim
    :3,4+2print
 On this text: >
 	1 one
@@ -830,7 +830,7 @@ Where lines four and five are a closed fold, ends up printing lines 3 to 7.
 The 7 comes from the "4" in the range, which is adjusted to the end of the
 closed fold, which is 5, and then the offset 2 is added.
 
-An example for subtracting (which isn't very useful): >
+An example for subtracting (which isn't very useful): >vim
    :2,4-1print
 On this text: >
 	1 one
@@ -897,9 +897,9 @@ will ask you if it should swap the line numbers.
 >
 	Backwards range given, OK to swap
 <
-This is not done within the global command ":g".
+This is not done within the global command `:g`.
 
-You can use ":silent" before a command to avoid the question, the range will
+You can use `:silent` before a command to avoid the question, the range will
 always be swapped then.
 
 
@@ -913,8 +913,9 @@ three lines: >
 <
 
 Visual Mode and Range
-							*v_:*
-{Visual}:	Starts a command-line with the Visual selected lines as a
+
+{Visual}:						*v_:*
+		Starts a command-line with the Visual selected lines as a
 		range.  The code `:'<,'>` is used for this range, which makes
 		it possible to select a similar line from the command-line
 		history for repeating a command on different Visually selected
@@ -953,21 +954,23 @@ you may want to use |fnameescape()|.  Also see |`=|.
 In Ex commands, at places where a file name can be used, the following
 characters have a special meaning.  These can also be used in the expression
 function |expand()|.
-	%	Is replaced with the current file name.		  *:_%* *c_%*
-	#	Is replaced with the alternate file name.	  *:_#* *c_#*
-		This is remembered for every window.
-	#n	(where n is a number) is replaced with		  *:_#0* *:_#n*
-		the file name of buffer n.  "#0" is the same as "#".     *c_#n*
-	##	Is replaced with all names in the argument list	  *:_##* *c_##*
-		concatenated, separated by spaces.  Each space in a name
-		is preceded with a backslash.
-	#<n	(where n is a number > 0) is replaced with old	  *:_#<* *c_#<*
-		file name n.  See |:oldfiles| or |v:oldfiles| to get the
-		number. *E809*
+
+	Item	Meaning ~
+	%	Is replaced with the current file name. *:_%* *c_%*
+	#	Is replaced with the alternate file name.
+		This is remembered for every window. *:_#* *c_#*
+	#n	(where n is a number) is replaced with the file name of buffer
+		n.  "#0" is the same as "#". *:_#0* *:_#n* *c_#n*
+	##	Is replaced with all names in the argument list concatenated,
+		separated by spaces.  Each space in a name is preceded with a
+		backslash. *:_##* *c_##*
+	#<n	(where n is a number > 0) is replaced with old file name n.
+		See |:oldfiles| or |v:oldfiles| to get the number. *E809*
+		*:_#<* *c_#<*
 
 Note that these, except "#<n", give the file name as it was typed.  If an
 absolute path is needed (when using the file name from a different directory),
-you need to add ":p".  See |filename-modifiers|.
+you need to add `:p`.  See |filename-modifiers|.
 
 The "#<n" item returns an absolute path, but it will start with "~/" for files
 below your home directory.
@@ -975,7 +978,7 @@ below your home directory.
 Note that backslashes are inserted before spaces, so that the command will
 correctly interpret the file name.  But this doesn't happen for shell
 commands.  For those you probably have to use quotes (this fails for files
-that contain a quote and wildcards): >
+that contain a quote and wildcards): >vim
 	:!ls "%"
 	:r !spell "%"
 
@@ -992,118 +995,125 @@ Also see |`=|.
 
 							*E499* *E500*
 Note: these are typed literally, they are not special keys!
-							*:<cword>* *<cword>*
-	<cword>    is replaced with the word under the cursor (like |star|)
-							*:<cWORD>* *<cWORD>*
-	<cWORD>    is replaced with the WORD under the cursor (see |WORD|)
-							*:<cexpr>* *<cexpr>*
-	<cexpr>    is replaced with the word under the cursor, including more
+	<cword>						*:<cword>* *<cword>*
+		   is replaced with the word under the cursor (like |star|)
+	<cWORD>						*:<cWORD>* *<cWORD>*
+		   is replaced with the WORD under the cursor (see |WORD|)
+	<cexpr>						*:<cexpr>* *<cexpr>*
+		   is replaced with the word under the cursor, including more
 		   to form a C expression.  E.g., when the cursor is on "arg"
 		   of "ptr->arg" then the result is "ptr->arg"; when the
 		   cursor is on "]" of "list[idx]" then the result is
 		   "list[idx]".
-							*:<cfile>* *<cfile>*
-	<cfile>    is replaced with the path name under the cursor (like what
+	<cfile>						*:<cfile>* *<cfile>*
+		   is replaced with the path name under the cursor (like what
 		   |gf| uses)
-							*:<afile>* *<afile>*
-	<afile>    When executing autocommands, is replaced with the file name
+	<afile>						*:<afile>* *<afile>*
+		   When executing autocommands, is replaced with the file name
 		   of the buffer being manipulated, or the file for a read or
 		   write. *E495*
-							*:<abuf>* *<abuf>*
-	<abuf>     When executing autocommands, is replaced with the currently
+	<abuf>						*:<abuf>* *<abuf>*
+		   When executing autocommands, is replaced with the currently
 		   effective buffer number.  It is not set for all events,
-		   also see |bufnr()|.  For ":r file" and ":so file" it is the
+		   also see |bufnr()|.  For `:r file` and `:so file` it is the
 		   current buffer, the file being read/sourced is not in a
 		   buffer. *E496*
-							*:<amatch>* *<amatch>*
-	<amatch>   When executing autocommands, is replaced with the match for
+	<amatch>					*:<amatch>* *<amatch>*
+		   When executing autocommands, is replaced with the match for
 		   which this autocommand was executed. *E497*
 		   It differs from <afile> when the file name isn't used to
 		   match with (for FileType, Syntax and SpellFileMissing
 		   events).
 		   When the match is with a file name, it is expanded to the
 		   full path.
-							*:<stack>* *<stack>*
-	<stack>	   is replaced with the call stack, using
+	<stack>						*:<stack>* *<stack>*
+		   is replaced with the call stack, using
 		   "function {function-name}[{lnum}]" for a function line
 		   and "script {file-name}[{lnum}]" for a script line, and
 		   ".." in between items.  E.g.:
 		   "function {function-name1}[{lnum}]..{function-name2}[{lnum}]"
 		   If there is no call stack you get error *E489* .
-							*:<script>* *<script>* *E498*
-	<script>   When executing a `:source` command, is replaced with the file
+	<script>				*:<script>* *<script>* *E498*
+		   When executing a `:source` command, is replaced with the file
 		   name of the sourced file.  When executing a function, is
 		   replaced with the file name of the script where it is
 		   defined.
 		   If the file name cannot be determined you get error *E1274* .
-							*:<slnum>* *<slnum>*
-	<slnum>	   When executing a `:source` command, is replaced with the
-		   line number. *E842*
-		   When executing a function it's the line number relative to
-		   the start of the function.
-							*:<sflnum>* *<sflnum>*
-	<sflnum>   When executing a script, is replaced with the line number.
+	<slnum>						*:<slnum>* *<slnum>*
+		   When executing a `:source` command, is replaced with the
+		   line number. *E842*  When executing a function it's the
+		   line number relative to the start of the function.
+	<sflnum>					*:<sflnum>* *<sflnum>*
+		   When executing a script, is replaced with the line number.
 		   It differs from <slnum> in that <sflnum> is replaced with
 		   the script line number in any situation. *E961*
 
 							 *filename-modifiers*
-     *:_%:* *::8* *::p* *::.* *::~* *::h* *::t* *::r* *::e* *::s* *::gs* *::S*
-     *%:8* *%:p* *%:.* *%:~* *%:h* *%:t* *%:r* *%:e* *%:s* *%:gs* *%:S*
+								      *:_%:*
 The file name modifiers can be used after "%", "#", "#n", "<cfile>",
 "<script>", "<afile>" or "<abuf>".  They are also used with the |fnamemodify()|
 function.
 
 These modifiers can be given, in this order:
-	:p	Make file name a full path.  Must be the first modifier.  Also
+	:p							*::p* *%:p*
+		Make file name a full path.  Must be the first modifier.  Also
 		changes "~/" (and "~user/" for Unix) to the path for the home
 		directory.  If the name is a directory a path separator is
 		added at the end.  For a file name that does not exist and
 		does not have an absolute path the result is unpredictable.
 		On MS-Windows an 8.3 filename is expanded to the long name.
-	:8	Converts the path to 8.3 short format (currently only on
+	:8							*::8* *%:8*
+		Converts the path to 8.3 short format (currently only on
 		MS-Windows).  Will act on as much of a path that is an
 		existing path.
-	:~	Reduce file name to be relative to the home directory, if
+	:~							*::~* *%:~*
+		Reduce file name to be relative to the home directory, if
 		possible.  File name is unmodified if it is not below the home
 		directory.
-	:.	Reduce file name to be relative to current directory, if
+	:.							*::.* *%:.*
+		Reduce file name to be relative to current directory, if
 		possible.  File name is unmodified if it is not below the
 		current directory.
-		For maximum shortness, use ":~:.".
-	:h	Head of the file name (the last component and any separators
+		For maximum shortness, use `:~:.`.
+	:h							*::h* *%:h*
+		Head of the file name (the last component and any separators
 		removed).  Cannot be used with :e, :r or :t.
 		Can be repeated to remove several components at the end.
 		When the file name ends in a path separator, only the path
-		separator is removed.  Thus ":p:h" on a directory name results
+		separator is removed.  Thus `:p:h` on a directory name results
 		on the directory name itself (without trailing slash).
 		When the file name is an absolute path (starts with "/" for
 		Unix; "x:\" for Win32), that part is not removed.
 		When there is no head (path is relative to current directory)
 		the result is empty.
-	:t	Tail of the file name (last component of the name).  Must
+	:t							*::t* *%:t*
+		Tail of the file name (last component of the name).  Must
 		precede any :r or :e.
-	:r	Root of the file name (the last extension removed).  When
+	:r							*::r* *%:r*
+		Root of the file name (the last extension removed).  When
 		there is only an extension (file name that starts with '.',
 		e.g., ".nvimrc"), it is not removed.  Can be repeated to
 		remove several extensions (last one first).
-	:e	Extension of the file name.  Only makes sense when used alone.
+	:e							*::e* *%:e*
+		Extension of the file name.  Only makes sense when used alone.
 		When there is no extension the result is empty.
 		When there is only an extension (file name that starts with
 		'.'), the result is empty.  Can be repeated to include more
 		extensions.  If there are not enough extensions (but at least
 		one) as much as possible are included.
-	:s?pat?sub?
+	:s?pat?sub?						*::s* *%:s*
 		Substitute the first occurrence of "pat" with "sub".  This
 		works like the |:s| command.  "pat" is a regular expression.
 		Any character can be used for '?', but it must not occur in
 		"pat" or "sub".
 		After this, the previous modifiers can be used again.  For
-		example ":p", to make a full path after the substitution.
-	:gs?pat?sub?
+		example `:p`, to make a full path after the substitution.
+	:gs?pat?sub?						*::gs* *%:gs*
 		Substitute all occurrences of "pat" with "sub".  Otherwise
-		this works like ":s".
-	:S	Escape special characters for use with a shell command (see
-		|shellescape()|).  Must be the last one.  Examples: >
+		this works like `:s`.
+	:S							*::S* *%:S*
+		Escape special characters for use with a shell command (see
+		|shellescape()|).  Must be the last one.  Examples: >vim
 		    :!dir <cfile>:S
 		    :call system('chmod +w -- ' .. expand('%:S'))
 
@@ -1140,7 +1150,7 @@ Examples, when the file name is "src/version.c.gz": >
 If a "<" is appended to "%", "#", "#n" or "CTRL-V p" the extension of the file
 name is removed (everything after and including the last '.' in the file
 name).  This is included for backwards compatibility with version 3.0, the
-":r" form is preferred.  Examples: >
+`:r` form is preferred.  Examples: >
 
 	%		current file name
 	%<		current file name without extension
@@ -1155,13 +1165,13 @@ name).  This is included for backwards compatibility with version 3.0, the
 
 Note: Where a file name is expected wildcards expansion is done.  On Unix the
 shell is used for this, unless it can be done internally (for speed).
-Backticks work also, like in >
+Backticks work also, like in >vim
 	:n `echo *.c`
 But expansion is only done if there are any wildcards before expanding the
 '%', '#', etc..  This avoids expanding wildcards inside a file name.  If you
 want to expand the result of <cfile>, add a wildcard character to it.
-Examples: (alternate file name is "?readme?")
-	command		expands to >
+Examples: (alternate file name is "?readme?") >
+	command		expands to
 	:e #		:e ?readme?
 	:e `ls #`	:e {files matching "?readme?"}
 	:e #.*		:e {files matching "?readme?.*"}
@@ -1170,7 +1180,7 @@ Examples: (alternate file name is "?readme?")
 Also see |`=|.
 
 When the expanded argument contains a "!" and it is used for a shell command
-(":!cmd", ":r !cmd" or ":w !cmd"), the "!" is escaped with a backslash to
+(`:!cmd`, `:r !cmd` or `:w !cmd`), the "!" is escaped with a backslash to
 avoid it being expanded into a previously used command.  When the 'shell'
 option contains "sh", this is done twice, to avoid the shell trying to expand
 the "!".
@@ -1250,7 +1260,7 @@ Key		Action ~
 CTRL-C		Continue in Command-line mode.  Pre-fills the command-line and
 		keeps cursor position. Works in both Insert and Normal mode.
 :quit		Discard the command line and go back to Normal mode.
-		":close", CTRL-W c, ":exit", ":xit" and CTRL-\ CTRL-N also
+		`:close`, CTRL-W c, `:exit`, `:xit` and CTRL-\ CTRL-N also
 		work.
 :qall		Quit Nvim, unless there are changes in some buffer.
 :qall!		Quit Nvim, discarding changes to any buffer.
@@ -1261,7 +1271,7 @@ was started from (if possible).  The cmdwin scratch buffer is destroyed
 are lost.
 
 If you would like to execute the command under the cursor and then have the
-command-line window open again, you may find this mapping useful: >
+command-line window open again, you may find this mapping useful: >vim
 
 	:autocmd CmdwinEnter * map <buffer> <F5> <CR>q:
 
@@ -1284,7 +1294,7 @@ save the command-line history and read it back later.
 
 If the 'wildchar' option is set to <Tab>, and the command-line window is used
 for an Ex command, then two mappings will be added to use <Tab> for completion
-in the command-line window, like this: >
+in the command-line window, like this: >vim
 	:inoremap <buffer> <Tab> <C-X><C-V>
 	:nnoremap <buffer> <Tab> a<C-X><C-V>
 Note that hitting <Tab> in Normal mode will do completion on the next
@@ -1308,11 +1318,11 @@ AUTOCOMMANDS
 Two autocommand events are used: |CmdwinEnter| and |CmdwinLeave|.  You can use
 the Cmdwin events to do settings specifically for the command-line window.
 Be careful not to cause side effects!
-Example: >
+Example: >vim
 	:au CmdwinEnter :  let b:cpt_save = &cpt | set cpt=.
 	:au CmdwinLeave :  let &cpt = b:cpt_save
 This sets 'complete' to use completion in the current window for |i_CTRL-N|.
-Another example: >
+Another example: >vim
 	:au CmdwinEnter [\/\?]  startinsert
 This will make Vim start in Insert mode in the command-line window.
 Note: The "/" and "?" needs to be escaped, as this is a |file-pattern|.

@@ -151,9 +151,12 @@ local options = {
         letters, Cyrillic letters).
 
         There are currently two possible values:
-        "single":	Use the same width as characters in US-ASCII.  This is
+
+        Value		Meaning ~
+        "single"	Use the same width as characters in US-ASCII.  This is
         		expected by most users.
-        "double":	Use twice the width of ASCII characters.
+        "double"	Use twice the width of ASCII characters.
+
         						*E834* *E835*
         The value "double" cannot be used if 'listchars' or 'fillchars'
         contains a character that would be double width.  These errors may
@@ -200,6 +203,7 @@ local options = {
         Resetting this option will:
         - Reset the 'rightleft' option.
         - Disable the use of 'keymap' (without changing its value).
+
         Note that 'arabicshape' and 'delcombine' are not reset (it is a global
         option).
         Also see |l10n-arabic.txt|.
@@ -222,6 +226,7 @@ local options = {
             within a word (initial, medial, final and stand-alone).
           - the enabling of the ability to compose characters
           - the enabling of the required combining of some characters
+
         When disabled the display shows each character's true stand-alone
         form.
         Arabic is a complex language which requires other settings, for
@@ -368,7 +373,7 @@ local options = {
         "nowrite", "nofile", "terminal" or "prompt".
         USE WITH CARE: If you make temporary changes to a buffer that you
         don't want to be saved this option may cause it to be saved anyway.
-        Renaming the buffer with ":file {name}" may help avoid this.
+        Renaming the buffer with `:file {name}` may help avoid this.
       ]=],
       full_name = 'autowrite',
       scope = { 'global' },
@@ -772,10 +777,13 @@ local options = {
         This option should be set before editing a binary file.  You can also
         use the |-b| Vim argument.  When this option is switched on a few
         options will be changed (also when it already was on):
-        	'textwidth'  will be set to 0
-        	'wrapmargin' will be set to 0
-        	'modeline'   will be off
-        	'expandtab'  will be off
+
+        	Option		Effect ~
+        	'textwidth'	will be set to 0
+        	'wrapmargin'	will be set to 0
+        	'modeline'	will be off
+        	'expandtab'	will be off
+
         Also, 'fileformat' and 'fileformats' options will not be used, the
         file is read and written like 'fileformat' was "unix" (a single <NL>
         separates lines).
@@ -789,7 +797,7 @@ local options = {
         'bin' is switched from on to off.  Each buffer has its own set of
         saved option values.
         To edit a file with 'binary' set you can use the |++bin| argument.
-        This avoids you have to do ":set bin", which would have effect for all
+        This avoids you have to do `:set bin`, which would have effect for all
         files you edit.
         When writing a file the <EOL> for the last line is only written if
         there was one in the original file (normally Vim appends an <EOL> to
@@ -813,6 +821,7 @@ local options = {
         - the 'binary' option is off
         - 'fileencoding' is "utf-8", "ucs-2", "ucs-4" or one of the little/big
           endian variants.
+
         Some applications use the BOM to recognize the encoding of the file.
         Often used for UCS-2 files on MS-Windows.  For other applications it
         causes trouble, for example: "cat file1 file2" makes the BOM of file2
@@ -881,31 +890,31 @@ local options = {
       desc = [=[
         Settings for 'breakindent'.  It can consist of the following optional
         items and must be separated by a comma:
-        	min:{n}	    Minimum text width that will be kept after
-        		    applying 'breakindent', even if the resulting
-        		    text should normally be narrower.  This prevents
-        		    text indented almost to the right window border
-        		    occupying lots of vertical space when broken.
-        		    (default: 20)
-        	shift:{n}   After applying 'breakindent', the wrapped line's
-        		    beginning will be shifted by the given number of
-        		    characters.  It permits dynamic French paragraph
-        		    indentation (negative) or emphasizing the line
-        		    continuation (positive).
-        		    (default: 0)
-        	sbr	    Display the 'showbreak' value before applying the
-        		    additional indent.
-        		    (default: off)
-        	list:{n}    Adds an additional indent for lines that match a
-        		    numbered or bulleted list (using the
-        		    'formatlistpat' setting).
-        		    (default: 0)
-        	list:-1	    Uses the width of a match with 'formatlistpat' for
-        		    indentation.
-        	column:{n}  Indent at column {n}.  Will overrule the other
-        		    sub-options.  Note: an additional indent may be
-        		    added for the 'showbreak' setting.
-        		    (default: off)
+
+        	Item		Meaning ~
+        	min:{n}		Minimum text width that will be kept after
+        			applying 'breakindent', even if the resulting
+        			text should normally be narrower.  This
+        			prevents text indented almost to the right
+        			window border occupying lots of vertical space
+        			when broken.  (default: 20)
+        	shift:{n}	After applying 'breakindent', the wrapped
+        			line's beginning will be shifted by the given
+        			number of characters.  It permits dynamic
+        			French paragraph indentation (negative) or
+        			emphasizing the line continuation (positive).
+        			(default: 0)
+        	sbr		Display the 'showbreak' value before applying
+        			the additional indent.  (default: off)
+        	list:{n}	Adds an additional indent for lines that match
+        			a numbered or bulleted list (using the
+        			'formatlistpat' setting).  (default: 0)
+        	list:-1		Uses the width of a match with 'formatlistpat'
+        			for indentation.
+        	column:{n}	Indent at column {n}.  Will overrule the other
+        			sub-options.  Note: an additional indent may
+        			be added for the 'showbreak' setting.
+        			(default: off)
       ]=],
       full_name = 'breakindentopt',
       list = 'onecomma',
@@ -944,15 +953,17 @@ local options = {
       desc = [=[
         This option specifies what happens when a buffer is no longer
         displayed in a window:
-          <empty>	follow the global 'hidden' option
-          hide		hide the buffer (don't unload it), even if 'hidden' is
+
+        Value		Meaning ~
+        <empty>		follow the global 'hidden' option
+        hide		hide the buffer (don't unload it), even if 'hidden' is
         		not set
-          unload	unload the buffer, even if 'hidden' is set; the
+        unload		unload the buffer, even if 'hidden' is set; the
         		|:hide| command will also unload the buffer
-          delete	delete the buffer from the buffer list, even if
+        delete		delete the buffer from the buffer list, even if
         		'hidden' is set; the |:hide| command will also delete
         		the buffer, making it behave like |:bdelete|
-          wipe		wipe the buffer from the buffer list, even if
+        wipe		wipe the buffer from the buffer list, even if
         		'hidden' is set; the |:hide| command will also wipe
         		out the buffer, making it behave like |:bwipeout|
 
@@ -960,7 +971,7 @@ local options = {
         are lost without a warning.  Also, these values may break autocommands
         that switch between buffers temporarily.
         This option is used together with 'buftype' and 'swapfile' to specify
-        special kinds of buffers.   See |special-buffers|.
+        special kinds of buffers.  See |special-buffers|.
       ]=],
       full_name = 'bufhidden',
       noglob = true,
@@ -975,10 +986,10 @@ local options = {
       defaults = true,
       desc = [=[
         When this option is set, the buffer shows up in the buffer list.  If
-        it is reset it is not used for ":bnext", "ls", the Buffers menu, etc.
+        it is reset it is not used for `:bnext`, "ls", the Buffers menu, etc.
         This option is reset by Vim for buffers that are only used to remember
         a file name or marks.  Vim sets it when starting to edit a buffer.
-        But not when moving to a buffer with ":buffer".
+        But not when moving to a buffer with `:buffer`.
       ]=],
       full_name = 'buflisted',
       noglob = true,
@@ -1007,19 +1018,21 @@ local options = {
       },
       desc = [=[
         The value of this option specifies the type of a buffer:
-          (empty)	Normal buffer.
-          acwrite	Buffer will always be written with |BufWriteCmd|.
-          help		Help buffer (do not set this manually).
-          nofile	Buffer is not a file, will not be written.
-          nowrite	Buffer represents a filepath (such as a directory),
+
+        Value		Meaning ~
+        (empty)		Normal buffer.
+        acwrite		Buffer will always be written with |BufWriteCmd|.
+        help		Help buffer (do not set this manually).
+        nofile		Buffer is not a file, will not be written.
+        nowrite		Buffer represents a filepath (such as a directory),
         		but will not be written.
-          prompt	Buffer where only the last section can be edited, for
+        prompt		Buffer where only the last section can be edited, for
         		use by plugins. |prompt-buffer|
-          quickfix	List of errors |:cwindow| or locations |:lwindow|
-          terminal	|terminal-emulator| buffer
+        quickfix	List of errors |:cwindow| or locations |:lwindow|
+        terminal	|terminal-emulator| buffer
 
         This option is used together with 'bufhidden' and 'swapfile' to
-        specify special kinds of buffers.   See |special-buffers|.
+        specify special kinds of buffers.  See |special-buffers|.
         Also see |win_gettype()|, which returns the type of the window.
 
         Be careful with changing this option, it can have many side effects!
@@ -1031,24 +1044,27 @@ local options = {
         you are not supposed to change it.
 
         "nofile" and "nowrite" buffers are similar:
-        both:		The buffer is not to be written to disk, ":w" doesn't
-        		work (":w filename" does work though).
-        both:		The buffer is never considered to be 'modified'.
+
+        Buffer		Behavior ~
+        both		The buffer is not to be written to disk, `:w` doesn't
+        		work (`:w filename` does work though).
+        both		The buffer is never considered to be 'modified'.
         		There is no warning when the changes will be lost, for
         		example when you quit Vim.
-        both:		A swap file is only created when using too much memory
+        both		A swap file is only created when using too much memory
         		(when 'swapfile' has been reset there is never a swap
         		file).
-        nofile only:	The buffer name is fixed, it is not handled like a
+        nofile only	The buffer name is fixed, it is not handled like a
         		file name.  It is not modified in response to a |:cd|
         		command.
-        both:		When using ":e bufname" and already editing "bufname"
+        both		When using `:e bufname` and already editing "bufname"
         		the buffer is made empty and autocommands are
         		triggered as usual for |:edit|.
+
         						*E676*
         "acwrite" implies that the buffer name is not related to a file, like
         "nofile", but it will be written.  Thus, in contrast to "nofile" and
-        "nowrite", ":w" does work and a modified buffer can't be abandoned
+        "nowrite", `:w` does work and a modified buffer can't be abandoned
         without saving.  For writing there must be matching |BufWriteCmd|,
         |FileWriteCmd| or |FileAppendCmd| autocommands.
       ]=],
@@ -1086,6 +1102,8 @@ local options = {
       desc = [=[
         Specifies details about changing the case of letters.  It may contain
         these words, separated by a comma:
+
+        Value		Meaning ~
         internal	Use internal case mapping functions, the current
         		locale does not change the case mapping. When
         		"internal" is omitted, the towupper() and towlower()
@@ -1222,10 +1240,13 @@ local options = {
         	  return vim.v.shell_error
         	end
         <	The related Vim variables are:
+
+        	Variable		Meaning ~
         	v:charconvert_from	name of the current encoding
         	v:charconvert_to	name of the desired encoding
         	v:fname_in		name of the input file
         	v:fname_out		name of the output file
+
         Note that v:fname_in and v:fname_out will never be the same.
 
         The advantage of using a function call without arguments is that it is
@@ -1372,8 +1393,8 @@ local options = {
         This option is a list of comma-separated names.
         These names are recognized:
 
-        					*clipboard-unnamed*
-        unnamed		When included, Vim will use the clipboard register "*"
+        unnamed					*clipboard-unnamed*
+        		When included, Vim will use the clipboard register "*"
         		for all yank, delete, change and put operations which
         		would normally go to the unnamed register.  When a
         		register is explicitly specified, it will always be
@@ -1382,8 +1403,8 @@ local options = {
         		explicitly accessed using the "* notation.  Also see
         		|clipboard|.
 
-        					*clipboard-unnamedplus*
-        unnamedplus	A variant of the "unnamed" flag which uses the
+        unnamedplus				*clipboard-unnamedplus*
+        		A variant of the "unnamed" flag which uses the
         		clipboard register "+" (|quoteplus|) instead of
         		register "*" for all yank, delete, change and put
         		operations which would normally go to the unnamed
@@ -1550,44 +1571,44 @@ local options = {
         whole-line completion |i_CTRL-X_CTRL-L|.  It indicates the type of
         completion and the places to scan.  It is a comma-separated list of
         flags:
-        .	scan the current buffer ('wrapscan' is ignored)
-        w	scan buffers from other windows
-        b	scan other loaded buffers that are in the buffer list
-        u	scan the unloaded buffers that are in the buffer list
-        U	scan the buffers that are not in the buffer list
-        k	scan the files given with the 'dictionary' option
-        kspell  use the currently active spell checking |spell|
-        k{dict}	scan the file {dict}.  Several "k" flags can be given,
-        	patterns are valid too.  For example: >vim
-        		set cpt=k/usr/dict/*,k~/spanish
-        <	s	scan the files given with the 'thesaurus' option
-        s{tsr}	scan the file {tsr}.  Several "s" flags can be given, patterns
-        	are valid too.
-        i	scan current and included files
-        d	scan current and included files for defined name or macro
-        	|i_CTRL-X_CTRL-D|
-        ]	tag completion
-        t	same as "]"
-        f	scan the buffer names (as opposed to buffer contents)
-        F{func}	call the function {func}.  Multiple "F" flags may be
-        	specified.  Refer to |complete-functions| for details on how
-        	the function is invoked and what it should return.  The value
-        	can be the name of a function or a |Funcref|.  For |Funcref|
-        	values, spaces must be escaped with a backslash ('\'), and
-        	commas with double backslashes ('\\') (see |option-backslash|).
-        	Unlike other sources, functions can provide completions
-        	starting from a non-keyword character before the cursor, and
-        	their start position for replacing text may differ from other
-        	sources.  If the Dict returned by the {func} includes
-        	`{"refresh": "always"}`, the function will be invoked again
-        	whenever the leading text changes.
-        	If generating matches is potentially slow, call
-        	|complete_check()| periodically to keep Vim responsive.  This
-        	is especially important for |ins-autocompletion|.
-        F	equivalent to using "F{func}", where the function is taken
-        	from the 'completefunc' option.
-        o	equivalent to using "F{func}", where the function is taken
-        	from the 'omnifunc' option.
+
+        - `.`: scan the current buffer ('wrapscan' is ignored)
+        - `w`: scan buffers from other windows
+        - `b`: scan other loaded buffers that are in the buffer list
+        - `u`: scan the unloaded buffers that are in the buffer list
+        - `U`: scan the buffers that are not in the buffer list
+        - `k`: scan the files given with the 'dictionary' option
+        - `kspell`: use the currently active spell checking |spell|
+        - `k{dict}`: scan the file {dict}.  Several "k" flags can be given,
+          patterns are valid too.  For example: >vim
+        	set cpt=k/usr/dict/*,k~/spanish
+        <
+        - `s`: scan the files given with the 'thesaurus' option
+        - `s{tsr}`: scan the file {tsr}.  Several "s" flags can be given,
+          patterns are valid too.
+        - `i`: scan current and included files
+        - `d`: scan current and included files for defined name or macro
+          |i_CTRL-X_CTRL-D|
+        - `]`: tag completion
+        - `t`: same as "]"
+        - `f`: scan the buffer names (as opposed to buffer contents)
+        - `F{func}`: call the function {func}.  Multiple "F" flags may be
+          specified.  Refer to |complete-functions| for details on how the
+          function is invoked and what it should return.  The value can be the
+          name of a function or a |Funcref|.  For |Funcref| values, spaces must be
+          escaped with a backslash ('\'), and commas with double backslashes
+          ('\\') (see |option-backslash|).  Unlike other sources, functions can
+          provide completions starting from a non-keyword character before the
+          cursor, and their start position for replacing text may differ from
+          other sources.  If the Dict returned by the {func} includes
+          `{"refresh": "always"}`, the function will be invoked again whenever
+          the leading text changes.  If generating matches is potentially
+          slow, call |complete_check()| periodically to keep Vim responsive.
+          This is especially important for |ins-autocompletion|.
+        - `F`: equivalent to using "F{func}", where the function is taken from
+          the 'completefunc' option.
+        - `o`: equivalent to using "F{func}", where the function is taken from
+          the 'omnifunc' option.
 
         Unloaded buffers are not loaded, thus their autocmds |:autocmd| are
         not executed, this may lead to unexpected completions from some files
@@ -1623,11 +1644,10 @@ local options = {
       defaults = '',
       desc = [=[
         This option specifies a function to be used for Insert mode completion
-        with CTRL-X CTRL-U. |i_CTRL-X_CTRL-U|
-        See |complete-functions| for an explanation of how the function is
-        invoked and what it should return.  The value can be the name of a
-        function, a |lambda| or a |Funcref|.  See |option-value-function| for
-        more information.
+        with CTRL-X CTRL-U. |i_CTRL-X_CTRL-U|  See |complete-functions| for an
+        explanation of how the function is invoked and what it should return.
+        The value can be the name of a function, a |lambda| or a |Funcref|.  See
+        |option-value-function| for more information.
       ]=],
       full_name = 'completefunc',
       scope = { 'buf' },
@@ -1684,89 +1704,67 @@ local options = {
         A comma-separated list of options for Insert mode completion
         |ins-completion|.  The supported values are:
 
-           fuzzy    Enable |fuzzy-matching| for completion candidates.  This
-        	    allows for more flexible and intuitive matching, where
-        	    characters can be skipped and matches can be found even
-        	    if the exact sequence is not typed (disabled for thesaurus
-        	    completion |compl-thesaurus|).
+        - `fuzzy`: Enable |fuzzy-matching| for completion candidates.  This allows
+          for more flexible and intuitive matching, where characters can be
+          skipped and matches can be found even if the exact sequence is not
+          typed (disabled for thesaurus completion |compl-thesaurus|).
+        - `longest`: When 'autocomplete' is not active, only the longest common
+          prefix of the matches is inserted (disabled for thesaurus completion
+          |compl-thesaurus|).  If the popup menu is displayed, you can use
+          CTRL-L to add more characters.  Whether case is ignored depends on
+          the type of completion.  For buffer text the 'ignorecase' option
+          applies.
 
-           longest
-        	    When 'autocomplete' is not active, only the longest common
-        	    prefix of the matches is inserted (disabled for thesaurus
-        	    completion |compl-thesaurus|).  If the popup menu is
-        	    displayed, you can use CTRL-L to add more characters.
-        	    Whether case is ignored depends on the type of completion.
-        	    For buffer text the 'ignorecase' option applies.
+          When 'autocomplete' is active and no completion item is selected,
+          the longest common prefix of the matches is inserted after the
+          cursor.  The prefix is taken either from all displayed items or only
+          from items in the current buffer.  The inserted text is highlighted
+          with |hl-PreInsert|, and the cursor position does not change (similar
+          to `"preinsert"`).  Press CTRL-Y to accept.  See also |preinserted()|.
+        - `menu`: Use a popup menu to show the possible completions.  The menu
+          is only shown when there is more than one match.
+          |ins-completion-menu|
+        - `menuone`: Use the popup menu also when there is only one match.
+          Useful when there is additional information about the match, e.g.,
+          what file it comes from.
+        - `nearest`: Matches are listed based on their proximity to the cursor
+          position, unlike the default behavior, which only considers
+          proximity for matches appearing below the cursor.  This applies only
+          to matches from the current buffer.  No effect if "fuzzy" is
+          present.
+        - `noinsert`: Do not insert any text for a match until the user selects
+          a match from the menu.  Only works in combination with "menu" or
+          "menuone". No effect if "longest" is present.
+        - `noselect`: Same as "noinsert", except that no menu item is
+          pre-selected.  Takes precedence over "noinsert". Enabled
+          automatically when 'autocomplete' is on, unless "preinsert" is also
+          enabled.
+        - `nosort`: Disable sorting of completion candidates based on fuzzy
+          scores when "fuzzy" is enabled.  Candidates will appear in their
+          original order.
+        - `pathopt`: Additionally consult the 'path' option during filename
+          completion.  Depending on the patterns in 'path', setting this
+          option may result in performance degradation due to path expansions
+          |i_CTRL-X_CTRL-F|
+        - `popup`: Show extra information about the currently selected
+          completion in a popup window.  Only works in combination with "menu"
+          or "menuone".  Overrides "preview".
+        - `preinsert`: Inserts the text of the first completion candidate beyond
+          the current leader, highlighted with |hl-PreInsert|.  The cursor does
+          not move.  Requires "fuzzy" to be unset, and either "menuone" in
+          'completeopt' or 'autocomplete' enabled.  When 'autocomplete' is
+          enabled, this does not work if 'ignorecase' is set without
+          'infercase'.  See also |preinserted()|.
+        - `preselect`: When one of |complete-items| has its "preselect" field set
+          (e.g., as indicated by an LSP server), select the first such item in
+          the |popupmenu-completion|. Takes precedence over "noselect".
 
-        	    When 'autocomplete' is active and no completion item is
-        	    selected, the longest common prefix of the matches is
-        	    inserted after the cursor.  The prefix is taken either
-        	    from all displayed items or only from items in the current
-        	    buffer.  The inserted text is highlighted with
-        	    |hl-PreInsert|, and the cursor position does not change
-        	    (similar to `"preinsert"`).  Press CTRL-Y to accept.
-        	    See also |preinserted()|.
-
-           menu	    Use a popup menu to show the possible completions.  The
-        	    menu is only shown when there is more than one match.
-        	    |ins-completion-menu|
-
-           menuone  Use the popup menu also when there is only one match.
-        	    Useful when there is additional information about the
-        	    match, e.g., what file it comes from.
-
-           nearest  Matches are listed based on their proximity to the cursor
-        	    position, unlike the default behavior, which only
-        	    considers proximity for matches appearing below the
-        	    cursor.  This applies only to matches from the current
-        	    buffer.  No effect if "fuzzy" is present.
-
-           noinsert Do not insert any text for a match until the user selects
-        	    a match from the menu.  Only works in combination with
-        	    "menu" or "menuone". No effect if "longest" is present.
-
-           noselect Same as "noinsert", except that no menu item is
-        	    pre-selected.  Takes precedence over "noinsert". Enabled
-        	    automatically when 'autocomplete' is on, unless
-        	    "preinsert" is also enabled.
-
-           nosort   Disable sorting of completion candidates based on fuzzy
-        	    scores when "fuzzy" is enabled.  Candidates will appear
-        	    in their original order.
-
-           pathopt  Additionally consult the 'path' option during filename
-        	    completion.  Depending on the patterns in 'path', setting
-        	    this option may result in performance degradation due to
-        	    path expansions |i_CTRL-X_CTRL-F|
-
-           popup    Show extra information about the currently selected
-        	    completion in a popup window.  Only works in combination
-        	    with "menu" or "menuone".  Overrides "preview".
-
-           preinsert
-        	    Inserts the text of the first completion candidate beyond
-        	    the current leader, highlighted with |hl-PreInsert|.
-        	    The cursor does not move.
-        	    Requires "fuzzy" to be unset, and either "menuone" in
-        	    'completeopt' or 'autocomplete' enabled.  When
-        	    'autocomplete' is enabled, this does not work if
-        	    'ignorecase' is set without 'infercase'.
-        	    See also |preinserted()|.
-
-           preselect
-        	    When one of |complete-items| has its "preselect" field set
-        	    (e.g., as indicated by an LSP server), select the first
-        	    such item in the |popupmenu-completion|. Takes precedence
-        	    over "noselect".
-
-        	    Unlike the implicit selection behavior (when "noselect" is
-        	    not set), this preserves the original sort order and
-        	    navigates to the preselect item rather than always
-        	    selecting the first item.
-
-           preview  Show extra information about the currently selected
-        	    completion in the preview window.  Only works in
-        	    combination with "menu" or "menuone".
+          Unlike the implicit selection behavior (when "noselect" is not set),
+          this preserves the original sort order and navigates to the
+          preselect item rather than always selecting the first item.
+        - `preview`: Show extra information about the currently selected
+          completion in the preview window.  Only works in combination with
+          "menu" or "menuone".
 
         Only "fuzzy", "longest", "popup", "preinsert", "preselect" and
         "preview" have an effect when 'autocomplete' is enabled.
@@ -1791,7 +1789,8 @@ local options = {
         enum = { '', 'slash', 'backslash' },
       },
       desc = [=[
-        		only modifiable in MS-Windows
+        only modifiable in MS-Windows
+
         When this option is set it overrules 'shellslash' for completion:
         - When this option is set to "slash", a forward slash is used for path
           completion in insert mode.  This is useful when editing HTML tag, or
@@ -1801,6 +1800,7 @@ local options = {
           MS-Windows.
         - When this option is empty, same character is used as for
           'shellslash'.
+
         For Insert mode completion the buffer-local value is used.  For
         command line completion the global value is used.
       ]=],
@@ -1831,10 +1831,12 @@ local options = {
         Sets the modes in which text in the cursor line can also be concealed.
         When the current mode is listed then concealing happens just like in
         other lines.
-          n		Normal mode
-          v		Visual mode
-          i		Insert mode
-          c		Command line editing, for 'incsearch'
+
+        Flag		Mode ~
+        n		Normal mode
+        v		Visual mode
+        i		Insert mode
+        c		Command line editing, for 'incsearch'
 
         'v' applies to all lines in the Visual area, not only the cursor.
         A useful value is "nc".  This is used in help files.  So long as you
@@ -1886,7 +1888,7 @@ local options = {
       defaults = false,
       desc = [=[
         When 'confirm' is on, certain operations that would normally
-        fail because of unsaved changes to a buffer, e.g. ":q" and ":e",
+        fail because of unsaved changes to a buffer, e.g. `:q` and `:e`,
         instead raise a dialog asking if you wish to save the current
         file(s).  You can still use a ! to unconditionally |abandon| a buffer.
         If 'confirm' is off you can still activate confirmation for one
@@ -1931,142 +1933,143 @@ local options = {
         'cpoptions' stands for "compatible-options".
         Commas can be added for readability.
         To avoid problems with flags that are added in the future, use the
-        "+=" and "-=" feature of ":set" |add-option-flags|.
+        "+=" and "-=" feature of `:set` |add-option-flags|.
 
-            contains    behavior        ~
-        							*cpo-a*
-        	a	When included, a ":read" command with a file name
+        	a						*cpo-a*
+        		When included, a `:read` command with a file name
         		argument will set the alternate file name for the
         		current window.
-        							*cpo-A*
-        	A	When included, a ":write" command with a file name
+        	A						*cpo-A*
+        		When included, a `:write` command with a file name
         		argument will set the alternate file name for the
         		current window.
-        							*cpo-b*
-        	b	"\|" in a ":map" command is recognized as the end of
+        	b						*cpo-b*
+        		"\|" in a `:map` command is recognized as the end of
         		the map command.  The '\' is included in the mapping,
         		the text after the '|' is interpreted as the next
         		command.  Use a CTRL-V instead of a backslash to
         		include the '|' in the mapping.  Applies to all
         		mapping, abbreviation, menu and autocmd commands.
         		See also |map_bar|.
-        							*cpo-B*
-        	B	A backslash has no special meaning in mappings,
+        	B						*cpo-B*
+        		A backslash has no special meaning in mappings,
         		abbreviations, user commands and the "to" part of the
         		menu commands.  Remove this flag to be able to use a
         		backslash like a CTRL-V.  For example, the command
-        		":map X \\<Esc>" results in X being mapped to:
-        			'B' included:	"\^["	 (^[ is a real <Esc>)
-        			'B' excluded:	"<Esc>"  (5 characters)
-        							*cpo-c*
-        	c	Searching continues at the end of any match at the
+        		`:map X \\<Esc>` results in X being mapped to:
+        		- 'B' included: "\^["  (^[ is a real <Esc>)
+        		- 'B' excluded: "<Esc>"  (5 characters)
+
+        	c						*cpo-c*
+        		Searching continues at the end of any match at the
         		cursor position, but not further than the start of the
         		next line.  When not present searching continues
         		one character from the cursor position.  With 'c'
         		"abababababab" only gets three matches when repeating
         		"/abab", without 'c' there are five matches.
-        							*cpo-C*
-        	C	Do not concatenate sourced lines that start with a
+        	C						*cpo-C*
+        		Do not concatenate sourced lines that start with a
         		backslash.  See |line-continuation|.
-        							*cpo-d*
-        	d	Using "./" in the 'tags' option doesn't mean to use
+        	d						*cpo-d*
+        		Using "./" in the 'tags' option doesn't mean to use
         		the tags file relative to the current file, but the
         		tags file in the current directory.
-        							*cpo-D*
-        	D	Can't use CTRL-K to enter a digraph after Normal mode
+        	D						*cpo-D*
+        		Can't use CTRL-K to enter a digraph after Normal mode
         		commands with a character argument, like |r|, |f| and
         		|t|.
-        							*cpo-e*
-        	e	When executing a register with ":@r", always add a
+        	e						*cpo-e*
+        		When executing a register with `:@r`, always add a
         		<CR> to the last line, also when the register is not
         		linewise.  If this flag is not present, the register
         		is not linewise and the last line does not end in a
         		<CR>, then the last line is put on the command-line
         		and can be edited before hitting <CR>.
-        							*cpo-E*
-        	E	It is an error when using "y", "d", "c", "g~", "gu" or
+        	E						*cpo-E*
+        		It is an error when using "y", "d", "c", "g~", "gu" or
         		"gU" on an Empty region.  The operators only work when
         		at least one character is to be operated on.  Example:
         		This makes "y0" fail in the first column.
-        							*cpo-f*
-        	f	When included, a ":read" command with a file name
+        	f						*cpo-f*
+        		When included, a `:read` command with a file name
         		argument will set the file name for the current
         		buffer, if the current buffer doesn't have a file name
         		yet.
-        							*cpo-F*
-        	F	When included, a ":write" command with a file name
+        	F						*cpo-F*
+        		When included, a `:write` command with a file name
         		argument will set the file name for the current
         		buffer, if the current buffer doesn't have a file name
         		yet.  Also see |cpo-P|.
-        							*cpo-i*
-        	i	When included, interrupting the reading of a file will
+        	i						*cpo-i*
+        		When included, interrupting the reading of a file will
         		leave it modified.
-        							*cpo-I*
-        	I	When moving the cursor up or down just after inserting
+        	I						*cpo-I*
+        		When moving the cursor up or down just after inserting
         		indent for 'autoindent', do not delete the indent.
-        							*cpo-J*
-        	J	A |sentence| has to be followed by two spaces after
+        	J						*cpo-J*
+        		A |sentence| has to be followed by two spaces after
         		the '.', '!' or '?'.  A <Tab> is not recognized as
         		white space.
-        							*cpo-K*
-        	K	Don't wait for a key code to complete when it is
+        	K						*cpo-K*
+        		Don't wait for a key code to complete when it is
         		halfway through a mapping.  This breaks mapping
         		<F1><F1> when only part of the second <F1> has been
         		read.  It enables cancelling the mapping by typing
         		<F1><Esc>.
-        							*cpo-l*
-        	l	Backslash in a [] range in a search pattern is taken
+        	l						*cpo-l*
+        		Backslash in a [] range in a search pattern is taken
         		literally, only "\]", "\^", "\-" and "\\" are special.
         		See |/[]|
-        		   'l' included: "/[ \t]"  finds <Space>, '\' and 't'
-        		   'l' excluded: "/[ \t]"  finds <Space> and <Tab>
-        							*cpo-L*
-        	L	When the 'list' option is set, 'wrapmargin',
+        		- 'l' included: "/[ \t]"  finds <Space>, '\' and 't'
+        		- 'l' excluded: "/[ \t]"  finds <Space> and <Tab>
+
+        	L						*cpo-L*
+        		When the 'list' option is set, 'wrapmargin',
         		'textwidth', 'softtabstop' and Virtual Replace mode
         		(see |gR|) count a <Tab> as two characters, instead of
         		the normal behavior of a <Tab>.
-        							*cpo-m*
-        	m	When included, a showmatch will always wait half a
+        	m						*cpo-m*
+        		When included, a showmatch will always wait half a
         		second.  When not included, a showmatch will wait half
         		a second or until a character is typed.  'showmatch'
-        							*cpo-M*
-        	M	When excluded, "%" matching will take backslashes into
+        	M						*cpo-M*
+        		When excluded, "%" matching will take backslashes into
         		account.  Thus in "( \( )" and "\( ( \)" the outer
         		parenthesis match.  When included "%" ignores
         		backslashes, which is Vi compatible.
-        							*cpo-n*
-        	n	When included, the column used for 'number' and
+        	n						*cpo-n*
+        		When included, the column used for 'number' and
         		'relativenumber' will also be used for text of wrapped
         		lines.
-        							*cpo-o*
-        	o	Line offset to search command is not remembered for
+        	o						*cpo-o*
+        		Line offset to search command is not remembered for
         		next search.
-        							*cpo-O*
-        	O	Don't complain if a file is being overwritten, even
+        	O						*cpo-O*
+        		Don't complain if a file is being overwritten, even
         		when it didn't exist when editing it.  This is a
         		protection against a file unexpectedly created by
         		someone else.  Vi didn't complain about this.
-        							*cpo-P*
-        	P	When included, a ":write" command that appends to a
+        	P						*cpo-P*
+        		When included, a `:write` command that appends to a
         		file will set the file name for the current buffer, if
         		the current buffer doesn't have a file name yet and
         		the 'F' flag is also included |cpo-F|.
-        							*cpo-q*
-        	q	When joining multiple lines leave the cursor at the
+        	q						*cpo-q*
+        		When joining multiple lines leave the cursor at the
         		position where it would be when joining two lines.
-        							*cpo-r*
-        	r	Redo ("." command) uses "/" to repeat a search
+        	r						*cpo-r*
+        		Redo ("." command) uses "/" to repeat a search
         		command, instead of the actually used search string.
-        							*cpo-R*
-        	R	Remove marks from filtered lines.  Without this flag
+        	R						*cpo-R*
+        		Remove marks from filtered lines.  Without this flag
         		marks are kept like |:keepmarks| was used.
-        							*cpo-s*
-        	s	Set buffer options when entering the buffer for the
+        	s						*cpo-s*
+        		Set buffer options when entering the buffer for the
         		first time.  This is like it is in Vim version 3.0.
         		And it is the default.  If not present the options are
         		set when the buffer is created.
-        							*cpo-S*
-        	S	Set buffer options always when entering a buffer
+        	S						*cpo-S*
+        		Set buffer options always when entering a buffer
         		(except 'readonly', 'fileformat', 'filetype' and
         		'syntax').  This is the (most) Vi compatible setting.
         		The options are set to the values in the current
@@ -2074,55 +2077,57 @@ local options = {
         		buffer, the value is copied.  Effectively makes the
         		buffer options global to all buffers.
 
-        		's'    'S'     copy buffer options
-        		no     no      when buffer created
-        		yes    no      when buffer first entered (default)
-        		 X     yes     each time when buffer entered (vi comp.)
-        							*cpo-t*
-        	t	Search pattern for the tag command is remembered for
+        		's'	'S'	copy buffer options ~
+        		no	no	when buffer created
+        		yes	no	when buffer first entered (default)
+        		X	yes	each time when buffer entered (vi
+        				comp.)
+
+        	t						*cpo-t*
+        		Search pattern for the tag command is remembered for
         		"n" command.  Otherwise Vim only puts the pattern in
         		the history for search pattern, but doesn't change the
         		last used search pattern.
-        							*cpo-u*
-        	u	Undo is Vi compatible.  See |undo-two-ways|.
-        							*cpo-v*
-        	v	Backspaced characters remain visible on the screen in
+        	u						*cpo-u*
+        		Undo is Vi compatible.  See |undo-two-ways|.
+        	v						*cpo-v*
+        		Backspaced characters remain visible on the screen in
         		Insert mode.  Without this flag the characters are
         		erased from the screen right away.  With this flag the
         		screen newly typed text overwrites backspaced
         		characters.
-        							*cpo-W*
-        	W	Don't overwrite a readonly file.  When omitted, ":w!"
+        	W						*cpo-W*
+        		Don't overwrite a readonly file.  When omitted, `:w!`
         		overwrites a readonly file, if possible.
-        							*cpo-x*
-        	x	<Esc> on the command-line executes the command-line.
+        	x						*cpo-x*
+        		<Esc> on the command-line executes the command-line.
         		The default in Vim is to abandon the command-line,
         		because <Esc> normally aborts a command.  |c_<Esc>|
-        							*cpo-X*
-        	X	When using a count with "R" the replaced text is
+        	X						*cpo-X*
+        		When using a count with "R" the replaced text is
         		deleted only once.  Also when repeating "R" with "."
         		and a count.
-        							*cpo-y*
-        	y	A yank command can be redone with ".".  Think twice if
+        	y						*cpo-y*
+        		A yank command can be redone with ".".  Think twice if
         		you really want to use this, it may break some
         		plugins, since most people expect "." to only repeat a
         		change.
-        							*cpo-Z*
-        	Z	When using "w!" while the 'readonly' option is set,
+        	Z						*cpo-Z*
+        		When using "w!" while the 'readonly' option is set,
         		don't reset 'readonly'.
-        							*cpo-!*
-        	!	When redoing a filter command, use the last used
+        	!						*cpo-!*
+        		When redoing a filter command, use the last used
         		external command, whatever it was.  Otherwise the last
         		used -filter- command is used.
-        							*cpo-$*
-        	$	When making a change to one line, don't redisplay the
+        	$						*cpo-$*
+        		When making a change to one line, don't redisplay the
         		line, but put a '$' at the end of the changed text.
         		The changed text will be overwritten when you type the
         		new text.  The line is redisplayed if you type any
         		command that moves the cursor from the insertion
         		point.
-        							*cpo-%*
-        	%	Vi-compatible matching is done for the "%" command.
+        	%						*cpo-%*
+        		Vi-compatible matching is done for the "%" command.
         		Does not recognize "#if", "#endif", etc.
         		Does not recognize "/*" and "*/".
         		Parens inside single and double quotes are also
@@ -2137,28 +2142,28 @@ local options = {
         		there is one).  This works very well for C programs.
         		This flag is also used for other features, such as
         		C-indenting.
-        							*cpo-+*
-        	+	When included, a ":write file" command will reset the
+        	+						*cpo-+*
+        		When included, a `:write file` command will reset the
         		'modified' flag of the buffer, even though the buffer
         		itself may still be different from its file.
-        							*cpo->*
-        	>	When appending to a register, put a line break before
+        	>						*cpo->*
+        		When appending to a register, put a line break before
         		the appended text.
-        							*cpo-;*
-        	;	When using |,| or |;| to repeat the last |t| search
+        	;						*cpo-;*
+        		When using |,| or |;| to repeat the last |t| search
         		and the cursor is right in front of the searched
         		character, the cursor won't move.  When not included,
         		the cursor would skip over it and jump to the
         		following occurrence.
-        							*cpo-~*
-        	~	When included, don't resolve symbolic links when
+        	~						*cpo-~*
+        		When included, don't resolve symbolic links when
         		changing directory with |:cd|, |:tcd|, |:lcd|, or |:bcd|.
         		This preserves the symbolic link path in buffer names
         		and when displaying the current directory.  When
         		excluded (default), symbolic links are resolved to
         		their target paths.
-        							*cpo-_*
-        	_	When using |cw| on a word, do not include the
+        	_						*cpo-_*
+        		When using |cw| on a word, do not include the
         		whitespace following the word in the motion.
       ]=],
       expand_cb = 'expand_set_cpoptions',
@@ -2298,6 +2303,8 @@ local options = {
       desc = [=[
         Comma-separated list of settings for how 'cursorline' is displayed.
         Valid values:
+
+        Value		Meaning ~
         "line"		Highlight the text line of the cursor with
         		CursorLine |hl-CursorLine|.
         "screenline"	Highlight only the screen line of the cursor with
@@ -2306,7 +2313,7 @@ local options = {
         		CursorLineNr |hl-CursorLineNr|.
 
         Special value:
-        "both"		Alias for the values "line,number".
+        - "both": Alias for the values "line,number".
 
         "line" and "screenline" cannot be used together.
       ]=],
@@ -2325,12 +2332,15 @@ local options = {
       },
       desc = [=[
         These values can be used:
+
+        Value	Meaning ~
         msg	Error messages that would otherwise be omitted will be given
         	anyway.
         throw	Error messages that would otherwise be omitted will be given
         	anyway and also throw an exception and set |v:errmsg|.
         beep	A message will be given when otherwise only a beep would be
         	produced.
+
         The values can be combined, separated by a comma.
         "msg" and "throw" are useful for debugging 'foldexpr', 'formatexpr' or
         'indentexpr'.
@@ -2417,6 +2427,7 @@ local options = {
         - BSD/macOS include the "/usr/share/dict/words" file.
         - Try "apt install spell" to get the "/usr/share/dict/words" file on
           apt-managed systems (Debian/Ubuntu).
+
         The use of |:set+=| and |:set-=| is preferred when adding or removing
         directories from the list.  This avoids problems when a future version
         uses another default.
@@ -2524,129 +2535,79 @@ local options = {
         Option settings for diff mode.  It can consist of the following items.
         All are optional.  Items must be separated by a comma.
 
-        	algorithm:{text} Use the specified diff algorithm with the
-        			internal diff engine.  Currently supported
-        			algorithms are:
-        			myers      the default algorithm
-        			minimal    spend extra time to generate the
-        				   smallest possible diff
-        			patience   patience diff algorithm
-        			histogram  histogram diff algorithm
-
-        	anchor		Anchor specific lines in each buffer to be
-        			aligned with each other if 'diffanchors' is
-        			set.  See |diff-anchors|.
-
-        	closeoff	When a window is closed where 'diff' is set
-        			and there is only one window remaining in the
-        			same tabpage with 'diff' set, execute
-        			`:diffoff` in that window.  This undoes a
-        			`:diffsplit` command.
-
-        	context:{n}	Use a context of {n} lines between a change
-        			and a fold that contains unchanged lines.
-        			When omitted a context of six lines is used.
-        			When using zero the context is actually one,
-        			since folds require a line in between, also
-        			for a deleted line.  Set it to a very large
-        			value (999999) to disable folding completely.
-        			See |fold-diff|.
-
-        	filler		Show filler lines, to keep the text
-        			synchronized with a window that has inserted
-        			lines at the same position.  Mostly useful
-        			when windows are side-by-side and 'scrollbind'
-        			is set.
-
-        	foldcolumn:{n}	Set the 'foldcolumn' option to {n} when
-        			starting diff mode.  Without this 2 is used.
-
-        	followwrap	Follow the 'wrap' option and leave as it is.
-
-        	horizontal	Start diff mode with horizontal splits (unless
-        			explicitly specified otherwise).
-
-        	hiddenoff	Do not use diff mode for a buffer when it
-        			becomes hidden.
-
-        	iblank		Ignore changes where lines are all blank.
-        			Adds the "-B" flag to the "diff" command if
-        			'diffexpr' is empty.  Check the documentation
-        			of the "diff" command for what this does
-        			exactly.
-        			NOTE: the diff windows will get out of sync,
-        			because no differences between blank lines are
-        			taken into account.
-
-        	icase		Ignore changes in case of text.  "a" and "A"
-        			are considered the same.  Adds the "-i" flag
-        			to the "diff" command if 'diffexpr' is empty.
-
-        	indent-heuristic
-        			Use the indent heuristic for the internal
-        			diff library.
-
-        	inline:{text}	Highlight inline differences within a change.
-        			See |view-diffs|.  Supported values are:
-
-        			none    Do not perform inline highlighting.
-        			simple  Highlight from first different
-        				character to the last one in each
-        				line.  This is the default if no
-        				`inline:` value is set.
-        			char    Use internal diff to perform a
-        				character-wise diff and highlight the
-        				difference.
-        			word    Use internal diff to perform a
-        				|word|-wise diff and highlight the
-        				difference.  Non-alphanumeric
-        				multi-byte characters such as emoji
-        				and CJK characters are considered
-        				individual words.  Small gaps of
-        				non-word characters (5 bytes or less)
-        				between changes are merged into a
-        				single highlight block.
-
-        	internal	Use the internal diff library.  This is
-        			ignored when 'diffexpr' is set. *E960*
-        			When running out of memory when writing a
-        			buffer or the diff is larger than 1 GB this
-        			item will be ignored for diffs involving that
-        			buffer.  Set the 'verbose' option to see when
-        			this happens.
-
-        	iwhite		Ignore changes in amount of white space.  Adds
-        			the "-b" flag to the "diff" command if
-        			'diffexpr' is empty.  Check the documentation
-        			of the "diff" command for what this does
-        			exactly.  It should ignore adding trailing
-        			white space, but not leading white space.
-
-        	iwhiteall	Ignore all white space changes.  Adds
-        			the "-w" flag to the "diff" command if
-        			'diffexpr' is empty.  Check the documentation
-        			of the "diff" command for what this does
-        			exactly.
-
-        	iwhiteeol	Ignore white space changes at end of line.
-        			Adds the "-Z" flag to the "diff" command if
-        			'diffexpr' is empty.  Check the documentation
-        			of the "diff" command for what this does
-        			exactly.
-
-        	linematch:{n}   Align and mark changes between the most
-        			similar lines between the buffers.  When the
-        			total number of lines in the diff hunk exceeds
-        			{n}, the lines will not be aligned because for
-        			very large diff hunks there will be a
-        			noticeable lag.  A reasonable setting is
-        			"linematch:60", as this will enable alignment
-        			for a 2 buffer diff hunk of 30 lines each, or
-        			a 3 buffer diff hunk of 20 lines each.
-        			Implicitly sets "filler" when this is set.
-
-        	vertical	Start diff mode with vertical splits (unless
-        			explicitly specified otherwise).
+        - `algorithm:{text}`: Use the specified diff algorithm with the internal
+          diff engine.  Currently supported algorithms are:
+          - `myers`: the default algorithm
+          - `minimal`: spend extra time to generate the smallest possible diff
+          - `patience`: patience diff algorithm
+          - `histogram`: histogram diff algorithm
+        - `anchor`: Anchor specific lines in each buffer to be aligned with each
+          other if 'diffanchors' is set.  See |diff-anchors|.
+        - `closeoff`: When a window is closed where 'diff' is set and there is
+          only one window remaining in the same tabpage with 'diff' set,
+          execute `:diffoff` in that window.  This undoes a `:diffsplit` command.
+        - `context:{n}`: Use a context of {n} lines between a change and a fold
+          that contains unchanged lines.  When omitted a context of six lines
+          is used.  When using zero the context is actually one, since folds
+          require a line in between, also for a deleted line.  Set it to a
+          very large value (999999) to disable folding completely.  See
+          |fold-diff|.
+        - `filler`: Show filler lines, to keep the text synchronized with a
+          window that has inserted lines at the same position.  Mostly useful
+          when windows are side-by-side and 'scrollbind' is set.
+        - `foldcolumn:{n}`: Set the 'foldcolumn' option to {n} when starting
+          diff mode.  Without this 2 is used.
+        - `followwrap`: Follow the 'wrap' option and leave as it is.
+        - `horizontal`: Start diff mode with horizontal splits (unless
+          explicitly specified otherwise).
+        - `hiddenoff`: Do not use diff mode for a buffer when it becomes hidden.
+        - `iblank`: Ignore changes where lines are all blank.  Adds the "-B"
+          flag to the "diff" command if 'diffexpr' is empty.  Check the
+          documentation of the "diff" command for what this does exactly.
+          NOTE: the diff windows will get out of sync, because no differences
+          between blank lines are taken into account.
+        - `icase`: Ignore changes in case of text.  "a" and "A" are considered
+          the same.  Adds the "-i" flag to the "diff" command if 'diffexpr' is
+          empty.
+        - `indent-heuristic`: Use the indent heuristic for the internal diff
+          library.
+        - `inline:{text}`: Highlight inline differences within a change.  See
+          |view-diffs|.  Supported values are:
+          - `none`: Do not perform inline highlighting.
+          - `simple`: Highlight from first different character to the last one
+            in each line.  This is the default if no `inline:` value is set.
+          - `char`: Use internal diff to perform a character-wise diff and
+            highlight the difference.
+          - `word`: Use internal diff to perform a |word|-wise diff and highlight
+            the difference.  Non-alphanumeric multi-byte characters such as
+            emoji and CJK characters are considered individual words.  Small
+            gaps of non-word characters (5 bytes or less) between changes are
+            merged into a single highlight block.
+        - `internal`: Use the internal diff library.  This is ignored when
+          'diffexpr' is set. *E960*  When running out of memory when writing a
+          buffer or the diff is larger than 1 GB this item will be ignored for
+          diffs involving that buffer.  Set the 'verbose' option to see when
+          this happens.
+        - `iwhite`: Ignore changes in amount of white space.  Adds the "-b" flag
+          to the "diff" command if 'diffexpr' is empty.  Check the
+          documentation of the "diff" command for what this does exactly.  It
+          should ignore adding trailing white space, but not leading white
+          space.
+        - `iwhiteall`: Ignore all white space changes.  Adds the "-w" flag to
+          the "diff" command if 'diffexpr' is empty.  Check the documentation
+          of the "diff" command for what this does exactly.
+        - `iwhiteeol`: Ignore white space changes at end of line.  Adds the "-Z"
+          flag to the "diff" command if 'diffexpr' is empty.  Check the
+          documentation of the "diff" command for what this does exactly.
+        - `linematch:{n}`: Align and mark changes between the most similar lines
+          between the buffers.  When the total number of lines in the diff
+          hunk exceeds {n}, the lines will not be aligned because for very
+          large diff hunks there will be a noticeable lag.  A reasonable
+          setting is "linematch:60", as this will enable alignment for a 2
+          buffer diff hunk of 30 lines each, or a 3 buffer diff hunk of 20
+          lines each.  Implicitly sets "filler" when this is set.
+        - `vertical`: Start diff mode with vertical splits (unless explicitly
+          specified otherwise).
 
         Examples: >vim
         	set diffopt=internal,filler,context:4
@@ -2744,6 +2705,8 @@ local options = {
       desc = [=[
         Change the way text is displayed.  This is a comma-separated list of
         flags:
+
+        Flag		Meaning ~
         lastline	When included, as much as possible of the last line
         		in a window will be displayed.  "@@@" is put in the
         		last columns of the last screen line to indicate the
@@ -2778,6 +2741,8 @@ local options = {
       },
       desc = [=[
         Tells when the 'equalalways' option applies:
+
+        	Value	Meaning ~
         	ver	vertically, width of windows is not affected
         	hor	horizontally, height of windows is not affected
         	both	width and height of windows is affected
@@ -2948,7 +2913,7 @@ local options = {
         Name of the errorfile for the QuickFix mode (see |:cf|).
         When the "-q" command-line argument is used, 'errorfile' is set to the
         following argument.  See |-q|.
-        NOT used for the ":make" command.  See 'makeef' for that.
+        NOT used for the `:make` command.  See 'makeef' for that.
         Environment variables are expanded |:set_env|.
         See |option-backslash| about including spaces and backslashes.
       ]=],
@@ -3113,7 +3078,7 @@ local options = {
         Keep in mind that changing 'fenc' from a modeline happens
         AFTER the text has been read, thus it applies to when the file will be
         written.  If you do set 'fenc' in a modeline, you might want to set
-        'nomodified' to avoid not being able to ":q".
+        'nomodified' to avoid not being able to `:q`.
 
         This option cannot be changed when 'modifiable' is off.
       ]=],
@@ -3138,9 +3103,11 @@ local options = {
         in the list is tried.  When an encoding is found that works,
         'fileencoding' is set to it.  If all fail, 'fileencoding' is set to
         an empty string, which means that UTF-8 is used.
-        	WARNING: Conversion can cause loss of information! You can use
-        	the |++bad| argument to specify what is done with characters
-        	that can't be converted.
+
+        WARNING: Conversion can cause loss of information! You can use the
+        |++bad| argument to specify what is done with characters that can't be
+        converted.
+
         For an empty file or a file with only ASCII characters most encodings
         will work and the first entry of 'fileencodings' will be used (except
         "ucs-bom", which requires the BOM to be present).  If you prefer
@@ -3169,11 +3136,13 @@ local options = {
         When a file contains an illegal UTF-8 byte sequence it won't be
         recognized as "utf-8".  You can use the |8g8| command to find the
         illegal byte sequence.
-        WRONG VALUES:			WHAT'S WRONG:
+
+        	WRONG VALUES		WHAT'S WRONG ~
         	latin1,utf-8		"latin1" will always be used
         	utf-8,ucs-bom,latin1	BOM won't be recognized in a utf-8
         				file
         	cp1250,latin1		"cp1250" will always be used
+
         If 'fileencodings' is empty, 'fileencoding' is not modified.
         See 'fileencoding' for the possible values.
         Setting this option does not have an effect until the next time a file
@@ -3203,9 +3172,12 @@ local options = {
       desc = [=[
         This gives the <EOL> of the current buffer, which is used for
         reading/writing the buffer from/to a file:
-            dos	    <CR><NL>
-            unix    <NL>
-            mac	    <CR>
+
+        Value		Meaning ~
+        dos		<CR><NL>
+        unix		<NL>
+        mac		<CR>
+
         When "dos" is used, CTRL-Z at the end of a file is ignored.
         See |file-formats| and |file-read|.
         For the character encoding of the file see 'fileencoding'.
@@ -3256,16 +3228,19 @@ local options = {
           3. If 'fileformat' has not yet been set, and if a <CR> is found, and
              if 'fileformats' includes "mac", 'fileformat' is set to "mac".
              This means that "mac" is only chosen when:
-              "unix" is not present or no <NL> is found in the file, and
-              "dos" is not present or no <CR><NL> is found in the file.
+             - "unix" is not present or no <NL> is found in the file, and
+             - "dos" is not present or no <CR><NL> is found in the file.
+
              Except: if "unix" was chosen, but there is a <CR> before
              the first <NL>, and there appear to be more <CR>s than <NL>s in
              the first few lines, "mac" is used.
           4. If 'fileformat' is still not set, the first name from
              'fileformats' is used.
+
           When reading a file into an existing buffer, the same is done, but
           this happens like 'fileformat' has been set appropriately for that
           file only, the option is not changed.
+
         When 'binary' is set, the value of 'fileformats' is not used.
 
         When Vim starts up with an empty buffer the first item is used.  You
@@ -3280,6 +3255,7 @@ local options = {
           is done.  This is based on the first <NL> in the file: If there is a
           <CR> in front of it, Dos format is used, otherwise Unix format is
           used.
+
         Also see |file-formats|.
       ]=],
       expand_cb = 'expand_set_str_generic',
@@ -3326,12 +3302,13 @@ local options = {
         name.
         Otherwise this option does not always reflect the current file type.
         This option is normally set when the file type is detected.  To enable
-        this use the ":filetype on" command. |:filetype|
+        this use the `:filetype on` command. |:filetype|
         Setting this option to a different value is most useful in a modeline,
         for a file for which the file type is not automatically recognized.
         Example, for in an IDL file: >c
         	/* vim: set filetype=idl : */
         <	|FileType| |filetypes|
+
         When a dot appears in the value then this separates two filetype
         names, it should therefore not be used for a filetype.  Example: >c
         	/* vim: set filetype=c.doxygen : */
@@ -3592,11 +3569,14 @@ local options = {
       },
       desc = [=[
         When and how to draw the foldcolumn. Valid values are:
-            "auto":       resize to the minimum amount of folds to display.
-            "auto:[1-9]": resize to accommodate multiple folds up to the
-        		  selected level
-            "0":          to disable foldcolumn
-            "[1-9]":      to display a fixed number of columns
+
+        Value		Meaning ~
+        "auto"		resize to the minimum amount of folds to display.
+        "auto:[1-9]"	resize to accommodate multiple folds up to the
+        		selected level
+        "0"		to disable foldcolumn
+        "[1-9]"		to display a fixed number of columns
+
         See |folding|.
       ]=],
       full_name = 'foldcolumn',
@@ -3733,6 +3713,8 @@ local options = {
       },
       desc = [=[
         The kind of folding used for the current window.  Possible values:
+
+        Help		Value	    Meaning ~
         |fold-manual|	manual	    Folds are created manually.
         |fold-indent|	indent	    Lines with equal indent form a fold.
         |fold-expr|	expr	    'foldexpr' gives the fold level of a line.
@@ -3816,11 +3798,11 @@ local options = {
         	jump		far jumps: "G", "gg", etc.
         	mark		jumping to a mark: "'m", CTRL-O, etc.
         	percent		"%"
-        	quickfix	":cn", ":crew", ":make", etc.
+        	quickfix	`:cn`, `:crew`, `:make`, etc.
         	search		search for a pattern: "/", "n", "*", "gd", etc.
         			(not for a search pattern in a ":" command)
         			Also for |[s| and |]s|.
-        	tag		jumping to a tag: ":ta", CTRL-T, etc.
+        	tag		jumping to a tag: `:ta`, CTRL-T, etc.
         	undo		undo or redo: "u" and CTRL-R
 
         When a movement command is used for an operator (e.g., "dl" or "y%")
@@ -3890,12 +3872,11 @@ local options = {
         operator or automatic formatting (see 'formatoptions').  When this
         option is empty 'formatprg' is used.
 
-        The |v:lnum|  variable holds the first line to be formatted.
-        The |v:count| variable holds the number of lines to be formatted.
-        The |v:char|  variable holds the character that is going to be
-        	      inserted if the expression is being evaluated due to
-        	      automatic formatting.  This can be empty.  Don't insert
-        	      it yet!
+        The |v:lnum| variable holds the first line to be formatted.  The |v:count|
+        variable holds the number of lines to be formatted.  The |v:char|
+        variable holds the character that is going to be inserted if the
+        expression is being evaluated due to automatic formatting.  This can
+        be empty.  Don't insert it yet!
 
         Example: >vim
         	set formatexpr=mylang#Format()
@@ -3963,7 +3944,7 @@ local options = {
         See |fo-table| for possible values and |gq| for how to format text.
         Commas can be inserted for readability.
         To avoid problems with flags that are added in the future, use the
-        "+=" and "-=" feature of ":set" |add-option-flags|.
+        "+=" and "-=" feature of `:set` |add-option-flags|.
       ]=],
       expand_cb = 'expand_set_formatoptions',
       -- Generates kFo* flag constants (used by has_format_option()). Keep the concatenated set in
@@ -4061,7 +4042,7 @@ local options = {
       defaults = macros('DFLT_GREPFORMAT', 'string'),
       deny_duplicates = true,
       desc = [=[
-        Format to recognize for the ":grep" command output.
+        Format to recognize for the `:grep` command output.
         This is a scanf-like string that uses the same format as the
         'errorformat' option: see |errorformat|.
 
@@ -4135,9 +4116,12 @@ local options = {
         	  \,sm:block-blinkwait175-blinkoff150-blinkon175
 
         <	The option is a comma-separated list of parts.  Each part consists of a
-        mode-list and an argument-list:
+        mode-list and an argument-list: >
         	mode-list:argument-list,mode-list:argument-list,..
+        <
         The mode-list is a dash separated list of these modes:
+
+        	Mode	Meaning ~
         	n	Normal mode
         	v	Visual mode
         	ve	Visual mode with 'selection' "exclusive" (same as 'v',
@@ -4151,53 +4135,44 @@ local options = {
         	sm	showmatch in Insert mode
         	t	Terminal mode
         	a	all modes
+
         The argument-list is a dash separated list of these arguments:
-        	hor{N}	horizontal bar, {N} percent of the character height
-        	ver{N}	vertical bar, {N} percent of the character width
-        	block	block cursor, fills the whole character
-        		- Only one of the above three should be present.
-        		- Default is "block" for each mode.
-        	blinkwait{N}				*cursor-blinking*
-        	blinkon{N}
-        	blinkoff{N}
-        		blink times for cursor: blinkwait is the delay before
-        		the cursor starts blinking, blinkon is the time that
-        		the cursor is shown and blinkoff is the time that the
-        		cursor is not shown.  Times are in msec.  When one of
-        		the numbers is zero, there is no blinking. E.g.: >vim
-        			set guicursor=n:blinkon0
+
+        - `hor{N}`: horizontal bar, {N} percent of the character height
+        - `ver{N}`: vertical bar, {N} percent of the character width
+        - `block`: block cursor, fills the whole character
+          - Only one of the above three should be present.
+          - Default is "block" for each mode.
+        - `blinkwait{N}`, `blinkon{N}`, `blinkoff{N}`: *cursor-blinking*
+          blink times for cursor: blinkwait is the delay before the cursor
+          starts blinking, blinkon is the time that the cursor is shown and
+          blinkoff is the time that the cursor is not shown.  Times are in
+          msec.  When one of the numbers is zero, there is no blinking.
+          E.g.: >vim
+        	set guicursor=n:blinkon0
         <
-        		Default is "blinkon0" for each mode.
-        	{group-name}
-        		Highlight group that decides the color and font of the
-        		cursor.
-        		In the |TUI|:
-        		- |inverse|/reverse and no group-name are interpreted
-        		  as "host-terminal default cursor colors" which
-        		  typically means "inverted bg and fg colors".
-        		- |ctermfg| and |guifg| are ignored.
-        	{group-name}/{group-name}
-        		Two highlight group names, the first is used when
-        		no language mappings are used, the other when they
-        		are. |language-mapping|
+          Default is "blinkon0" for each mode.
+        - `{group-name}`: Highlight group that decides the color and font of the
+          cursor.  In the |TUI|:
+          - |inverse|/reverse and no group-name are interpreted as
+            "host-terminal default cursor colors" which typically means
+            "inverted bg and fg colors".
+          - |ctermfg| and |guifg| are ignored.
+        - `{group-name}/{group-name}`: Two highlight group names, the first is
+          used when no language mappings are used, the other when they are.
+          |language-mapping|
 
         Examples of parts:
-           n-c-v:block-nCursor	In Normal, Command-line and Visual mode, use a
-        			block cursor with colors from the "nCursor"
-        			highlight group
-           n-v-c-sm:block,i-ci-ve:ver25-Cursor,r-cr-o:hor20
-        			In Normal et al. modes, use a block cursor
-        			with the default colors defined by the host
-        			terminal.  In Insert-like modes, use
-        			a vertical bar cursor with colors from
-        			"Cursor" highlight group.  In Replace-like
-        			modes, use an underline cursor with
-        			default colors.
-           i-ci:ver30-iCursor-blinkwait300-blinkon200-blinkoff150
-        			In Insert and Command-line Insert mode, use a
-        			30% vertical bar cursor with colors from the
-        			"iCursor" highlight group.  Blink a bit
-        			faster.
+        - `n-c-v:block-nCursor`: In Normal, Command-line and Visual mode, use a
+          block cursor with colors from the "nCursor" highlight group
+        - `n-v-c-sm:block,i-ci-ve:ver25-Cursor,r-cr-o:hor20`: In Normal et al.
+          modes, use a block cursor with the default colors defined by the
+          host terminal.  In Insert-like modes, use a vertical bar cursor with
+          colors from "Cursor" highlight group.  In Replace-like modes, use an
+          underline cursor with default colors.
+        - `i-ci:ver30-iCursor-blinkwait300-blinkon200-blinkoff150`: In Insert
+          and Command-line Insert mode, use a 30% vertical bar cursor with
+          colors from the "iCursor" highlight group.  Blink a bit faster.
 
         The 'a' mode is different.  It will set the given argument-list for
         all modes.  It does not reset anything to defaults.  This can be used
@@ -4267,17 +4242,16 @@ local options = {
 
         For the Win32 GUI					*E244* *E245*
         - takes these options in the font name:
-        	hXX - height is XX (points, can be floating-point)
-        	wXX - width is XX (points, can be floating-point)
-        	b   - bold
-        	i   - italic
-        	u   - underline
-        	s   - strikeout
-        	cXX - character set XX.  Valid charsets are: ANSI, ARABIC,
-        	      BALTIC, CHINESEBIG5, DEFAULT, EASTEUROPE, GB2312, GREEK,
-        	      HANGEUL, HEBREW, JOHAB, MAC, OEM, RUSSIAN, SHIFTJIS,
-        	      SYMBOL, THAI, TURKISH, VIETNAMESE ANSI and BALTIC.
-        	      Normally you would use "cDEFAULT".
+          - `hXX`: height is XX (points, can be floating-point)
+          - `wXX`: width is XX (points, can be floating-point)
+          - `b`: bold
+          - `i`: italic
+          - `u`: underline
+          - `s`: strikeout
+          - `cXX`: character set XX.  Valid charsets are: ANSI, ARABIC, BALTIC,
+            CHINESEBIG5, DEFAULT, EASTEUROPE, GB2312, GREEK, HANGEUL, HEBREW,
+            JOHAB, MAC, OEM, RUSSIAN, SHIFTJIS, SYMBOL, THAI, TURKISH,
+            VIETNAMESE ANSI and BALTIC.  Normally you would use "cDEFAULT".
 
           Use a ':' to separate the options.
         - A '_' can be used in the place of a space, so you don't need to use
@@ -4330,7 +4304,7 @@ local options = {
         sequence of letters which describes what components and options of the
         GUI should be used.
         To avoid problems with flags that are added in the future, use the
-        "+=" and "-=" feature of ":set" |add-option-flags|.
+        "+=" and "-=" feature of `:set` |add-option-flags|.
 
         Valid letters are as follows:
         						*guioptions_a* *'go-a'*
@@ -4509,7 +4483,7 @@ local options = {
       defaults = 20,
       desc = [=[
         Minimal initial height of the help window when it is opened with the
-        ":help" command.  The initial height of the help window is half of the
+        `:help` command.  The initial height of the help window is half of the
         current window, or (when the 'ea' option is on) the same as other
         windows.  When the height is less than 'helpheight', the height is
         set to 'helpheight'.  Set to zero to disable.
@@ -4563,10 +4537,11 @@ local options = {
         - the buffer is modified
         - 'autowrite' is off or writing is not possible
         - the '!' flag was used
+
         Also see |windows|.
 
         To hide a specific buffer use the 'bufhidden' option.
-        'hidden' is set for one command with ":hide {command}" |:hide|.
+        'hidden' is set for one command with `:hide {command}` |:hide|.
       ]=],
       full_name = 'hidden',
       scope = { 'global' },
@@ -4749,9 +4724,12 @@ local options = {
       desc = [=[
         Specifies whether :lmap or an Input Method (IM) is to be used in
         Insert mode.  Valid values:
+
+        	Value	Meaning ~
         	0	:lmap is off and IM is off
         	1	:lmap is ON and IM is off
         	2	:lmap is off and IM is ON
+
         To always reset the option to zero when leaving Insert mode with <Esc>
         this can be used: >vim
         	inoremap <ESC> <ESC>:set iminsert=0<CR>
@@ -4774,11 +4752,14 @@ local options = {
       desc = [=[
         Specifies whether :lmap or an Input Method (IM) is to be used when
         entering a search pattern.  Valid values:
+
+        	Value	Meaning ~
         	-1	the value of 'iminsert' is used, makes it look like
         		'iminsert' is also used when typing a search pattern
         	0	:lmap is off and IM is off
         	1	:lmap is ON and IM is off
         	2	:lmap is off and IM is ON
+
         Note that this option changes when using CTRL-^ in Command-line mode
         |c_CTRL-^|.
         The value is set to 1 when it is not -1 and setting the 'keymap'
@@ -4896,11 +4877,11 @@ local options = {
         still need to finish the search command with <Enter> to move the
         cursor to the match.
         You can use the CTRL-G and CTRL-T keys to move to the next and
-        previous match. |c_CTRL-G| |c_CTRL-T|
-        Vim only searches for about half a second.  With a complicated
-        pattern and/or a lot of text the match may not be found.  This is to
-        avoid that Vim hangs while you are typing the pattern.
-        The |hl-IncSearch| highlight group determines the highlighting.
+        previous match. |c_CTRL-G| |c_CTRL-T|  Vim only searches for about half a
+        second.  With a complicated pattern and/or a lot of text the match may
+        not be found.  This is to avoid that Vim hangs while you are typing
+        the pattern.  The |hl-IncSearch| highlight group determines the
+        highlighting.
         When 'hlsearch' is on, all matched strings are highlighted too while
         typing a search command.  See also: 'hlsearch'.
         If you don't want to turn 'hlsearch' on, but want to highlight all
@@ -5061,26 +5042,31 @@ local options = {
         character numbers with '-' in between.  A character number can be a
         decimal number between 0 and 255 or the ASCII character itself (does
         not work for digits).  Example:
-        	"_,-,128-140,#-43"	(include '_' and '-' and the range
-        				128 to 140 and '#' to 43)
+        - "_,-,128-140,#-43" (include '_' and '-' and the range 128 to 140 and
+          '#' to 43)
+
         If a part starts with '^', the following character number or range
         will be excluded from the option.  The option is interpreted from left
         to right.  Put the excluded character after the range where it is
         included.  To include '^' itself use it as the last character of the
         option or the end of a range.  Example:
-        	"^a-z,#,^"	(exclude 'a' to 'z', include '#' and '^')
+        - "^a-z,#,^" (exclude 'a' to 'z', include '#' and '^')
+
         If the character is '@', all characters where isalpha() returns TRUE
         are included.  Normally these are the characters a to z and A to Z,
         plus accented characters.  To include '@' itself use "@-@".  Examples:
-        	"@,^a-z"	All alphabetic characters, excluding lower
-        			case ASCII letters.
-        	"a-z,A-Z,@-@"	All letters plus the '@' character.
+        - "@,^a-z": All alphabetic characters, excluding lower case ASCII
+          letters.
+        - "a-z,A-Z,@-@": All letters plus the '@' character.
+
         A comma can be included by using it where a character number is
         expected.  Example:
-        	"48-57,,,_"	Digits, comma and underscore.
+        - "48-57,,,_": Digits, comma and underscore.
+
         A comma can be excluded by prepending a '^'.  Example:
-        	" -~,^,,9"	All characters from space to '~', excluding
-        			comma, plus <Tab>.
+        - " -~,^,,9": All characters from space to '~', excluding comma, plus
+          <Tab>.
+
         See |option-backslash| about including spaces and backslashes.
       ]=],
       full_name = 'isfname',
@@ -5178,18 +5164,18 @@ local options = {
       deny_duplicates = true,
       desc = [=[
         List of words that change the behavior of the |jumplist|.
-          stack         Make the jumplist behave like the tagstack.
+
+        Value		Meaning ~
+        stack		Make the jumplist behave like the tagstack.
         		Relative location of entries in the jumplist is
         		preserved at the cost of discarding subsequent entries
         		when navigating backwards in the jumplist and then
         		jumping to a location.  |jumplist-stack|
-
-          view          When moving through the jumplist, |changelist|,
+        view		When moving through the jumplist, |changelist|,
         		|alternate-file|, using |mark-motions| or when popping
         		the |tagstack| try to restore the |mark-view| in which
         		the action occurred.
-
-          clean         Remove unloaded buffers from the jumplist.
+        clean		Remove unloaded buffers from the jumplist.
       ]=],
       full_name = 'jumpoptions',
       list = 'onecomma',
@@ -5209,6 +5195,7 @@ local options = {
         Setting this option to a valid keymap name has the side effect of
         setting 'iminsert' to one, so that the keymap becomes effective.
         'imsearch' is also set to one, unless it was -1
+
         Only alphanumeric characters, '.', '-' and '_' can be used.
       ]=],
       full_name = 'keymap',
@@ -5233,10 +5220,13 @@ local options = {
       desc = [=[
         List of comma-separated words, which enable special things that keys
         can do.  These values can be used:
-           startsel	Using a shifted special key starts selection (either
+
+        Value		Meaning ~
+        startsel	Using a shifted special key starts selection (either
         		Select mode or Visual mode, depending on "key" being
         		present in 'selectmode').
-           stopsel	Using a not-shifted special key stops selection.
+        stopsel		Using a not-shifted special key stops selection.
+
         Special keys in this context are the cursor keys, <End>, <Home>,
         <PageUp> and <PageDown>.
       ]=],
@@ -5260,10 +5250,10 @@ local options = {
         expanded |:set_env|.
 
         Special cases:
-        - ":help" opens the |word| at cursor using |:help|.  (Note that
+        - `:help` opens the |word| at cursor using |:help|.  (Note that
           previously setting the global option to the empty value did this,
           which is now deprecated.)
-        - ":help!" performs |:help!| (DWIM) on the |WORD| at cursor.
+        - `:help!` performs |:help!| (DWIM) on the |WORD| at cursor.
         - If the value starts with ":", it is invoked as an Ex command
           and [count] is passed as the first argument, if present.
         - If "man" or "man -s", [count] is the manpage section number.
@@ -5301,7 +5291,7 @@ local options = {
         Also consider setting 'langremap' to off, to prevent 'langmap' from
         applying to characters resulting from a mapping.
 
-        Example (for Greek, in UTF-8):				*greek*  >vim
+        Example (for Greek, in UTF-8): *greek* >vim
             set langmap=ΑA,ΒB,ΨC,ΔD,ΕE,ΦF,ΓG,ΗH,ΙI,ΞJ,ΚK,ΛL,ΜM,ΝN,ΟO,ΠP,QQ,ΡR,ΣS,ΤT,ΘU,ΩV,WW,ΧX,ΥY,ΖZ,αa,βb,ψc,δd,εe,φf,γg,ηh,ιi,ξj,κk,λl,μm,νn,οo,πp,qq,ρr,σs,τt,θu,ωv,ςw,χx,υy,ζz
         <	Example (exchanges meaning of z and y for commands): >vim
             set langmap=zy,yz,ZY,YZ
@@ -5312,7 +5302,9 @@ local options = {
             followed by the "to" character.  Examples: "aA", "aAbBcC".
         2.  A list of "from" characters, a semicolon and a list of "to"
             characters.  Example: "abc;ABC"
+
         Example: "aA,fgh;FGH,cCdDeE"
+
         Special characters need to be preceded with a backslash.  These are
         ";", ',', '"', '|' and backslash itself.
 
@@ -5323,8 +5315,9 @@ local options = {
          - Normal/Visual mode (commands, buffer/register names, user mappings)
          - Insert/Replace Mode: Register names after CTRL-R
          - Insert/Replace Mode: Mappings
+
         Characters entered in Command-line mode will NOT be affected by
-        this option.   Note that this option can be changed at any time
+        this option.  Note that this option can be changed at any time
         allowing to switch between mappings for different languages/encodings.
         Use a mapping to avoid having to type it each time!
       ]=],
@@ -5399,10 +5392,10 @@ local options = {
       desc = [=[
         The value of this option influences when the last window will have a
         status line:
-        	0: never
-        	1: only if there are at least two windows
-        	2: always
-        	3: always and ONLY the last window
+        - 0: never
+        - 1: only if there are at least two windows
+        - 2: always
+        - 3: always and ONLY the last window
 
         Here "last window" means the last window in a column, i.e. the bottom-
         most one, just above the command line.
@@ -5502,7 +5495,8 @@ local options = {
       abbreviation = 'lsp',
       defaults = 0,
       desc = [=[
-        		only in the GUI
+        only in the GUI
+
         Number of pixel lines inserted between characters.  Useful if the font
         uses the full character cell height, making lines touch each other.
         When non-zero there is room for underlining.
@@ -5547,8 +5541,11 @@ local options = {
       desc = [=[
         Comma-separated list of items that influence the Lisp indenting when
         enabled with the 'lisp' option.  Currently only one item is supported:
+
+        	Item	Meaning ~
         	expr:1	use 'indentexpr' for Lisp indenting when it is set
         	expr:0	do not use 'indentexpr' for Lisp indenting (default)
+
         Note that when using 'indentexpr' the `=` operator indents all the
         lines, otherwise the first line is not indented (Vi-compatible).
       ]=],
@@ -5632,36 +5629,36 @@ local options = {
         Strings to use in 'list' mode and for the |:list| command.  It is a
         comma-separated list of string settings. *E1511*
 
-        						*lcs-eol*
-          eol:c		Character to show at the end of each line.  When
+          eol:c						*lcs-eol*
+        		Character to show at the end of each line.  When
         		omitted, there is no extra character at the end of the
         		line.
-        						*lcs-tab*
-          tab:xy[z]	Two or three characters to be used to show a tab.
+          tab:xy[z]					*lcs-tab*
+        		Two or three characters to be used to show a tab.
         		The third character is optional.
 
-          tab:xy	The 'x' is always used, then 'y' as many times as will
-        		fit.  Thus "tab:>-" displays: >
+        		- `tab:xy`: The 'x' is always used, then 'y' as many
+        		  times as will fit.  Thus "tab:>-" displays: >
         			>
         			>-
         			>--
         			etc.
         <
-          tab:xyz	The 'z' is always used, then 'x' is prepended, and
-        		then 'y' is used as many times as will fit.  Thus
-        		"tab:<->" displays: >
+        		- `tab:xyz`: The 'z' is always used, then 'x' is
+        		  prepended, and then 'y' is used as many times as
+        		  will fit.  Thus "tab:<->" displays: >
         			>
         			<>
         			<->
         			<-->
         			etc.
         <
+
         		When "tab:" is omitted, a tab is shown as ^I.
-        						*lcs-space*
-          space:c	Character to show for a space.  When omitted, spaces
+          space:c					*lcs-space*
+        		Character to show for a space.  When omitted, spaces
         		are left blank.
-        						*lcs-multispace*
-          multispace:c...
+          multispace:c...				*lcs-multispace*
         		One or more characters to use cyclically to show for
         		multiple consecutive spaces.  Overrides the "space"
         		setting, except for single spaces.  When omitted, the
@@ -5670,15 +5667,14 @@ local options = {
         		spaces as: >
         			---+---+--
         <
-        						*lcs-lead*
-          lead:c	Character to show for leading spaces.  When omitted,
+          lead:c					*lcs-lead*
+        		Character to show for leading spaces.  When omitted,
         		leading spaces are blank.  Overrides the "space" and
         		"multispace" settings for leading spaces.  You can
         		combine it with "tab:", for example: >vim
         			set listchars+=tab:>-,lead:.
         <
-                                        *lcs-leadmultispace* *indent-guides*
-          leadmultispace:c...
+          leadmultispace:c...		*lcs-leadmultispace* *indent-guides*
         		Like the |lcs-multispace| value, but for leading
         		spaces only.  Also overrides |lcs-lead| for leading
         		multiple spaces.
@@ -5695,8 +5691,7 @@ local options = {
         			set list listchars=leadtab:\ \ │,tab:\ \ │,leadmultispace:\ \ │
         <		For richer rendering (per-level colors, treesitter-aware
         		scopes, etc.) use a third-party plugin.
-        						*lcs-leadtab*
-          leadtab:xy[z]
+          leadtab:xy[z]					*lcs-leadtab*
         		Like |lcs-tab|, but only for leading tabs.  When
         		omitted, the "tab" setting is used for leading tabs.
         		|lcs-tab| must also be set for this to work. *E1572*
@@ -5704,23 +5699,23 @@ local options = {
         			let &listchars = 'tab:>-,leadtab:. '
         <			This shows leading tabs as periods(.) and other tabs
         		as ">--".
-        						*lcs-trail*
-          trail:c	Character to show for trailing spaces.  When omitted,
+          trail:c					*lcs-trail*
+        		Character to show for trailing spaces.  When omitted,
         		trailing spaces are blank.  Overrides the "space" and
         		"multispace" settings for trailing spaces.
-        						*lcs-extends*
-          extends:c	Character to show in the last column, when 'wrap' is
+          extends:c					*lcs-extends*
+        		Character to show in the last column, when 'wrap' is
         		off and the line continues beyond the right of the
         		screen.
-        						*lcs-precedes*
-          precedes:c	Character to show in the first visible column of the
+          precedes:c					*lcs-precedes*
+        		Character to show in the first visible column of the
         		physical line, when there is text preceding the
         		character visible in the first column.
-        						*lcs-conceal*
-          conceal:c	Character to show in place of concealed text, when
+          conceal:c					*lcs-conceal*
+        		Character to show in place of concealed text, when
         		'conceallevel' is set to 1.  A space when omitted.
-        						*lcs-nbsp*
-          nbsp:c	Character to show for a non-breakable space character
+          nbsp:c					*lcs-nbsp*
+        		Character to show for a non-breakable space character
         		(0xA0 (160 decimal) and U+202F).  Left blank when
         		omitted.
 
@@ -5783,9 +5778,9 @@ local options = {
         and the |:grep| command.
         When it is empty, an internally generated temp file will be used.
         When "##" is included, it is replaced by a number to make the name
-        unique.  This makes sure that the ":make" command doesn't overwrite an
+        unique.  This makes sure that the `:make` command doesn't overwrite an
         existing file.
-        NOT used for the ":cf" command.  See 'errorfile' for that.
+        NOT used for the `:cf` command.  See 'errorfile' for that.
         Environment variables are expanded |:set_env|.
         See |option-backslash| about including spaces and backslashes.
       ]=],
@@ -5826,13 +5821,13 @@ local options = {
       abbreviation = 'mp',
       defaults = 'make',
       desc = [=[
-        Program to use for the ":make" command.  See |:make_makeprg|.
+        Program to use for the `:make` command.  See |:make_makeprg|.
         This option may contain '%' and '#' characters (see  |:_%| and |:_#|),
         which are expanded to the current and alternate file name.  Use |::S|
         to escape file names in case they contain special characters.
         Environment variables are expanded |:set_env|.  See |option-backslash|
         about including spaces and backslashes.
-        Note that a '|' must be escaped twice: once for ":set" and once for
+        Note that a '|' must be escaped twice: once for `:set` and once for
         the interpretation of a command.  When you use a filter called
         "myfilter" do it like this: >vim
             set makeprg=gmake\ \\\|\ myfilter
@@ -5925,7 +5920,7 @@ local options = {
       desc = [=[
         Maximum number of times a mapping is done without resulting in a
         character to be used.  This normally catches endless mappings, like
-        ":map x y" with ":map y x".  It still does not catch ":map g wg",
+        `:map x y` with `:map y x`.  It still does not catch `:map g wg`,
         because the 'w' is used before the next mapping is done.  See also
         |key-mapping|.
       ]=],
@@ -6011,39 +6006,29 @@ local options = {
         Option settings for outputting messages.  It can consist of the
         following items.  Items must be separated by a comma.
 
-        history:{n}	Determines how many entries are remembered in the
-        		|:messages| history.  The maximum value is 10000.
-        		Setting it to zero clears the message history.
-        		This item must always be present.
-
-        hit-enter	Use a |hit-enter| prompt when the message is longer than
-        		'cmdheight' size.
-
-        maxheight:{n}	|ui2| only.  Maximum height of the expanded cmdline
-        		for message display, as a percentage of 'lines'.
-        		A message longer than this is "collapsed", with
-        		a `[+x]` "spill" indicator.  (default: 50)
-
-        pager:{key}	|ui2| only.  Key that enters the message pager after an
-        		interactive |:| command showed a collapsed message.  Use
-        		|key-notation|, e.g. `<CR>`.  A literal comma must be
-        		given as "<Char-44>".  Empty: no such key.
-
-        progress:{s}	Determines where to show progress messages.
-        		Valid values are:
-        		  - empty: Progress messages not shown in cmdline.
-        		  - "c": Progress messages are shown in cmdline.
-
-        timeout:{n}	|ui2| only.  Time in milliseconds that a message is
-        		visible in the message window.
-
-        wait:{n}	Deprecated with |ui2|.
-        		Instead of a |hit-enter| prompt, simply wait for {n}
-        		milliseconds so the user has a chance to read the
-        		message.  Maximum {n} is 10000.  Use 0 to disable the
-        		wait (user won't see any "hit-enter" messages).
-        		Ignored when "hit-enter" is present, but required when
-        		"hit-enter" is not present.
+        - `history:{n}`: Determines how many entries are remembered in the
+          |:messages| history.  The maximum value is 10000.  Setting it to zero
+          clears the message history.  This item must always be present.
+        - `hit-enter`: Use a |hit-enter| prompt when the message is longer than
+          'cmdheight' size.
+        - `maxheight:{n}`: |ui2| only.  Maximum height of the expanded cmdline for
+          message display, as a percentage of 'lines'.  A message longer than
+          this is "collapsed", with a `[+x]` "spill" indicator.  (default: 50)
+        - `pager:{key}`: |ui2| only.  Key that enters the message pager after an
+          interactive |:| command showed a collapsed message.  Use |key-notation|,
+          e.g. `<CR>`.  A literal comma must be given as "<Char-44>".  Empty: no
+          such key.
+        - `progress:{s}`: Determines where to show progress messages.  Valid
+          values are:
+          - empty: Progress messages not shown in cmdline.
+          - "c": Progress messages are shown in cmdline.
+        - `timeout:{n}`: |ui2| only.  Time in milliseconds that a message is
+          visible in the message window.
+        - `wait:{n}`: Deprecated with |ui2|.  Instead of a |hit-enter| prompt,
+          simply wait for {n} milliseconds so the user has a chance to read
+          the message.  Maximum {n} is 10000.  Use 0 to disable the wait (user
+          won't see any "hit-enter" messages).  Ignored when "hit-enter" is
+          present, but required when "hit-enter" is not present.
       ]=],
       full_name = 'messagesopt',
       list = 'onecommacolon',
@@ -6176,10 +6161,11 @@ local options = {
            when it was written.
         2. 'fileformat' or 'fileencoding' is different from its original
            value.  The original value is set when the buffer is read or
-           written.  A ":set nomodified" command also resets the original
+           written.  A `:set nomodified` command also resets the original
            values to the current values and the 'modified' option will be
            reset.
            Similarly for 'eol' and 'bomb'.
+
         This option is not set when a change is made to the buffer as the
         result of a BufNewFile, BufRead/BufReadPost, BufWritePost,
         FileAppendPost or VimLeave autocommand event.  See |gzip-example| for
@@ -6304,7 +6290,8 @@ local options = {
       abbreviation = 'mh',
       defaults = true,
       desc = [=[
-        		only in the GUI
+        only in the GUI
+
         When on, the mouse pointer is hidden when characters are typed.
         The mouse pointer is restored when the mouse is moved.
       ]=],
@@ -6325,12 +6312,14 @@ local options = {
       desc = [=[
         Sets the model to use for the mouse.  The name mostly specifies what
         the right mouse button is used for:
-           extend	Right mouse button extends a selection.  This works
+
+        Value		Meaning ~
+        extend		Right mouse button extends a selection.  This works
         		like in an xterm.
-           popup	Right mouse button pops up a menu.  The shifted left
+        popup		Right mouse button pops up a menu.  The shifted left
         		mouse button extends a selection.  This works like
         		with Microsoft Windows.
-           popup_setpos Like "popup", but the cursor will be moved to the
+        popup_setpos	Like "popup", but the cursor will be moved to the
         		position where the mouse was clicked, and thus the
         		selected operation will act upon the clicked object.
         		If clicking inside a selection, that selection will
@@ -6371,8 +6360,8 @@ local options = {
         <
         Mouse commands requiring the CTRL modifier can be simulated by typing
         the "g" key before using the mouse:
-            "g<LeftMouse>"  is "<C-LeftMouse>	(jump to tag under mouse click)
-            "g<RightMouse>" is "<C-RightMouse>	("CTRL-T")
+        - "g<LeftMouse>" is "<C-LeftMouse> (jump to tag under mouse click)
+        - "g<RightMouse>" is "<C-RightMouse> ("CTRL-T")
       ]=],
       full_name = 'mousemodel',
       scope = { 'global' },
@@ -6409,8 +6398,9 @@ local options = {
         This option controls the number of lines / columns to scroll by when
         scrolling with a mouse wheel (|scroll-mouse-wheel|). The option is
         a comma-separated list. Each part consists of a direction and a count
-        as follows:
+        as follows: >
         	direction:count,direction:count
+        <
         Direction is one of either "hor" or "ver". "hor" controls horizontal
         scrolling and "ver" controls vertical scrolling. Count sets the amount
         to scroll by for the given direction, it should be a non negative
@@ -6533,39 +6523,41 @@ local options = {
         This defines what bases Vim will consider for numbers when using the
         CTRL-A and CTRL-X commands for adding to and subtracting from a number
         respectively; see |CTRL-A| for more info on these commands.
-        alpha	If included, single alphabetical characters will be
-        	incremented or decremented.  This is useful for a list with a
-        	letter index a), b), etc. *octal-nrformats*
-        octal	If included, numbers that start with a zero will be considered
-        	to be octal.  Example: Using CTRL-A on "007" results in "010".
-        hex	If included, numbers starting with "0x" or "0X" will be
-        	considered to be hexadecimal.  Example: Using CTRL-X on
-        	"0x100" results in "0x0ff".
-        bin	If included, numbers starting with "0b" or "0B" will be
-        	considered to be binary.  Example: Using CTRL-X on
-        	"0b1000" subtracts one, resulting in "0b0111".
-        unsigned    If included, numbers are recognized as unsigned.  Thus a
-        	leading dash or negative sign won't be considered as part of
-        	the number.  Examples:
-        	    Using CTRL-X on "2020" in "9-2020" results in "9-2019"
-        	    (without "unsigned" it would become "9-2021").
-        	    Using CTRL-A on "2020" in "9-2020" results in "9-2021"
-        	    (without "unsigned" it would become "9-2019").
-        	    Using CTRL-X on "0" or CTRL-A on "18446744073709551615"
-        	    (2^64 - 1) has no effect, overflow is prevented.
-        blank	If included, treat numbers as signed or unsigned based on
-        	preceding whitespace.  If a number with a leading dash has its
-        	dash immediately preceded by a non-whitespace character (i.e.,
-        	not a tab or a " "), the negative sign won't be considered as
-        	part of the number.  For example:
-        	    Using CTRL-A on "14" in "Carbon-14" results in "Carbon-15"
-        	    (without "blank" it would become "Carbon-13").
-        	    Using CTRL-X on "8" in "Carbon -8" results in "Carbon -9"
-        	    (because -8 is preceded by whitespace.  If "unsigned" was
-        	    set, it would result in "Carbon -7").
-        	If this format is included, overflow is prevented as if
-        	"unsigned" were set.  If both this format and "unsigned" are
-        	included, "unsigned" will take precedence.
+        - `alpha`: If included, single alphabetical characters will be
+          incremented or decremented.  This is useful for a list with a letter
+          index a), b), etc.
+        - `octal`: *octal-nrformats*
+          If included, numbers that start with a zero will be considered to be
+          octal.  Example: Using CTRL-A on "007" results in "010".
+        - `hex`: If included, numbers starting with "0x" or "0X" will be
+          considered to be hexadecimal.  Example: Using CTRL-X on "0x100"
+          results in "0x0ff".
+        - `bin`: If included, numbers starting with "0b" or "0B" will be
+          considered to be binary.  Example: Using CTRL-X on "0b1000"
+          subtracts one, resulting in "0b0111".
+        - `unsigned`: If included, numbers are recognized as unsigned.  Thus a
+          leading dash or negative sign won't be considered as part of the
+          number.  Examples:
+          - Using CTRL-X on "2020" in "9-2020" results in "9-2019" (without
+            "unsigned" it would become "9-2021").
+          - Using CTRL-A on "2020" in "9-2020" results in "9-2021" (without
+            "unsigned" it would become "9-2019").
+          - Using CTRL-X on "0" or CTRL-A on "18446744073709551615" (2^64 - 1)
+            has no effect, overflow is prevented.
+        - `blank`: If included, treat numbers as signed or unsigned based on
+          preceding whitespace.  If a number with a leading dash has its dash
+          immediately preceded by a non-whitespace character (i.e., not a tab
+          or a " "), the negative sign won't be considered as part of the
+          number.  For example:
+          - Using CTRL-A on "14" in "Carbon-14" results in "Carbon-15"
+            (without "blank" it would become "Carbon-13").
+          - Using CTRL-X on "8" in "Carbon -8" results in "Carbon -9" (because
+            -8 is preceded by whitespace.  If "unsigned" was set, it would
+            result in "Carbon -7").
+
+          If this format is included, overflow is prevented as if "unsigned"
+          were set.  If both this format and "unsigned" are included,
+          "unsigned" will take precedence.
 
         Numbers which simply begin with a digit in the range 1-9 are always
         considered decimal.  This also happens for numbers that are not
@@ -6636,11 +6628,10 @@ local options = {
       defaults = '',
       desc = [=[
         This option specifies a function to be used for Insert mode omni
-        completion with CTRL-X CTRL-O. |i_CTRL-X_CTRL-O|
-        See |complete-functions| for an explanation of how the function is
-        invoked and what it should return.  The value can be the name of a
-        function, a |lambda| or a |Funcref|.  See |option-value-function| for
-        more information.
+        completion with CTRL-X CTRL-O. |i_CTRL-X_CTRL-O|  See |complete-functions|
+        for an explanation of how the function is invoked and what it should
+        return.  The value can be the name of a function, a |lambda| or a
+        |Funcref|.  See |option-value-function| for more information.
         This option is usually set by a filetype plugin:
         |:filetype-plugin-on|
       ]=],
@@ -6920,13 +6911,16 @@ local options = {
         When not empty a floating window is used for commands that would open
         a preview window.  See |preview-popup|.
         The option is a comma-separated list of these items:
-           height  Height of the window.  When omitted, it is derived from
-                   the content.
-           width   Width of the window.  When omitted, it is derived from
-                   the content.
-           border  One of the 'winborder' styles.  When omitted, 'winborder'
-                   is used.  A custom (comma separated) border cannot be
-                   given here, use 'winborder'.
+
+        Item		Meaning ~
+        height		Height of the window.  When omitted, it is derived
+        		from the content.
+        width		Width of the window.  When omitted, it is derived from
+        		the content.
+        border		One of the 'winborder' styles.  When omitted,
+        		'winborder' is used.  A custom (comma separated)
+        		border cannot be given here, use 'winborder'.
+
         The window background uses |hl-NormalFloat| and the border uses
         |hl-FloatBorder|.
         Not used for the insert completion info, add "popup" to 'completeopt'
@@ -7120,9 +7114,9 @@ local options = {
         If on, writes fail unless you use a '!'.  Protects you from
         accidentally overwriting a file.  Default on when Vim is started
         in read-only mode ("vim -R") or when the executable is called "view".
-        When using ":w!" the 'readonly' option is reset for the current
+        When using `:w!` the 'readonly' option is reset for the current
         buffer, unless the 'Z' flag is in 'cpoptions'.
-        When using the ":view" command the 'readonly' option is set for the
+        When using the `:view` command the 'readonly' option is set for the
         newly edited buffer.
         See 'modifiable' for disallowing changes to the buffer.
       ]=],
@@ -7152,33 +7146,29 @@ local options = {
         Flags to change the way redrawing works, for debugging purposes.
         Most useful with 'writedelay' set to some reasonable value.
         Supports the following flags:
-            compositor	Indicate each redraw event handled by the compositor
-        		by briefly flashing the redrawn regions in colors
-        		indicating the redraw type. These are the highlight
-        		groups used (and their default colors):
-        	RedrawDebugNormal   gui=reverse   normal redraw passed through
-        	RedrawDebugClear    guibg=Yellow  clear event passed through
-        	RedrawDebugComposed guibg=Green   redraw event modified by the
-        					  compositor (due to
-        					  overlapping grids, etc)
-        	RedrawDebugRecompose guibg=Red    redraw generated by the
-        					  compositor itself, due to a
-        					  grid being moved or deleted.
-            line	introduce a delay after each line drawn on the screen.
-        		When using the TUI or another single-grid UI, "compositor"
-        		gives more information and should be preferred (every
-        		line is processed as a separate event by the compositor)
-            flush	introduce a delay after each "flush" event.
-            nothrottle	Turn off throttling of the message grid. This is an
-        		optimization that joins many small scrolls to one
-        		larger scroll when drawing the message area (with
-        		'display' msgsep flag active).
-            invalid	Enable stricter checking (abort) of inconsistencies
-        		of the internal screen state. This is mostly
-        		useful when running nvim inside a debugger (and
-        		the test suite).
-            nodelta	Send all internally redrawn cells to the UI, even if
-        		they are unchanged from the already displayed state.
+        - `compositor`: Indicate each redraw event handled by the compositor by
+          briefly flashing the redrawn regions in colors indicating the redraw
+          type. These are the highlight groups used (and their default
+          colors):
+          - `RedrawDebugNormal` (gui=reverse): normal redraw passed through
+          - `RedrawDebugClear` (guibg=Yellow): clear event passed through
+          - `RedrawDebugComposed` (guibg=Green): redraw event modified by the
+            compositor (due to overlapping grids, etc)
+          - `RedrawDebugRecompose` (guibg=Red): redraw generated by the
+            compositor itself, due to a grid being moved or deleted.
+        - `line`: introduce a delay after each line drawn on the screen.  When
+          using the TUI or another single-grid UI, "compositor" gives more
+          information and should be preferred (every line is processed as a
+          separate event by the compositor)
+        - `flush`: introduce a delay after each "flush" event.
+        - `nothrottle`: Turn off throttling of the message grid. This is an
+          optimization that joins many small scrolls to one larger scroll when
+          drawing the message area (with 'display' msgsep flag active).
+        - `invalid`: Enable stricter checking (abort) of inconsistencies of the
+          internal screen state. This is mostly useful when running nvim
+          inside a debugger (and the test suite).
+        - `nodelta`: Send all internally redrawn cells to the UI, even if they
+          are unchanged from the already displayed state.
       ]=],
       full_name = 'redrawdebug',
       list = 'onecomma',
@@ -7214,9 +7204,12 @@ local options = {
       desc = [=[
         This selects the default regexp engine. |two-engines|
         The possible values are:
+
+        	Value	Meaning ~
         	0	automatic selection
         	1	old engine
         	2	NFA engine
+
         Note that when using the NFA engine and the pattern contains something
         that is not supported the pattern will not match.  This is only useful
         for debugging the regexp engine.
@@ -7274,7 +7267,7 @@ local options = {
         Threshold for reporting number of lines changed.  When the number of
         changed lines is more than 'report' a message will be given for most
         ":" commands.  If you want it always, set 'report' to 0.
-        For the ":substitute" command the number of substitutions is used
+        For the `:substitute` command the number of substitutions is used
         instead of the number of lines.
       ]=],
       full_name = 'report',
@@ -7328,6 +7321,7 @@ local options = {
         Each word in this option enables the command line editing to work in
         right-to-left mode for a group of commands:
 
+        	Value		Meaning ~
         	search		"/" and "?" commands
 
         This is useful for languages such as Hebrew, Arabic and Farsi.
@@ -7360,6 +7354,8 @@ local options = {
         For an empty buffer the line number will also be zero: "0,0-1".
         Finally, the relative position of the displayed text in the file is
         shown on the far right:
+
+        	Text	Meaning ~
         	Top	first line is visible
         	Bot	last line is visible
         	All	first and last line are visible
@@ -7435,26 +7431,28 @@ local options = {
       deny_duplicates = true,
       desc = [=[
         List of directories to be searched for these runtime files:
-          filetype.lua	filetypes |new-filetype|
-          autoload/	automatically loaded scripts |autoload-functions|
-          colors/	color scheme files |:colorscheme|
-          compiler/	compiler files |:compiler|
-          doc/		documentation |write-local-help|
-          ftplugin/	filetype plugins |write-filetype-plugin|
-          indent/	indent scripts |indent-expression|
-          keymap/	key mapping files |mbyte-keymap|
-          lang/		menu translations |:menutrans|
-          lsp/		LSP client configurations |lsp-config|
-          lua/		|Lua| plugins
-          menu.vim	GUI menus |menu.vim|
-          pack/		packages |:packadd|
-          parser/	|treesitter| syntax parsers
-          plugin/	plugin scripts |write-plugin|
-          queries/	|treesitter| queries
-          rplugin/	|remote-plugin| scripts
-          spell/	spell checking files |spell|
-          syntax/	syntax files |mysyntaxfile|
-          tutor/	tutorial files |:Tutor|
+
+        Name		Meaning ~
+        filetype.lua	filetypes |new-filetype|
+        autoload/	automatically loaded scripts |autoload-functions|
+        colors/		color scheme files |:colorscheme|
+        compiler/	compiler files |:compiler|
+        doc/		documentation |write-local-help|
+        ftplugin/	filetype plugins |write-filetype-plugin|
+        indent/		indent scripts |indent-expression|
+        keymap/		key mapping files |mbyte-keymap|
+        lang/		menu translations |:menutrans|
+        lsp/		LSP client configurations |lsp-config|
+        lua/		|Lua| plugins
+        menu.vim	GUI menus |menu.vim|
+        pack/		packages |:packadd|
+        parser/		|treesitter| syntax parsers
+        plugin/		plugin scripts |write-plugin|
+        queries/	|treesitter| queries
+        rplugin/	|remote-plugin| scripts
+        spell/		spell checking files |spell|
+        syntax/		syntax files |mysyntaxfile|
+        tutor/		tutorial files |:Tutor|
 
         And any other file searched for with the |:runtime| command.
 
@@ -7472,10 +7470,11 @@ local options = {
            to /usr/local/share/:/usr/share/, so system administrators are
            expected to install site plugins to /usr/share/nvim/site.
         5. $VIMRUNTIME, for files distributed with Nvim.
+
         						*after-directory*
         6, 7, 8, 9. In after/ subdirectories of 1, 2, 3 and 4, with reverse
-           ordering.  This is for preferences to overrule or add to the
-           distributed defaults or system-wide settings (rarely needed).
+        ordering.  This is for preferences to overrule or add to the
+        distributed defaults or system-wide settings (rarely needed).
 
         						*packages-runtimepath*
         "start" packages will also be searched (|runtime-search-path|) for
@@ -7523,7 +7522,7 @@ local options = {
         'tabline' option after setting the 'scroll' option.
         If you give a count to the CTRL-U or CTRL-D command it will
         be used as the new value for 'scroll'.  Reset to half the window
-        height with ":set scroll=0".
+        height with `:set scroll=0`.
       ]=],
       full_name = 'scroll',
       no_mkrc = true,
@@ -7571,8 +7570,8 @@ local options = {
         Behavior is controlled by 'scrollopt'. See |scroll-binding|.
 
         This option is (usually) reset when splitting a window to edit another
-        file: ":split | edit file" results in two windows with scroll-binding,
-        but ":split file" does not.
+        file: `:split | edit file` results in two windows with scroll-binding,
+        but `:split file` does not.
 
         Note: Consider calling |:syncbind| on |WinResized|, |WinEnter| events
         (scoped to relevant buffers).
@@ -7662,26 +7661,23 @@ local options = {
         'scrollbind' windows should behave.  'sbo' stands for ScrollBind
         Options.
         The following words are available:
-            ver		Bind vertical scrolling for 'scrollbind' windows
-            hor		Bind horizontal scrolling for 'scrollbind' windows
-            jump	Applies to the offset between two windows for vertical
-        		scrolling.  This offset is the difference in the first
-        		displayed line of the bound windows.  When moving
-        		around in a window, another 'scrollbind' window may
-        		reach a position before the start or after the end of
-        		the buffer.  The offset is not changed though, when
-        		moving back the 'scrollbind' window will try to scroll
-        		to the desired position when possible.
-        		When now making that window the current one, two
-        		things can be done with the relative offset:
-        		1. When "jump" is not included, the relative offset is
-        		   adjusted for the scroll position in the new current
-        		   window.  When going back to the other window, the
-        		   new relative offset will be used.
-        		2. When "jump" is included, the other windows are
-        		   scrolled to keep the same relative offset.  When
-        		   going back to the other window, it still uses the
-        		   same relative offset.
+        - `ver`: Bind vertical scrolling for 'scrollbind' windows
+        - `hor`: Bind horizontal scrolling for 'scrollbind' windows
+        - `jump`: Applies to the offset between two windows for vertical
+          scrolling.  This offset is the difference in the first displayed
+          line of the bound windows.  When moving around in a window, another
+          'scrollbind' window may reach a position before the start or after
+          the end of the buffer.  The offset is not changed though, when
+          moving back the 'scrollbind' window will try to scroll to the
+          desired position when possible.  When now making that window the
+          current one, two things can be done with the relative offset:
+          1. When "jump" is not included, the relative offset is adjusted for
+             the scroll position in the new current window.  When going back
+             to the other window, the new relative offset will be used.
+          2. When "jump" is included, the other windows are scrolled to keep
+             the same relative offset.  When going back to the other window,
+             it still uses the same relative offset.
+
         Also see |scroll-binding|.
         When 'diff' mode is active there always is vertical scroll binding,
         even when "ver" isn't there.
@@ -7729,10 +7725,10 @@ local options = {
         in Visual and Select mode.
         Possible values:
 
-           value		past line	inclusive ~
-           old		   no		yes
-           inclusive	   yes		yes
-           exclusive	   yes		no
+        	value		past line	inclusive ~
+        	old		no		yes
+        	inclusive	yes		yes
+        	exclusive	yes		no
 
         "past line" means that the cursor is allowed to be positioned one
         character past the line.
@@ -7770,9 +7766,12 @@ local options = {
         This is a comma-separated list of words, which specifies when to start
         Select mode instead of Visual mode, when a selection is started.
         Possible values:
-           mouse	when using the mouse
-           key		when using shifted special keys
-           cmd		when using "v", "V" or CTRL-V
+
+        Value		Meaning ~
+        mouse		when using the mouse
+        key		when using shifted special keys
+        cmd		when using "v", "V" or CTRL-V
+
         See |Select-mode|.
       ]=],
       full_name = 'selectmode',
@@ -7874,20 +7873,19 @@ local options = {
         parameter.  The following is a list of the identifying characters and
         the effect of their value.
 
-        CHAR	VALUE	~
-        						*shada-!*
-        !	When included, save and restore global variables that start
+        !						*shada-!*
+        	When included, save and restore global variables that start
         	with an uppercase letter, and don't contain a lowercase
         	letter.  Thus "KEEPTHIS and "K_L_M" are stored, but "KeepThis"
         	and "_K_L_M" are not.  Nested List and Dict items may not be
         	read back correctly, you end up with an empty item.
-        						*shada-quote*
-        "	Maximum number of lines saved for each register.  Old name of
+        "						*shada-quote*
+        	Maximum number of lines saved for each register.  Old name of
         	the '<' item, with the disadvantage that you need to put a
         	backslash before the ", otherwise it will be recognized as the
         	start of a comment!
-        						*shada-%*
-        %	When included, save and restore the buffer list.  If Vim is
+        %						*shada-%*
+        	When included, save and restore the buffer list.  If Vim is
         	started with a file name argument, the buffer list is not
         	restored.  If Vim is started without a file name argument, the
         	buffer list is restored from the shada file.  Quickfix
@@ -7896,56 +7894,56 @@ local options = {
         	When followed by a number, the number specifies the maximum
         	number of buffers that are stored.  Without a number all
         	buffers are stored.
-        						*shada-'*
-        '	Maximum number of previously edited files for which the marks
+        '						*shada-'*
+        	Maximum number of previously edited files for which the marks
         	are remembered.  This parameter must always be included when
         	'shada' is non-empty.
         	If non-zero, then the |jumplist| and the |changelist| are also
         	stored in the shada file.
-        						*shada-/*
-        /	Maximum number of items in the search pattern history to be
+        /						*shada-/*
+        	Maximum number of items in the search pattern history to be
         	saved.  If non-zero, then the previous search and substitute
         	patterns are also saved.  When not included, the value of
         	'history' is used.
-        						*shada-:*
-        :	Maximum number of items in the command-line history to be
+        :						*shada-:*
+        	Maximum number of items in the command-line history to be
         	saved.  When not included, the value of 'history' is used.
-        						*shada-<*
-        \<	Maximum number of lines saved for each register.  If zero then
+        \<						*shada-<*
+        	Maximum number of lines saved for each register.  If zero then
         	registers are not saved.  When not included, all lines are
         	saved.  '"' is the old name for this item.
         	Also see the 's' item below: limit specified in KiB.
-        						*shada-@*
-        @	Maximum number of items in the input-line history to be
+        @						*shada-@*
+        	Maximum number of items in the input-line history to be
         	saved.  When not included, the value of 'history' is used.
-        						*shada-c*
-        c	Dummy option, kept for compatibility reasons.  Has no actual
+        c						*shada-c*
+        	Dummy option, kept for compatibility reasons.  Has no actual
         	effect: ShaDa always uses UTF-8 and 'encoding' value is fixed
         	to UTF-8 as well.
-        						*shada-f*
-        f	Whether file marks need to be stored.  If zero, file marks ('0
+        f						*shada-f*
+        	Whether file marks need to be stored.  If zero, file marks ('0
         	to '9, 'A to 'Z) are not stored.  When not present or when
         	non-zero, they are all stored.  '0 is used for the current
         	cursor position (when exiting or when doing |:wshada|).
-        						*shada-h*
-        h	Disable the effect of 'hlsearch' when loading the shada
-        	file.  When not included, it depends on whether ":nohlsearch"
+        h						*shada-h*
+        	Disable the effect of 'hlsearch' when loading the shada
+        	file.  When not included, it depends on whether `:nohlsearch`
         	has been used since the last search command.
-        						*shada-n*
-        n	Name of the shada file.  The name must immediately follow
+        n						*shada-n*
+        	Name of the shada file.  The name must immediately follow
         	the 'n'.  Must be at the end of the option!  If the
         	'shadafile' option is set, that file name overrides the one
         	given here with 'shada'.  Environment variables are
         	expanded when opening the file, not when setting the option.
-        						*shada-r*
-        r	Removable media.  The argument is a string (up to the next
+        r						*shada-r*
+        	Removable media.  The argument is a string (up to the next
         	',').  This parameter can be given several times.  Each
         	specifies the start of a path for which no marks will be
         	stored.  This is to avoid removable media.  For Windows you
         	could use "ra:,rb:".  You can also use it for temp files,
         	e.g., for Unix: "r/tmp".  Case is ignored.
-        						*shada-s*
-        s	Maximum size of an item contents in KiB.  If zero then nothing
+        s						*shada-s*
+        	Maximum size of an item contents in KiB.  If zero then nothing
         	is saved.  Unlike Vim this applies to all items, except for
         	the buffer list and header.  Full item size is off by three
         	unsigned integers: with `s10` maximum item size may be 1 byte
@@ -7957,6 +7955,7 @@ local options = {
         Example: >vim
             set shada='50,<1000,s100,:0,n~/nvim/shada
         <
+        Item		Meaning ~
         '50		Marks will be remembered for the last 50 files you
         		edited.
         <1000		Contents of registers (up to 1000 lines each) will be
@@ -8084,7 +8083,7 @@ local options = {
         doc = [["-c"; Windows, when 'shell' contains "cmd" somewhere: "/s /c"]],
       },
       desc = [=[
-        Flag passed to the shell to execute "!" and ":!" commands; e.g.,
+        Flag passed to the shell to execute "!" and `:!` commands; e.g.,
         `bash.exe -c ls` or `cmd.exe /s /c "dir"`.  For MS-Windows, the
         default is set according to the value of 'shell', to reduce the need
         to set this option by the user.
@@ -8111,7 +8110,7 @@ local options = {
         doc = '">", "| tee", "|& tee" or "2>&1| tee"',
       },
       desc = [=[
-        String to be used to put the output of the ":make" command in the
+        String to be used to put the output of the `:make` command in the
         error file.  See also |:make_makeprg|.  See |option-backslash| about
         including spaces and backslashes.
         The name of the temporary file can be represented by "%s" if necessary
@@ -8131,7 +8130,7 @@ local options = {
         there, the 'shellpipe' option changes automatically, unless it was
         explicitly set before.
         When 'shellpipe' is set to an empty string, no redirection of the
-        ":make" output will be done.  This is useful if you use a 'makeprg'
+        `:make` output will be done.  This is useful if you use a 'makeprg'
         that writes to 'makeef' by itself.  If you want no piping, but do
         want to include the 'makeef', set 'shellpipe' to a single space.
         Don't forget to precede the space with a backslash: ":set sp=\ ".
@@ -8139,7 +8138,7 @@ local options = {
         become obsolete (at least for Unix).
         Note: When using a pipe like "| tee", you'll lose the exit code of the
         shell command.  This might be configurable by your shell, look for
-        the pipefail option (for bash and zsh, use ":set -o pipefail").
+        the pipefail option (for bash and zsh, use `:set -o pipefail`).
         Only a single "%s" value is allowed.
       ]=],
       full_name = 'shellpipe',
@@ -8157,7 +8156,7 @@ local options = {
       },
       desc = [=[
         Quoting character(s), put around the command passed to the shell, for
-        the "!" and ":!" commands.  The redirection is kept outside of the
+        the "!" and `:!` commands.  The redirection is kept outside of the
         quoting.  See 'shellxquote' to include the redirection.  It's
         probably not useful to set both options.
         This is an empty string by default.  Only known to be useful for
@@ -8221,7 +8220,8 @@ local options = {
         doc = [[on; Windows: off, except when 'shell' contains "sh" somewhere]],
       },
       desc = [=[
-        		only modifiable in MS-Windows
+        only modifiable in MS-Windows
+
         When set, a forward slash is used when expanding file names.  This is
         useful when a Unix-like shell is used instead of cmd.exe.  Backward
         slashes can still be typed, but they are changed to forward slashes by
@@ -8285,7 +8285,7 @@ local options = {
       },
       desc = [=[
         Quoting character(s), put around the command passed to the shell, for
-        the "!" and ":!" commands.  Includes the redirection.  See
+        the "!" and `:!` commands.  Includes the redirection.  See
         'shellquote' to exclude the redirection.  It's probably not useful
         to set both options.
         When the value is '(' then ')' is appended.  When the value is '"('
@@ -8348,10 +8348,10 @@ local options = {
           a	all of the above abbreviations                          *shm-a*
         ----------------------------------------------------------------------
           o	overwrite message for writing a file with subsequent    *shm-o*
-        	message for reading a file (useful for ":wn" or when
+        	message for reading a file (useful for `:wn` or when
         	'autowrite' on)
           O	message for reading a file overwrites any previous      *shm-O*
-        	message;  also for quickfix message (e.g., ":cn")
+        	message;  also for quickfix message (e.g., `:cn`)
           s	don't give "search hit BOTTOM, continuing at TOP" or    *shm-s*
         	"search hit TOP, continuing at BOTTOM" messages; when using
         	the search count do not show "W" before the count message
@@ -8391,11 +8391,13 @@ local options = {
         This gives you the opportunity to avoid that a change between buffers
         requires you to hit <Enter>, but still gives as useful a message as
         possible for the space available.  To get the whole message that you
-        would have got with 'shm' empty, use ":file!"
+        would have got with 'shm' empty, use `:file!`
         Useful values:
-            shm=	No abbreviation of message.
-            shm=a	Abbreviation, but no loss of information.
-            shm=at	Abbreviation, and truncate message when necessary.
+
+        Value		Meaning ~
+        shm=		No abbreviation of message.
+        shm=a		Abbreviation, but no loss of information.
+        shm=at		Abbreviation, and truncate message when necessary.
       ]=],
       expand_cb = 'expand_set_shortmess',
       -- Generates kShm* flag constants; SHM_ALL_ABBREVIATIONS stays hand-defined in option_vars.h.
@@ -8472,6 +8474,7 @@ local options = {
         - When selecting more than one line, the number of lines.
         - When selecting a block, the size in screen characters:
           {lines}x{columns}.
+
         This information can be displayed in an alternative location using the
         'showcmdloc' option, useful when 'cmdheight' is 0.
       ]=],
@@ -8492,9 +8495,12 @@ local options = {
       desc = [=[
         This option can be used to display the (partially) entered command in
         another location.  Possible values are:
-          last		Last line of the screen (default).
-          statusline	Status line of the current window.
-          tabline	First line of the screen if 'showtabline' is enabled.
+
+        Value		Meaning ~
+        last		Last line of the screen (default).
+        statusline	Status line of the current window.
+        tabline		First line of the screen if 'showtabline' is enabled.
+
         Setting this option to "statusline" or "tabline" means that these will
         be redrawn whenever the command changes, which can be on every key
         pressed.
@@ -8573,9 +8579,9 @@ local options = {
       defaults = 1,
       desc = [=[
         Specifies when the |tabpage| labels will be displayed:
-        	0: never
-        	1: only if there are at least two tabpages
-        	2: always
+        - 0: never
+        - 1: only if there are at least two tabpages
+        - 2: always
       ]=],
       full_name = 'showtabline',
       redraw = { 'all_windows', 'ui_option' },
@@ -8618,8 +8624,8 @@ local options = {
         	setlocal sidescrolloff=-1
         <
         Example: Try this together with 'sidescroll' and 'listchars' as in the
-        	 following example to never allow the cursor to move onto the
-        	 "extends" character: >vim
+        following example to never allow the cursor to move onto the "extends"
+        character: >vim
 
         	 set nowrap sidescroll=1 listchars=extends:>,precedes:<
         	 set sidescrolloff=1
@@ -8664,21 +8670,23 @@ local options = {
       },
       desc = [=[
         When and how to draw the signcolumn.  Valid values are:
-           "auto"	only when there is a sign to display
-           "auto:[1-9]" resize to accommodate multiple signs up to the
-        		given number (maximum 9), e.g. "auto:4"
-           "auto:[1-8]-[2-9]"
-        		resize to accommodate multiple signs up to the
-        		given maximum number (maximum 9) while keeping
-        		at least the given minimum (maximum 8) fixed
-        		space. The minimum number should always be less
-        		than the maximum number, e.g. "auto:2-5"
-           "no"		never
-           "yes"	always
-           "yes:[1-9]"  always, with fixed space for signs up to the given
-        		number (maximum 9), e.g. "yes:3"
-           "number"	display signs in the 'number' column.  If the number
-        		column is not present, then behaves like "auto".
+
+        Value			Meaning ~
+        "auto"			only when there is a sign to display
+        "auto:[1-9]"		resize to accommodate multiple signs up to the
+        			given number (maximum 9), e.g. "auto:4"
+        "auto:[1-8]-[2-9]"	resize to accommodate multiple signs up to the
+        			given maximum number (maximum 9) while keeping
+        			at least the given minimum (maximum 8) fixed
+        			space. The minimum number should always be
+        			less than the maximum number, e.g. "auto:2-5"
+        "no"			never
+        "yes"			always
+        "yes:[1-9]"		always, with fixed space for signs up to the
+        			given number (maximum 9), e.g. "yes:3"
+        "number"		display signs in the 'number' column.  If the
+        			number column is not present, then behaves
+        			like "auto".
       ]=],
       full_name = 'signcolumn',
       redraw = { 'current_window' },
@@ -8693,7 +8701,7 @@ local options = {
         Override the 'ignorecase' option if the search pattern contains upper
         case characters.  Only used when the search pattern is typed and
         'ignorecase' option is on.  Used for the commands "/", "?", "n", "N",
-        ":g" and ":s" and when filtering matches for the completion menu
+        `:g` and `:s` and when filtering matches for the completion menu
         |compl-states|.
         Not used for "*", "#", "gd", tag search, etc.  After "*" and "#" you
         can make 'smartcase' used by doing a "/" command, recalling the search
@@ -8720,12 +8728,13 @@ local options = {
         - After a line ending in "{".
         - After a line starting with a keyword from 'cinwords'.
         - Before a line starting with "}" (only with the "O" command).
+
         When typing '}' as the first character in a new line, that line is
         given the same indent as the matching "{".
         When typing '#' as the first character in a new line, the indent for
         that line is removed, the '#' is put in the first column.  The indent
         is restored for the next line.  If you don't want this, use this
-        mapping: ":inoremap # X^H#", where ^H is entered with CTRL-V CTRL-H.
+        mapping: `:inoremap # X^H#`, where ^H is entered with CTRL-V CTRL-H.
         When using the ">>" command, lines starting with '#' are not shifted
         right.
       ]=],
@@ -8937,6 +8946,8 @@ local options = {
       deny_duplicates = true,
       desc = [=[
         A comma-separated list of options for spell checking:
+
+        Value		Meaning ~
         camel		When a word is CamelCased, assume "Cased" is a
         		separate word: every upper-case character in a word
         		that comes after a lower case character indicates the
@@ -8969,60 +8980,45 @@ local options = {
         the |spellsuggest()| function.  This is a comma-separated list of
         items:
 
-        best		Internal method that works best for English.  Finds
-        		changes like "fast" and uses a bit of sound-a-like
-        		scoring to improve the ordering.
-
-        double		Internal method that uses two methods and mixes the
-        		results.  The first method is "fast", the other method
-        		computes how much the suggestion sounds like the bad
-        		word.  That only works when the language specifies
-        		sound folding.  Can be slow and doesn't always give
-        		better results.
-
-        fast		Internal method that only checks for simple changes:
-        		character inserts/deletes/swaps.  Works well for
-        		simple typing mistakes.
-
-        {number}	The maximum number of suggestions listed for |z=|.
-        		Not used for |spellsuggest()|.  The number of
-        		suggestions is never more than the value of 'lines'
-        		minus two.
-
-        timeout:{millisec}   Limit the time searching for suggestions to
-        		{millisec} milliseconds.  Applies to the following
-        		methods.  When omitted the limit is 5000.  When
-        		negative there is no limit.
-
-        file:{filename} Read file {filename}, which must have two columns,
-        		separated by a slash.  The first column contains the
-        		bad word, the second column the suggested good word.
-        		Example: >
-        			theribal/terrible
-        <			Use this for common mistakes that do not appear at the
-        		top of the suggestion list with the internal methods.
-        		Lines without a slash are ignored, use this for
-        		comments.
-        		The word in the second column must be correct,
-        		otherwise it will not be used.  Add the word to an
-        		".add" file if it is currently flagged as a spelling
-        		mistake.
-        		The file is used for all languages.
-
-        expr:{expr}	Evaluate expression {expr}.  Use a function to avoid
-        		trouble with spaces.  Best is to call a function
-        		without arguments, see |expr-option-function|.
-        		|v:val| holds the badly spelled word.  The expression
-        		must evaluate to a List of Lists, each with a
-        		suggestion and a score.
-        		Example: >
-        			[['the', 33], ['that', 44]]
-        <			Set 'verbose' and use |z=| to see the scores that the
-        		internal methods use.  A lower score is better.
-        		This may invoke |spellsuggest()| if you temporarily
-        		set 'spellsuggest' to exclude the "expr:" part.
-        		Errors are silently ignored, unless you set the
-        		'verbose' option to a non-zero value.
+        - `best`: Internal method that works best for English.  Finds changes
+          like "fast" and uses a bit of sound-a-like scoring to improve the
+          ordering.
+        - `double`: Internal method that uses two methods and mixes the results.
+          The first method is "fast", the other method computes how much the
+          suggestion sounds like the bad word.  That only works when the
+          language specifies sound folding.  Can be slow and doesn't always
+          give better results.
+        - `fast`: Internal method that only checks for simple changes: character
+          inserts/deletes/swaps.  Works well for simple typing mistakes.
+        - `{number}`: The maximum number of suggestions listed for |z=|.  Not used
+          for |spellsuggest()|.  The number of suggestions is never more than
+          the value of 'lines' minus two.
+        - `timeout:{millisec}`: Limit the time searching for suggestions to
+          {millisec} milliseconds.  Applies to the following methods.  When
+          omitted the limit is 5000.  When negative there is no limit.
+        - `file:{filename}`: Read file {filename}, which must have two columns,
+          separated by a slash.  The first column contains the bad word, the
+          second column the suggested good word.  Example: >
+        	theribal/terrible
+        <
+          Use this for common mistakes that do not appear at the top of the
+          suggestion list with the internal methods.  Lines without a slash
+          are ignored, use this for comments.  The word in the second column
+          must be correct, otherwise it will not be used.  Add the word to an
+          ".add" file if it is currently flagged as a spelling mistake.  The
+          file is used for all languages.
+        - `expr:{expr}`: Evaluate expression {expr}.  Use a function to avoid
+          trouble with spaces.  Best is to call a function without arguments,
+          see |expr-option-function|.  |v:val| holds the badly spelled word.  The
+          expression must evaluate to a List of Lists, each with a suggestion
+          and a score.  Example: >
+        	[['the', 33], ['that', 44]]
+        <
+          Set 'verbose' and use |z=| to see the scores that the internal methods
+          use.  A lower score is better.  This may invoke |spellsuggest()| if
+          you temporarily set 'spellsuggest' to exclude the "expr:" part.
+          Errors are silently ignored, unless you set the 'verbose' option to
+          a non-zero value.
 
         Only one of "best", "double" or "fast" may be used.  The others may
         appear several times in any order.  Example: >vim
@@ -9107,7 +9103,8 @@ local options = {
           (|operator-resulting-pos|)
         - "%" with a count
         - buffer changing commands (CTRL-^, :bnext, :bNext, etc.)
-        - Ex commands that only have a line number, e.g., ":25" or ":+".
+        - Ex commands that only have a line number, e.g., `:25` or `:+`.
+
         In case of buffer changing commands the cursor is placed at the column
         where it was the last time the buffer was edited.
       ]=],
@@ -9144,11 +9141,11 @@ local options = {
         fold, sign and number columns). Shrinking only happens when the number
         of lines in a buffer changes, or the 'statuscolumn' option is set.
 
-        The |v:lnum|    variable holds the line number to be drawn.
-        The |v:relnum|  variable holds the relative line number to be drawn.
+        The |v:lnum| variable holds the line number to be drawn.
+        The |v:relnum| variable holds the relative line number to be drawn.
         The |v:virtnum| variable is negative when drawing virtual lines, zero
-        	      when drawing the actual buffer line, and positive when
-        	      drawing the wrapped part of a buffer line.
+        when drawing the actual buffer line, and positive when drawing the
+        wrapped part of a buffer line.
 
         When using |v:relnum|, keep in mind that cursor movement by itself will
         not cause the 'statuscolumn' to update unless 'relativenumber' is set.
@@ -9247,131 +9244,129 @@ local options = {
 
         Following is a description of the possible statusline items.  The
         second character in "item" is the type:
-        	"N" for number
-        	"S" for string
-        	"F" for flags as described below
-        	"-" not applicable
+        - "N" for number
+        - "S" for string
+        - "F" for flags as described below
+        - "-" not applicable
 
-        item  meaning ~
-        f S   Path to the file in the buffer, as typed or relative to current
-              directory.
-        F S   Full path to the file in the buffer.
-        t S   File name (tail) of file in the buffer.
-        m F   Modified flag, text is "[+]"; "[-]" if 'modifiable' is off.
-        M F   Modified flag, text is ",+" or ",-".
-        r F   Readonly flag, text is "[RO]".
-        R F   Readonly flag, text is ",RO".
-        h F   Help buffer flag, text is "[help]".
-        H F   Help buffer flag, text is ",HLP".
-        w F   Preview window flag, text is "[Preview]".
-        W F   Preview window flag, text is ",PRV".
-        y F   Type of file in the buffer, e.g., "[vim]".  See 'filetype'.
-        Y F   Type of file in the buffer, e.g., ",VIM".  See 'filetype'.
-        q S   "[Quickfix List]", "[Location List]" or empty.
-        k S   Value of "b:keymap_name" or 'keymap' when |:lmap| mappings are
-              being used: "<keymap>"
-        n N   Buffer number.
-        b N   Value of character under cursor.
-        B N   As above, in hexadecimal.
-        o N   Byte number in file of byte under cursor, first byte is 1.
-              Mnemonic: Offset from start of file (with one added)
-        O N   As above, in hexadecimal.
-        l N   Line number.
-        L N   Number of lines in buffer.
-        c N   Column number (byte index).
-        v N   Virtual column number (screen column).
-        V N   Virtual column number as -{num}.  Not displayed if equal to 'c'.
-        p N   Percentage through file in lines as in |CTRL-G|.
-        P S   Percentage through file of displayed window.  This is like the
-              percentage described for 'ruler'.  Always 3 in length, unless
-              translated.
-        S S   'showcmd' content, see 'showcmdloc'.
-        a S   Argument list status as in default title.  ({current} of {max})
-              Empty if the argument file count is zero or one.
-        { NF  Evaluate expression between "%{" and "}" and substitute result.
-              Note that there is no "%" before the closing "}".  The
-              expression cannot contain a "}" character, call a function to
-              work around that.  See |stl-%{| below.  Use "%0{" to insert the
-              result verbatim.
-        `{%` -  This is almost same as "{" except the result of the expression is
-              re-evaluated as a statusline format string.  Thus if the
-              return value of expr contains "%" items they will get expanded.
-              The expression can contain the "}" character, the end of
-              expression is denoted by "%}".
-              For example: >vim
+        - `f S`: Path to the file in the buffer, as typed or relative to current
+          directory.
+        - `F S`: Full path to the file in the buffer.
+        - `t S`: File name (tail) of file in the buffer.
+        - `m F`: Modified flag, text is "[+]"; "[-]" if 'modifiable' is off.
+        - `M F`: Modified flag, text is ",+" or ",-".
+        - `r F`: Readonly flag, text is "[RO]".
+        - `R F`: Readonly flag, text is ",RO".
+        - `h F`: Help buffer flag, text is "[help]".
+        - `H F`: Help buffer flag, text is ",HLP".
+        - `w F`: Preview window flag, text is "[Preview]".
+        - `W F`: Preview window flag, text is ",PRV".
+        - `y F`: Type of file in the buffer, e.g., "[vim]".  See 'filetype'.
+        - `Y F`: Type of file in the buffer, e.g., ",VIM".  See 'filetype'.
+        - `q S`: "[Quickfix List]", "[Location List]" or empty.
+        - `k S`: Value of "b:keymap_name" or 'keymap' when |:lmap| mappings are
+          being used: "<keymap>"
+        - `n N`: Buffer number.
+        - `b N`: Value of character under cursor.
+        - `B N`: As above, in hexadecimal.
+        - `o N`: Byte number in file of byte under cursor, first byte is 1.
+          Mnemonic: Offset from start of file (with one added)
+        - `O N`: As above, in hexadecimal.
+        - `l N`: Line number.
+        - `L N`: Number of lines in buffer.
+        - `c N`: Column number (byte index).
+        - `v N`: Virtual column number (screen column).
+        - `V N`: Virtual column number as -{num}.  Not displayed if equal to
+          'c'.
+        - `p N`: Percentage through file in lines as in |CTRL-G|.
+        - `P S`: Percentage through file of displayed window.  This is like the
+          percentage described for 'ruler'.  Always 3 in length, unless
+          translated.
+        - `S S`: 'showcmd' content, see 'showcmdloc'.
+        - `a S`: Argument list status as in default title.  ({current} of {max})
+          Empty if the argument file count is zero or one.
+        - `{ NF`: Evaluate expression between "%{" and "}" and substitute
+          result.  Note that there is no "%" before the closing "}".  The
+          expression cannot contain a "}" character, call a function to work
+          around that.  See |stl-%{| below.  Use "%0{" to insert the result
+          verbatim.
+        - `{% -`: This is almost same as "{" except the result of the expression
+          is re-evaluated as a statusline format string.  Thus if the return
+          value of expr contains "%" items they will get expanded.  The
+          expression can contain the "}" character, the end of expression is
+          denoted by "%}".  For example: >vim
         	func! Stl_filename() abort
         	    return "%t"
         	endfunc
-        <	        `stl=%{Stl_filename()}`   results in `"%t"`
-                `stl=%{%Stl_filename()%}` results in `"Name of current file"`
-              The default status line uses this to include 'rulerformat', see
-              note below.
-        %} -  End of "{%" expression
-        ( -   Start of item group.  Can be used for setting the width and
-              alignment of a section.  Must be followed by %) somewhere.
-        ) -   End of item group.  No width fields allowed.
-        T N   For 'tabline': start of tabpage N label.  Use %T or %X to end
-              the label.  Clicking this label with left mouse button switches
-              to the specified tabpage, while clicking it with middle mouse
-              button closes the specified tabpage.
-        X N   For 'tabline': start of close tab N label.  Use %X or %T to end
-              the label, e.g.: %3Xclose%X.  Use %999X for a "close current
-              tab" label.  Clicking this label with left mouse button closes
-              the specified tabpage.
-        @ N   Start of execute function label. Use %X or %T to end the label,
-              e.g.: %10@SwitchBuffer@foo.c%X.  Clicking this label runs the
-              specified function: in the example when clicking once using left
-              mouse button on "foo.c", a `SwitchBuffer(10, 1, 'l', '    ')`
-              expression will be run.  The specified function receives the
-              following arguments in order:
-              1. minwid field value or zero if no N was specified
-              2. number of mouse clicks to detect multiple clicks
-              3. mouse button used: "l", "r" or "m" for left, right or middle
-                 button respectively; one should not rely on third argument
-                 being only "l", "r" or "m": any other non-empty string value
-                 that contains only ASCII lower case letters may be expected
-                 for other mouse buttons
-              4. modifiers pressed: string which contains "s" if shift
-                 modifier was pressed, "c" for control, "a" for alt and "m"
-                 for meta; currently if modifier is not pressed string
-                 contains space instead, but one should not rely on presence
-                 of spaces or specific order of modifiers: use |stridx()| to
-                 test whether some modifier is present; string is guaranteed
-                 to contain only ASCII letters and spaces, one letter per
-                 modifier; "?" modifier may also be present, but its presence
-                 is a bug that denotes that new mouse button recognition was
-                 added without modifying code that reacts on mouse clicks on
-                 this label.
+        <
+          - `stl=%{Stl_filename()}` results in `"%t"`
+          - `stl=%{%Stl_filename()%}` results in `"Name of current file"`
 
-              Use |getmousepos()|.winid in the specified function to get the
-              corresponding |window-ID| of the clicked item.
-        \< -   Where to truncate line if too long.  Default is at the first
-              item.  Truncation markers within item groups apply to the
-              truncation of that group until its maxwid is reached.
-              In case of several competing truncation markers, the first wins.
-              No width fields allowed.
-        = -   Separation point between alignment sections.  Each section will
-              be separated by an equal number of spaces.  With one %= what
-              comes after it will be right-aligned.  With two %= there is a
-              middle part, with white space left and right of it.
-              Alignment sections within item groups will be separated until
-              minwid of the group is reached.
-              No width fields allowed.
-        # -   Set highlight group.  The name must follow and then a # again.
-              Thus use %#HLname# for highlight group HLname.  The same
-              highlighting is used, also for the statusline of non-current
-              windows.
-        $ -   Same as `#`, except the `%$HLname$` group will inherit from
-              preceding highlight attributes.
-        * -   Set highlight group to User{N}, where {N} is taken from the
-              minwid field, e.g. %1*.  Restore normal highlight with %* or
-              %0*.  The difference between User{N} and StatusLine will be
-              applied to StatusLineNC for the statusline of non-current
-              windows.
-              The number N must be between 1 and 9.  See |hl-User1..9|
-        #( -  Start of a highlight scope.  The exact highlighting before the
-              scope is reset at the end.  No width fields allowed.
-        #) -  End of highlight scope.  No width fields allowed.
+          The default status line uses this to include 'rulerformat', see note
+          below.
+        - `%} -`: End of "{%" expression
+        - `( -`: Start of item group.  Can be used for setting the width and
+          alignment of a section.  Must be followed by %) somewhere.
+        - `) -`: End of item group.  No width fields allowed.
+        - `T N`: For 'tabline': start of tabpage N label.  Use %T or %X to end
+          the label.  Clicking this label with left mouse button switches to
+          the specified tabpage, while clicking it with middle mouse button
+          closes the specified tabpage.
+        - `X N`: For 'tabline': start of close tab N label.  Use %X or %T to end
+          the label, e.g.: %3Xclose%X.  Use %999X for a "close current tab"
+          label.  Clicking this label with left mouse button closes the
+          specified tabpage.
+        - `@ N`: Start of execute function label. Use %X or %T to end the label,
+          e.g.: %10@SwitchBuffer@foo.c%X.  Clicking this label runs the
+          specified function: in the example when clicking once using left
+          mouse button on "foo.c", a `SwitchBuffer(10, 1, 'l', '    ')`
+          expression will be run.  The specified function receives the
+          following arguments in order:
+          1. minwid field value or zero if no N was specified
+          2. number of mouse clicks to detect multiple clicks
+          3. mouse button used: "l", "r" or "m" for left, right or middle
+             button respectively; one should not rely on third argument being
+             only "l", "r" or "m": any other non-empty string value that
+             contains only ASCII lower case letters may be expected for other
+             mouse buttons
+          4. modifiers pressed: string which contains "s" if shift modifier
+             was pressed, "c" for control, "a" for alt and "m" for meta;
+             currently if modifier is not pressed string contains space
+             instead, but one should not rely on presence of spaces or
+             specific order of modifiers: use |stridx()| to test whether some
+             modifier is present; string is guaranteed to contain only ASCII
+             letters and spaces, one letter per modifier; "?" modifier may
+             also be present, but its presence is a bug that denotes that new
+             mouse button recognition was added without modifying code that
+             reacts on mouse clicks on this label.
+
+          Use |getmousepos()|.winid in the specified function to get the
+          corresponding |window-ID| of the clicked item.
+        - `< -`: Where to truncate line if too long.  Default is at the first
+          item.  Truncation markers within item groups apply to the truncation
+          of that group until its maxwid is reached.  In case of several
+          competing truncation markers, the first wins.  No width fields
+          allowed.
+        - `= -`: Separation point between alignment sections.  Each section will
+          be separated by an equal number of spaces.  With one %= what comes
+          after it will be right-aligned.  With two %= there is a middle part,
+          with white space left and right of it.  Alignment sections within
+          item groups will be separated until minwid of the group is reached.
+          No width fields allowed.
+        - `# -`: Set highlight group.  The name must follow and then a # again.
+          Thus use %#HLname# for highlight group HLname.  The same
+          highlighting is used, also for the statusline of non-current
+          windows.
+        - `$ -`: Same as `#`, except the `%$HLname$` group will inherit from
+          preceding highlight attributes.
+        - `* -`: Set highlight group to User{N}, where {N} is taken from the
+          minwid field, e.g. %1*.  Restore normal highlight with %* or %0*.
+          The difference between User{N} and StatusLine will be applied to
+          StatusLineNC for the statusline of non-current windows.  The number
+          N must be between 1 and 9.  See |hl-User1..9|
+        - `#( -`: Start of a highlight scope.  The exact highlighting before the
+          scope is reset at the end.  No width fields allowed.
+        - `#) -`: End of highlight scope.  No width fields allowed.
 
         When displaying a flag, Vim removes the leading comma, if any, when
         that flag comes right after plaintext.  This will make a nice display
@@ -9537,23 +9532,27 @@ local options = {
         - opening a file using the |CTRL-W_f| or |CTRL-W_F| command.
         - jumping to a buffer using a buffer split command (e.g.  |:sbuffer|,
           |:sbnext|, or |:sbrewind|).
+
         Possible values (comma-separated list):
-           useopen	If included, jump to the first open window in the
+
+        Value		Meaning ~
+        useopen		If included, jump to the first open window in the
         		current tabpage that contains the specified buffer
         		(if there is one).  Otherwise: Do not examine other
         		windows.
-           usetab	Like "useopen", but also consider windows in other
+        usetab		Like "useopen", but also consider windows in other
         		tabpages.
-           split	If included, split the current window before loading
+        split		If included, split the current window before loading
         		a buffer for a |quickfix| command that display errors.
         		Otherwise: do not split, use current window (when used
         		in the quickfix window: the previously used window or
         		split if there is no other window).
-           vsplit	Just like "split" but split vertically.
-           newtab	Like "split", but open a new tabpage.  Overrules
+        vsplit		Just like "split" but split vertically.
+        newtab		Like "split", but open a new tabpage.  Overrules
         		"split" when both are present.
-           uselast	If included, jump to the previously used window when
+        uselast		If included, jump to the previously used window when
         		jumping to errors with |quickfix| commands.
+
         If a window has 'winfixbuf' enabled, 'switchbuf' is currently not
         applied to the split window.
       ]=],
@@ -9590,7 +9589,7 @@ local options = {
       defaults = '',
       desc = [=[
         When this option is set, the syntax with this name is loaded, unless
-        syntax highlighting has been switched off with ":syntax off".
+        syntax highlighting has been switched off with `:syntax off`.
         Otherwise this option does not always reflect the current syntax (the
         b:current_syntax variable does).
         This option is most useful in a modeline, for a file which syntax is
@@ -9690,7 +9689,7 @@ local options = {
       defaults = 50,
       desc = [=[
         Maximum number of tabpages to be opened by the |-p| command line
-        argument or the ":tab all" command. |tabpage|
+        argument or the `:tab all` command. |tabpage|
       ]=],
       full_name = 'tabpagemax',
       scope = { 'global' },
@@ -9787,11 +9786,13 @@ local options = {
       desc = [=[
         This option specifies how case is handled when searching the tags
         file:
-           followic	Follow the 'ignorecase' option
-           followscs    Follow the 'smartcase' and 'ignorecase' options
-           ignore	Ignore case
-           match	Match case
-           smart	Ignore case unless an upper case letter is used
+
+        Value		Meaning ~
+        followic	Follow the 'ignorecase' option
+        followscs	Follow the 'smartcase' and 'ignorecase' options
+        ignore		Ignore case
+        match		Match case
+        smart		Ignore case unless an upper case letter is used
       ]=],
       full_name = 'tagcase',
       scope = { 'global', 'buf' },
@@ -9880,12 +9881,12 @@ local options = {
       abbreviation = 'tgst',
       defaults = true,
       desc = [=[
-        When on, the |tagstack| is used normally.  When off, a ":tag" or
-        ":tselect" command with an argument will not push the tag onto the
-        tagstack.  A following ":tag" without an argument, a ":pop" command or
+        When on, the |tagstack| is used normally.  When off, a `:tag` or
+        `:tselect` command with an argument will not push the tag onto the
+        tagstack.  A following `:tag` without an argument, a `:pop` command or
         any other command that uses the tagstack will use the unmodified
         tagstack, but does change the pointer to the active entry.
-        Resetting this option is useful when using a ":tag" command in a
+        Resetting this option is useful when using a `:tag` command in a
         mapping which should not change the tagstack.
       ]=],
       full_name = 'tagstack',
@@ -9955,20 +9956,15 @@ local options = {
         to be removed from the text pasted into the terminal window. The
         supported values are:
 
-           BS	    Backspace
-
-           HT	    TAB
-
-           FF	    Form feed
-
-           ESC	    Escape
-
-           DEL	    DEL
-
-           C0	    Other control characters, excluding Line feed and
-        	    Carriage return < ' '
-
-           C1	    Control characters 0x80...0x9F
+        Value		Meaning ~
+        BS		Backspace
+        HT		TAB
+        FF		Form feed
+        ESC		Escape
+        DEL		DEL
+        C0		Other control characters, excluding Line feed and
+        		Carriage return < ' '
+        C1		Control characters 0x80...0x9F
       ]=],
       full_name = 'termpastefilter',
       list = 'onecomma',
@@ -10212,7 +10208,7 @@ local options = {
 
         On very slow systems this may fail, so e.g. cursor keys may not work
         consistently (they often start with <Esc>). If you discover this
-        problem you can try ":set ttimeoutlen=9999", then Nvim will wait for
+        problem you can try `:set ttimeoutlen=9999`, then Nvim will wait for
         the next character to arrive after an <Esc>.
 
         If 'ttimeout' is disabled, Nvim does not wait (same as 'ttimeoutlen'=0).
@@ -10355,10 +10351,10 @@ local options = {
       defaults = 10000,
       desc = [=[
         Save the whole buffer for undo when reloading it.  This applies to the
-        ":e!" command and reloading for when the buffer changed outside of
-        Vim. |FileChangedShell|
-        The save only happens when this option is negative or when the number
-        of lines is smaller than the value of this option.
+        `:e!` command and reloading for when the buffer changed outside of
+        Vim. |FileChangedShell|  The save only happens when this option is
+        negative or when the number of lines is smaller than the value of this
+        option.
         Set this option to zero to disable undo for a reload.
 
         When saving undo for a reload, any undo file is not read.
@@ -10488,7 +10484,7 @@ local options = {
         11	Finding items in a path.
         12	Vimscript function calls.
         13	When an exception is thrown, caught, finished, or discarded.
-        14	Anything pending in a ":finally" clause.
+        14	Anything pending in a `:finally` clause.
         15	Ex commands from a script (truncated at 200 characters).
         16	Ex commands.
 
@@ -10587,14 +10583,16 @@ local options = {
       deny_duplicates = true,
       desc = [=[
         A comma-separated list of these words:
-            block	Allow virtual editing in Visual block mode.
-            insert	Allow virtual editing in Insert mode.
-            all		Allow virtual editing in all modes.
-            onemore	Allow the cursor to move just past the end of the line
-            none	When used as the local value, do not allow virtual
+
+        Value		Meaning ~
+        block		Allow virtual editing in Visual block mode.
+        insert		Allow virtual editing in Insert mode.
+        all		Allow virtual editing in all modes.
+        onemore		Allow the cursor to move just past the end of the line
+        none		When used as the local value, do not allow virtual
         		editing even when the global value is set.  When used
         		as the global value, "none" is the same as "".
-            NONE	Alternative spelling of "none".
+        NONE		Alternative spelling of "none".
 
         Virtual editing means that the cursor can be positioned where there is
         no actual character.  This can be halfway into a tab or beyond the end
@@ -10801,21 +10799,23 @@ local options = {
         a completion.
 
         While the menu is active these keys have special meanings:
-        CTRL-P		- go to the previous entry
-        CTRL-N		- go to the next entry
-        <Left> <Right>	- select previous/next match (like CTRL-P/CTRL-N)
-        <PageUp>	- select a match several entries back
-        <PageDown>	- select a match several entries further
-        <Up>		- in filename/menu name completion: move up into
-        		  parent directory or parent menu.
-        <Down>		- in filename/menu name completion: move into a
-        		  subdirectory or submenu.
-        <CR>		- in menu completion, when the cursor is just after a
-        		  dot: move into a submenu.
-        CTRL-E		- end completion, go back to what was there before
-        		  selecting a match.
-        CTRL-Y		- accept the currently selected match and stop
-        		  completion.
+
+        Key		Action ~
+        CTRL-P		go to the previous entry
+        CTRL-N		go to the next entry
+        <Left> <Right>	select previous/next match (like CTRL-P/CTRL-N)
+        <PageUp>	select a match several entries back
+        <PageDown>	select a match several entries further
+        <Up>		in filename/menu name completion: move up into
+        		parent directory or parent menu.
+        <Down>		in filename/menu name completion: move into a
+        		subdirectory or submenu.
+        <CR>		in menu completion, when the cursor is just after a
+        		dot: move into a submenu.
+        CTRL-E		end completion, go back to what was there before
+        		selecting a match.
+        CTRL-Y		accept the currently selected match and stop
+        		completion.
 
         If you want <Left> and <Right> to move the cursor instead of selecting
         a different match, use this: >vim
@@ -10848,6 +10848,8 @@ local options = {
         behaviors, which are applied simultaneously during that phase.
 
         The possible behavior values are:
+
+        Value		Meaning ~
         ""		Only complete (insert) the first match.  No further
         		matches are cycled or listed.
         "full"		Complete the next full match.  Cycles through all
@@ -10867,6 +10869,7 @@ local options = {
         		the first match, but do not insert it in the command
         		line.  If both "noinsert" and "noselect" are present,
         		"noselect" takes precedence.
+
         If only one match exists, it is completed fully, unless "noselect" or
         "noinsert" is specified without "longest".
 
@@ -10889,24 +10892,32 @@ local options = {
         			current buffer).
 
         Examples: >vim
+        	" Complete full match on every press (default behavior)
         	set wildmode=full
-        <	Complete full match on every press (default behavior) >vim
+
+        	" First press: longest common substring
+        	" Second press: cycle through full matches
         	set wildmode=longest,full
-        <	First press: longest common substring
-        Second press: cycle through full matches >vim
+
+        	" First press: list all matches and complete the first one
         	set wildmode=list:full
-        <	First press: list all matches and complete the first one >vim
+
+        	" First press: list matches only
+        	" Second press: complete full matches
         	set wildmode=list,full
-        <	First press: list matches only
-        Second press: complete full matches >vim
+
+        	" First press: longest common substring
+        	" Second press: list all matches
         	set wildmode=longest,list
-        <	First press: longest common substring
-        Second press: list all matches >vim
+
+        	" First press: show 'wildmenu' without completing or selecting
+        	" Second press: cycle full matches
         	set wildmode=noselect:full
-        <	First press: show 'wildmenu' without completing or selecting
-        Second press: cycle full matches >vim
+
+        	" Same as above, but buffer matches are sorted by time last
+        	" used
         	set wildmode=noselect:lastused,full
-        <	Same as above, but buffer matches are sorted by time last used
+        <
         More info here: |cmdline-completion|.
       ]=],
       full_name = 'wildmode',
@@ -10927,38 +10938,34 @@ local options = {
       desc = [=[
         A list of words that change how |cmdline-completion| is done.
         The following values are supported:
-          exacttext	When this flag is present, search pattern completion
-        		(e.g., in |/|, |?|, |:s|, |:g|, |:v|, and |:vim|)
-        		shows exact buffer text as menu items, without
-        		preserving regex artifacts like position
-        		anchors (e.g., |/\\<|).  This provides more intuitive
-        		menu items that match the actual buffer text.
-        		However, searches may be less accurate since the
-        		pattern is not preserved exactly.
-        		By default, Vim preserves the typed pattern (with
-        		anchors) and appends the matched word.  This preserves
-        		search correctness, especially when using regular
-        		expressions or with 'smartcase' enabled.  However, the
-        		case of the appended matched word may not exactly
-        		match the case of the word in the buffer.
-          fuzzy		Use |fuzzy-matching| to find completion matches.  When
-        		this value is specified, wildcard expansion will not
-        		be used for completion.  The matches will be sorted by
-        		the "best match" rather than alphabetically sorted.
-        		This will find more matches than the wildcard
-        		expansion.  Currently fuzzy matching based completion
-        		is not supported for file and directory names and
-        		instead wildcard expansion is used.
-          pum		Display the completion matches using the popup menu in
-        		the same style as the |ins-completion-menu|.  When an
-        		info popup is shown next to the menu, it can be
-        		scrolled by moving the mouse pointer on top of it and
-        		using the scroll wheel.
-          tagfile	When using CTRL-D to list matching tags, the kind of
-        		tag and the file of the tag is listed.	Only one match
-        		is displayed per line.  Often used tag kinds are:
-        			d	#define
-        			f	function
+
+        - `exacttext`: When this flag is present, search pattern completion
+          (e.g., in |/|, |?|, |:s|, |:g|, |:v|, and |:vim|) shows exact buffer text as
+          menu items, without preserving regex artifacts like position anchors
+          (e.g., |/\\<|).  This provides more intuitive menu items that match
+          the actual buffer text.  However, searches may be less accurate
+          since the pattern is not preserved exactly.  By default, Vim
+          preserves the typed pattern (with anchors) and appends the matched
+          word.  This preserves search correctness, especially when using
+          regular expressions or with 'smartcase' enabled.  However, the case
+          of the appended matched word may not exactly match the case of the
+          word in the buffer.
+        - `fuzzy`: Use |fuzzy-matching| to find completion matches.  When this
+          value is specified, wildcard expansion will not be used for
+          completion.  The matches will be sorted by the "best match" rather
+          than alphabetically sorted.  This will find more matches than the
+          wildcard expansion.  Currently fuzzy matching based completion is
+          not supported for file and directory names and instead wildcard
+          expansion is used.
+        - `pum`: Display the completion matches using the popup menu in the same
+          style as the |ins-completion-menu|.  When an info popup is shown next
+          to the menu, it can be scrolled by moving the mouse pointer on top
+          of it and using the scroll wheel.
+        - `tagfile`: When using CTRL-D to list matching tags, the kind of tag
+          and the file of the tag is listed.  Only one match is displayed per
+          line.  Often used tag kinds are:
+          - `d`: #define
+          - `f`: function
 
         This option does not apply to |ins-completion|.  See 'completeopt' for
         that.
@@ -10979,18 +10986,22 @@ local options = {
         enum = { 'yes', 'menu', 'no' },
       },
       desc = [=[
-        		only used in Win32
+        only used in Win32
+
         Some GUI versions allow the access to menu entries by using the ALT
         key in combination with a character that appears underlined in the
         menu.  This conflicts with the use of the ALT key for mappings and
         entering special characters.  This option tells what to do:
-          no	Don't use ALT keys for menus.  ALT key combinations can be
+
+        Value	Meaning ~
+        no	Don't use ALT keys for menus.  ALT key combinations can be
         	mapped, but there is no automatic handling.
-          yes	ALT key handling is done by the windowing system.  ALT key
+        yes	ALT key handling is done by the windowing system.  ALT key
         	combinations cannot be mapped.
-          menu	Using ALT in combination with a character that is a menu
+        menu	Using ALT in combination with a character that is a menu
         	shortcut key, will be handled by the windowing system.  Other
         	keys can be mapped.
+
         If the menu is disabled by excluding 'm' from 'guioptions', the ALT
         key is never used for the menu.
         This option is not used for <F10>; on Win32.
@@ -11157,7 +11168,7 @@ local options = {
         Set 'winheight' to a small number for normal editing.
         Set it to 999 to make the current window fill most of the screen.
         Other windows will be only 'winminheight' high.  This has the drawback
-        that ":all" will create only two windows.  To avoid "vim -o 1 2 3 4"
+        that `:all` will create only two windows.  To avoid "vim -o 1 2 3 4"
         to create only two windows, set the option after startup is done,
         using the |VimEnter| event: >vim
         	au VimEnter * set winheight=999

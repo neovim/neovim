@@ -12,20 +12,9 @@ Structured text can be separated in sections.  And sections in sub-sections.
 Folding allows you to display a section as one line, providing an overview.
 This chapter explains the different ways this can be done.
 
-|28.1|	What is folding?
-|28.2|	Manual folding
-|28.3|	Working with folds
-|28.4|	Saving and restoring folds
-|28.5|	Folding by indent
-|28.6|	Folding with markers
-|28.7|	Folding by syntax
-|28.8|	Folding by expression
-|28.9|	Folding unchanged lines
-|28.10|	Which fold method to use?
-
-     Next chapter: |usr_29.txt|  Moving through programs
- Previous chapter: |usr_27.txt|  Search commands and patterns
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_29.txt|  Moving through programs
+- Previous chapter: |usr_27.txt|  Search commands and patterns
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *28.1*	What is folding?
@@ -78,6 +67,7 @@ All the folding commands start with "z".  With some fantasy, this looks like a
 folded piece of paper, seen from the side.  The letter after the "z" has a
 mnemonic meaning to make it easier to remember the commands:
 
+	Command	Meaning ~
 	zf	F-old creation
 	zo	O-pen a fold
 	zc	C-lose a fold
@@ -141,7 +131,7 @@ use Visual selection:
 - move the cursor to the new position and "p"ut the lines there.
 
 It is sometimes difficult to see or remember where a fold is located, thus
-where a |zo| command would actually work.  To see the defined folds: >
+where a |zo| command would actually work.  To see the defined folds: >vim
 
 	:set foldcolumn=4
 
@@ -164,16 +154,16 @@ Folds are opened automatically when jumping around or moving the cursor left
 or right.  For example, the "0" command opens the fold under the cursor
 (if 'foldopen' contains "hor", which is the default).  The 'foldopen' option
 can be changed to open folds for specific commands.  If you want the line
-under the cursor always to be open, do this: >
+under the cursor always to be open, do this: >vim
 
 	:set foldopen=all
 
 Warning: You won't be able to move onto a closed fold then.  You might want to
-use this only temporarily and then set it back to the default: >
+use this only temporarily and then set it back to the default: >vim
 
 	:set foldopen&
 
-You can make folds close automatically when you move out of it: >
+You can make folds close automatically when you move out of it: >vim
 
 	:set foldclose=all
 
@@ -191,18 +181,18 @@ closed and one with all folds open.
 When you abandon a file (starting to edit another one), the state of the folds
 is lost.  If you come back to the same file later, all manually opened and
 closed folds are back to their default.  When folds have been created
-manually, all folds are gone!  To save the folds use the |:mkview| command: >
+manually, all folds are gone!  To save the folds use the |:mkview| command: >vim
 
 	:mkview
 
 This will store the settings and other things that influence the view on the
 file.  You can change what is stored with the 'viewoptions' option.
-When you come back to the same file later, you can load the view again: >
+When you come back to the same file later, you can load the view again: >vim
 
 	:loadview
 
 You can store up to ten views on one file.  For example, to save the current
-setup as the third view and load the second view: >
+setup as the third view and load the second view: >vim
 
 	:mkview 3
 	:loadview 2
@@ -220,28 +210,28 @@ method.  This will create folds for every sequence of lines with the same
 indent.  Lines with a larger indent will become nested folds.  This works well
 with many programming languages.
 
-Try this by setting the 'foldmethod' option: >
+Try this by setting the 'foldmethod' option: >vim
 
 	:set foldmethod=indent
 
 Then you can use the |zm| and |zr| commands to fold more and reduce folding.
-It's easy to see on this example text:
+It's easy to see on this example text: >
 
-This line is not indented
-	This line is indented once
-		This line is indented twice
-		This line is indented twice
-	This line is indented once
-This line is not indented
-	This line is indented once
-	This line is indented once
+	This line is not indented
+		This line is indented once
+			This line is indented twice
+			This line is indented twice
+		This line is indented once
+	This line is not indented
+		This line is indented once
+		This line is indented once
 
 Note that the relation between the amount of indent and the fold depth depends
 on the 'shiftwidth' option.  Each 'shiftwidth' worth of indent adds one to the
 depth of the fold.  This is called a fold level.
 
 When you use the |zr| and |zm| commands you actually increase or decrease the
-'foldlevel' option.  You could also set it directly: >
+'foldlevel' option.  You could also set it directly: >vim
 
 	:set foldlevel=3
 
@@ -252,13 +242,12 @@ The opposite command |zR| sets 'foldlevel' to the deepest fold level that is
 present in the file.
 
 Thus there are two ways to open and close the folds:
-(A) By setting the fold level.
-    This gives a very quick way of "zooming out" to view the structure of the
-    text, move the cursor, and "zoom in" on the text again.
-
-(B) By using |zo| and |zc| commands to open or close specific folds.
-    This allows opening only those folds that you want to be open, while other
-    folds remain closed.
+1. By setting the fold level.
+   This gives a very quick way of "zooming out" to view the structure of the
+   text, move the cursor, and "zoom in" on the text again.
+2. By using |zo| and |zc| commands to open or close specific folds.
+   This allows opening only those folds that you want to be open, while other
+   folds remain closed.
 
 This can be combined: You can first close most folds by using |zm| a few times
 and then open a specific fold with |zo|.  Or open all folds with |zR| and
@@ -276,7 +265,7 @@ Markers in the text are used to specify the start and end of a fold region.
 This gives precise control over which lines are included in a fold.  The
 disadvantage is that the text needs to be modified.
 
-Try it: >
+Try it: >vim
 
 	:set foldmethod=marker
 
@@ -321,11 +310,13 @@ More about folding with markers in the reference manual: |fold-marker|
 For each language Vim uses a different syntax file.  This defines the colors
 for various items in the file.  If you are reading this in Vim, in a terminal
 that supports colors, the colors you see are made with the "help" syntax file.
-   In the syntax files it is possible to add syntax items that have the "fold"
+
+In the syntax files it is possible to add syntax items that have the "fold"
 argument.  These define a fold region.  This requires writing a syntax file
 and adding these items in it.  That's not so easy to do.  But once it's done,
 all folding happens automatically.
-   Here we'll assume you are using an existing syntax file.  Then there is
+
+Here we'll assume you are using an existing syntax file.  Then there is
 nothing more to explain.  You can open and close folds as explained above.
 The folds will be created and deleted automatically when you edit the file.
 
@@ -338,19 +329,21 @@ This is similar to folding by indent, but instead of using the indent of a
 line a user function is called to compute the fold level of a line.  You can
 use this for text where something in the text indicates which lines belong
 together.  An example is an e-mail message where the quoted text is indicated
-by a ">" before the line.  To fold these quotes use this: >
+by a ">" before the line.  To fold these quotes use this: >vim
 
 	:set foldmethod=expr
 	:set foldexpr=strlen(substitute(substitute(getline(v:lnum),'\\s','',\"g\"),'[^>].*','',''))
 
-You can try it out on this text:
+You can try it out on this text: >
 
-> quoted text he wrote
-> quoted text he wrote
-> > double quoted text I wrote
-> > double quoted text I wrote
+	> quoted text he wrote
+	> quoted text he wrote
+	> > double quoted text I wrote
+	> > double quoted text I wrote
 
 Explanation for the 'foldexpr' used in the example (inside out):
+
+   Part					Meaning ~
    getline(v:lnum)			gets the current line
    substitute(...,'\\s','','g')		removes all white space from the line
    substitute(...,'[^>].*','','')	removes everything after leading '>'s
@@ -358,7 +351,7 @@ Explanation for the 'foldexpr' used in the example (inside out):
 					is the number of '>'s found
 
 Note that a backslash must be inserted before every space, double quote and
-backslash for the ":set" command.  If this confuses you, do >
+backslash for the `:set` command.  If this confuses you, do >vim
 
 	:set foldexpr
 
@@ -379,7 +372,7 @@ More about folding by expression in the reference manual: |fold-expr|
 *28.9*	Folding unchanged lines
 
 This is useful when you set the 'diff' option in the same window.  The
-|-d| option does this for you.  Example: >
+|-d| option does this for you.  Example: >vim
 
 	:setlocal diff foldmethod=diff scrollbind nowrap foldlevel=1
 
@@ -406,7 +399,8 @@ Then use the |:mkview| command to save and restore your folds.
 The marker method requires you to change the file.  If you are sharing the
 files with other people or you have to meet company standards, you might not
 be allowed to add them.
-   The main advantage of markers is that you can put them exactly where you
+
+The main advantage of markers is that you can put them exactly where you
 want them.  That avoids that a few lines are missed when you cut and paste
 folds.  And you can add a comment about what is contained in the fold.
 
@@ -418,7 +412,8 @@ each nesting level.
 Folding with expressions can make folds in almost any structured text.  It is
 quite simple to specify, especially if the start and end of a fold can easily
 be recognized.
-   If you use the "expr" method to define folds, but they are not exactly how
+
+If you use the "expr" method to define folds, but they are not exactly how
 you want them, you could switch to the "manual" method.  This will not remove
 the defined folds.  Then you can delete or add folds manually.
 

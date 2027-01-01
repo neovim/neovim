@@ -40,9 +40,10 @@ functions.
 :fu[nction]	*:fu* *:function* *E128* *E129* *E123* *E454* *E1058* *E1068*
 			List all functions and their arguments.
 
-:fu[nction][!] {name}	List function {name}, annotated with line numbers
+:fu[nction][!] {name}
+			List function {name}, annotated with line numbers
 			unless "!" is given.
-			{name} may be a |Dictionary| |Funcref| entry: >
+			{name} may be a |Dictionary| |Funcref| entry: >vim
 				:function dict.init
 <			Note that {name} is not an expression, you cannot use
 			a variable that is a function reference.  You can use
@@ -52,10 +53,12 @@ functions.
 				func g:MyFuncref
 				unlet g:MyFuncref
 
-:fu[nction] /{pattern}	List functions with a name matching {pattern}.
-			Example that lists all functions ending with "File": >
+:fu[nction] /{pattern}
+			List functions with a name matching {pattern}.
+			Example that lists all functions ending with "File": >vim
 				:function /File$
 <
+
 							*:function-verbose*
 When 'verbose' is non-zero, listing a function will also display where it was
 last defined.  Example: >
@@ -66,8 +69,8 @@ last defined.  Example: >
 <
 See |:verbose-cmd| for more information.
 
-						*E124* *E125* *E853* *E884*
-:fu[nction][!] {name}([arguments]) [range] [abort] [dict] [closure]
+								*E124* *E125*
+:fu[nction][!] {name}([arguments]) [range] [abort] [dict] [closure]  *E853* *E884*
 			Define a new function by the name {name}.  The body of
 			the function follows in the next lines, until the
 			matching |:endfunction|.
@@ -79,7 +82,7 @@ See |:verbose-cmd| for more information.
 			colon, e.g. for "foo:bar()"), while a leading "g:" is
 			skipped and still requires a following capital letter.
 
-			{name} may be a |Dictionary| |Funcref| entry: >
+			{name} may be a |Dictionary| |Funcref| entry: >vim
 				:function dict.init(arg)
 <			"dict" must be an existing dictionary.  The entry
 			"init" is added if it didn't exist yet.  Otherwise [!]
@@ -106,7 +109,7 @@ See |:verbose-cmd| for more information.
 			When the [range] argument is added, the function is
 			expected to take care of a range itself.  The range is
 			passed as "a:firstline" and "a:lastline".  If [range]
-			is excluded, ":{range}call" will call the function for
+			is excluded, `:{range}call` will call the function for
 			each line in the range, with the cursor on the start
 			of each line.  See |function-range-example|.
 			The cursor is still moved to the first line of the
@@ -136,9 +139,9 @@ See |:verbose-cmd| for more information.
 
 				:let F = Foo()
 				:echo F()
-<				1 >
+<				1 >vim
 				:echo F()
-<				2 >
+<				2 >vim
 				:echo F()
 <				3
 
@@ -153,37 +156,38 @@ See |:verbose-cmd| for more information.
 			on a line by its own, without [argument].
 
 			[argument] can be:
-				| command	command to execute next
-				\n command	command to execute next
-				" comment	always ignored
-				anything else	ignored, warning given when
-						'verbose' is non-zero
+			- `| command`: command to execute next
+			- `\n command`: command to execute next
+			- `" comment`: always ignored
+			- anything else: ignored, warning given when 'verbose'
+			  is non-zero
+
 			The support for a following command was added in Vim
 			8.0.0654, before that any argument was silently
 			ignored.
 
 			To be able to define a function inside an `:execute`
-			command, use line breaks instead of |:bar|: >
+			command, use line breaks instead of |:bar|: >vim
 				:exe "func Foo()\necho 'foo'\nendfunc"
 <
 :delf[unction][!] {name}	*:delf* *:delfunction* *E130* *E131* *E933*
 			Delete function {name}.
 			{name} can also be a |Dictionary| entry that is a
-			|Funcref|: >
+			|Funcref|: >vim
 				:delfunc dict.init
 <			This will remove the "init" entry from "dict".  The
 			function is deleted if there are no more references to
 			it.
 			With the ! there is no error if the function does not
 			exist.
-							*:retu* *:return* *E133*
-:retu[rn] [expr]	Return from a function.  When [expr] is given, it is
+:retu[rn] [expr]					*:retu* *:return* *E133*
+			Return from a function.  When [expr] is given, it is
 			evaluated and returned as the result of the function.
 			If [expr] is not given, the number 0 is returned.
-			When a function ends without an explicit ":return",
+			When a function ends without an explicit `:return`,
 			the number 0 is returned.
 			Note that there is no check for unreachable lines,
-			thus there is no warning if commands follow ":return".
+			thus there is no warning if commands follow `:return`.
 			Also, there is no check if the following
 			line contains a valid command.  Forgetting the line
 			continuation backslash may go unnoticed: >
@@ -194,12 +198,12 @@ See |:verbose-cmd| for more information.
 				return 'some text'
 				       \ .. ' some more text'
 <
-			If the ":return" is used after a |:try| but before the
+			If the `:return` is used after a |:try| but before the
 			matching |:finally| (if present), the commands
-			following the ":finally" up to the matching |:endtry|
+			following the `:finally` up to the matching |:endtry|
 			are executed first.  This process applies to all
 			nested ":try"s inside the function.  The function
-			returns at the outermost ":endtry".
+			returns at the outermost `:endtry`.
 
 						*function-argument* *a:var*
 An argument can be defined by giving its name.  In the function this can then
@@ -251,10 +255,10 @@ It is possible for later argument defaults to refer to prior arguments,
 but not the other way around.  They must be prefixed with "a:", as with all
 arguments.
 
-Example that works: >
+Example that works: >vim
   :function Okay(mandatory, optional = a:mandatory)
   :endfunction
-Example that does NOT work: >
+Example that does NOT work: >vim
   :function NoGood(first = a:second, second = 10)
   :endfunction
 <
@@ -293,7 +297,7 @@ To return more than one value, return a |List|: >
   :  return ["ok", a:n1 / a:n2]
   :endfunction
 
-This function can then be called with: >
+This function can then be called with: >vim
   :let [success, div] = Compute(102, 6)
   :if success == "ok"
   :  echo div
@@ -301,8 +305,8 @@ This function can then be called with: >
 <
 ==============================================================================
 2. Calling a function
-						*:cal* *:call* *E107* *E117*
-:[range]cal[l] {name}([arguments])
+
+:[range]cal[l] {name}([arguments])		*:cal* *:call* *E107* *E117*
 		Call a function.  The name of the function and its arguments
 		are as specified with `:function`.  Up to 20 arguments can be
 		used.  The returned value is discarded.
@@ -315,8 +319,7 @@ This function can then be called with: >
 		with the cursor in the first column of that line.  The cursor
 		is left at the last line (possibly moved by the last function
 		call).  The arguments are re-evaluated for each line.  Thus
-		this works:
-						*function-range-example*  >
+		this works: *function-range-example*  >vim
 	:function Mynumber(arg)
 	:  echo line(".") .. " " .. a:arg
 	:endfunction
@@ -326,7 +329,7 @@ This function can then be called with: >
 		can be used to do something different at the start or end of
 		the range.
 
-		Example of a function that handles the range itself: >
+		Example of a function that handles the range itself: >vim
 
 	:function Cont() range
 	:  execute (a:firstline + 1) .. "," .. a:lastline .. 's/^/\t\\ '
@@ -337,7 +340,7 @@ This function can then be called with: >
 		of all the lines in the range, except the first one.
 
 		When the function returns a composite value it can be further
-		dereferenced, but the range will not be used then.  Example: >
+		dereferenced, but the range will not be used then.  Example: >vim
 	:4,8call GetDict().method()
 <		Here GetDict() gets the range but method() does not.
 
@@ -356,8 +359,9 @@ is used as a method: >
 <
 ==============================================================================
 3. Cleaning up in a function
-							*:defe* *:defer*
-:defe[r] {func}({args})	Call {func} when the current function is done.
+
+:defe[r] {func}({args})					*:defe* *:defer*
+			Call {func} when the current function is done.
 			{args} are evaluated here.
 
 Quite often a command in a function has a global effect, which must be undone
@@ -397,11 +401,11 @@ executed first.  A useless example: >
 	  endfor
 	endfunc
 
-Now `:messages` shows:
+Now `:messages` shows: >
 	number 2
 	number 1
 	number 0
-
+<
 Any return value of the deferred function is discarded.  The function cannot
 be followed by anything, such as "->func" or ".member".  Currently
 `:defer GetArg()->TheFunc()` does not work, it may work in a later version.
@@ -430,7 +434,7 @@ That makes Vim startup faster.  The autocommand should then load the same file
 again, setting a variable to skip the `:finish` command.
 
 Use the FuncUndefined autocommand event with a pattern that matches the
-function(s) to be defined.  Example: >
+function(s) to be defined.  Example: >vim
 
 	:au FuncUndefined BufNet* source ~/vim/bufnetfuncs.vim
 
@@ -444,7 +448,7 @@ This is introduced in the user manual, section |41.15|.
 
 Using a script in the "autoload" directory is simpler, but requires using
 exactly the right file name.  A function that can be autoloaded has a name
-like this: >
+like this: >vim
 
 	:call filename#funcname()
 
@@ -466,13 +470,13 @@ exactly, and the defined function must have the name exactly as it will be
 called.
 
 It is possible to use subdirectories.  Every # in the function name works like
-a path separator.  Thus when calling a function: >
+a path separator.  Thus when calling a function: >vim
 
 	:call foo#bar#func()
 
 Vim will look for the file "autoload/foo/bar.vim" in 'runtimepath'.
 
-This also works when reading a variable that has not been set yet: >
+This also works when reading a variable that has not been set yet: >vim
 
 	:let l = foo#bar#lvar
 
@@ -480,7 +484,7 @@ However, when the autoload script was already loaded it won't be loaded again
 for an unknown variable.
 
 When assigning a value to such a variable nothing special happens.  This can
-be used to pass settings to the autoload script before it's loaded: >
+be used to pass settings to the autoload script before it's loaded: >vim
 
 	:let foo#bar#toggle = 1
 	:call foo#bar#func()

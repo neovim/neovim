@@ -38,7 +38,7 @@ An alternate file name is remembered for each window.
 			name.
 
 All file names are remembered in the buffer list.  When you enter a file name,
-for editing (e.g., with ":e filename") or writing (e.g., with ":w filename"),
+for editing (e.g., with `:e filename`) or writing (e.g., with `:w filename`),
 the file name is added to the list.  You can use the buffer list to remember
 which files you edited and to quickly switch from one file to another (e.g.,
 to copy text) with the |CTRL-^| command.  First type the number of the file
@@ -47,16 +47,18 @@ and then hit CTRL-^.
 
 CTRL-G							*CTRL-G*
 :f[ile]							*:f* *:fi* *:file*
-			Prints the current file name (as typed, unless ":cd"
+			Prints the current file name (as typed, unless `:cd`
 			was used), the cursor position (unless the 'ruler'
 			option is set), and the file status (readonly,
 			modified, read errors, new file).  See the 'shortmess'
 			option about how to make this message shorter.
 
-:f[ile]!		like |:file|, but don't truncate the name even when
+:f[ile]!
+			like |:file|, but don't truncate the name even when
 			'shortmess' indicates this.
 
-{count}CTRL-G		Like CTRL-G, but prints the current file name with
+{count}CTRL-G
+			Like CTRL-G, but prints the current file name with
 			full path.  If the count is higher than 1 the current
 			buffer number is also given.
 
@@ -98,12 +100,13 @@ g CTRL-G				*g_CTRL-G* *word-count* *byte-count*
 
 :buffers
 :files
-:ls			List all the currently known file names.  See
+:ls
+			List all the currently known file names.  See
 			|windows.txt| |:files| |:buffers| |:ls|.
 
 Vim will remember the full path name of a file name that you enter.  In most
 cases when the file name is displayed only the name you typed is shown, but
-the full path name is being used if you used the ":cd" command |:cd|.
+the full path name is being used if you used the `:cd` command |:cd|.
 
 							*home-replace*
 If the environment variable $HOME is set, and the file name starts with that
@@ -114,9 +117,9 @@ file name would result in just "~", "~/" is used instead (to avoid confusion
 between options set to $HOME with 'backupext' set to "~").
 
 When writing the buffer, the default is to use the current file name.  Thus
-when you give the "ZZ" or ":wq" command, the original file will be
+when you give the "ZZ" or `:wq` command, the original file will be
 overwritten.  If you do not want this, the buffer can be written into another
-file by giving a file name argument to the ":write" command.  For example: >
+file by giving a file name argument to the `:write` command.  For example: >
 
 	vim testfile
 	[change the buffer with editor commands]
@@ -134,22 +137,22 @@ strange to avoid accidentally overwriting existing files.  If you prefer
 another directory by setting 'backupdir'.
 
 When you started editing without giving a file name, "No File" is displayed in
-messages.  If the ":write" command is used with a file name argument, the file
+messages.  If the `:write` command is used with a file name argument, the file
 name for the current file is set to that file name.  This only happens when
 the 'F' flag is included in 'cpoptions' (by default it is included) |cpo-F|.
 This is useful when entering text in an empty buffer and then writing it to a
 file.  If 'cpoptions' contains the 'f' flag (by default it is NOT included)
-|cpo-f| the file name is set for the ":read file" command.  This is useful
-when starting Vim without an argument and then doing ":read file" to start
+|cpo-f| the file name is set for the `:read file` command.  This is useful
+when starting Vim without an argument and then doing `:read file` to start
 editing a file.
 When the file name was set and 'filetype' is empty the filetype detection
 autocommands will be triggered.
 							*not-edited*
 Because the file name was set without really starting to edit that file, you
 are protected from overwriting that file.  This is done by setting the
-"notedited" flag.  You can see if this flag is set with the CTRL-G or ":file"
+"notedited" flag.  You can see if this flag is set with the CTRL-G or `:file`
 command.  It will include "[Not edited]" when the "notedited" flag is set.
-When writing the buffer to the current file name (with ":w!"), the "notedited"
+When writing the buffer to the current file name (with `:w!`), the "notedited"
 flag is reset.
 
 							*abandon*
@@ -157,7 +160,7 @@ Vim remembers whether you have changed the buffer.  You are protected from
 losing the changes you made.  If you try to quit without writing, or want to
 start editing another file, Vim will refuse this.  In order to overrule this
 protection, add a '!' to the command.  The changes will then be lost.  For
-example: ":q" will not work if the buffer was changed, but ":q!" will.  To see
+example: `:q` will not work if the buffer was changed, but `:q!` will.  To see
 whether the buffer was changed use the "CTRL-G" command.  The message includes
 the string "[Modified]" if the buffer has been changed, or "+" if the 'm' flag
 is in 'shortmess'.
@@ -218,8 +221,8 @@ Editing a file						*edit-a-file*
 			See also: 'findfunc'.
 
 :{count}fin[d][!] [++opt] [+cmd] {file}
-			Just like ":find", but use the {count} match in
-			'path'.  Thus ":2find file" will find the second
+			Just like `:find`, but use the {count} match in
+			'path'.  Thus `:2find file` will find the second
 			"file" found in 'path'.  When there are fewer matches
 			for the file in 'path' than asked for, you get an
 			error message.
@@ -239,7 +242,7 @@ Editing a file						*edit-a-file*
 CTRL-^							*CTRL-^* *CTRL-6*
 			Edit the alternate file.  Mostly the alternate file is
 			the previously edited file.  This is a quick way to
-			toggle between two files.  It is equivalent to ":e #",
+			toggle between two files.  It is equivalent to `:e #`,
 			except that it also works when there is no file name.
 
 			If the 'autowrite' or 'autowriteall' option is on and
@@ -249,8 +252,9 @@ CTRL-^							*CTRL-^* *CTRL-6*
 			But on some non-US keyboards CTRL-^ is produced in
 			another way.
 
-{count}CTRL-^		Edit [count]th file in the buffer list (equivalent to
-			":e #[count]").  This is a quick way to switch between
+{count}CTRL-^
+			Edit [count]th file in the buffer list (equivalent to
+			`:e #[count]`).  This is a quick way to switch between
 			files.
 			See |CTRL-^| above for further details.
 
@@ -279,7 +283,7 @@ CTRL-^							*CTRL-^* *CTRL-6*
 			current file.
 			See |CTRL-W_CTRL-F| to edit the file in a new window.
 
-			If you do want to edit a new file, use: >
+			If you do want to edit a new file, use: >vim
 				:e <cfile>
 <
 
@@ -321,24 +325,28 @@ is opened depends on the current directory, see |:cd|.
 See |read-messages| for an explanation of the message that is given after the
 file has been read.
 
-You can use the ":e!" command if you messed up the buffer and want to start
-all over again.  The ":e" command is only useful if you have changed the
+You can use the `:e!` command if you messed up the buffer and want to start
+all over again.  The `:e` command is only useful if you have changed the
 current file name.
 
 							*:filename* *{file}*
 Besides the things mentioned here, more special items for where a filename is
 expected are mentioned at |cmdline-special|.
 
-When using a command that accepts a single file name (like ":edit file")
+When using a command that accepts a single file name (like `:edit file`)
 spaces in the file name are allowed, but trailing spaces are ignored.
-Example: The command ":e   Long File Name " will edit the file "Long File
-Name".  When using a command that accepts more than one file name (like ":next
-file1 file2") embedded spaces must be escaped with a backslash.
+Example: The command >
+	":e   Long File Name "
+will edit the file "Long File Name".  When using a command that accepts more
+than one file name (like `:next file1 file2`) embedded spaces must be escaped
+with a backslash.
 
 						*wildcard* *wildcards*
 Wildcards in {file} are expanded, but as with file completion, 'wildignore'
 and 'suffixes' apply.  Which wildcards are supported depends on the system.
 These are the common ones:
+
+	Item	Meaning ~
 	`?`	matches one character
 	`*`	matches anything, including nothing
 	`**`	matches anything, including nothing, recurses into directories
@@ -356,7 +364,7 @@ correctly for zsh; for bash this requires at least bash version >= 4.X).
 This allows searching a directory tree.  This goes up to 100 directories deep.
 Note there are some commands where this works slightly differently, see
 |file-searching|.
-Example: >
+Example: >vim
 	:n **/*.txt
 Finds files: >
 	aaa.txt
@@ -364,7 +372,7 @@ Finds files: >
 	a/b/c/d/ccc.txt
 When non-wildcard characters are used right before or after "**" these are
 only matched in the top directory.  They are not used for directories further
-down in the tree.  For example: >
+down in the tree.  For example: >vim
 	:n /usr/inc**/types.h
 Finds files: >
 	/usr/include/types.h
@@ -376,7 +384,7 @@ Note that the path with "/sys" is included because it does not need to match
 
 					*backtick-expansion* *`-expansion*
 On Unix and a few other systems you can also use backticks for the file name
-argument, for example: >
+argument, for example: >vim
 	:next `find . -name ver\\*.c -print`
 	:view `ls -t *.patch  \| head -n1`
 Vim will run the command in backticks using the 'shell' and use the standard
@@ -385,7 +393,7 @@ command will be discarded).
 To see what shell command Vim is running, set the 'verbose' option to 4.  When
 the shell command returns a non-zero exit code, an error message will be
 displayed and the Vim command will be aborted.  To avoid this make the shell
-always return zero like so: >
+always return zero like so: >vim
        :next `find . -name ver\\*.c -print \|\| true`
 
 The backslashes before the star are required to prevent the shell from
@@ -399,17 +407,17 @@ directly before the first or just after the last backtick.
 							*`=*
 You can have the backticks expanded as a Vim expression, instead of as an
 external command, by putting an equal sign right after the first backtick,
-e.g.: >
+e.g.: >vim
 	:e `=tempname()`
 The expression can contain just about anything, thus this can also be used to
 avoid the special meaning of '"', "|", '%' and '#'.  However, 'wildignore'
 does apply like to other wildcards.
 
 Environment variables in the expression are expanded when evaluating the
-expression, thus this works: >
+expression, thus this works: >vim
 	:e `=$HOME .. '/.vimrc'`
 This uses $HOME inside a string and it will be used literally, most likely not
-what you intended: >
+what you intended: >vim
 	:e `='$HOME' .. '/.vimrc'`
 
 If the expression returns a string then names are to be separated with line
@@ -426,18 +434,20 @@ Or: >
 	++{optname}={value}
 
 Where {optname} is one of:	    *++ff* *++enc* *++bin* *++nobin* *++edit*
-    ff     or  fileformat   overrides 'fileformat'
-    enc    or  encoding	    overrides 'fileencoding'
-    bin    or  binary	    sets 'binary'
-    nobin  or  nobinary	    resets 'binary'
-    bad			    specifies behavior for bad characters
-    edit		    for |:read|: keeps options as if editing a file
-    p			    for |:write|: creates the file's parent directory
+
+    Name		Meaning ~
+    ff or fileformat	overrides 'fileformat'
+    enc or encoding	overrides 'fileencoding'
+    bin or binary	sets 'binary'
+    nobin or nobinary	resets 'binary'
+    bad			specifies behavior for bad characters
+    edit		for |:read|: keeps options as if editing a file
+    p			for |:write|: creates the file's parent directory
 
 {value} cannot contain whitespace.  It can be any valid value for the options.
-Examples: >
+Examples: >vim
 	:e ++ff=unix
-This edits the same file again with 'fileformat' set to "unix". >
+This edits the same file again with 'fileformat' set to "unix". >vim
 
 	:w ++enc=latin1 newfile
 This writes the current buffer to "newfile" in latin1 format.
@@ -450,8 +460,8 @@ appear before any |+cmd| argument.
 
 								*++p*
 The "++p" flag creates the parent directory of the file if it does not exist.
-For example if you edit "foo/bar/file.txt", the ":write ++p" command creates
-"foo/bar/" if necessary before writing the file. >
+For example if you edit "foo/bar/file.txt", the `:write ++p` command creates
+"foo/bar/" if necessary before writing the file. >vim
 
 	:edit foo/bar/file.txt
 	:write ++p
@@ -466,10 +476,10 @@ directories, add this autocmd to your config: >
 								*++bad*
 The argument of "++bad=" specifies what happens with characters that can't be
 converted and illegal bytes.  It can be one of three things:
-    ++bad=X      A single-byte character that replaces each bad character.
-    ++bad=keep   Keep bad characters without conversion.  Note that this may
-		 result in illegal bytes in your text!
-    ++bad=drop   Remove the bad characters.
+    - `++bad=X`: A single-byte character that replaces each bad character.
+    - `++bad=keep`: Keep bad characters without conversion.  Note that this may
+      result in illegal bytes in your text!
+    - `++bad=drop`: Remove the bad characters.
 
 The default is like "++bad=?": Replace each bad character with a question
 mark.  In some places an inverted question mark is used (0xBF).
@@ -485,18 +495,21 @@ will use the old value of the option.  Same for the 'binary' option.
 							*+cmd* *[+cmd]*
 The [+cmd] argument can be used to position the cursor in the newly opened
 file, or execute any other command:
+
+	Item		Meaning ~
 	+		Start at the last line.
 	+{num}		Start at line {num}.
 	+/{pat}		Start at first line containing {pat}.
 	+{command}	Execute {command} after opening the new file.
 			{command} is any Ex command.
+
 To include a white space in the {pat} or {command}, precede it with a
 backslash.  Double the number of backslashes. >
 	:edit  +/The\ book	     file
 	:edit  +/dir\ dirname\\      file
 	:edit  +set\ dir=c:\\\\temp  file
 Note that in the last example the number of backslashes is halved twice: Once
-for the "+cmd" argument and once for the ":set" command.
+for the "+cmd" argument and once for the `:set` command.
 
 							*file-formats*
 The 'fileformat' option sets the <EOL> style for a file:
@@ -515,13 +528,13 @@ When writing a file, the mentioned characters are used for <EOL>.  For DOS
 format <CR><NL> is used.  Also see |DOS-format-write|.
 
 You can read a file in DOS format and write it in Unix format.  This will
-replace all <CR><NL> pairs by <NL> (assuming 'fileformats' includes "dos"): >
+replace all <CR><NL> pairs by <NL> (assuming 'fileformats' includes "dos"): >vim
 	:e file
 	:set fileformat=unix
 	:w
 If you read a file in Unix format and write with DOS format, all <NL>
 characters will be replaced with <CR><NL> (assuming 'fileformats' includes
-"unix"): >
+"unix"): >vim
 	:e file
 	:set fileformat=dos
 	:w
@@ -691,10 +704,10 @@ list of the current window.
 				:+2argadd y	a  [b]  c  x  y
 <			There is no check for duplicates, it is possible to
 			add a file to the argument list twice.  You can use
-			|:argdedupe| to fix it afterwards: >
+			|:argdedupe| to fix it afterwards: >vim
 				:argadd *.txt | argdedupe
 <			The currently edited file is not changed.
-			Note: you can also use this method: >
+			Note: you can also use this method: >vim
 				:args ## x
 <			This will add the "x" item and sort the new list.
 
@@ -710,18 +723,19 @@ list of the current window.
 			current entry.
 			This command keeps the currently edited file, also
 			when it's deleted from the argument list.
-			Example: >
+			Example: >vim
 				:argdel *.obj
 
-:[range]argd[elete]	Delete the [range] files from the argument list.
-			Example: >
+:[range]argd[elete]
+			Delete the [range] files from the argument list.
+			Example: >vim
 				:10,$argdel
-<			Deletes arguments 10 and further, keeping 1-9. >
+<			Deletes arguments 10 and further, keeping 1-9. >vim
 				:$argd
-<			Deletes just the last one. >
+<			Deletes just the last one. >vim
 				:argd
 				:.argd
-<			Deletes the current argument. >
+<			Deletes the current argument. >vim
 				:%argd
 <			Removes all the files from the arglist.
 			When the last number in the range is too high, up to
@@ -790,7 +804,7 @@ list of the current window.
 			and |+cmd|.
 
 :fir[st][!] [++opt] [+cmd]				*:fir* *:first*
-			Other name for ":rewind".
+			Other name for `:rewind`.
 
 :la[st] [++opt] [+cmd]					*:la* *:last*
 			Start editing the last file in the argument list.
@@ -840,10 +854,10 @@ Thus you can use the command `vim *.c` to edit all the C files.  From within
 Vim the command `:n *.c` does the same.
 
 White space is used to separate file names.  Put a backslash before a space or
-tab to include it in a file name.  E.g., to edit the single file "foo bar": >
+tab to include it in a file name.  E.g., to edit the single file "foo bar": >vim
 	:next foo\ bar
 
-On Unix and a few other systems you can also use backticks, for example: >
+On Unix and a few other systems you can also use backticks, for example: >vim
 	:next `find . -name \\*.c -print`
 The backslashes before the star are required to prevent "*.c" to be expanded
 by the shell before executing the find program.
@@ -851,13 +865,13 @@ by the shell before executing the find program.
 							*arglist-position*
 When there is an argument list you can see which file you are editing in the
 title of the window (if there is one and 'title' is on) and with the file
-message you get with the "CTRL-G" command.  You will see something like
+message you get with the "CTRL-G" command.  You will see something like >
 	(4 of 11)
 If you are not really editing the file at the current position in the argument
-list it will be
+list it will be >
 	((4) of 11)
 This means that you are position 4 in the argument list, but not editing the
-fourth file in the argument list.  This happens when you do ":e file".
+fourth file in the argument list.  This happens when you do `:e file`.
 
 
 LOCAL ARGUMENT LIST
@@ -915,18 +929,18 @@ USING THE ARGUMENT LIST
 			Also see |:windo|, |:tabdo|, |:bufdo|, |:cdo|, |:ldo|,
 			|:cfdo| and |:lfdo|.
 
-Example: >
+Example: >vim
 	:args *.c
 	:argdo set ff=unix | update
 This sets the 'fileformat' option to "unix" and writes the file if it is now
 changed.  This is done for all `*.c` files.
 
-Example: >
+Example: >vim
 	:args *.[ch]
 	:argdo %s/\<my_foo\>/My_Foo/ge | update
 This changes the word "my_foo" to "My_Foo" in all "*.c" and "*.h" files.  The "e"
-flag is used for the ":substitute" command to avoid an error for files where
-"my_foo" isn't used.  ":update" writes the file only if changes were made.
+flag is used for the `:substitute` command to avoid an error for files where
+"my_foo" isn't used.  `:update` writes the file only if changes were made.
 
 ==============================================================================
 Writing						*writing* *save-file*
@@ -944,7 +958,8 @@ Note: When the 'write' option is off, you are not able to write any file.
 			++ff and ++enc are effective.
 
 
-:w[rite]! [++opt]	Like ":write", but forcefully write when 'readonly' is
+:w[rite]! [++opt]
+			Like `:write`, but forcefully write when 'readonly' is
 			set or there is another reason why writing was
 			refused.
 			Note: This may change the permission and ownership of
@@ -956,7 +971,7 @@ Note: When the 'write' option is off, you are not able to write any file.
 			is unusual, because the file will not contain all
 			lines in the buffer.
 
-:[range]w[rite] [++opt]	{file}				*:w_f* *:write_f*
+:[range]w[rite] [++opt] {file}				*:w_f* *:write_f*
 			Write the specified lines to {file}, unless it
 			already exists and the 'writeany' option is off.
 
@@ -974,19 +989,19 @@ Note: When the 'write' option is off, you are not able to write any file.
 :[range]w[rite] [++opt] !{cmd}				*:w_c* *:write_c*
 			Execute {cmd} with [range] lines as standard input
 			(note the space in front of the '!').  {cmd} is
-			executed like with ":!{cmd}", any '!' is replaced with
+			executed like with `:!{cmd}`, any '!' is replaced with
 			the previous command |:!|.
 
-The default [range] for the ":w" command is the whole buffer (1,$).  The |'[|
+The default [range] for the `:w` command is the whole buffer (1,$).  The |'[|
 and |']| marks will be set to the [range] being used for the write command.
 If you write the whole buffer, it is no longer considered changed.  When you
-write it to a different file with ":w somefile" it depends on the "+" flag in
+write it to a different file with `:w somefile` it depends on the "+" flag in
 'cpoptions'.  When included, the write command will reset the 'modified' flag,
 even though the buffer itself may still be different from its file.
 
-If a file name is given with ":w" it becomes the alternate file.  This can be
+If a file name is given with `:w` it becomes the alternate file.  This can be
 used, for example, when the write fails and you want to try again later with
-":w #".  This can be switched off by removing the 'A' flag from the
+`:w #`.  This can be switched off by removing the 'A' flag from the
 'cpoptions' option.
 
 Note that the 'fsync' option matters here.  If it's set it may make writes
@@ -1002,21 +1017,22 @@ slower (but safer).
 			When the write was successful 'readonly' is reset.
 
 :[range]up[date][!] [++opt] [>>] [file]			*:up* *:update*
-			Like ":write", but only write when the buffer has been
+			Like `:write`, but only write when the buffer has been
 			modified, or when the buffer represents a new file
 			that doesn't exist on disk.
 
 
 WRITING WITH MULTIPLE BUFFERS				*buffer-write*
 
-:wa[ll]	[++opt]						*:wa* *:wall*
+:wa[ll] [++opt]						*:wa* *:wall*
 			Write all changed buffers.  Buffers without a file
 			name cause an error message.  Buffers which are
 			readonly are not written.
 			For ++opt see |++opt|, but only ++p is effective, and
 			applies to each written file.
 
-:wa[ll]! [++opt]	Write all changed buffers, even the ones that are
+:wa[ll]! [++opt]
+			Write all changed buffers, even the ones that are
 			readonly.  Buffers without a file name are not
 			written and cause an error message.
 
@@ -1080,7 +1096,7 @@ will preserve the permissions, but clear the s-bit.
 
 							*write-readonly*
 When the 'cpoptions' option contains 'W', Vim will refuse to overwrite a
-readonly file.  When 'W' is not present, ":w!" will overwrite a readonly file,
+readonly file.  When 'W' is not present, `:w!` will overwrite a readonly file,
 if the system allows it (the directory must be writable).
 
 							*write-fail*
@@ -1110,16 +1126,19 @@ See also |file-formats| and the 'fileformat' and 'fileformats' options.
 ACL stands for Access Control List.  It is an advanced way to control access
 rights for a file.  It is used on new MS-Windows and Unix systems, but only
 when the filesystem supports it.
-   Vim attempts to preserve the ACL info when writing a file.  The backup file
+
+Vim attempts to preserve the ACL info when writing a file.  The backup file
 will get the ACL info of the original file.
-   The ACL info is also used to check if a file is read-only (when opening the
+
+The ACL info is also used to check if a file is read-only (when opening the
 file).
 
 					*xattr* *E1506* *E1508* *E1509*
 xattr stands for Extended Attributes.  It is an advanced way to save metadata
 alongside the file in the filesystem.  It depends on the actual filesystem
 being used and Vim supports it only on a Linux system.
-   Vim attempts to preserve the extended attribute info when writing a file.
+
+Vim attempts to preserve the extended attribute info when writing a file.
 The backup file will get the extended attribute of the original file.
 
 						*read-only-share*
@@ -1133,19 +1152,20 @@ it with |:write|.
 						*write-device*
 When the file name is actually a device name, Vim will not make a backup (that
 would be impossible).  You need to use "!", since the device already exists.
-Example for Unix: >
+Example for Unix: >vim
 	:w! /dev/lpt0
-and MS-Windows: >
+and MS-Windows: >vim
 	:w! lpt0
 For Unix a device is detected when the name doesn't refer to a normal file or
 a directory.  A fifo or named pipe also looks like a device to Vim.
 For MS-Windows the device is detected by its name:
-	CON
-	CLOCK$
-	NUL
-	PRN
-	COMn	n=1,2,3... etc
-	LPTn	n=1,2,3... etc
+	- `CON`
+	- `CLOCK$`
+	- `NUL`
+	- `PRN`
+	- `COMn`: n=1,2,3... etc
+	- `LPTn`: n=1,2,3... etc
+
 The names can be in upper- or lowercase.
 
 ==============================================================================
@@ -1163,20 +1183,23 @@ Writing and quitting					*write-quit*
 			Triggers the |QuitPre| autocommand event.
 			See |CTRL-W_q| for quitting another window.
 
-:conf[irm] q[uit]	Quit, but give prompt when changes have been made, or
+:conf[irm] q[uit]
+			Quit, but give prompt when changes have been made, or
 			the last file in the argument list has not been
 			edited.  See |:confirm| and 'confirm'.
 
-:q[uit]!		Quit without writing, also when the current buffer has
+:q[uit]!
+			Quit without writing, also when the current buffer has
 			changes.  The buffer is unloaded, also when it has
 			'hidden' set.
 			If this is the last window and there is a modified
 			hidden buffer, the current buffer is abandoned and the
 			first changed hidden buffer becomes the current
 			buffer.
-			Use ":qall!" to exit always.
+			Use `:qall!` to exit always.
 
-:cq[uit]		Quit always, without writing, and return an error
+:cq[uit]
+			Quit always, without writing, and return an error
 			code.  See |:cq|.
 
 :wq [++opt]						*:wq*
@@ -1186,22 +1209,25 @@ Writing and quitting					*write-quit*
 			does not have a name.  Quitting fails when the last
 			file in the argument list has not been edited.
 
-:wq! [++opt]		Write the current file and close the window.  If this
+:wq! [++opt]
+			Write the current file and close the window.  If this
 			was the last |edit-window| Vim quits.  Writing fails
 			when the current buffer does not have a name.
 
-:wq [++opt] {file}	Write to {file} and close the window.  If this was the
+:wq [++opt] {file}
+			Write to {file} and close the window.  If this was the
 			last |edit-window| Vim quits.  Quitting fails when the
 			last file in the argument list has not been edited.
 
-:wq! [++opt] {file}	Write to {file} and close the current window.  Quit
+:wq! [++opt] {file}
+			Write to {file} and close the current window.  Quit
 			Vim if this was the last |edit-window|.
 
 :[range]wq[!] [++opt] [file]
 			Same as above, but only write the lines in [range].
 
 :[range]x[it][!] [++opt] [file]				*:x* *:xit*
-			Like ":wq", but write only when changes have been
+			Like `:wq`, but write only when changes have been
 			made.
 			When 'hidden' is set and there are more windows, the
 			current buffer becomes hidden, after writing the file.
@@ -1211,24 +1237,24 @@ Writing and quitting					*write-quit*
 
 ZZ							*ZZ*
 			Write current file, if modified, and close the current
-			window (same as ":x").
+			window (same as `:x`).
 			If there are several windows for the current file,
 			only the current window is closed.
 
 ZQ							*ZQ*
-			Quit without checking for changes (same as ":q!").
+			Quit without checking for changes (same as `:q!`).
 
 [count]ZR						*ZR*
 			Performs |:restart|. If a [count] of [1-8] is given,
-			the session is not restored (":restart! +qall"). If a
+			the session is not restored (`:restart! +qall`). If a
 			[count] of 9 is given, restarts without restoring the
-			session or checking for changes (":restart! +qall!").
+			session or checking for changes (`:restart! +qall!`).
 
 MULTIPLE WINDOWS AND BUFFERS				*window-exit*
 
 :qa[ll]							*:qa* *:qall*
 		Exit Vim, unless there are some buffers which have been
-		changed.  (Use ":bmod" to go to the next modified buffer).
+		changed.  (Use `:bmod` to go to the next modified buffer).
 		When 'autowriteall' is set all changed buffers will be
 		written, like |:wqall|.
 
@@ -1236,12 +1262,13 @@ MULTIPLE WINDOWS AND BUFFERS				*window-exit*
 		Exit Vim.  Bring up a prompt when some buffers have been
 		changed.  See |:confirm|.
 
-:qa[ll]!	Exit Vim.  Any changes to buffers are lost.
+:qa[ll]!
+		Exit Vim.  Any changes to buffers are lost.
 		Also see |:cquit|, it does the same but exits with a non-zero
 		value.
 
 :quita[ll][!]						*:quita* *:quitall*
-		Same as ":qall".
+		Same as `:qall`.
 
 :wqa[ll] [++opt]					*:wqa* *:wqall*
 :xa[ll]							*:xa* *:xall*
@@ -1256,7 +1283,8 @@ MULTIPLE WINDOWS AND BUFFERS				*window-exit*
 		another reason.  See |:confirm|.
 
 :wqa[ll]! [++opt]
-:xa[ll]!	Write all changed buffers, even the ones that are readonly,
+:xa[ll]!
+		Write all changed buffers, even the ones that are readonly,
 		and exit Vim.  If there are buffers without a file name or
 		which cannot be written for another reason, Vim will not quit.
 
@@ -1271,17 +1299,17 @@ Dialogs							*edit-dialogs*
 			commands that can fail because of unsaved changes,
 			such as |:only|, |:buffer|, |:bdelete|, etc.
 
-Examples: >
+Examples: >vim
   :confirm w foo
-<	Will ask for confirmation when "foo" already exists. >
+<	Will ask for confirmation when "foo" already exists. >vim
   :confirm q
-<	Will ask for confirmation when there are changes. >
+<	Will ask for confirmation when there are changes. >vim
   :confirm qa
 <	If any modified, unsaved buffers exist, you will be prompted to save
 	or abandon each one.  There are also choices to "save all" or "abandon
 	all".
 
-If you want to always use ":confirm", set the 'confirm' option.
+If you want to always use `:confirm`, set the 'confirm' option.
 
 :bro[wse] {command} [file]				*:browse* *:bro*
 			Without [file]: opens the |current-directory| (with
@@ -1293,13 +1321,13 @@ If you want to always use ":confirm", set the 'confirm' option.
 			With a [file] argument, or if {command} does not
 			support browsing: executes {command}.
 
-Examples: >
+Examples: >vim
 	:browse edit
-<		Open the current directory. >
+<		Open the current directory. >vim
 	:browse vsplit
 <		Open the current directory in a vertical split.
 
-			See |:oldfiles| for ":browse oldfiles".
+			See |:oldfiles| for `:browse oldfiles`.
 
 							*browsefilter*
 For MS-Windows you can modify the filters that are used in the browse
@@ -1341,7 +1369,7 @@ use has("browsefilter"): >
 The current directory					*current-directory*
 
 The "effective working directory" affects anything that operates on relative
-paths, e.g. ":edit ./foo.txt" or shell commands like ":!ls" or ":te ls". There
+paths, e.g. `:edit ./foo.txt` or shell commands like `:!ls` or `:te ls`. There
 are four current-directory "scopes": global, tab, window and buffer. You can
 use |:cd|, |:tcd|, |:lcd| and |:bcd| to change to a directory at a given scope.
 
@@ -1360,19 +1388,20 @@ is never cleared, except by |:bcd| or |:bcd!|.
 :chd[ir]					*:chd* *:chdir* *E747* *E472*
 :cd							*:cd*
 			Change the current directory to the home directory,
-			unsetting the same directories as ":cd {path}".
+			unsetting the same directories as `:cd {path}`.
 
 			If 'cdhome' is disabled this only prints the name.
 			Use |:pwd| to print it regardless of 'cdhome'.
 
-:cd {path}		Change the current directory to {path}, resolved
+:cd {path}
+			Change the current directory to {path}, resolved
 			against 'cdpath' (if {path} is relative). On
 			MS-Windows this also changes the active drive.
 
 			Clears the window-local and tab-local directories (on
 			the current window/tab), but not the buffer-local one.
 
-			To change to the directory of the current file: >
+			To change to the directory of the current file: >vim
 				:cd %:h
 <
 			Does not change the meaning of an already opened file,
@@ -1381,7 +1410,7 @@ is never cleared, except by |:bcd| or |:bcd!|.
 
 :cd -							*:cd-* *E186*
 			Change to previous current-directory (before the last
-			":cd {path}" command).
+			`:cd {path}` command).
 
 :tch[dir]						*:tch* *:tchdir*
 :tc[d] [path]						*:tc* *:tcd*
@@ -1398,7 +1427,7 @@ is never cleared, except by |:bcd| or |:bcd!|.
 
 :tc[d] -						*:tcd-*
 			Change to previous tab-local directory (before the
-			last ":tcd {path}" command).
+			last `:tcd {path}` command).
 
 :lch[dir]						*:lch* *:lchdir*
 :lc[d] [path]						*:lc* *:lcd*
@@ -1416,7 +1445,7 @@ is never cleared, except by |:bcd| or |:bcd!|.
 
 :lc[d] -						*:lcd-*
 			Change to previous window-local directory (before the
-			last ":lcd {path}" command).
+			last `:lcd {path}` command).
 
 :bch[dir]						*:bch* *:bchdir*
 :bc[d] [path]						*:bc* *:bcd*
@@ -1433,18 +1462,20 @@ is never cleared, except by |:bcd| or |:bcd!|.
 
 :bc[d] -						*:bcd-*
 			Change to previous buffer-local directory (before the
-			last ":bcd {path}" command).
+			last `:bcd {path}` command).
 
-						*:lcd!* *:tcd!* *:bcd!*
-:lc[d]!			Unset the window-local current-directory.
-:tc[d]!			Unset the tab-local current-directory.
-:bc[d]!			Unset the buffer-local current-directory.
+:lc[d]!							*:lcd!*
+			Unset the window-local current-directory.
+:tc[d]!							*:tcd!*
+			Unset the tab-local current-directory.
+:bc[d]!							*:bcd!*
+			Unset the buffer-local current-directory.
 
 			Each unsets only its own scope, so the next-higher
 			scope takes effect. No-op if the scope has no local
 			directory.
 
-			The global directory always exists, so ":cd!" is the
+			The global directory always exists, so `:cd!` is the
 			same as |:cd|.
 
 :pw[d]							*:pw* *:pwd* *E187*
@@ -1525,8 +1556,8 @@ Encryption						*encryption*
 					                *:X* *E817* *E818* *E819* *E820*
 
 Support for editing encrypted files has been removed.
-	https://github.com/neovim/neovim/issues/694
-	https://github.com/neovim/neovim/issues/701
+- https://github.com/neovim/neovim/issues/694
+- https://github.com/neovim/neovim/issues/701
 
 ==============================================================================
 Timestamps					*timestamp* *timestamps*
@@ -1576,7 +1607,7 @@ If you don't get warned often enough you can use the following command.
 			Check if any buffers were changed outside of Vim.
 			This checks and warns you if you would end up with two
 			versions of a file.
-			If this is called from an autocommand, a ":global"
+			If this is called from an autocommand, a `:global`
 			command or is not typed the actual check is postponed
 			until a moment the side effects (reloading the file)
 			would be harmless.
@@ -1620,7 +1651,7 @@ If it has changed, Vim will ask if you really want to overwrite the file:
 	Do you really want to write to it (y/n)?
 
 If you hit 'y' Vim will continue writing the file.  If you hit 'n' the write
-is aborted.  If you used ":wq" or "ZZ" Vim will not exit, you will get another
+is aborted.  If you used `:wq` or "ZZ" Vim will not exit, you will get another
 chance to write the file.
 
 The message would normally mean that somebody has written to the file after
@@ -1707,7 +1738,7 @@ There are three different types of searching:
    directory or in the directory of the current file (if the relative path
    starts with './' and 'd' is not included in 'cpoptions').
 
-   If Vim's current path is /u/user_x/work/release and you do >
+   If Vim's current path is /u/user_x/work/release and you do >vim
 	:set path=include;/u/user_x
 <   and then search for a file with |gf| the file is searched in: >
 	/u/user_x/work/release/include
@@ -1731,14 +1762,14 @@ There are three different types of searching:
    '/u/user_x/work/release/**'.  So '/u/user_x/work/release/**' is searched
    three times and '/u/user_x/work/**' is searched twice.
 
-   In the above example you might want to set path to: >
+   In the above example you might want to set path to: >vim
 	:set path=**,/u/user_x/**
 <   This searches: >
 	/u/user_x/work/release/**
 	/u/user_x/**
 <   This searches the same directories, but in a different order.
 
-   Note that completion for ":find", ":sfind", and ":tabfind" commands do not
+   Note that completion for `:find`, `:sfind`, and `:tabfind` commands do not
    currently work with 'path' items that contain a URL or use the upward
    search (;) notation.
 
@@ -1786,11 +1817,11 @@ location is on your system.
 			Without a provided `[logname]`, opens the log
 			directory.
 
-Examples: >
+Examples: >vim
 	:log nvim
-<		Open the general |log| file for Nvim. >
+<		Open the general |log| file for Nvim. >vim
 	:log lsp
-<		Open the |lsp-log| file. >
+<		Open the |lsp-log| file. >vim
 	:log nvim-pack
 <		Open the |vim.pack| log file.
 

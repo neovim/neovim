@@ -16,12 +16,14 @@ See |provider-perl| for more information.
 :[range]perl {stmt}					*:perl*
 			Execute perl statement {stmt}.  The current package is
 			"main".  A simple check if the `:perl` command is
-			working: >
+			working: >vim
 				:perl print "Hello"
 
-:[range]perl << [trim] [{endmarker}]
-{script}
-{endmarker}
+>
+	:[range]perl << [trim] [{endmarker}]
+	{script}
+	{endmarker}
+<
 			Execute perl script {script}.
 			The {endmarker} after {script} must NOT be preceded by
 			any white space.
@@ -42,7 +44,7 @@ Example: >
 	EOF
 	endfunction
 
-To see what version of perl you have: >
+To see what version of perl you have: >vim
 
 	:perl print $^V
 <
@@ -57,7 +59,7 @@ To see what version of perl you have: >
 			The default for [range] is the whole file: "1,$".
 
 Examples:
->
+>vim
 	:perldo $_ = reverse($_);
 	:perldo $_ = "".$linenr." => $line";
 
@@ -90,12 +92,12 @@ In the case of :perlfile, the code to execute is the contents of the given file.
 
 perl commands cannot be used in the |sandbox|.
 
-To pass arguments you need to set @ARGV explicitly.  Example: >
+To pass arguments you need to set @ARGV explicitly.  Example: >vim
 
 	:perl @ARGV = ("foo", "bar");
 	:perlfile myscript.pl
 
-Here are some examples					*perl-examples*  >
+Here are some examples *perl-examples* >vim
 
 	:perl print "Hello"
 	:perl $current->line (uc ($current->line))
@@ -149,7 +151,7 @@ VIM::Msg({msg})						*perl-Msg*
 
 VIM::SetOption({arg})					*perl-SetOption*
 			Sets a vim option.  {arg} can be any argument that the
-			":set" command accepts.  Note that this means that no
+			`:set` command accepts.  Note that this means that no
 			spaces are allowed in the argument!  See |:set|.
 
 VIM::Buffers([{bn}...])					*perl-Buffers*

@@ -3,9 +3,9 @@
 ==============================================================================
 PowerShell filetype plugin
 
-Author:  Peter Provost <https://www.github.com/PProvost>
-License: Apache 2.0
-URL:     https://github.com/PProvost/vim-ps1
+- Author: Peter Provost <https://www.github.com/PProvost>
+- License: Apache 2.0
+- URL: https://github.com/PProvost/vim-ps1
 
 INTRODUCTION                                                    *ps1-syntax*
 
@@ -26,11 +26,11 @@ The ps1 syntax file provides syntax folding (see |:syn-fold|) for script blocks
 and digital signatures in scripts.
 
 When 'foldmethod' is set to "syntax" then function script blocks will be
-folded unless you use the following in your .vimrc or before opening a script: >
+folded unless you use the following in your .vimrc or before opening a script: >vim
 
     :let g:ps1_nofold_blocks = 1
 <
-Digital signatures in scripts will also be folded unless you use: >
+Digital signatures in scripts will also be folded unless you use: >vim
 
     :let g:ps1_nofold_sig = 1
 <
@@ -44,11 +44,11 @@ The powershell `:compiler` script configures |:make| to execute the script in
 PowerShell.
 
 It tries to pick a smart default PowerShell command: `pwsh` if available and
-`powershell` otherwise, but you can customize the command: >
+`powershell` otherwise, but you can customize the command: >vim
 
     :let g:ps1_makeprg_cmd = '/path/to/pwsh'
 <
-To configure whether to show the exception type information: >
+To configure whether to show the exception type information: >vim
 
     :let g:ps1_efm_show_error_categories = 1
 <

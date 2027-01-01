@@ -16,15 +16,18 @@ means.  It is not complete though.
 ==============================================================================
 Messages history			*:messages* *:mes* *message-history*
 
-The ":messages" command can be used to view previously given messages.  This
+The `:messages` command can be used to view previously given messages.  This
 is especially useful when messages have been overwritten or truncated.  This
 depends on the 'shortmess' option.
 
-	:mes[sages]		Show all messages.
+	:mes[sages]
+				Show all messages.
 
-	:{count}mes[sages]	Show the {count} most recent messages.
+	:{count}mes[sages]
+				Show the {count} most recent messages.
 
-	:mes[sages] clear	Clear all messages.
+	:mes[sages] clear
+				Clear all messages.
 
 	:{count}mes[sages] clear
 				Clear messages, keeping only the {count} most
@@ -46,11 +49,11 @@ or (translated): >
 
 	E72: Errore durante chiusura swap file
 
-Use: >
+Use: >vim
 
 	:help E72
 
-If you are lazy, it also works without the shift key: >
+If you are lazy, it also works without the shift key: >vim
 
 	:help e72
 
@@ -58,9 +61,9 @@ If you are lazy, it also works without the shift key: >
 Error messages					*error-messages* *errors*
 
 When an error message is displayed, but it is removed before you could read
-it, you can see it again with: >
+it, you can see it again with: >vim
   :echo v:errmsg
-Or view a list of recent messages with: >
+Or view a list of recent messages with: >vim
   :messages
 See `:messages` above.
 
@@ -213,7 +216,7 @@ to display in the window.
 							*E40*  >
   Can't open errorfile <filename>
 
-When using the ":make" or ":grep" commands: The file used to save the error
+When using the `:make` or `:grep` commands: The file used to save the error
 messages or grep output cannot be opened.  This can have several causes:
 - 'shellredir' has a wrong value.
 - The shell changes directory, causing the error file to be written in another
@@ -306,20 +309,20 @@ incomplete.
 
 You are protected from accidentally overwriting a file.  When you want to
 write anyway, use the same command, but add a "!" just after the command.
-Example: >
+Example: >vim
 	:w /tmp/test
-changes to: >
+changes to: >vim
 	:w! /tmp/test
 <
 							*E768*  >
   Swap file exists: {filename} (:silent! overrides)
 
 You are protected from overwriting a file that is being edited by Vim.  This
-happens when you use ":w! filename" and a swapfile is found.
+happens when you use `:w! filename` and a swapfile is found.
 - If the swapfile was left over from an old crashed edit session you may want
   to delete the swapfile.  Edit {filename} to find out information about the
   swapfile.
-- If you want to write anyway prepend ":silent!" to the command.  For example: >
+- If you want to write anyway prepend `:silent!` to the command.  For example: >vim
 	:silent! w! /tmp/test
 < The special command is needed, since you already added the ! for overwriting
   an existing file.
@@ -335,7 +338,7 @@ buffer.  This would result in two versions of the same file.
 
 The 'write' option is off.  This makes all commands that try to write a file
 generate this message.  This could be caused by a |-m| commandline argument.
-You can switch the 'write' option on with ":set write".
+You can switch the 'write' option on with `:set write`.
 
 							*E25*  >
   Nvim does not have a built-in GUI
@@ -392,14 +395,14 @@ The alternate file is not defined yet.  See |alternate-file|.
 							*E32*  >
   No file name
 
-The current buffer has no name.  To write it, use ":w fname".  Or give the
-buffer a name with ":file fname".
+The current buffer has no name.  To write it, use `:w fname`.  Or give the
+buffer a name with `:file fname`.
 
 							*E141*  >
   No file name for buffer {number}
 
 One of the buffers that was changed does not have a file name.  Therefore it
-cannot be written.  You need to give the buffer a file name: >
+cannot be written.  You need to give the buffer a file name: >vim
 	:buffer {number}
 	:file {filename}
 <
@@ -407,8 +410,8 @@ cannot be written.  You need to give the buffer a file name: >
   No previous substitute regular expression
 
 When using the '~' character in a pattern, it is replaced with the previously
-used pattern in a ":substitute" command.  This fails when no such command has
-been used yet.  See |/~|.  This also happens when using ":s/pat/%/", where the
+used pattern in a `:substitute` command.  This fails when no such command has
+been used yet.  See |/~|.  This also happens when using `:s/pat/%/`, where the
 "%" stands for the previous substitute string.
 
 							*E35*  >
@@ -420,18 +423,18 @@ that is not possible if there was no previous search.
 							*E24*  >
   No such abbreviation
 
-You have used an ":unabbreviate" command with an argument which is not an
+You have used an `:unabbreviate` command with an argument which is not an
 existing abbreviation.  All variations of this command give the same message:
-":cunabbrev", ":iunabbrev", etc.  Check for trailing white space.
+`:cunabbrev`, `:iunabbrev`, etc.  Check for trailing white space.
 
 							*E31*  >
   No such mapping
 
-You have used an ":unmap" command with an argument which is not an existing
-mapping.  All variations of this command give the same message: ":cunmap",
-":unmap!", etc.  A few hints:
+You have used an `:unmap` command with an argument which is not an existing
+mapping.  All variations of this command give the same message: `:cunmap`,
+`:unmap!`, etc.  A few hints:
 - Check for trailing white space.
-- If the mapping is buffer-local you need to use ":unmap <buffer>".
+- If the mapping is buffer-local you need to use `:unmap <buffer>`.
   |:map-<buffer>|
 
 							*E37* *E89*  >
@@ -439,11 +442,11 @@ mapping.  All variations of this command give the same message: ":cunmap",
   No write since last change for buffer {N} (add ! to override)
 
 You are trying to |abandon| a file that has changes.  Vim protects you from
-losing your work.  You can either write the changed file with ":w", or, if you
+losing your work.  You can either write the changed file with `:w`, or, if you
 are sure, |abandon| it anyway, and lose all the changes.  This can be done by
-adding a '!' character just after the command you used.  Example: >
+adding a '!' character just after the command you used.  Example: >vim
 	:e other_file
-changes to: >
+changes to: >vim
 	:e! other_file
 <
 							*E162*  >
@@ -451,7 +454,7 @@ changes to: >
 
 This appears when you try to exit Vim while some buffers are changed.  You
 will either have to write the changed buffer (with |:w|), or use a command to
-abandon the buffer forcefully, e.g., with ":qa!".  Careful, make sure you
+abandon the buffer forcefully, e.g., with `:qa!`.  Careful, make sure you
 don't throw away changes you really want to keep.  You might have forgotten
 about a buffer, especially when 'hidden' is set.
 
@@ -499,9 +502,9 @@ Try simplifying the pattern.
 
 You are trying to write a file that was marked as read-only.  To write the
 file anyway, either reset the 'readonly' option, or add a '!' character just
-after the command you used.  Example: >
+after the command you used.  Example: >vim
 	:w
-changes to: >
+changes to: >vim
 	:w!
 <
 							*E294* *E295* *E301*  >
@@ -517,9 +520,9 @@ differences.
 							*E192*  >
   Recursive use of :normal too deep
 
-You are using a ":normal" command, whose argument again uses a ":normal"
+You are using a `:normal` command, whose argument again uses a `:normal`
 command in a recursive way.  This is restricted to 'maxmapdepth' levels.  This
-example illustrates how to get this message: >
+example illustrates how to get this message: >vim
 	:map gq :normal gq<CR>
 If you type "gq", it will execute this mapping, which will call "gq" again.
 
@@ -556,7 +559,7 @@ properly sorted.
 
 Vim can only handle about 223 different kinds of highlighting.  If you run
 into this limit, you have used too many |:highlight| commands with different
-arguments.  A ":highlight link" is not counted.
+arguments.  A `:highlight link` is not counted.
 
 							*E77*  >
   Too many file names (glob not allowed)
@@ -579,8 +582,8 @@ to avoid this error.  This error is not given when 'directory' is empty.  See
 
 When using a range to write part of a buffer, it is unusual to overwrite the
 original file.  It is probably a mistake (e.g., when Visual mode was active
-when using ":w"), therefore Vim requires using a !  after the command, e.g.:
-":3,10w!".
+when using `:w`), therefore Vim requires using a !  after the command, e.g.:
+`:3,10w!`.
 >
 
   Warning: Cannot convert string "<Key>Escape,_Key_Cancel" to type
@@ -619,19 +622,15 @@ Also see the |FileChangedShell| autocommand.
 
 You will be given a dialog with the following options:
 
-"OK":		Dismiss the warning and continue editing.  No changes are
-		loaded, the buffer remains as it is.
-
-"Load File":	Reload the file from disk, replacing the current buffer
-		contents.  Any changes you made in Vim that haven't been saved
-		will be lost.
-
-"Load File and Options":
-		Reload the file from disk and, in addition, apply relevant
-		file settings, such as indentation, syntax highlighting, text
-		width, and other filetype-specific options.  This ensures the
-		buffer matches the file's intended configuration according to
-		your current settings and autocommands.
+- "OK": Dismiss the warning and continue editing.  No changes are loaded, the
+  buffer remains as it is.
+- "Load File": Reload the file from disk, replacing the current buffer
+  contents.  Any changes you made in Vim that haven't been saved will be lost.
+- "Load File and Options": Reload the file from disk and, in addition, apply
+  relevant file settings, such as indentation, syntax highlighting, text
+  width, and other filetype-specific options.  This ensures the buffer matches
+  the file's intended configuration according to your current settings and
+  autocommands.
 
 There is one situation where you get this message even though there is nothing
 wrong: If you save a file in Windows on the day the daylight saving time
@@ -751,7 +750,7 @@ given to |system()|, or explicitly add escaping with ^.  Also see
 
 There are two user-defined commands with a common name prefix, and you used
 Command-line completion to execute one of them. |user-cmd-ambiguous|
-Example: >
+Example: >vim
 	:command MyCommand1 echo "one"
 	:command MyCommand2 echo "two"
 	:MyCommand
@@ -886,16 +885,15 @@ any other typed key to dismiss it.
      u						up a page (half a screen)
      b or <PageUp> or CTRL-B			back a screen
      g						back to the start
-
      q, <Esc> or CTRL-C				stop the listing
      :						stop the listing and enter a
 						command-line
-    <C-Y>					yank (copy) a modeless
+     <C-Y>					yank (copy) a modeless
 						selection to the clipboard
 						("* and "+ registers)
-    {menu-entry}				what the menu is defined to
+     {menu-entry}				what the menu is defined to
 						in Cmdline-mode.
-    <LeftMouse>					next page*
+     <LeftMouse>				next page*
 
 
 ==============================================================================

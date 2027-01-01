@@ -25,7 +25,7 @@ If you have "Conditional" or "Repeat" groups coloured differently, then "end
 if" and "end loop" will be coloured as part of those respective groups.
 
 You can set these to different colours using vim's "highlight" command (e.g.,
-to change how loops are displayed, enter the command ":hi Repeat" followed by
+to change how loops are displayed, enter the command `:hi Repeat` followed by
 the colour specification; on simple terminals the colour specification
 ctermfg=White often shows well).
 
@@ -35,7 +35,7 @@ for a complete list.
 To enable them, assign a value to the option.  For example, to turn one on: >
 	let g:ada_standard_types = 1
 <
-To disable them use ":unlet".  Example: >
+To disable them use `:unlet`.  Example: >
 	unlet g:ada_standard_types
 <
 You can just use ":" and type these into the command line to set these
@@ -87,8 +87,8 @@ each entry - not enough for some of the more advanced Vim code browser
 plug-ins.
 
 NOTE: "gnat xref -v" is very tricky to use as it has almost no diagnostic
-       output - If nothing is printed then usually the parameters are wrong.
-       Here some important tips:
+output - If nothing is printed then usually the parameters are wrong.
+Here some important tips:
 
 1.  You need to compile your code first and use the "-aO" option to point to
     your .ali files.
@@ -173,22 +173,22 @@ g:gnat.Set_Project_File([{file}])		*g:gnat.Set_Project_File()*
 		project file. If called with an empty string then the project
 		and associated session are closed.
 
-g:gnat.Project_File	string				*g:gnat.Project_File*
+g:gnat.Project_File: string				*g:gnat.Project_File*
 		Current project file.
 
-g:gnat.Make_Command	string				*g:gnat.Make_Command*
+g:gnat.Make_Command: string				*g:gnat.Make_Command*
 		External command used for |g:gnat.Make()| ('makeprg').
 
-g:gnat.Pretty_Program	string			*g:gnat.Pretty_Program*
+g:gnat.Pretty_Program: string				*g:gnat.Pretty_Program*
 		External command used for |g:gnat.Pretty()|
 
-g:gnat.Find_Program	string				*g:gnat.Find_Program*
+g:gnat.Find_Program: string				*g:gnat.Find_Program*
 		External command used for |g:gnat.Find()|
 
-g:gnat.Tags_Command	string				*g:gnat.Tags_Command*
+g:gnat.Tags_Command: string				*g:gnat.Tags_Command*
 		External command used for |g:gnat.Tags()|
 
-g:gnat.Error_Format	string				*g:gnat.Error_Format*
+g:gnat.Error_Format: string				*g:gnat.Error_Format*
 		Error format ('errorformat')
 
 ------------------------------------------------------------------------------
@@ -208,17 +208,17 @@ as separators.
 							      *decada_members*
 DEC ADA OBJECT ~
 
-g:decada.Make()		function			*g:decada.Make()*
+g:decada.Make(): function				*g:decada.Make()*
 		Calls |g:decada.Make_Command| and displays the result inside a
 		|quickfix| window.
 
-g:decada.Unit_Name()	function			*g:decada.Unit_Name()*
+g:decada.Unit_Name(): function				*g:decada.Unit_Name()*
 		Get the Unit name for the current file.
 
-g:decada.Make_Command	string				*g:decada.Make_Command*
+g:decada.Make_Command: string				*g:decada.Make_Command*
 		External command used for |g:decada.Make()| ('makeprg').
 
-g:decada.Error_Format	string				*g:decada.Error_Format*
+g:decada.Error_Format: string				*g:decada.Error_Format*
 		Error format ('errorformat').
 
 ==============================================================================
@@ -229,43 +229,42 @@ g:decada.Error_Format	string				*g:decada.Error_Format*
 5.1 Options
 							      *ft-ada-options*
 
-g:ada_standard_types	bool (true when exists)		*g:ada_standard_types*
+g:ada_standard_types: bool (true when exists)		*g:ada_standard_types*
 		Highlight types in package Standard (e.g., "Float").
 
 			*g:ada_no_tab_space_error* *g:ada_all_tab_usage*
-g:ada_space_errors	 bool (true when exists)  *g:ada_space_errors* *g:ada_no_trail_space_error*
+						*g:ada_no_trail_space_error*
+g:ada_space_errors: bool (true when exists)		*g:ada_space_errors*
 		Highlight extraneous errors in spaces ...
-		g:ada_no_trail_space_error
-		    - but ignore trailing spaces at the end of a line
-		g:ada_no_tab_space_error
-		    - but ignore tabs after spaces
-		g:ada_all_tab_usage
-		    - highlight all tab use
+		- `g:ada_no_trail_space_error`: but ignore trailing spaces at
+		  the end of a line
+		- `g:ada_no_tab_space_error`: but ignore tabs after spaces
+		- `g:ada_all_tab_usage`: highlight all tab use
 
-g:ada_line_errors	  bool (true when exists)	*g:ada_line_errors*
+g:ada_line_errors: bool (true when exists)		*g:ada_line_errors*
 		Highlight lines which are too long. Note: This highlighting
 		option is quite CPU intensive.
 
-g:ada_rainbow_color	  bool (true when exists)	*g:ada_rainbow_color*
+g:ada_rainbow_color: bool (true when exists)		*g:ada_rainbow_color*
 		Use rainbow colours for '(' and ')'. You need the
 		rainbow_parenthesis for this to work.
 
-g:ada_folding		  set ("sigpft")		*g:ada_folding*
+g:ada_folding: set ("sigpft")					*g:ada_folding*
 		Use folding for Ada sources.
-		    's':    activate syntax folding on load
-			'p':    fold packages
-			'f':    fold functions and procedures
-			't':    fold types
-			'c':    fold conditionals
-		    'g':    activate gnat pretty print folding on load
-			'i':    lone "is" folded with line above
-			'b':	lone "begin" folded with line above
-			'p':	lone "private" folded with line above
-			'x':	lone "exception" folded with line above
-		    'i':    activate indent folding on load
+		- 's': activate syntax folding on load
+		  - 'p': fold packages
+		  - 'f': fold functions and procedures
+		  - 't': fold types
+		  - 'c': fold conditionals
+		- 'g': activate gnat pretty print folding on load
+		  - 'i': lone "is" folded with line above
+		  - 'b': lone "begin" folded with line above
+		  - 'p': lone "private" folded with line above
+		  - 'x': lone "exception" folded with line above
+		- 'i': activate indent folding on load
 
 		Note: Syntax folding is in an early (unusable) stage and
-		      indent or gnat pretty folding is suggested.
+		indent or gnat pretty folding is suggested.
 
 		For gnat pretty folding to work the following settings are
 		suggested: -cl3 -M79 -c2 -c3 -c4 -A1 -A2 -A3 -A4 -A5
@@ -273,16 +272,16 @@ g:ada_folding		  set ("sigpft")		*g:ada_folding*
 		For indent folding to work the following settings are
 		suggested: shiftwidth=3 softtabstop=3
 
-g:ada_abbrev		  bool (true when exists)	*g:ada_abbrev*
+g:ada_abbrev: bool (true when exists)				*g:ada_abbrev*
 		Add some abbreviations. This feature is more or less superseded
 		by the various completion methods.
 
-g:ada_withuse_ordinary	  bool (true when exists)  *g:ada_withuse_ordinary*
+g:ada_withuse_ordinary: bool (true when exists)	*g:ada_withuse_ordinary*
 		Show "with" and "use" as ordinary keywords (when used to
 		reference other compilation units they're normally highlighted
 		specially).
 
-g:ada_begin_preproc	  bool (true when exists)	*g:ada_begin_preproc*
+g:ada_begin_preproc: bool (true when exists)		*g:ada_begin_preproc*
 		Show all begin-like keywords using the colouring of C
 		preprocessor commands.
 
@@ -291,10 +290,11 @@ g:ada_omni_with_keywords			*g:ada_omni_with_keywords*
 		(|compl-omni|). Note: You can always complete then with user
 		completion (|i_CTRL-X_CTRL-U|).
 
-g:ada_extended_tagging	  enum ("jump", "list")	*g:ada_extended_tagging*
+g:ada_extended_tagging: enum ("jump", "list")	*g:ada_extended_tagging*
 		use extended tagging, two options are available
-		    "jump": use tjump to jump.
-		    "list": add tags quick fix list.
+		- "jump": use tjump to jump.
+		- "list": add tags quick fix list.
+
 		Normal tagging does not support function or operator
 		overloading as these features are not available in C and
 		tagging was originally developed for C.
@@ -305,13 +305,13 @@ g:ada_extended_completion			*g:ada_extended_completion*
 		identifier so that 'Object.Method' or 'Package.Procedure' are
 		completed together.
 
-g:ada_gnat_extensions	  bool (true when exists)  *g:ada_gnat_extensions*
+g:ada_gnat_extensions: bool (true when exists)		*g:ada_gnat_extensions*
 		 Support GNAT extensions.
 
-g:ada_with_gnat_project_files	 bool (true when exists)  *g:ada_with_gnat_project_files*
+g:ada_with_gnat_project_files: bool (true when exists)  *g:ada_with_gnat_project_files*
 		 Add gnat project file keywords and Attributes.
 
-g:ada_default_compiler	  string		*g:ada_default_compiler*
+g:ada_default_compiler: string			*g:ada_default_compiler*
 		set default compiler. Currently supported are "gnat" and
 		"decada".
 
@@ -355,14 +355,14 @@ makes no difference.
 5.3 Variables
 							    *ft-ada-variables*
 
-g:gnat			    object			*g:gnat*
+g:gnat: object							*g:gnat*
 		Control object which manages GNAT compiles.  The object
 		is created when the first Ada source code is loaded provided
 		that |g:ada_default_compiler| is set to "gnat". See
 		|gnat_members| for details.
 
-g:decada		      object			*g:decada*
-		Control object which manages Dec Ada compiles.	The object
+g:decada: object						*g:decada*
+		Control object which manages Dec Ada compiles.  The object
 		is created when the first Ada source code is loaded provided
 		that |g:ada_default_compiler| is set to "decada". See
 		|decada_members| for details.
@@ -373,20 +373,20 @@ g:decada		      object			*g:decada*
 
 All constants are locked. See |:lockvar| for details.
 
-g:ada#WordRegex		string				*g:ada#WordRegex*
+g:ada#WordRegex: string					*g:ada#WordRegex*
 		Regular expression to search for Ada words.
 
-g:ada#DotWordRegex	string				*g:ada#DotWordRegex*
+g:ada#DotWordRegex: string				*g:ada#DotWordRegex*
 		Regular expression to search for Ada words separated by dots.
 
-g:ada#Comment		string				*g:ada#Comment*
+g:ada#Comment: string						*g:ada#Comment*
 		Regular expression to search for Ada comments.
 
-g:ada#Keywords		list of dictionaries		*g:ada#Keywords*
+g:ada#Keywords: list of dictionaries			*g:ada#Keywords*
 		List of keywords, attributes etc. pp. in the format used by
 		omni completion. See |complete-items| for details.
 
-g:ada#Ctags_Kinds	dictionary of lists		*g:ada#Ctags_Kinds*
+g:ada#Ctags_Kinds: dictionary of lists			*g:ada#Ctags_Kinds*
 		Dictionary of the various kinds of items which the Ada support
 		for Ctags generates.
 
@@ -430,27 +430,22 @@ gnat#New ()						*gnat#New()*
 You can optionally install the following extra plug-ins. They work well with
 Ada and enhance the ability of the Ada mode:
 
-backup.vim
-	https://www.vim.org/scripts/script.php?script_id=1537
-	Keeps as many backups as you like so you don't have to.
+- `backup.vim`: https://www.vim.org/scripts/script.php?script_id=1537
+  Keeps as many backups as you like so you don't have to.
 
-rainbow_parenthesis.vim
-	https://www.vim.org/scripts/script.php?script_id=1561
-	Very helpful since Ada uses only '(' and ')'.
+- `rainbow_parenthesis.vim`: https://www.vim.org/scripts/script.php?script_id=1561
+  Very helpful since Ada uses only '(' and ')'.
 
-nerd_comments.vim
-	https://www.vim.org/scripts/script.php?script_id=1218
-	Excellent commenting and uncommenting support for almost any
-	programming language.
+- `nerd_comments.vim`: https://www.vim.org/scripts/script.php?script_id=1218
+  Excellent commenting and uncommenting support for almost any
+  programming language.
 
-matchit.vim
-	https://www.vim.org/scripts/script.php?script_id=39
-	'%' jumping for any language. The normal '%' jump only works for '{}'
-	style languages. The Ada mode will set the needed search patterns.
+- `matchit.vim`: https://www.vim.org/scripts/script.php?script_id=39
+  '%' jumping for any language. The normal '%' jump only works for '{}'
+  style languages. The Ada mode will set the needed search patterns.
 
-taglist.vim
-	https://www.vim.org/scripts/script.php?script_id=273
-	Source code explorer sidebar. There is a patch for Ada available.
+- `taglist.vim`: https://www.vim.org/scripts/script.php?script_id=273
+  Source code explorer sidebar. There is a patch for Ada available.
 
 The GNU Ada Project distribution (https://sourceforge.net/projects/gnuada/) of Vim
 contains all of the above.

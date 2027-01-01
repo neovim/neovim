@@ -20,9 +20,9 @@ The basics are explained in chapter 7 and 8 of the user manual |usr_07.txt|
 1. Introduction					*windows-intro* *window*
 
 Summary:
-   A buffer is the in-memory text of a file.
-   A window is a viewport on a buffer.
-   A tabpage is a collection of windows.
+- A buffer is the in-memory text of a file.
+- A window is a viewport on a buffer.
+- A tabpage is a collection of windows.
 
 A window is a viewport onto a buffer.  You can use multiple windows on one
 buffer, or several windows on different buffers.
@@ -32,16 +32,18 @@ unchanged until you write the buffer to the file.
 
 A buffer can be in one of three states:
 
-							*active-buffer*
-active:   The buffer is displayed in a window.  If there is a file for this
+active:							*active-buffer*
+	  The buffer is displayed in a window.  If there is a file for this
 	  buffer, it has been read into the buffer.  The buffer may have been
 	  modified since then and thus be different from the file.
-							*hidden-buffer*
-hidden:   The buffer is not displayed.  If there is a file for this buffer, it
+
+hidden:							*hidden-buffer*
+	  The buffer is not displayed.  If there is a file for this buffer, it
 	  has been read into the buffer.  Otherwise it's the same as an active
 	  buffer, you just can't see it.
-							*inactive-buffer*
-inactive: The buffer is not displayed and does not contain anything.  Options
+
+inactive:						*inactive-buffer*
+	  The buffer is not displayed and does not contain anything.  Options
 	  for the buffer are remembered if the file was once loaded.  It can
 	  contain marks from the |shada| file.  But the buffer doesn't
 	  contain text.
@@ -176,7 +178,7 @@ CTRL-W CTRL-S						*CTRL-W_CTRL-S*
 :[N]sp[lit] [++opt] [+cmd] {file}			*:split_f*
 		Like |:split| but create a new window and start editing file
 		{file} in it.
-		This behaves almost like a ":split" first, and then an ":edit"
+		This behaves almost like a `:split` first, and then an `:edit`
 		command, but the alternate file name in the original window is
 		set to {file}.
 		If [+cmd] is given, execute the command when the file has been
@@ -196,6 +198,7 @@ CTRL-W v						*CTRL-W_v*
 		3. 'eadirection' isn't "ver", and
 		4. one of the other windows is wider than the current or new
 		   window.
+
 		If N was given make the new window N columns wide, if
 		possible.
 		Note: In other places CTRL-Q does the same as CTRL-V, but here
@@ -219,7 +222,8 @@ CTRL-W CTRL-N						*CTRL-W_CTRL-N*
 		2. WinEnter for the new window
 		3. BufLeave for the current buffer
 		4. BufEnter for the new buffer
-		This behaves like a ":split" first, and then an ":enew"
+
+		This behaves like a `:split` first, and then an `:enew`
 		command.
 
 :[N]new [++opt] [+cmd] {file}
@@ -231,17 +235,17 @@ CTRL-W CTRL-N						*CTRL-W_CTRL-N*
 		horizontally, unless a width was specified.
 
 :[N]sv[iew] [++opt] [+cmd] [file]		*:sv* *:sview* *splitview*
-		Same as ":split", but set 'readonly' option for this buffer.
+		Same as `:split`, but set 'readonly' option for this buffer.
 
 :[N]sf[ind] [++opt] [+cmd] {file}	     *:sf* *:sfi* *:sfind* *splitfind*
-		Same as ":split", but search for {file} in 'path' like in
+		Same as `:split`, but search for {file} in 'path' like in
 		|:find|.  Doesn't split if {file} is not found.
 
 CTRL-W CTRL-^						*CTRL-W_CTRL-^*
 CTRL-W ^						*CTRL-W_^*
 		Split the current window in two and edit the alternate file.
 		When a count N is given, split the current window and edit
-		buffer N.  Similar to ":sp #" and ":sp #N", but it allows the
+		buffer N.  Similar to `:sp #` and `:sp #N`, but it allows the
 		other buffer to be unnamed.  This command matches the behavior
 		of |CTRL-^|, except that it splits a window first.
 
@@ -253,7 +257,7 @@ Note that the 'splitbelow' and 'splitright' options influence where a new
 window will appear.
 								*E36*
 Creating a window will fail if there is not enough room.  Every window needs
-at least one screen line and column, sometimes more.   Options 'winminheight'
+at least one screen line and column, sometimes more.  Options 'winminheight'
 and 'winminwidth' are relevant.
 
 :vert[ical] {cmd}					*:vert* *:vertical*
@@ -300,7 +304,7 @@ and 'winminwidth' are relevant.
 		Doesn't work for |:execute| and |:normal|.
 
 These command modifiers can be combined to make a vertically split window
-occupy the full height.  Example: >
+occupy the full height.  Example: >vim
 	:vertical topleft split tags
 Opens a vertically split, full-height window on the "tags" file at the far
 left of the Vim window.
@@ -325,7 +329,7 @@ CTRL-W CTRL-Q						*CTRL-W_CTRL-Q*
 		buffer was changed, the command fails.
 		(Note: CTRL-Q does not work on all terminals).
 		If [count] is greater than the last window number the last
-		window will be closed: >
+		window will be closed: >vim
 		    :1quit  " quit the first window
 		    :$quit  " quit the last window
 		    :9quit  " quit the last window
@@ -364,6 +368,7 @@ CTRL-W c					*CTRL-W_c* *:clo* *:close*
 		- There is only one window on the screen.
 		- When 'hidden' is not set, [!] is not used, the buffer has
 		  changes, and there is no other window on this buffer.
+
 		Changes to the buffer are not written and won't get lost, so
 		this is a "safe" command.
 
@@ -372,8 +377,7 @@ CTRL-W CTRL-C						*CTRL-W_CTRL-C*
 		window, but that does not work, because the CTRL-C cancels the
 		command.
 
-:hid[e]							*:hide*
-:{count}hid[e]
+:hid[e], :{count}hid[e]					*:hide*
 		Without {count}: Quit the current window, unless it is the
 		last window on the screen.
 		If {count} is given quit the {count} window.
@@ -387,9 +391,10 @@ CTRL-W CTRL-C						*CTRL-W_CTRL-C*
 		Changes to the buffer are not written and won't get lost, so
 		this is a "safe" command.
 
-:hid[e] {cmd}	Execute {cmd} with 'hidden' set. The previous value of
+:hid[e] {cmd}
+		Execute {cmd} with 'hidden' set. The previous value of
 		'hidden' is restored after {cmd} has been executed.
-		Example: >
+		Example: >vim
 		    :hide edit Makefile
 <		This will edit "Makefile", and hide the current buffer if it
 		has any changes.
@@ -479,17 +484,17 @@ Visual mode is ended.  If the window is on the same buffer, the cursor
 position is set to keep the same Visual area selected.
 
 						*:winc* *:wincmd*
-These commands can also be executed with ":wincmd":
+These commands can also be executed with `:wincmd`:
 
 :[count]winc[md] {arg}
 :winc[md] [count] {arg}
-		Like executing CTRL-W [count] {arg}.  Example: >
+		Like executing CTRL-W [count] {arg}.  Example: >vim
 			:wincmd j
 <		Moves to the window below the current one.
 		This command is useful when a Normal mode cannot be used (for
 		the |CursorHold| autocommand event).  Or when a Normal mode
 		command is inconvenient.
-		The count can also be a window number.  Example: >
+		The count can also be a window number.  Example: >vim
 			:exe nr .. "wincmd w"
 <		This goes to window "nr".
 
@@ -573,10 +578,10 @@ CTRL-W =						*CTRL-W_=*
 		with 'winfixheight' set keep their height, and windows with
 		'winfixwidth' set keep their width.
 
-		To equalize only vertically (each window equally high) use: >
+		To equalize only vertically (each window equally high) use: >vim
 		    :vertical wincmd =
 <
-		To equalize only horizontally (each window equally wide) use: >
+		To equalize only horizontally (each window equally wide) use: >vim
 		    :horizontal wincmd =
 <
 		To equalize windows when Nvim itself is resized, see
@@ -601,7 +606,8 @@ CTRL-W _						*CTRL-W__*
 		Like `:resize` above, but apply the size to window {winnr}
 		instead of the current window. See also |nvim_win_resize()|.
 
-z{nr}<CR>	Set current window height to {nr}.
+z{nr}<CR>
+			Set current window height to {nr}.
 
 CTRL-W <						*CTRL-W_<*
 		Decrease current window width by N (default 1).
@@ -665,8 +671,9 @@ Exception: the events will not be triggered when the text scrolls for
 							*WinResized-event*
 The |WinResized| event is triggered after updating the display, several
 windows may have changed size then.  A list of the IDs of windows that changed
-since last time is provided in the v:event.windows variable, for example:
+since last time is provided in the v:event.windows variable, for example: >
 	[1003, 1006]
+<
 							*WinScrolled-event*
 The |WinScrolled| event is triggered after |WinResized|, and also if a window
 was scrolled.  That can be vertically (the text at the top of the window
@@ -729,13 +736,13 @@ positions are stored and used to decide whether there was a change.
  41. :buffers		list of buffers
 <
 The meaning of [N] depends on the command:
- [N] is the number of buffers to go forward/backward on 2/12/22/32,
-     3/13/23/33, and 4/14/24/34
- [N] is an argument number, defaulting to current argument, for 1 and 21
- [N] is a buffer number, defaulting to current buffer, for 11 and 31
- [N] is a count for 19 and 39
+- [N] is the number of buffers to go forward/backward on 2/12/22/32,
+  3/13/23/33, and 4/14/24/34
+- [N] is an argument number, defaulting to current argument, for 1 and 21
+- [N] is a buffer number, defaulting to current buffer, for 11 and 31
+- [N] is a count for 19 and 39
 
-Note: ":next" is an exception, because it must accept a list of file names
+Note: `:next` is an exception, because it must accept a list of file names
 for compatibility with Vi.
 
 
@@ -743,14 +750,14 @@ for compatibility with Vi.
 The argument list and multiple windows
 
 The current position in the argument list can be different for each window.
-Remember that when doing ":e file", the position in the argument list stays
+Remember that when doing `:e file`, the position in the argument list stays
 the same, but you are not editing the file at that position.  To indicate
 this, the file message (and the title, if you have one) shows
 "(file (N) of M)", where "(N)" is the current position in the file list, and
 "M" the number of files in the file list.
 
 All the entries in the argument list are added to the buffer list.  Thus, you
-can also get to them with the buffer list commands, like ":bnext".
+can also get to them with the buffer list commands, like `:bnext`.
 
 :[N]al[l][!] [N]					*:al* *:all*
 :[N]sal[l][!] [N]					*:sal* *:sall*
@@ -776,31 +783,31 @@ can also get to them with the buffer list commands, like ":bnext".
 		busy an error will be given. *E249*
 
 :[N]sa[rgument][!] [++opt] [+cmd] [N]			*:sa* *:sargument*
-		Short for ":split | argument [N]": split window and go to Nth
+		Short for `:split | argument [N]`: split window and go to Nth
 		argument.  But when there is no such argument, the window is
 		not split.  Also see |++opt| and |+cmd|.
 
 :[N]sn[ext][!] [++opt] [+cmd] [file ..]			*:sn* *:snext*
-		Short for ":split | [N]next": split window and go to Nth next
+		Short for `:split | [N]next`: split window and go to Nth next
 		argument.  But when there is no next file, the window is not
 		split.  Also see |++opt| and |+cmd|.
 
 :[N]spr[evious][!] [++opt] [+cmd] [N]			*:spr* *:sprevious*
 :[N]sN[ext][!] [++opt] [+cmd] [N]			*:sN* *:sNext*
-		Short for ":split | [N]Next": split window and go to Nth
+		Short for `:split | [N]Next`: split window and go to Nth
 		previous argument.  But when there is no previous file, the
 		window is not split.  Also see |++opt| and |+cmd|.
 
 :sre[wind][!] [++opt] [+cmd]				*:sre* *:srewind*
-		Short for ":split | rewind": split window and go to first
+		Short for `:split | rewind`: split window and go to first
 		argument.  But when there is no argument list, the window is
 		not split.  Also see |++opt| and |+cmd|.
 
 :sfir[st] [++opt] [+cmd]				*:sfir* *:sfirst*
-		Same as ":srewind".
+		Same as `:srewind`.
 
 :sla[st][!] [++opt] [+cmd]				*:sla* *:slast*
-		Short for ":split | last": split window and go to last
+		Short for `:split | last`: split window and go to last
 		argument.  But when there is no argument list, the window is
 		not split.  Also see |++opt| and |+cmd|.
 
@@ -813,6 +820,7 @@ can also get to them with the buffer list commands, like ":bnext".
 		  the window is split first.
 		- Windows that are not in the argument list or are not full
 		  width will be closed if possible.
+
 		The |argument-list| is set, like with the |:next| command.
 		The purpose of this command is that it can be used from a
 		program that wants Vim to edit another file, e.g., a debugger.
@@ -871,11 +879,11 @@ can also get to them with the buffer list commands, like ":bnext".
 			Also see |:tabdo|, |:argdo|, |:windo|, |:cdo|, |:ldo|,
 			|:cfdo| and |:lfdo|.
 
-Examples: >
+Examples: >vim
 
 	:windo set nolist foldcolumn=0 | normal! zn
 
-This resets the 'list' option and disables folding in all windows. >
+This resets the 'list' option and disables folding in all windows. >vim
 
 	:bufdo set fileencoding= | update
 
@@ -887,7 +895,7 @@ the buffer.  The result is that all buffers will use the 'encoding' encoding
 9. Tag or file name under the cursor			*window-tag*
 
 :sta[g][!] [tagname]					*:sta* *:stag*
-		Does ":tag[!] [tagname]" and splits the window for the found
+		Does `:tag[!] [tagname]` and splits the window for the found
 		tag.  Refer to 'switchbuf' to jump to a tag in a vertically
 		split window or a new tabpage.  See also |:tag|.
 
@@ -901,20 +909,20 @@ CTRL-W CTRL-]					*CTRL-W_CTRL-]*
 
 CTRL-W g ]						*CTRL-W_g]*
 		Split current window in two.  Use identifier under cursor as a
-		tag and perform ":tselect" on it in the new upper window.
+		tag and perform `:tselect` on it in the new upper window.
 		In Visual mode uses the Visually selected text as a tag.
 		Make new window N high.
 
 CTRL-W g CTRL-]						*CTRL-W_g_CTRL-]*
 		Split current window in two.  Use identifier under cursor as a
-		tag and perform ":tjump" on it in the new upper window.
+		tag and perform `:tjump` on it in the new upper window.
 		In Visual mode uses the Visually selected text as a tag.
 		Make new window N high.
 
 CTRL-W f					*CTRL-W_f*
 CTRL-W CTRL-F					*CTRL-W_CTRL-F*
 		Split current window in two.  Edit file name under cursor.
-		Like ":split gf", but window isn't split if the file does not
+		Like `:split gf`, but window isn't split if the file does not
 		exist.
 		Uses the 'path' variable as a list of directory names where to
 		look for the file.  Also the path for current file is
@@ -968,11 +976,11 @@ option.  When set, it overrules the 'previewwindow' and 'previewheight'
 settings.
 
 :pt[ag][!] [tagname]					*:pt* *:ptag*
-		Does ":tag[!] [tagname]" and shows the found tag in a
+		Does `:tag[!] [tagname]` and shows the found tag in a
 		"Preview" window without changing the current buffer or cursor
 		position.  If a "Preview" window already exists, it is re-used
 		(like a help window is).  If a new one is opened,
-		'previewheight' is used for the height of the window.   See
+		'previewheight' is used for the height of the window.  See
 		also |:tag|.
 		See below for an example. |CursorHold-example|
 		Small difference from |:tag|: When [tagname] is equal to the
@@ -1013,7 +1021,7 @@ CTRL-W g }						*CTRL-W_g}*
 :ped[it][!] [++opt] [+cmd] {file}			*:ped* *:pedit*
 		Edit {file} in the preview window.  The preview window is
 		opened like with |:ptag|.  The current window and cursor
-		position isn't changed.  Useful example: >
+		position isn't changed.  Useful example: >vim
 			:pedit +/fputc /usr/include/stdio.h
 <
 		Also see |++opt| and |+cmd|.
@@ -1022,29 +1030,29 @@ CTRL-W g }						*CTRL-W_g}*
 		Works like |:ijump| but shows the found match in the preview
 		window.  The preview window is opened like with |:ptag|.  The
 		current window and cursor position isn't changed.  Useful
-		example: >
+		example: >vim
 			:psearch popen
 <		Like with the |:ptag| command, you can use this to
 		automatically show information about the word under the
 		cursor.  This is less clever than using |:ptag|, but you don't
 		need a tags file and it will also find matches in system
-		include files.  Example: >
+		include files.  Example: >vim
   :au! CursorHold *.[ch] ++nested exe "silent! psearch " .. expand("<cword>")
 <		Warning: This can be slow.
 
-Example						*CursorHold-example*  >
+Example *CursorHold-example*  >vim
 
   :au! CursorHold *.[ch] ++nested exe "silent! ptag " .. expand("<cword>")
 
-This will cause a ":ptag" to be executed for the keyword under the cursor,
+This will cause a `:ptag` to be executed for the keyword under the cursor,
 when the cursor hasn't moved for the time set with 'updatetime'.  "++nested"
 makes other autocommands be executed, so that syntax highlighting works in the
 preview window.  The "silent!" avoids an error message when the tag could not
-be found.  Also see |CursorHold|.  To disable this again: >
+be found.  Also see |CursorHold|.  To disable this again: >vim
 
   :au! CursorHold
 
-A nice addition is to highlight the found tag, avoid the ":ptag" when there
+A nice addition is to highlight the found tag, avoid the `:ptag` when there
 is no word under the cursor, and a few other things: >
 
   :au! CursorHold *.[ch] ++nested call PreviewWord()
@@ -1094,14 +1102,14 @@ write the file every time you get another buffer in a window.
 
 							*:buffer-!*
 If the option 'hidden' ('hid') is set, abandoned buffers are kept for all
-commands that start editing another file: ":edit", ":next", ":tag", etc.  The
+commands that start editing another file: `:edit`, `:next`, `:tag`, etc.  The
 commands that move through the buffer list sometimes make the current buffer
 hidden although the 'hidden' option is not set.  This happens when a buffer is
 modified, but is forced (with '!') to be removed from a window, and
 'autowrite' is off or the buffer can't be written.
 
 You can make a hidden buffer not hidden by starting to edit it with any
-command, or by deleting it with the ":bdelete" command.
+command, or by deleting it with the `:bdelete` command.
 
 The 'hidden' is global, it is used for all buffers.  The 'bufhidden' option
 can be used to make an exception for a specific buffer.  It can take these
@@ -1117,7 +1125,7 @@ values:
 							*hidden-quit*
 When you try to quit Vim while there is a hidden, modified buffer, you will
 get an error message and Vim will make that buffer the current buffer.  You
-can then decide to write this buffer (":wq") or quit without writing (":q!").
+can then decide to write this buffer (`:wq`) or quit without writing (`:q!`).
 Be careful: there may be more hidden, modified buffers!
 
 A buffer can also be unlisted.  This means it exists, but it is not in the
@@ -1136,7 +1144,7 @@ list of buffers. |unlisted-buffer|
 		(the term "unlisted" is a bit confusing then...).
 
 		Each buffer has a unique number.  That number will not change,
-		thus you can always go to a specific buffer with ":buffer N"
+		thus you can always go to a specific buffer with `:buffer N`
 		or "N CTRL-^", where N is the buffer number.
 
 		For the file name these special values are used:
@@ -1147,21 +1155,29 @@ list of buffers. |unlisted-buffer|
 			"[No Name]"	no file name specified
 
 		Indicators (chars in the same column are mutually exclusive):
-		u	|unlisted-buffer| (only displayed when [!] is used)
-		 %	buffer in the current window
-		 #	|alternate-file| buffer for |:e#| and |CTRL-^|
-		  a	an active buffer: loaded and visible
-		  h	|hidden-buffer|: loaded, but not displayed in a window
-		   `-`	'nomodifiable' buffer
-		   =	readonly buffer
-		   R	terminal buffer with a Running job (open channel)
-		   F	terminal buffer with a Finished job (closed channel)
-		   ?    terminal buffer without a job: `:terminal NONE`
-		    +	'modified' buffer
-		    x   buffer with read errors
+
+		Column	Char	Meaning ~
+		1	u	|unlisted-buffer| (only displayed when [!] is
+				used)
+		2	%	buffer in the current window
+		2	#	|alternate-file| buffer for |:e#| and |CTRL-^|
+		3	a	an active buffer: loaded and visible
+		3	h	|hidden-buffer|: loaded, but not displayed in
+				a window
+		4	`-`	'nomodifiable' buffer
+		4	=	readonly buffer
+		4	R	terminal buffer with a Running job (open
+				channel)
+		4	F	terminal buffer with a Finished job (closed
+				channel)
+		4	?	terminal buffer without a job: `:terminal NONE`
+		5	+	'modified' buffer
+		5	x	buffer with read errors
 
 		[flags] can be a combination of the following characters,
 		which restrict the buffers to be listed:
+
+			Char	Meaning ~
 			+	modified buffers
 			`-`	'nomodifiable' buffers
 			=	readonly buffers
@@ -1174,7 +1190,10 @@ list of buffers. |unlisted-buffer|
 			R	terminal buffers with a Running job
 			F	terminal buffers with a Finished job
 			t	show time last used and sort buffers
+
 		Combining flags means they are "and"ed together, e.g.:
+
+			Flags	Meaning ~
 			h+	hidden buffers which are modified
 			a+	active buffers which are modified
 
@@ -1182,7 +1201,7 @@ list of buffers. |unlisted-buffer|
 		displayed buffer name, e.g.: >
 			filter /\.vim/ ls
 <
-:bad[d]	[+lnum] {fname}					*:bad* *:badd*
+:bad[d] [+lnum] {fname}					*:bad* *:badd*
 		Add file name {fname} to the buffer list, without loading it,
 		if it wasn't listed yet.  If the buffer was previously
 		deleted, not wiped, it will be made listed again.
@@ -1194,8 +1213,8 @@ list of buffers. |unlisted-buffer|
 		Like `:badd` and also set the alternate file for the current
 		window to {fname}.
 
-:[N]bd[elete][!]			*:bd* *:bdel* *:bdelete* *E516*
-:bd[elete][!] [N]
+:[N]bd[elete][!]					*:bd* *:bdel*
+:bd[elete][!] [N]					*:bdelete* *E516*
 		Unload buffer [N] (default: current buffer) and delete it from
 		the buffer list.  If the buffer was changed, this fails,
 		unless [!] is specified, in which case changes are lost.
@@ -1213,42 +1232,42 @@ list of buffers. |unlisted-buffer|
 		and the buffer may be reused as a new buffer |buffer-reuse|.
 		This ensures every window always has a valid buffer.
 
-		Examples: >
+		Examples: >vim
 		    :.,$-bdelete    " delete buffers from the current one to
 				    " last but one
 		    :%bdelete	    " delete all buffers
 <
 
 :bd[elete][!] {bufname}						*E93* *E94*
-		Like ":bdelete[!] [N]", but buffer given by name, see
+		Like `:bdelete[!] [N]`, but buffer given by name, see
 		|{bufname}|.
 
 :bd[elete][!] N1 N2 ...
-		Do ":bdelete[!]" for buffer N1, N2, etc.  The arguments can be
+		Do `:bdelete[!]` for buffer N1, N2, etc.  The arguments can be
 		buffer numbers or buffer names (but not buffer names that are
 		a number).  Insert a backslash before a space in a buffer
 		name.
 
 :N,Mbd[elete][!]
-		Do ":bdelete[!]" for all buffers in the range N to M
+		Do `:bdelete[!]` for all buffers in the range N to M
 		|inclusive|.
 
-:[N]bw[ipeout][!]			*:bw* *:bwipe* *:bwipeout* *E517*
-:bw[ipeout][!] {bufname}
-:N,Mbw[ipeout][!]
-:bw[ipeout][!] N1 N2 ...
+:[N]bw[ipeout][!]					*:bw*
+:bw[ipeout][!] {bufname}				*:bwipe*
+:N,Mbw[ipeout][!]					*:bwipeout*
+:bw[ipeout][!] N1 N2 ...				*E517*
 		Like |:bdelete|, but really delete the buffer.  Everything
 		related to the buffer is lost.  All marks in this buffer
 		become invalid, option settings are lost, the jumplist and
 		tagstack data will be purged, etc.  Don't use this
-		unless you know what you are doing.  Examples: >
+		unless you know what you are doing.  Examples: >vim
 		    :.+,$bwipeout   " wipe out all buffers after the current
 				    " one
 		    :%bwipeout	    " wipe out all buffers
 <
 
-:[N]bun[load][!]				*:bun* *:bunload* *E515*
-:bun[load][!] [N]
+:[N]bun[load][!]					*:bun*
+:bun[load][!] [N]					*:bunload* *E515*
 		Unload buffer [N] (default: current buffer).  The memory
 		allocated for this buffer will be freed.  The buffer remains
 		in the buffer list.
@@ -1260,15 +1279,15 @@ list of buffers. |unlisted-buffer|
 		into a loaded buffer.
 
 :bun[load][!] {bufname}
-		Like ":bunload[!] [N]", but buffer given by name.
+		Like `:bunload[!] [N]`, but buffer given by name.
 		Also see |{bufname}|.
 
 :N,Mbun[load][!]
-		Do ":bunload[!]" for all buffers in the range N to M
+		Do `:bunload[!]` for all buffers in the range N to M
 		|inclusive|.
 
 :bun[load][!] N1 N2 ...
-		Do ":bunload[!]" for buffer N1, N2, etc.  The arguments can be
+		Do `:bunload[!]` for buffer N1, N2, etc.  The arguments can be
 		buffer numbers or buffer names (but not buffer names that are
 		a number).  Insert a backslash before a space in a buffer
 		name.
@@ -1307,7 +1326,7 @@ list of buffers. |unlisted-buffer|
 		list.  This will also edit a buffer that is not in the buffer
 		list, without setting the 'buflisted' flag.
 		Note: If what you want to do is split the buffer, make a copy
-		under another name, you can do it this way: >
+		under another name, you can do it this way: >vim
 			:w foobar | sp #
 <		Also see |+cmd|.
 
@@ -1331,12 +1350,12 @@ list of buffers. |unlisted-buffer|
 		Wraps around the end of the buffer list.  Uses 'switchbuf'
 		Also see |+cmd|.
 
-:[N]bN[ext][!] [+cmd] [N]		*:bN* *:bNext* *:bp* *:bprevious* *E88*
+:[N]bN[ext][!] [+cmd] [N]				*:bN* *:bNext* *E88*
 
 [b							*[b*
 		Mapped to |:bprevious|. |default-mappings|
 
-:[N]bp[revious][!] [+cmd] [N]
+:[N]bp[revious][!] [+cmd] [N]				*:bp* *:bprevious*
 		Go to [N]th previous buffer in buffer list.  [N] defaults to
 		one.  Wraps around the start of the buffer list.
 		See |:buffer-!| for [!] and 'switchbuf'.
@@ -1368,7 +1387,7 @@ list of buffers. |unlisted-buffer|
 		Also see |+cmd|.
 
 :sbf[irst] [+cmd]					*:sbf* *:sbfirst*
-		Same as ":sbrewind".
+		Same as `:sbrewind`.
 
 :bl[ast][!] [+cmd]					*:bl* *:blast*
 		Go to last buffer in buffer list.  If the buffer list is
@@ -1411,7 +1430,7 @@ list of buffers. |unlisted-buffer|
 		new tab, up to 'tabpagemax'.
 
 Note: All the commands above that start editing another buffer, keep the
-'readonly' flag as it was.  This differs from the ":edit" command, which sets
+'readonly' flag as it was.  This differs from the `:edit` command, which sets
 the 'readonly' flag each time the file is read.
 
 ==============================================================================
@@ -1429,31 +1448,29 @@ purposes.  A few options can be set to change the behavior of a buffer:
 
 A few useful kinds of a buffer:
 
-quickfix	Used to contain the error list or the location list.  See
-		|:cwindow| and |:lwindow|.  This command sets the 'buftype'
-		option to "quickfix".  You are not supposed to change this!
-		'swapfile' is off.
+- `quickfix`: Used to contain the error list or the location list.  See
+  |:cwindow| and |:lwindow|.  This command sets the 'buftype' option to
+  "quickfix".  You are not supposed to change this!  'swapfile' is off.
 
-help		Contains a help file.  Will only be created with the |:help|
-		command.  The flag that indicates a help buffer is internal
-		and can't be changed.  The 'buflisted' option will be reset
-		for a help buffer.
+- `help`: Contains a help file.  Will only be created with the |:help|
+  command.  The flag that indicates a help buffer is internal and can't be
+  changed.  The 'buflisted' option will be reset for a help buffer.
 
-terminal	A terminal window buffer, see |terminal|.  The contents cannot
-		be read or changed until the job ends.
+- `terminal`: A terminal window buffer, see |terminal|.  The contents cannot
+  be read or changed until the job ends.
 
-directory	Displays directory contents.  Can be used by a file explorer
-		plugin.  The buffer is created with these settings: >
-			:setlocal buftype=nowrite
-			:setlocal bufhidden=
-			:setlocal noswapfile
-<		The buffer name is the name of the directory and is adjusted
-		when using the |:cd| command.
+- `directory`: Displays directory contents.  Can be used by a file explorer
+  plugin.  The buffer is created with these settings: >vim
+      :setlocal buftype=nowrite
+      :setlocal bufhidden=
+      :setlocal noswapfile
+< The buffer name is the name of the directory and is adjusted when using the
+  |:cd| command.
 
 scratch							*scratch-buffer*
 		Contains text that can be discarded at any time.  It is kept
 		when closing the window, it must be deleted explicitly.
-		Settings: >
+		Settings: >vim
 			:setlocal buftype=nofile
 			:setlocal bufhidden=hide
 			:setlocal noswapfile
@@ -1463,8 +1480,8 @@ scratch							*scratch-buffer*
 unlisted						*unlisted-buffer*
 		The buffer is not in the buffer list.  It is not used for
 		normal editing, but to show a help file, remember a file name
-		or marks.  The ":bdelete" command will also set this option,
-		thus it doesn't completely delete the buffer.  Settings: >
+		or marks.  The `:bdelete` command will also set this option,
+		thus it doesn't completely delete the buffer.  Settings: >vim
 			:setlocal nobuflisted
 <
 

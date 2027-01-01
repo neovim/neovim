@@ -58,7 +58,7 @@ Details
 
       Note: On some keyboards, CTRL-_ is mapped to CTRL-?.
 
-   -  Keyboard mapping while 'keymap' is "hebrew" (standard Israeli keyboard):
+   -  Keyboard mapping while 'keymap' is "hebrew" (standard Israeli keyboard): >
 
 	q w e r t y u i o p
 	/ ' ק ר א ט ו ן ם פ
@@ -68,7 +68,7 @@ Details
 
 	  z x c v b n m , . /
 	  ז ס ב ה נ מ צ ת ץ .
-
+<
       The 'keymap' keyboard can also insert niqud and te`amim.  To see what
       those mappings are, look at the keymap file hebrew.vim etc.
 
@@ -97,7 +97,7 @@ Pasting when in a rightleft window
 When cutting text with the mouse and pasting it in a rightleft window
 the text will be reversed, because the characters come from the cut buffer
 from the left to the right, while inserted in the file from the right to
-the left.   In order to avoid it, toggle 'revins' (by typing CTRL-? or CTRL-_)
+the left.  In order to avoid it, toggle 'revins' (by typing CTRL-? or CTRL-_)
 before pasting.
 
 

@@ -33,17 +33,17 @@ If you are working in a special language mode when inserting text, see the
 'langmap' option, 'langmap', on how to avoid switching this mode on and off
 all the time.
 
-char            action  ~
-						*i_CTRL-[* *i_<Esc>*
-<Esc> or CTRL-[	End insert or Replace mode, go back to Normal mode.  Finish
+<Esc> or CTRL-[					*i_CTRL-[* *i_<Esc>*
+		End insert or Replace mode, go back to Normal mode.  Finish
 		abbreviation.
 		Note: If your <Esc> key is hard to hit, try CTRL-[ instead.
 						*i_META* *i_ALT*
 		ALT (|META|) may act like <Esc> if the chord is not mapped.
 		For example <A-x> acts like <Esc>x if <A-x> does not have an
 		insert-mode mapping.
-						*i_CTRL-C*
-CTRL-C		Quit insert mode, go back to Normal mode.  Do not check for
+
+CTRL-C						*i_CTRL-C*
+		Quit insert mode, go back to Normal mode.  Do not check for
 		abbreviations.  Does not trigger the |InsertLeave| autocommand
 		event.
 
@@ -53,23 +53,26 @@ CTRL-@							*i_CTRL-@*
 CTRL-A							*i_CTRL-A*
 		Insert previously inserted text.
 
-						*i_CTRL-H* *i_<BS>* *i_BS*
-<BS> or CTRL-H	Delete the character before the cursor (see |i_backspacing|
+<BS> or CTRL-H					*i_CTRL-H* *i_<BS>* *i_BS*
+		Delete the character before the cursor (see |i_backspacing|
 		about joining lines).
-						*i_<Del>* *i_DEL*
-<Del>		Delete the character under the cursor.  If the cursor is at
+
+<Del>						*i_<Del>* *i_DEL*
+		Delete the character under the cursor.  If the cursor is at
 		the end of the line, and the 'backspace' option includes
 		"eol" (the default), delete the <EOL>; the next line is
 		appended after the current one.
-						*i_CTRL-W*
-CTRL-W		Delete the word before the cursor (see |i_backspacing| about
+
+CTRL-W						*i_CTRL-W*
+		Delete the word before the cursor (see |i_backspacing| about
 		joining lines).  See the section "word motions",
 		|word-motions|, for the definition of a word.
 						*i_CTRL-W-default*
 		By default, sets a new undo point before deleting.
 		|default-mappings|
-						*i_CTRL-U*
-CTRL-U		Delete all characters that were entered after starting Insert
+
+CTRL-U						*i_CTRL-U*
+		Delete all characters that were entered after starting Insert
 		mode and before the cursor in the current line.
 		If there are no newly entered characters and 'backspace' is
 		not empty, delete all characters before the cursor in the
@@ -80,18 +83,21 @@ CTRL-U		Delete all characters that were entered after starting Insert
 						*i_CTRL-U-default*
 		By default, sets a new undo point before deleting.
 		|default-mappings|
-						*i_CTRL-I* *i_<Tab>* *i_Tab*
-<Tab> or CTRL-I Insert a tab.  If the 'expandtab' option is on, the
+
+<Tab> or CTRL-I					*i_CTRL-I* *i_<Tab>* *i_Tab*
+		Insert a tab.  If the 'expandtab' option is on, the
 		equivalent number of spaces is inserted (use CTRL-V <Tab> to
 		avoid the expansion; use CTRL-Q <Tab> if CTRL-V is mapped
 		|i_CTRL-Q|).  See also the 'smarttab' option and
 		|ins-expandtab|.
-						*i_CTRL-J* *i_<NL>*
-<NL> or CTRL-J	Begin new line.
-						*i_CTRL-M* *i_<CR>*
-<CR> or CTRL-M	Begin new line.
-						*i_CTRL-K*
-CTRL-K {char1} [char2]
+
+<NL> or CTRL-J					*i_CTRL-J* *i_<NL>*
+		Begin new line.
+
+<CR> or CTRL-M					*i_CTRL-M* *i_<CR>*
+		Begin new line.
+
+CTRL-K {char1} [char2]				*i_CTRL-K*
 		Enter digraph (see |digraphs|).  When {char1} is a special
 		key, the code for that key is inserted in <> form.  For
 		example, the string "<S-Space>" can be entered by typing
@@ -113,38 +119,35 @@ CTRL-R {register}				*i_CTRL-R*
 		'textwidth', 'formatoptions', or 'autoindent' set, this will
 		influence what will be inserted. This is different from what
 		happens with the "p" command and pasting with the mouse.
+
 		Special registers:
-			'"'	the unnamed register, containing the text of
-				the last delete or yank
-			'%'	the current file name
-			'#'	the alternate file name
-			"*"	the clipboard contents (X11: primary selection)
-			'+'	the clipboard contents
-			'/'	the last search pattern
-			':'	the last command-line
-			'.'	the last inserted text
-							*i_CTRL-R_-*
-			'-'	the last small (less than a line) delete
-				register.  This is repeatable using |.| since
-				it remembers the register to put instead of
-				the literal text to insert.
-							*i_CTRL-R_=*
-			'='	the expression register: you are prompted to
-				enter an expression (see |expression|)
-				Note that 0x80 (128 decimal) is used for
-				special keys.  E.g., you can use this to move
-				the cursor up:
-					CTRL-R ="\<Up>"
-				you can use this to insert a register as
-				typed with CTRL-R =@reg.
-				Use CTRL-R CTRL-R to insert text literally.
-				When the result is a |List| the items are used
-				as lines.  They can have line breaks inside
-				too.
-				When the result is a Float it's automatically
-				converted to a String.
-				When append() or setline() is invoked the undo
-				sequence will be broken.
+		- '"': the unnamed register, containing the text of the last
+		  delete or yank
+		- '%': the current file name
+		- '#': the alternate file name
+		- "*": the clipboard contents (X11: primary selection)
+		- '+': the clipboard contents
+		- '/': the last search pattern
+		- ':': the last command-line
+		- '.': the last inserted text
+		- '-': the last small (less than a line) delete register.
+		  This is repeatable using |.| since it remembers the register
+		  to put instead of the literal text to insert. *i_CTRL-R_-*
+		- '=': the expression register: you are prompted to enter an
+		  expression (see |expression|) *i_CTRL-R_=*
+		  Note that 0x80 (128 decimal) is used for special keys.
+		  E.g., you can use this to move the cursor up: >
+			CTRL-R ="\<Up>"
+<		  you can use this to insert a register as typed with
+		  CTRL-R =@reg.
+		  Use CTRL-R CTRL-R to insert text literally.
+		  When the result is a |List| the items are used as lines.
+		  They can have line breaks inside too.
+		  When the result is a Float it's automatically converted to a
+		  String.
+		  When append() or setline() is invoked the undo sequence will
+		  be broken.
+
 		See |registers| about registers.
 
 CTRL-R CTRL-R {register}			*i_CTRL-R_CTRL-R*
@@ -186,8 +189,9 @@ CTRL-R CTRL-P {register}			*i_CTRL-R_CTRL-P*
 CTRL-T							*i_CTRL-T*
 		Insert one shiftwidth of indent at the start of the current
 		line.  The indent is always rounded to a 'shiftwidth'.
-						*i_CTRL-D*
-CTRL-D		Delete one shiftwidth of indent at the start of the current
+
+CTRL-D						*i_CTRL-D*
+		Delete one shiftwidth of indent at the start of the current
 		line.  The indent is always rounded to a 'shiftwidth'.
 
 0 CTRL-D						*i_0_CTRL-D*
@@ -224,14 +228,15 @@ CTRL-SHIFT-Q						*i_CTRL-SHIFT-Q*
 		However, in some terminals (e.g. GNOME Terminal), CTRL-SHIFT-Q
 		quits the terminal without confirmation.
 
-CTRL-X		Enter CTRL-X mode.  This is a sub-mode where commands can
-		be given to complete words or scroll the window.  See
-		|i_CTRL-X| and |ins-completion|.
+- CTRL-X: Enter CTRL-X mode.  This is a sub-mode where commands can be given
+  to complete words or scroll the window.  See |i_CTRL-X| and
+  |ins-completion|.
 
 CTRL-E							*i_CTRL-E*
 		Insert the character which is below the cursor.
-						*i_CTRL-Y*
-CTRL-Y		Insert the character which is above the cursor.
+
+CTRL-Y						*i_CTRL-Y*
+		Insert the character which is above the cursor.
 		Note that for CTRL-E and CTRL-Y 'textwidth' is not used, to be
 		able to copy characters from a long line.
 
@@ -252,11 +257,13 @@ CTRL-^							*i_CTRL-^*
 		  langmap mappings used).
 		- If 'iminsert' has another value it becomes 1, thus langmap
 		  mappings are enabled.
+
 		When no language mappings are defined:
 		- If 'iminsert' is 2 (Input Method used) it becomes 0 (no
 		  Input Method used).
 		- If 'iminsert' has another value it becomes 2, thus the Input
 		  Method is enabled.
+
 		When set to 1, the value of the "b:keymap_name" variable, the
 		'keymap' option or "<lang>" appears in the status line.
 		The language mappings are normally used to type characters
@@ -266,8 +273,8 @@ CTRL-^							*i_CTRL-^*
 CTRL-]							*i_CTRL-]*
 		Trigger abbreviation, without inserting a character.
 
-						*i_<Insert>*
-<Insert>	Toggle between Insert and Replace mode.
+<Insert>					*i_<Insert>*
+		Toggle between Insert and Replace mode.
 
 ----------------------------------------------------------------------- ~
 						*i_backspacing*
@@ -415,13 +422,13 @@ Another side effect is that a count specified before the "i" or "a" command is
 ignored.  That is because repeating the effect of the command after CTRL-O is
 too complicated.
 
-An example for using CTRL-G u: >
+An example for using CTRL-G u: >vim
 
 	:inoremap <C-H> <C-G>u<C-H>
 
 This redefines the backspace key to start a new undo sequence.  You can now
 undo the effect of the backspace key, without changing what you typed before
-that, with CTRL-O u.  Another example: >
+that, with CTRL-O u.  Another example: >vim
 
 	:inoremap <CR> <C-]><C-G>u<CR>
 
@@ -455,7 +462,7 @@ needed to keep the cursor-move from starting a new undo block.
 
 Using CTRL-O splits undo: the text typed before and after it is undone
 separately.  If you want to avoid this (e.g., in a mapping) you might be able
-to use CTRL-R = |i_CTRL-R|.  E.g., to call a function: >
+to use CTRL-R = |i_CTRL-R|.  E.g., to call a function: >vim
 	:imap <F2> <C-R>=MyFunc()<CR>
 
 When the 'whichwrap' option is set appropriately, the <Left> and <Right>
@@ -466,8 +473,9 @@ The CTRL-G j and CTRL-G k commands can be used to insert text in front of a
 column.  Example: >
    int i;
    int j;
-Position the cursor on the first "int", type "istatic <C-G>j       ".  The
-result is: >
+Position the cursor on the first "int", type >
+	"istatic <C-G>j       "
+The result is: >
    static int i;
 	  int j;
 When inserting the same text in front of the column in every line, use the
@@ -500,14 +508,14 @@ changed, the line will not be broken.
 Long lines are broken if you enter a non-white character after the margin.
 The situations where a line will be broken can be restricted by adding
 characters to the 'formatoptions' option:
-"l"  Only break a line if it was not longer than 'textwidth' when the insert
-     started.
-"v"  Only break at a white character that has been entered during the
-     current insert command.  This is mostly Vi-compatible.
-"lv" Only break if the line was not longer than 'textwidth' when the insert
-     started and only at a white character that has been entered during the
-     current insert command.  Only differs from "l" when entering non-white
-     characters while crossing the 'textwidth' boundary.
+- "l": Only break a line if it was not longer than 'textwidth' when the insert
+  started.
+- "v": Only break at a white character that has been entered during the
+  current insert command.  This is mostly Vi-compatible.
+- "lv": Only break if the line was not longer than 'textwidth' when the insert
+  started and only at a white character that has been entered during the
+  current insert command.  Only differs from "l" when entering non-white
+  characters while crossing the 'textwidth' boundary.
 
 Normally an internal function will be used to decide where to break the line.
 If you want to do it in a different way set the 'formatexpr' option to an
@@ -684,11 +692,11 @@ apply as usual.
 
 								*E565*
 Note: While completion is active Insert mode can't be used recursively and
-buffer text cannot be changed.  Mappings that somehow invoke ":normal i.."
+buffer text cannot be changed.  Mappings that somehow invoke `:normal i..`
 will generate an E565 error.
 
 The following mappings are suggested to make typing the completion commands
-a bit easier (although they will hide other commands): >
+a bit easier (although they will hide other commands): >vim
     :inoremap <C-]> <C-X><C-]>
     :inoremap <C-F> <C-X><C-F>
     :inoremap <C-D> <C-X><C-D>
@@ -726,39 +734,34 @@ CTRL-X CTRL-L						*i_CTRL-X_CTRL-L*
 			The 'complete' option is used to decide which buffers
 			are searched for a match.  Both loaded and unloaded
 			buffers are used.
-	CTRL-L	or
-	CTRL-P		Search backwards for next matching line.  This line
-			replaces the previous matching line.
 
-	CTRL-N		Search forward for next matching line.  This line
-			replaces the previous matching line.
-
-	CTRL-X CTRL-L	After expanding a line you can additionally get the
-			line next to it by typing CTRL-X CTRL-L again, unless
-			a double CTRL-X is used.  Only works for loaded
-			buffers.
+	- CTRL-L or CTRL-P: Search backwards for next matching line.  This
+	  line replaces the previous matching line.
+	- CTRL-N: Search forward for next matching line.  This line replaces
+	  the previous matching line.
+	- CTRL-X CTRL-L: After expanding a line you can additionally get the
+	  line next to it by typing CTRL-X CTRL-L again, unless a double
+	  CTRL-X is used.  Only works for loaded buffers.
 
 Completing keywords in current file			*compl-current*
 
-CTRL-X CTRL-N				*i_CTRL-X_CTRL-P* *i_CTRL-X_CTRL-N*
+CTRL-X CTRL-N						*i_CTRL-X_CTRL-N*
 			Search forwards for words that start with the keyword
 			in front of the cursor.  The found keyword is inserted
 			in front of the cursor.
 
-CTRL-X CTRL-P		Search backwards for words that start with the keyword
+CTRL-X CTRL-P						*i_CTRL-X_CTRL-P*
+			Search backwards for words that start with the keyword
 			in front of the cursor.  The found keyword is inserted
 			in front of the cursor.
 
-	CTRL-N		Search forward for next matching keyword.  This
-			keyword replaces the previous matching keyword.
-
-	CTRL-P		Search backwards for next matching keyword.  This
-			keyword replaces the previous matching keyword.
-
-	CTRL-X CTRL-N or
-	CTRL-X CTRL-P	Further use of CTRL-X CTRL-N or CTRL-X CTRL-P will
-			copy the words following the previous expansion in
-			other contexts unless a double CTRL-X is used.
+	- CTRL-N: Search forward for next matching keyword.  This keyword
+	  replaces the previous matching keyword.
+	- CTRL-P: Search backwards for next matching keyword.  This keyword
+	  replaces the previous matching keyword.
+	- CTRL-X CTRL-N or CTRL-X CTRL-P: Further use of CTRL-X CTRL-N or
+	  CTRL-X CTRL-P will copy the words following the previous expansion
+	  in other contexts unless a double CTRL-X is used.
 
 If there is a keyword in front of the cursor (a name made out of alphabetic
 characters and characters in 'iskeyword'), it is used as the search pattern,
@@ -771,10 +774,10 @@ matched string in Replace mode.
 
 If there is not a valid keyword character before the cursor, any keyword of
 at least two characters is matched.
-	e.g., to get:
-	    printf("(%g, %g, %g)", vector[0], vector[1], vector[2]);
-	just type:
-	    printf("(%g, %g, %g)", vector[0], ^P[1], ^P[2]);
+e.g., to get: >
+	printf("(%g, %g, %g)", vector[0], vector[1], vector[2]);
+just type: >
+	printf("(%g, %g, %g)", vector[0], ^P[1], ^P[2]);
 
 The search wraps around the end of the file, the value of 'wrapscan' is not
 used here.
@@ -785,12 +788,12 @@ matching keyword).
 
 Single character matches are never included, as they usually just get in
 the way of what you were really after.
-	e.g., to get:
-		printf("name = %s\n", name);
-	just type:
-		printf("name = %s\n", n^P);
-	or even:
-		printf("name = %s\n", ^P);
+e.g., to get: >
+	printf("name = %s\n", name);
+just type: >
+	printf("name = %s\n", n^P);
+or even: >
+	printf("name = %s\n", ^P);
 The 'n' in '\n' is skipped.
 
 After expanding a word, you can use CTRL-X CTRL-P or CTRL-X CTRL-N to get the
@@ -799,10 +802,10 @@ the text just expanded and further expand by getting an extra word.  This is
 useful if you need to repeat a sequence of complicated words.  Although CTRL-P
 and CTRL-N look just for strings of at least two characters, CTRL-X CTRL-P and
 CTRL-X CTRL-N can be used to expand words of just one character.
-	e.g., to get:
-		M&eacute;xico
-	you can type:
-		M^N^P^X^P^X^P
+e.g., to get: >
+	M&eacute;xico
+you can type: >
+	M^N^P^X^P^X^P
 CTRL-N starts the expansion and then CTRL-P takes back the single character
 "M", the next two CTRL-X CTRL-P's get the words "&eacute" and ";xico".
 
@@ -830,12 +833,10 @@ CTRL-X CTRL-K						*i_CTRL-X_CTRL-K*
 			'dictionary' option.
 			'ignorecase', 'smartcase' and 'infercase' apply.
 
-	CTRL-K	or
-	CTRL-N		Search forward for next matching keyword.  This
-			keyword replaces the previous matching keyword.
-
-	CTRL-P		Search backwards for next matching keyword.  This
-			keyword replaces the previous matching keyword.
+	- CTRL-K or CTRL-N: Search forward for next matching keyword.  This
+	  keyword replaces the previous matching keyword.
+	- CTRL-P: Search backwards for next matching keyword.  This keyword
+	  replaces the previous matching keyword.
 
 
 Completing words in 'thesaurus'				*compl-thesaurus*
@@ -848,12 +849,10 @@ CTRL-X CTRL-T						*i_CTRL-X_CTRL-T*
 			matches, even though they don't complete the word.
 			Thus a word can be completely replaced.
 
-	CTRL-T	or
-	CTRL-N		Search forward for next matching keyword.  This
-			keyword replaces the previous matching keyword.
-
-	CTRL-P		Search backwards for next matching keyword.  This
-			keyword replaces the previous matching keyword.
+	- CTRL-T or CTRL-N: Search forward for next matching keyword.  This
+	  keyword replaces the previous matching keyword.
+	- CTRL-P: Search backwards for next matching keyword.  This keyword
+	  replaces the previous matching keyword.
 
 In the file used by the 'thesaurus' option each line in the file should
 contain words with similar meaning, separated by non-keyword characters (white
@@ -918,22 +917,20 @@ CTRL-X CTRL-I						*i_CTRL-X_CTRL-I*
 			as those before the cursor.  The matched keyword is
 			inserted in front of the cursor.
 
-	CTRL-N		Search forwards for next matching keyword.  This
-			keyword replaces the previous matching keyword.
-			Note: CTRL-I is the same as <Tab>, which is likely to
-			be typed after a successful completion, therefore
-			CTRL-I is not used for searching for the next match.
-
-	CTRL-P		Search backward for previous matching keyword.  This
-			keyword replaces the previous matching keyword.
-
-	CTRL-X CTRL-I	Further use of CTRL-X CTRL-I will copy the words
-			following the previous expansion in other contexts
-			unless a double CTRL-X is used.
+	- CTRL-N: Search forwards for next matching keyword.  This keyword
+	  replaces the previous matching keyword.  Note: CTRL-I is the same as
+	  <Tab>, which is likely to be typed after a successful completion,
+	  therefore CTRL-I is not used for searching for the next match.
+	- CTRL-P: Search backward for previous matching keyword.  This keyword
+	  replaces the previous matching keyword.
+	- CTRL-X CTRL-I: Further use of CTRL-X CTRL-I will copy the words
+	  following the previous expansion in other contexts unless a double
+	  CTRL-X is used.
 
 Completing tags						*compl-tag*
-							*i_CTRL-X_CTRL-]*
-CTRL-X CTRL-]		Search for the first tag that starts with the same
+
+CTRL-X CTRL-]						*i_CTRL-X_CTRL-]*
+			Search for the first tag that starts with the same
 			characters as before the cursor.  The matching tag is
 			inserted in front of the cursor.  Alphabetic
 			characters and characters in 'iskeyword' are used
@@ -941,17 +938,17 @@ CTRL-X CTRL-]		Search for the first tag that starts with the same
 			name (same as for a keyword).  See also |CTRL-]|.
 			The 'showfulltag' option can be used to add context
 			from around the tag definition.
-	CTRL-]	or
-	CTRL-N		Search forwards for next matching tag.  This tag
-			replaces the previous matching tag.
 
-	CTRL-P		Search backward for previous matching tag.  This tag
-			replaces the previous matching tag.
+	- CTRL-] or CTRL-N: Search forwards for next matching tag.  This tag
+	  replaces the previous matching tag.
+	- CTRL-P: Search backward for previous matching tag.  This tag
+	  replaces the previous matching tag.
 
 
 Completing file names					*compl-filename*
-							*i_CTRL-X_CTRL-F*
-CTRL-X CTRL-F		Search for the first file name that starts with the
+
+CTRL-X CTRL-F						*i_CTRL-X_CTRL-F*
+			Search for the first file name that starts with the
 			same characters as before the cursor.  The matching
 			file name is inserted in front of the cursor.
 			Alphabetic characters and characters in 'isfname'
@@ -964,13 +961,11 @@ CTRL-X CTRL-F		Search for the first file name that starts with the
 			again.  A file name starting with "/", "./" or "../"
 			is completed as an absolute or relative path to the
 			current directory, without consulting 'path'.
-	CTRL-F	or
-	CTRL-N		Search forwards for next matching file name.  This
-			file name replaces the previous matching file name.
 
-	CTRL-P		Search backward for previous matching file name.
-			This file name replaces the previous matching file
-			name.
+	- CTRL-F or CTRL-N: Search forwards for next matching file name.  This
+	  file name replaces the previous matching file name.
+	- CTRL-P: Search backward for previous matching file name.  This file
+	  name replaces the previous matching file name.
 
 
 Completing definitions or macros			*compl-define*
@@ -984,18 +979,14 @@ CTRL-X CTRL-D						*i_CTRL-X_CTRL-D*
 			first definition (or macro) name that starts with
 			the same characters as before the cursor.  The found
 			definition name is inserted in front of the cursor.
-	CTRL-D	or
-	CTRL-N		Search forwards for next matching macro name.  This
-			macro name replaces the previous matching macro
-			name.
 
-	CTRL-P		Search backward for previous matching macro name.
-			This macro name replaces the previous matching macro
-			name.
-
-	CTRL-X CTRL-D	Further use of CTRL-X CTRL-D will copy the words
-			following the previous expansion in other contexts
-			unless a double CTRL-X is used.
+	- CTRL-D or CTRL-N: Search forwards for next matching macro name.
+	  This macro name replaces the previous matching macro name.
+	- CTRL-P: Search backward for previous matching macro name.  This
+	  macro name replaces the previous matching macro name.
+	- CTRL-X CTRL-D: Further use of CTRL-X CTRL-D will copy the words
+	  following the previous expansion in other contexts unless a double
+	  CTRL-X is used.
 
 
 Completing Vim commands					*compl-vim*
@@ -1009,36 +1000,33 @@ CTRL-X CTRL-V						*i_CTRL-X_CTRL-V*
 			find the first match for it.
 			Note: When CTRL-V is mapped you can often use CTRL-Q
 			instead of |i_CTRL-Q|.
-	CTRL-V	or
-	CTRL-N		Search forwards for next match.  This match replaces
-			the previous one.
 
-	CTRL-P		Search backwards for previous match.  This match
-			replaces the previous one.
-
-	CTRL-X CTRL-V	Further use of CTRL-X CTRL-V will do the same as
-			CTRL-V.  This allows mapping a key to do Vim command
-			completion, for example: >
-				:imap <Tab> <C-X><C-V>
+	- CTRL-V or CTRL-N: Search forwards for next match.  This match
+	  replaces the previous one.
+	- CTRL-P: Search backwards for previous match.  This match replaces
+	  the previous one.
+	- CTRL-X CTRL-V: Further use of CTRL-X CTRL-V will do the same as
+	  CTRL-V.  This allows mapping a key to do Vim command completion, for
+	  example: >vim
+		:imap <Tab> <C-X><C-V>
 
 Completing contents from registers			*compl-register-words*
-							*i_CTRL-X_CTRL-R*
-CTRL-X CTRL-R		Guess what kind of item is in front of the cursor from
+
+CTRL-X CTRL-R						*i_CTRL-X_CTRL-R*
+			Guess what kind of item is in front of the cursor from
 			all registers and find the first match for it.
 			Further use of CTRL-R (without CTRL-X) will insert the
 			register content, see |i_CTRL-R|.
 			'ignorecase' applies to the matching.
 
-	CTRL-N		Search forwards for next match.  This match replaces
-			the previous one.
-
-	CTRL-P		Search backwards for previous match.  This match
-			replaces the previous one.
-
-	CTRL-X CTRL-R	Further use of CTRL-X CTRL-R will copy the line
-			following the previous expansion in other contexts
-			unless a double CTRL-X is used (e.g. this switches
-			from completing register words to register contents).
+	- CTRL-N: Search forwards for next match.  This match replaces the
+	  previous one.
+	- CTRL-P: Search backwards for previous match.  This match replaces
+	  the previous one.
+	- CTRL-X CTRL-R: Further use of CTRL-X CTRL-R will copy the line
+	  following the previous expansion in other contexts unless a double
+	  CTRL-X is used (e.g. this switches from completing register words to
+	  register contents).
 
 User defined completion					*compl-function*
 
@@ -1049,12 +1037,11 @@ example |complete-functions|.
 CTRL-X CTRL-U						*i_CTRL-X_CTRL-U*
 			Guess what kind of item is in front of the cursor and
 			find the first match for it.
-	CTRL-U	or
-	CTRL-N		Use the next match.  This match replaces the previous
-			one.
 
-	CTRL-P		Use the previous match.  This match replaces the
-			previous one.
+	- CTRL-U or CTRL-N: Use the next match.  This match replaces the
+	  previous one.
+	- CTRL-P: Use the previous match.  This match replaces the previous
+	  one.
 
 
 Omni completion					*omnicompletion* *compl-omni*
@@ -1070,12 +1057,11 @@ first version for C++.
 CTRL-X CTRL-O						*i_CTRL-X_CTRL-O*
 			Guess what kind of item is in front of the cursor and
 			find the first match for it.
-	CTRL-O	or
-	CTRL-N		Use the next match.  This match replaces the previous
-			one.
 
-	CTRL-P		Use the previous match.  This match replaces the
-			previous one.
+	- CTRL-O or CTRL-N: Use the next match.  This match replaces the
+	  previous one.
+	- CTRL-P: Use the previous match.  This match replaces the previous
+	  one.
 
 
 Spelling suggestions					*compl-spelling*
@@ -1092,12 +1078,11 @@ CTRL-X CTRL-S						*i_CTRL-X_CTRL-S*
 CTRL-X s						*i_CTRL-X_s*
 			Locate the word in front of the cursor and find the
 			first spell suggestion for it.
-	CTRL-S	or
-	CTRL-N		Use the next suggestion.  This replaces the previous
-			one.  Note that you can't use 's' here.
 
-	CTRL-P		Use the previous suggestion.  This replaces the
-			previous one.
+	- CTRL-S or CTRL-N: Use the next suggestion.  This replaces the
+	  previous one.  Note that you can't use 's' here.
+	- CTRL-P: Use the previous suggestion.  This replaces the previous
+	  one.
 
 
 Completing from different sources			*compl-generic*
@@ -1112,16 +1097,12 @@ CTRL-N							*i_CTRL-N*
 CTRL-P							*i_CTRL-P*
 			Same as CTRL-N, but find the previous match.
 
-	CTRL-N		Search forward through the matches and insert the
-			next one.
-
-	CTRL-P		Search backward through the matches and insert the
-			previous one.
-
-	CTRL-X CTRL-N or
-	CTRL-X CTRL-P	Further use of CTRL-X CTRL-N or CTRL-X CTRL-P will
-			copy the words following the previous expansion in
-			other contexts unless a double CTRL-X is used.
+	- CTRL-N: Search forward through the matches and insert the next one.
+	- CTRL-P: Search backward through the matches and insert the previous
+	  one.
+	- CTRL-X CTRL-N or CTRL-X CTRL-P: Further use of CTRL-X CTRL-N or
+	  CTRL-X CTRL-P will copy the words following the previous expansion
+	  in other contexts unless a double CTRL-X is used.
 
 
 Stop completion						*compl-stop*
@@ -1178,7 +1159,9 @@ The function is called in two different ways:
 - Later the function is called to actually find the matches.
 
 On the first invocation the arguments are:
-   a:findstart  1
+
+   Argument	Value ~
+   a:findstart	1
    a:base	empty
 
 The function must return the column where the completion starts.  It must be a
@@ -1189,12 +1172,14 @@ cursor column will be replaced with the matches.  If the returned value is
 larger than the cursor column, the cursor column is used.
 
 Negative return values:
-   -2	To cancel silently and stay in completion mode.
-   -3	To cancel silently and leave completion mode.
-   Another negative value: completion starts at the cursor column
+- `-2`: To cancel silently and stay in completion mode.
+- `-3`: To cancel silently and leave completion mode.
+- Another negative value: completion starts at the cursor column
 
 On the second invocation the arguments are:
-   a:findstart  0
+
+   Argument	Value ~
+   a:findstart	0
    a:base	the text with which matches should match; the text that was
 		located in the first call (can be empty)
 
@@ -1205,12 +1190,12 @@ text may have been changed.
 
 In order to return more information than the matching words, return a Dict
 that contains the List.  The Dict can have these items:
-	words		The List of matching words (mandatory).
-	refresh		A string to control re-invocation of the function
-			(optional).
-			The only value currently recognized is "always", the
-			effect is that the function is called whenever the
-			leading text is changed.
+	- `words`: The List of matching words (mandatory).
+	- `refresh`: A string to control re-invocation of the function
+	  (optional).  The only value currently recognized is "always", the
+	  effect is that the function is called whenever the leading text is
+	  changed.
+
 Other items are ignored.
 
 For acting upon end of completion, see the |CompleteDonePre| and
@@ -1386,48 +1371,42 @@ state.  This doesn't change the list of matches.
 
 When you are back at the original text then you are in the third state.  To
 get there right away you can use a mapping that uses CTRL-P right after
-starting the completion: >
+starting the completion: >vim
 	:imap <F7> <C-N><C-P>
 <
 						*popupmenu-keys*
 In the first state these keys have a special meaning:
-<BS> and CTRL-H   Delete one character, find the matches for the word before
-		  the cursor.  This reduces the list of matches, often to one
-		  entry, and switches to the second state.
-		  When 'autocomplete' is active, clears the selected item in
-		  the menu.
-Any non-special character:
-		  Stop completion without changing the match and insert the
-		  typed character.
+- <BS> and CTRL-H: Delete one character, find the matches for the word before
+  the cursor.  This reduces the list of matches, often to one entry, and
+  switches to the second state.  When 'autocomplete' is active, clears the
+  selected item in the menu.
+- Any non-special character: Stop completion without changing the match and
+  insert the typed character.
 
 In the second and third state these keys have a special meaning:
-<BS> and CTRL-H   Delete one character, find the matches for the shorter word
-		  before the cursor.  This may find more matches.
-		  When 'autocomplete' is active, clears the selected item in
-		  the menu.
-CTRL-L		  Add one character from the current match, may reduce the
-		  number of matches.
-any printable, non-white character:
-		  Add this character and reduce the number of matches.
+- <BS> and CTRL-H: Delete one character, find the matches for the shorter word
+  before the cursor.  This may find more matches.  When 'autocomplete' is
+  active, clears the selected item in the menu.
+- CTRL-L: Add one character from the current match, may reduce the number of
+  matches.
+- any printable, non-white character: Add this character and reduce the number
+  of matches.
 
 In all three states these can be used:
-CTRL-Y		  Yes: Accept the currently selected match and stop
-		  completion.
-CTRL-E		  End completion, go back to what was there before selecting a
-		  match (what was typed or longest common string).
-<PageUp>	  Select a match several entries back, but don't insert it.
-<PageDown>	  Select a match several entries further, but don't insert it.
-<Up>		  Select the previous match, as if CTRL-P was used, but don't
-		  insert it.
-<Down>		  Select the next match, as if CTRL-N was used, but don't
-		  insert it.
-<Space> or <Tab>  Stop completion without changing the match and insert the
-		  typed character.
+- CTRL-Y: Yes: Accept the currently selected match and stop completion.
+- CTRL-E: End completion, go back to what was there before selecting a match
+  (what was typed or longest common string).
+- <PageUp>: Select a match several entries back, but don't insert it.
+- <PageDown>: Select a match several entries further, but don't insert it.
+- <Up>: Select the previous match, as if CTRL-P was used, but don't insert it.
+- <Down>: Select the next match, as if CTRL-N was used, but don't insert it.
+- <Space> or <Tab>: Stop completion without changing the match and insert the
+  typed character.
 
 The behavior of the <Enter> key depends on the state you are in:
-first state:	  Use the text as it is and insert a line break.
-second state:	  Insert the currently selected match.
-third state:	  Use the text as it is and insert a line break.
+- first state: Use the text as it is and insert a line break.
+- second state: Insert the currently selected match.
+- third state: Use the text as it is and insert a line break.
 
 In other words: If you used the cursor keys to select another entry in the
 list of matches then the <Enter> key inserts that match.  If you typed
@@ -1444,7 +1423,7 @@ PmenuThumb	thumb of the scrollbar  |hl-PmenuThumb|
 
 There are no special mappings for when the popup menu is visible.  However,
 you can use an Insert mode mapping that checks the |pumvisible()| function to
-do something different.  Example: >
+do something different.  Example: >vim
 	:inoremap <Down> <C-R>=pumvisible() ? "\<lt>C-N>" : "\<lt>Down>"<CR>
 
 You can use of <expr> in mapping to have the popup menu used when typing a
@@ -1471,7 +1450,7 @@ C							*ft-c-omni*
 Completion of C code requires a tags file.  You should use Universal/
 Exuberant ctags, because it adds extra information that is needed for
 completion.  You can find it here:
-	Universal Ctags: https://ctags.io
+- Universal Ctags: https://ctags.io
 
 Universal Ctags is preferred, Exuberant Ctags is no longer maintained.
 
@@ -1644,8 +1623,6 @@ and modules defined in the current buffer.
 
 The completions provided by CTRL-X CTRL-O are sensitive to the context:
 
-	  CONTEXT			   COMPLETIONS PROVIDED ~
-
  1. Not inside a class definition:   Classes, constants and globals
  2. Inside a class definition:	     Methods or constants defined in the class
  3. After '.', '::' or ':':	     Methods applicable to the object being
@@ -1685,7 +1662,7 @@ To enable syntax code completion you can run: >
     setlocal omnifunc=syntaxcomplete#Complete
 
 You can automate this by placing the following in your |init.vim| (after any
-":filetype" command): >
+`:filetype` command): >
     if has("autocmd") && exists("+omnifunc")
 	autocmd Filetype *
 		    \	if &omnifunc == "" |
@@ -1713,7 +1690,7 @@ phpFunctions.
 If you wish non-filetype syntax items to also be included, you can use a
 regular expression syntax (added in version 13.0 of
 autoload/syntaxcomplete.vim) to add items.  Looking at the output from
-":syntax list" while editing a PHP file I can see some of these entries: >
+`:syntax list` while editing a PHP file I can see some of these entries: >
     htmlArg,htmlTag,htmlTagName,javaScriptStatement,javaScriptGlobalObjects
 
 To pick up any JavaScript and HTML keyword syntax groups while editing a PHP
@@ -1757,7 +1734,7 @@ vimrc: >
 For plugin developers, the plugin exposes a public function
 syntaxcomplete#OmniSyntaxList.  This function can be used to request a List of
 syntax items.  When editing a SQL file (:e syntax.sql) you can use the
-":syntax list" command to see the various groups and syntax items.  For
+`:syntax list` command to see the various groups and syntax items.  For
 example: >
     syntax list
 
@@ -1913,7 +1890,7 @@ loading of the data file and connecting data with the proper namespace use
 |:XMLns| command.  The first (obligatory) argument is the name of the data
 (xhtml10s, xsl).  The second argument is the code of namespace (h, xsl).  When
 used without a second argument the dialect will be used as default - without
-namespace declaration.  For example to use XML completion in .xsl files: >
+namespace declaration.  For example to use XML completion in .xsl files: >vim
 
 	:XMLns xhtml10s
 	:XMLns xsl xsl
@@ -1923,7 +1900,7 @@ namespace declaration.  For example to use XML completion in .xsl files: >
 
 By default entities will be completed from the data file of the default
 namespace.  The XMLent command should be used in case when there is no default
-namespace: >
+namespace: >vim
 
 	:XMLent xhtml10s
 
@@ -1943,7 +1920,7 @@ Will complete to an appropriate XSL tag.
 
 The script xmlcomplete.vim, provided through the |autoload| mechanism,
 has the xmlcomplete#GetLastOpenTag() function which can be used in XML files
-to get the name of the last open tag (b:unaryTagsStack has to be defined): >
+to get the name of the last open tag (b:unaryTagsStack has to be defined): >vim
 
 	:echo xmlcomplete#GetLastOpenTag("b:unaryTagsStack")
 
@@ -2025,9 +2002,10 @@ too long when appending characters a line break is automatically inserted.
 9. Ex insert commands					*inserting-ex*
 
 :[range]a[ppend][!]					*:a* *:append*
-{text}
-.
-			Insert several lines of text after the specified line.
+ >
+	{text}
+	.
+<			Insert several lines of text after the specified line.
 			A line containing only "." terminates the inserted
 			text.
 			If [range] is not given, the text will be inserted
@@ -2037,9 +2015,10 @@ too long when appending characters a line break is automatically inserted.
 			See |ex-text-input|.
 
 :[range]i[nsert][!]					*:i* *:in* *:insert*
-{text}
-.
-			Insert several lines of text before the specified
+ >
+	{text}
+	.
+<			Insert several lines of text before the specified
 			line.  A line containing only "." terminates the
 			inserted text.
 			If [range] is not given, the text will be inserted
@@ -2081,7 +2060,7 @@ NOTE: `:append`, `:change` and `:insert` don't work properly in between `:if` an
 :stopi[nsert]						*:stopi* *:stopinsert*
 			Stop Insert mode or |Terminal-mode| as soon as
 			possible.  Works like typing <Esc> in Insert mode.
-			Can be used in an autocommand, example: >
+			Can be used in an autocommand, example: >vim
 				:au BufEnter scratch stopinsert
 <
 							*replacing-ex*
@@ -2118,7 +2097,7 @@ NOTE: `:append`, `:change` and `:insert` don't work properly in between `:if` an
 			used to store the output of the command which is then
 			read into the buffer.  'shellredir' is used to save
 			the output of the command, which can be set to include
-			stderr or not.  {cmd} is executed like with ":!{cmd}",
+			stderr or not.  {cmd} is executed like with `:!{cmd}`,
 			any '!' is replaced with the previous command |:!|.
 			See |++opt| for the possible values of [++opt].
 
@@ -2126,19 +2105,19 @@ These commands insert the contents of a file, or the output of a command,
 into the buffer.  They can be undone.  They cannot be repeated with the "."
 command.  They work on a line basis, insertion starts below the line in which
 the cursor is, or below the specified line.  To insert text above the first
-line use the command ":0r {name}".
+line use the command `:0r {name}`.
 
-After the ":read" command, the cursor is left on the first non-blank in the
+After the `:read` command, the cursor is left on the first non-blank in the
 first new line.  If in Ex mode, then the cursor is left on the last new
 line (sorry, this is Vi compatible).
 
-If a file name is given with ":r", it becomes the alternate file.  This can be
-used, for example, when you want to edit that file instead: ":e! #".  This can
+If a file name is given with `:r`, it becomes the alternate file.  This can be
+used, for example, when you want to edit that file instead: `:e! #`.  This can
 be switched off by removing the 'a' flag from the 'cpoptions' option.
 
-Of the [++opt] arguments one is specifically for ":read", the ++edit argument.
-This is useful when the ":read" command is actually used to read a file into
-the buffer as if editing that file.  Use this command in an empty buffer: >
+Of the [++opt] arguments one is specifically for `:read`, the ++edit argument.
+This is useful when the `:read` command is actually used to read a file into
+the buffer as if editing that file.  Use this command in an empty buffer: >vim
 	:read ++edit filename
 The effect is that the 'fileformat', 'fileencoding', 'bomb', etc. options are
 set to what has been detected for "filename".  Note that a single empty line
@@ -2171,7 +2150,7 @@ in Unix format.
 On non-Macintosh systems, the message "[mac format]" is shown if a file is
 read in Mac format.
 
-An example on how to use ":r !": >
+An example on how to use `:r !`: >vim
 	:r !uuencode binfile binfile
 This command reads "binfile", uuencodes it and reads it into the current
 buffer.  Useful when you are editing e-mail and want to include a binary

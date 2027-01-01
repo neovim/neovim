@@ -11,13 +11,8 @@ About the manuals
 This chapter introduces the manuals available with Vim.  Read this to know the
 conditions under which the commands are explained.
 
-|01.1|	Two manuals
-|01.2|	Vim installed
-|01.3|	Using the Vim tutor
-|01.4|	Copyright
-
-     Next chapter: |usr_02.txt|  The first steps in Vim
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_02.txt|  The first steps in Vim
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *01.1*	Two manuals
@@ -40,19 +35,19 @@ The text contains hyperlinks between the two parts, allowing you to quickly
 jump between the description of an editing task and a precise explanation of
 the commands and options used for it.  Use these two commands:
 
-	Press  CTRL-]  to jump to a subject under the cursor.
-	Press  CTRL-O  to jump back (repeat to go further back).
+- Press  CTRL-]  to jump to a subject under the cursor.
+- Press  CTRL-O  to jump back (repeat to go further back).
 
 Many links are in vertical bars, like this: |bars|.  The bars themselves may
 be hidden or invisible; see below.  An option name, like 'number', a command
-in double quotes like ":write" and any other word can also be used as a link.
+in double quotes like `:write` and any other word can also be used as a link.
 Try it out: Move the cursor to  CTRL-]  and press CTRL-] on it.
 
-Other subjects can be found with the ":help" command; see |help.txt|.
+Other subjects can be found with the `:help` command; see |help.txt|.
 
 The bars and stars are usually hidden with the |conceal| feature.  They also
 use |hl-Ignore|, using the same color for the text as the background.  You can
-make them visible with: >
+make them visible with: >vim
 	:set conceallevel=0
 	:hi link HelpBar Normal
 	:hi link HelpStar Normal
@@ -60,7 +55,7 @@ make them visible with: >
 ==============================================================================
 *01.2*	Vim installed					   *setup-vimrc_example*
 
-To create an empty vimrc: >
+To create an empty vimrc: >vim
 
 	:call mkdir(stdpath('config'),'p')
 	:exe 'edit' stdpath('config').'/init.vim'
@@ -75,7 +70,7 @@ Instead of reading the text (boring!) you can use :Tutor to learn your first
 Vim commands.  This is a 30-minute tutorial that teaches the most basic Vim
 functionality hands-on.
 
-To start the tutorial, execute >
+To start the tutorial, execute >vim
 
         :Tutor
 <
@@ -87,8 +82,7 @@ from within nvim. The tutorial will lead you from that point. Have fun!
 The Vim user manual and reference manual are Copyright (c) 1988 by Bram
 Moolenaar.  This material may be distributed only subject to the terms and
 conditions set forth in the Open Publication License, v1.0 or later.  The
-latest version is presently available at:
-	     https://opencontent.org/openpub/
+latest version is presently available at: https://opencontent.org/openpub/
 
 People who contribute to the manuals must agree with the above copyright
 notice.

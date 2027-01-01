@@ -61,9 +61,9 @@ Input                                                           *terminal-input*
 To send input, enter |Terminal-mode| with |i|, |I|, |a|, |A| or
 |:startinsert|. In this mode all keys except <C-\> are sent to the underlying
 program. If <C-\> is pressed, the next key is sent unless it is <C-N> or <C-O>.
-Use <C-\><C-N> to return to normal mode. |CTRL-\_CTRL-N|
-Use <C-\><C-O> to execute one normal mode command and then return to terminal
-mode. *t_CTRL-\_CTRL-O*
+Use <C-\><C-N> to return to normal mode. |CTRL-\_CTRL-N| Use <C-\><C-O> to
+execute one normal mode command and then return to terminal mode.
+*t_CTRL-\_CTRL-O*
 
 Terminal-mode forces these local options:
 
@@ -367,7 +367,7 @@ can now step through the program.  You will see the highlighting move as the
 debugger executes a line of source code.
 
 Run |:Over| a few times until the for loop is highlighted.  Put the cursor on
-the end of "eap->arg", then call ":Eval".  You will see this displayed: >
+the end of "eap->arg", then call `:Eval`.  You will see this displayed: >
     "eap->arg": 0x555555e68855 "gui"
 This way you can inspect the value of local variables.  You can also focus the
 gdb window and use a "print" command, e.g.: >
@@ -378,14 +378,14 @@ You can also use the "K" mapping that will either use Nvim floating windows
 to show the results.
 
 Now go back to the source window and put the cursor on the first line after
-the for loop, then type: >
+the for loop, then type: >vim
     :Break
 You will see a "1" marker appear, this indicates the new breakpoint.  Now
-run ":Cont" command and the code until the breakpoint will be executed.
+run `:Cont` command and the code until the breakpoint will be executed.
 
 You can type more advanced commands in the gdb window.  For example, type: >
     watch curbuf
-Now run ":Cont" (or type "cont" in the gdb window). Execution
+Now run `:Cont` (or type "cont" in the gdb window). Execution
 will now continue until the value of "curbuf" changes, which is in do_ecmd().
 To remove this watchpoint again type in the gdb window: >
     delete 3
@@ -423,7 +423,7 @@ gdb:
   set a breakpoint at the specified position if {position} is omitted, use the
   current file and line thread {nr} limits the breakpoint to one thread if
   {expr} sets a conditional breakpoint.
-  Examples: >
+  Examples: >vim
       :Break if argc == 1
       :Break 42 thread 3 if x > 10
       :Break main
@@ -431,7 +431,7 @@ gdb:
 - *:Tbreak* set a temporary breakpoint at the cursor position
 - :Tbreak [{position}] [thread {nr}] [if {expr}]
   like `:Break`, but the breakpoint is deleted after it is hit once.
-  Examples: >
+  Examples: >vim
       :Tbreak if argc == 1
       :Tbreak 42 thread 3 if x > 10
       :Tbreak main
@@ -456,8 +456,9 @@ abandoned.
 
 Gdb gives each breakpoint a number.  In Vim the number shows up in the sign
 column, with a red background.  You can use these gdb commands:
-- info break    list breakpoints
-- delete N      delete breakpoint N
+- info break:   list breakpoints
+- delete N:     delete breakpoint N
+
 You can also use the `:Clear` command if the cursor is in the line with the
 breakpoint, or use the "Clear breakpoint" right-click menu entry.
 
@@ -679,6 +680,7 @@ these entries to the popup menu:
 - Set breakpoint          `:Break`
 - Clear breakpoint        `:Clear`
 - Evaluate                `:Evaluate`
+
 If you don't want this then disable it with: >vim
     let g:termdebug_config['popup'] = 0
 If there is no g:termdebug_config you can use: >vim

@@ -13,15 +13,9 @@ not only looks nice, it also speeds up your work.  Change the colors used for
 the different sorts of text.  Print your text, with the colors you see on the
 screen.
 
-|06.1|	Switching it on
-|06.2|	No or wrong colors?
-|06.3|	Different colors
-|06.4|	With colors or without colors
-|06.5|	Further reading
-
-     Next chapter: |usr_07.txt|  Editing more than one file
- Previous chapter: |usr_05.txt|  Set your settings
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_07.txt|  Editing more than one file
+- Previous chapter: |usr_05.txt|  Set your settings
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *06.1*	Switching it on
@@ -53,13 +47,13 @@ There can be a number of reasons why you don't see colors:
 
 - The file type is not recognized.
 	Vim doesn't know all file types, and sometimes it's near to impossible
-	to tell what language a file uses.  Try this command: >
+	to tell what language a file uses.  Try this command: >vim
 
 		:set filetype
 <
 	If the result is "filetype=" then the problem is indeed that Vim
 	doesn't know what type of file this is.  You can set the type
-	manually: >
+	manually: >vim
 
 		:set filetype=fortran
 
@@ -89,17 +83,17 @@ Or the colors could be wrong:
 	(or another dark color) it will use light colors for text.  If it is
 	white (or another light color) it will use dark colors for text.  If
 	Vim guessed wrong the text will be hard to read.  To solve this, set
-	the 'background' option.  For a dark background: >
+	the 'background' option.  For a dark background: >vim
 
 		:set background=dark
 
-<	And for a light background: >
+<	And for a light background: >vim
 
 		:set background=light
 
-<	Make sure you put this _before_ the ":syntax enable" command,
+<	Make sure you put this _before_ the `:syntax enable` command,
 	otherwise the colors will already have been set.  You could do
-	":syntax reset" after setting 'background' to make Vim set the default
+	`:syntax reset` after setting 'background' to make Vim set the default
 	colors again.
 
 - The colors are wrong when scrolling bottom to top.
@@ -115,14 +109,14 @@ Or the colors could be wrong:
 *06.3*	Different colors				*:syn-default-override*
 
 If you don't like the default colors, you can select another color scheme.  In
-the GUI use the Edit/Color Scheme menu.  You can also type the command: >
+the GUI use the Edit/Color Scheme menu.  You can also type the command: >vim
 
 	:colorscheme evening
 
 "evening" is the name of the color scheme.  There are several others you might
 want to try out.  Look in the directory $VIMRUNTIME/colors.
 
-When you found the color scheme that you like, add the ":colorscheme" command
+When you found the color scheme that you like, add the `:colorscheme` command
 to your |init.vim| file.
 
 You could also write your own color scheme.  This is how you do it:
@@ -137,6 +131,7 @@ You could also write your own color scheme.  This is how you do it:
 
 2. Edit the color scheme file.  These entries are useful:
 
+	Entry		Meaning ~
 	cterm		attributes in a color terminal
 	ctermfg		foreground color in a color terminal
 	ctermbg		background color in a color terminal
@@ -144,7 +139,7 @@ You could also write your own color scheme.  This is how you do it:
 	guifg		foreground color in the GUI
 	guibg		background color in the GUI
 
-   For example, to make comments green: >
+   For example, to make comments green: >vim
 
 	:highlight Comment ctermfg=green guifg=green
 <
@@ -157,7 +152,7 @@ You could also write your own color scheme.  This is how you do it:
 	colorscheme mine
 
 If you want to see what the most often used color combinations look like, use
-this command: >
+this command: >vim
 
 	:runtime syntax/colortest.vim
 
@@ -168,13 +163,13 @@ readable and look nice.
 *06.4*	With colors or without colors
 
 Displaying text in color takes a lot of effort.  If you find the displaying
-too slow, you might want to disable syntax highlighting for a moment: >
+too slow, you might want to disable syntax highlighting for a moment: >vim
 
 	:syntax clear
 
 When editing another file (or the same one) the colors will come back.
 
-If you want to stop highlighting completely use: >
+If you want to stop highlighting completely use: >vim
 
 	:syntax off
 
@@ -182,21 +177,21 @@ This will completely disable syntax highlighting and remove it immediately for
 all buffers.  See |:syntax-off| for more details.
 
 							*:syn-manual*
-If you want syntax highlighting only for specific files, use this: >
+If you want syntax highlighting only for specific files, use this: >vim
 
 	:syntax manual
 
 This will enable the syntax highlighting, but not switch it on automatically
 when starting to edit a buffer.  To switch highlighting on for the current
-buffer, set the 'syntax' option: >
+buffer, set the 'syntax' option: >vim
 
 	:set syntax=ON
 <
 ==============================================================================
 *06.5*	Further reading
 
-|usr_44.txt|  Your own syntax highlighted.
-|syntax|      All the details.
+- |usr_44.txt|  Your own syntax highlighted.
+- |syntax|  All the details.
 
 Next chapter: |usr_07.txt|  Editing more than one file
 

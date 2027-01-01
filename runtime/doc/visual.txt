@@ -118,8 +118,8 @@ gn							*gn* *v_gn*
 gN							*gN* *v_gN*
 			Like |gn| but searches backward, like with `N`.
 
-							*<LeftMouse>*
-<LeftMouse>		Set the current cursor position.  If Visual mode is
+<LeftMouse>						*<LeftMouse>*
+			Set the current cursor position.  If Visual mode is
 			active it is stopped.  Only when 'mouse' option
 			contains 'n' or 'a'.  If the position is within 'so'
 			lines from the last line on the screen the text is
@@ -127,8 +127,8 @@ gN							*gN* *v_gN*
 			from the first line on the screen the text is scrolled
 			down.
 
-							*<RightMouse>*
-<RightMouse>		Start Visual mode if it is not active.  The text from
+<RightMouse>						*<RightMouse>*
+			Start Visual mode if it is not active.  The text from
 			the cursor position to the position of the click is
 			highlighted.  If Visual mode was already active move
 			the start or end of the highlighted text, whichever
@@ -138,8 +138,8 @@ gN							*gN* *v_gN*
 			Note: when 'mousemodel' is set to "popup",
 			<S-LeftMouse> has to be used instead of <RightMouse>.
 
-							*<LeftRelease>*
-<LeftRelease>		This works like a <LeftMouse>, if it is not at
+<LeftRelease>						*<LeftRelease>*
+			This works like a <LeftMouse>, if it is not at
 			the same position as <LeftMouse>.  In an older version
 			of xterm you won't see the selected area until the
 			button is released, unless there is access to the
@@ -147,7 +147,8 @@ gN							*gN* *v_gN*
 			environment variable or the -display argument).  Only
 			when 'mouse' option contains 'n' or 'a'.
 
-<A-LeftMouse>		Starts or extends the Visual area blockwise, see
+<A-LeftMouse>
+			Starts or extends the Visual area blockwise, see
 			|<A-LeftMouse>|.
 
 If Visual mode is not active and the "v", "V" or CTRL-V is preceded with a
@@ -162,6 +163,7 @@ of the old area is used (character, line or blockwise).
 - Normal Visual mode with several lines: The number of lines is multiplied
   with the count, in the last line the same number of characters is used as
   in the last line in the previously highlighted area.
+
 The start of the text is the Cursor position.  If the "$" command was used as
 one of the last commands to extend the highlighted text, the area will be
 extended to the rightmost column of the longest line.
@@ -169,16 +171,16 @@ extended to the rightmost column of the longest line.
 If you want to highlight exactly the same area as the last time, you can use
 "gv" |gv| |v_gv|.
 
-							*v_<Esc>*
-<Esc>			In Visual mode: Stop Visual mode.
+<Esc>							*v_<Esc>*
+			In Visual mode: Stop Visual mode.
 						*v_META* *v_ALT*
 		ALT (|META|) may act like <Esc> if the chord is not mapped.
 		For example <A-x> acts like <Esc>x if <A-x> does not have a
 		visual-mode mapping.
 
 CTRL-C							*v_CTRL-C*
-			In Visual mode: Stop Visual mode.  When insert mode is
-			pending (the mode message shows
+			In Visual mode: Stop Visual mode.  When insert
+			mode is pending (the mode message shows
 			"-- (insert) VISUAL --"), it is also stopped.
 
 ==============================================================================
@@ -283,15 +285,15 @@ Additionally the following commands can be used:
 	I	block insert					|v_b_I|
 	A	block append					|v_b_A|
 
-(1): Always whole lines, see |:visual_example|.
-(2): Whole lines when not using CTRL-V.
-(3): Whole lines when not using CTRL-V, delete until the end of the line when
-     using CTRL-V.
-(4): When using CTRL-V operates on the block only.
+- (1): Always whole lines, see |:visual_example|.
+- (2): Whole lines when not using CTRL-V.
+- (3): Whole lines when not using CTRL-V, delete until the end of the line
+  when using CTRL-V.
+- (4): When using CTRL-V operates on the block only.
 
-Note that the ":vmap" command can be used to specifically map keys in Visual
+Note that the `:vmap` command can be used to specifically map keys in Visual
 mode.  For example, if you would like the "/" command not to extend the Visual
-area, but instead take the highlighted text and search for that: >
+area, but instead take the highlighted text and search for that: >vim
 	:vmap / y/<C-R>"<CR>
 (In the <> notation |<>|, when typing it you should type it literally; you
 need to remove the 'B' flag from 'cpoptions'.)
@@ -307,7 +309,7 @@ The {move-around} is any sequence of movement commands.  Note the difference
 with {motion}, which is only ONE movement command.
 
 Another way to operate on the Visual area is using the |/\%V| item in a
-pattern.  For example, to replace all '(' in the Visual area with '#': >
+pattern.  For example, to replace all '(' in the Visual area with '#': >vim
 
 	:'<,'>s/\%V(/#/g
 
@@ -337,6 +339,7 @@ block RHS is not straight, due to different line lengths:
 2. Block was created with <C-v>{move-around}
     In this case the string is appended to the end of the block on each line,
     and whitespace is inserted to pad to the end-of-block column.
+
 See |v_b_A_example|.
 Note: "I" and "A" behave differently for lines that don't extend into the
 selected block.  This was done intentionally, so that you can do it the way
@@ -407,14 +410,14 @@ operator: >lua
 
 The Visual mode |default-mappings| "@" repeats a register for all selected
 lines if the selection is linewise.  See |v_@-default| for details.  For
-example, given the text:
+example, given the text: >
 
 	123(hello)321
 	456(world)654
 	456(NOT THIS)654
 
 With register "x" containing the commands `yi(VP`, visually selecting the
-first two lines and typing `@x` produces:
+first two lines and typing `@x` produces: >
 
 	hello
 	world
@@ -425,11 +428,11 @@ first two lines and typing `@x` produces:
 
 							*:visual_example*
 Currently the ":" command works on whole lines only.  When you select part of
-a line, doing something like ":!date" will replace the whole line.  If you
+a line, doing something like `:!date` will replace the whole line.  If you
 want only part of the line to be replaced you will have to make a mapping for
 it.  In a future release ":" may work on partial lines.
 
-Here is an example, to replace the selected text with the output of "date": >
+Here is an example, to replace the selected text with the output of "date": >vim
 	:vmap _a <Esc>`>a<CR><Esc>`<i<CR><Esc>!!date<CR>kgJgJ
 
 (In the <> notation |<>|, when typing it you should type it literally; you
@@ -448,7 +451,7 @@ kJJ		Join the lines back together
 
 							*visual-search*
 Here is an idea for a mapping that makes it possible to do a search for the
-selected text: >
+selected text: >vim
 	:vmap X y/<C-R>"<CR>
 
 (In the <> notation |<>|, when typing it you should type it literally; you
@@ -460,54 +463,54 @@ Visual-block Examples					*blockwise-examples*
 With the following text, I will indicate the commands to produce the block and
 the results below.  In all cases, the cursor begins on the 'a' in the first
 line of the test text.
-The following modeline settings are assumed ":ts=8:sw=4:".
+The following modeline settings are assumed `:ts=8:sw=4:`.
 
-It will be helpful to
-:set hls
-/<TAB>
+It will be helpful to >
+	:set hls
+	/<TAB>
 where <TAB> is a real TAB.  This helps visualise the operations.
 
-The test text is:
+The test text is: >
 
-abcdefghijklmnopqrstuvwxyz
-abc		defghijklmnopqrstuvwxyz
-abcdef  ghi		jklmnopqrstuvwxyz
-abcdefghijklmnopqrstuvwxyz
+	abcdefghijklmnopqrstuvwxyz
+	abc		defghijklmnopqrstuvwxyz
+	abcdef  ghi		jklmnopqrstuvwxyz
+	abcdefghijklmnopqrstuvwxyz
 
-1. fo<C-v>3jISTRING<ESC>					*v_b_I_example*
+1. fo<C-v>3jISTRING<ESC>				*v_b_I_example* >
 
-abcdefghijklmnSTRINGopqrstuvwxyz
-abc	      STRING  defghijklmnopqrstuvwxyz
-abcdef  ghi   STRING  	jklmnopqrstuvwxyz
-abcdefghijklmnSTRINGopqrstuvwxyz
+	abcdefghijklmnSTRINGopqrstuvwxyz
+	abc	      STRING  defghijklmnopqrstuvwxyz
+	abcdef  ghi   STRING  	jklmnopqrstuvwxyz
+	abcdefghijklmnSTRINGopqrstuvwxyz
 
-2. fo<C-v>3j$ASTRING<ESC>					*v_b_A_example*
+2. fo<C-v>3j$ASTRING<ESC>				*v_b_A_example* >
 
-abcdefghijklmnopqrstuvwxyzSTRING
-abc		defghijklmnopqrstuvwxyzSTRING
-abcdef  ghi		jklmnopqrstuvwxyzSTRING
-abcdefghijklmnopqrstuvwxyzSTRING
+	abcdefghijklmnopqrstuvwxyzSTRING
+	abc		defghijklmnopqrstuvwxyzSTRING
+	abcdef  ghi		jklmnopqrstuvwxyzSTRING
+	abcdefghijklmnopqrstuvwxyzSTRING
 
-3. fo<C-v>3j3l<..						*v_b_<_example*
+3. fo<C-v>3j3l<..					*v_b_<_example* >
 
-abcdefghijklmnopqrstuvwxyz
-abc	      defghijklmnopqrstuvwxyz
-abcdef  ghi   jklmnopqrstuvwxyz
-abcdefghijklmnopqrstuvwxyz
+	abcdefghijklmnopqrstuvwxyz
+	abc	      defghijklmnopqrstuvwxyz
+	abcdef  ghi   jklmnopqrstuvwxyz
+	abcdefghijklmnopqrstuvwxyz
 
-4. fo<C-v>3j>..							*v_b_>_example*
+4. fo<C-v>3j>..						*v_b_>_example* >
 
-abcdefghijklmn		  opqrstuvwxyz
-abc			    defghijklmnopqrstuvwxyz
-abcdef  ghi			    jklmnopqrstuvwxyz
-abcdefghijklmn		  opqrstuvwxyz
+	abcdefghijklmn		  opqrstuvwxyz
+	abc			    defghijklmnopqrstuvwxyz
+	abcdef  ghi			    jklmnopqrstuvwxyz
+	abcdefghijklmn		  opqrstuvwxyz
 
-5. fo<C-v>5l3jrX						*v_b_r_example*
+5. fo<C-v>5l3jrX					*v_b_r_example* >
 
-abcdefghijklmnXXXXXXuvwxyz
-abc	      XXXXXXhijklmnopqrstuvwxyz
-abcdef  ghi   XXXXXX    jklmnopqrstuvwxyz
-abcdefghijklmnXXXXXXuvwxyz
+	abcdefghijklmnXXXXXXuvwxyz
+	abc	      XXXXXXhijklmnopqrstuvwxyz
+	abcdef  ghi   XXXXXX    jklmnopqrstuvwxyz
+	abcdefghijklmnXXXXXXuvwxyz
 
 ==============================================================================
 8. Select mode						*Select* *Select-mode*
@@ -537,9 +540,8 @@ Commands in Select mode:
 - CTRL-O switches to Visual mode for the duration of one command. *v_CTRL-O*
 - CTRL-G switches to Visual mode.
 - CTRL-R {register} selects the register to be used for the text that is
-  deleted when typing text. *v_CTRL-R*
-  Unless you specify the "_" (black hole) register, the unnamed register is
-  also overwritten.
+  deleted when typing text. *v_CTRL-R* Unless you specify the "_" (black hole)
+  register, the unnamed register is also overwritten.
 
 Otherwise, typed characters are handled as in Visual mode.
 
@@ -556,11 +558,11 @@ work both in Visual mode and in Select mode.  When these are used in Select
 mode Vim automatically switches to Visual mode, so that the same behavior as
 in Visual mode is effective.  If you don't want this use |:xmap| or |:smap|.
 
-One particular edge case: >
+One particular edge case: >vim
 	:vnoremap <C-K> <Esc>
 This ends Visual mode when in Visual mode, but in Select mode it does not
 work, because Select mode is restored after executing the mapped keys.  You
-need to use: >
+need to use: >vim
 	:snoremap <C-K> <Esc>
 <
 Users will expect printable characters to replace the selected area.

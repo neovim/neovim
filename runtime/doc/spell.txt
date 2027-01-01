@@ -12,7 +12,7 @@ Spell checking						*spell*
 ==============================================================================
 1. Quick start					*spell-quickstart* *E756*
 
-This command switches on spell checking: >
+This command switches on spell checking: >vim
 
 	:setlocal spell spelllang=en_us
 
@@ -113,7 +113,8 @@ zuG							*zuG*
 			|zg|.  Without count the first name is used, with a
 			count of two the second entry, etc.
 
-:spe[llgood]! {word}	Add {word} as a good word to the internal word list,
+:spe[llgood]! {word}
+			Add {word} as a good word to the internal word list,
 			like with |zG|.
 
 :[count]spellw[rong] {word}			*:spellw* *:spellwrong*
@@ -121,7 +122,8 @@ zuG							*zuG*
 			with |zw|.  Without count the first name is used, with
 			a count of two the second entry, etc.
 
-:spellw[rong]! {word}	Add {word} as a wrong (bad) word to the internal word
+:spellw[rong]! {word}
+			Add {word} as a wrong (bad) word to the internal word
 			list, like with |zW|.
 
 :[count]spellra[re] {word}			*:spellra* *:spellrare*
@@ -137,21 +139,23 @@ zuG							*zuG*
 		nnoremap z/  :exe ':spellrare! ' .. expand('<cWORD>')<CR>
 <			|:spellundo|, |zuw|, or |zuW| can be used to undo this.
 
-:spellra[re]! {word}	Add {word} as a rare word to the internal word
+:spellra[re]! {word}
+			Add {word} as a rare word to the internal word
 			list, similar to |zW|.
 
 :[count]spellu[ndo] {word}				*:spellu* *:spellundo*
 			Like |zuw|.  [count] used as with |:spellgood|.
 
-:spellu[ndo]! {word}	Like |zuW|.  [count] used as with |:spellgood|.
+:spellu[ndo]! {word}
+			Like |zuW|.  [count] used as with |:spellgood|.
 
 
 After adding a word to 'spellfile' with the above commands its associated
 ".spl" file will automatically be updated and reloaded.  If you change
 'spellfile' manually you need to use the |:mkspell| command.  This sequence of
-commands mostly works well: >
+commands mostly works well: >vim
 	:edit <file in 'spellfile'>
-<	(make changes to the spell file) >
+<	(make changes to the spell file) >vim
 	:mkspell! %
 
 More details about the 'spellfile' format below |spell-wordlist-format|.
@@ -163,8 +167,9 @@ is set.
 
 
 Finding suggestions for bad words:
-							*z=*
-z=			For the word under/after the cursor suggest correctly
+
+z=							*z=*
+			For the word under/after the cursor suggest correctly
 			spelled words.  This also works to find alternatives
 			for a word that is not highlighted as a bad word,
 			e.g., when the word after it is bad.
@@ -289,10 +294,12 @@ Yiddish requires using "utf-8" encoding, because of the special characters
 used.  If you are using latin1 Vim will use transliterated (romanized) Yiddish
 instead.  If you want to use transliterated Yiddish with utf-8 use "yi-tr".
 In a table:
-	'encoding'	'spelllang'
+
+	'encoding'	'spelllang'	Language ~
 	utf-8		yi		Yiddish
 	latin1		yi		transliterated Yiddish
 	utf-8		yi-tr		transliterated Yiddish
+
 
 							*spell-cjk*
 Chinese, Japanese and other East Asian characters are normally marked as
@@ -336,9 +343,9 @@ Exceptions:
   spell file is used.
 
 For example, with these values:
-	'runtimepath' is "~/.config/nvim,/usr/share/nvim/runtime/,~/.config/nvim/after"
-	'encoding'    is "iso-8859-2"
-	'spelllang'   is "pl"
+- 'runtimepath' is "~/.config/nvim,/usr/share/nvim/runtime/,~/.config/nvim/after"
+- 'encoding' is "iso-8859-2"
+- 'spelllang' is "pl"
 
 Vim will look for:
 1. ~/.config/nvim/spell/pl.iso-8859-2.spl
@@ -380,7 +387,7 @@ SPELLFILE CLEANUP					*spellfile-cleanup*
 The |zw| command turns existing entries in 'spellfile' into comment lines.
 This avoids having to write a new file every time, but results in the file
 only getting longer, never shorter.  To clean up the comment lines in all
-".add" spell files do this: >
+".add" spell files do this: >vim
 	:runtime spell/cleanadd.vim
 
 This deletes all comment lines, except the ones that start with "##".  Use
@@ -453,7 +460,7 @@ find these functions useful:
     Function		Description ~
     spellbadword()	find badly spelled word at the cursor
     spellsuggest()	get list of spelling suggestions
-    soundfold()		get the sound-a-like version of a word
+    soundfold()	get the sound-a-like version of a word
 
 
 SETTING 'spellcapcheck' AUTOMATICALLY			*set-spc-auto*
@@ -464,7 +471,7 @@ value of 'spelllang' up to the first comma, dot or underscore.  This can be
 used to set options specifically for the language, especially 'spellcapcheck'.
 
 The distribution includes a few of these files.  Use this command to see what
-they do: >
+they do: >vim
 	:next $VIMRUNTIME/spell/*.vim
 
 Note that the default scripts don't set 'spellcapcheck' if it was changed from
@@ -501,9 +508,10 @@ You can create a Vim spell file from the .aff and .dic files that Myspell
 uses.  Myspell is used by OpenOffice.org and Mozilla.  The OpenOffice .oxt
 files are zip files which contain the .aff and .dic files.  You should be able
 to find them here:
-	https://extensions.openoffice.org/en/search@f%5B0%5D%3Dfield_project_tags%253A311.html
+https://extensions.openoffice.org/en/search@f%5B0%5D%3Dfield_project_tags%253A311.html
 The older, OpenOffice 2 files may be used if this doesn't work:
-	https://wiki.openoffice.org/wiki/Dictionaries
+https://wiki.openoffice.org/wiki/Dictionaries
+
 You can also use a plain word list.  The results are the same, the choice
 depends on what word lists you can find.
 
@@ -515,7 +523,7 @@ table of the currently active spelling is used.  If spelling is not active
 then Vim will try to guess.
 
 :mksp[ell][!] [-ascii] {outname} {inname} ...		*:mksp* *:mkspell*
-			Generate a Vim spell file from word lists.  Example: >
+			Generate a Vim spell file from word lists.  Example: >vim
 		:mkspell /tmp/nl nl_NL.words
 <								*E751*
 			When {outname} ends in ".spl" it is used as the output
@@ -537,7 +545,7 @@ then Vim will try to guess.
 			list.
 
 			Multiple {inname} arguments can be given to combine
-			regions into one Vim spell file.  Example: >
+			regions into one Vim spell file.  Example: >vim
 		:mkspell ~/.config/nvim/spell/en /tmp/en_US /tmp/en_CA /tmp/en_AU
 <			This combines the English word lists for US, CA and AU
 			into one en.spl file.
@@ -562,12 +570,12 @@ then Vim will try to guess.
 			in a buffer it will be reloaded automatically.
 
 :mksp[ell] [-ascii] {name}.{enc}.add
-			Like ":mkspell" above, using {name}.{enc}.add as the
+			Like `:mkspell` above, using {name}.{enc}.add as the
 			input file and producing an output file in the same
 			directory that has ".spl" appended.
 
 :mksp[ell] [-ascii] {name}
-			Like ":mkspell" above, using {name} as the input file
+			Like `:mkspell` above, using {name} as the input file
 			and producing an output file in the same directory
 			that has ".{enc}.spl" appended.
 
@@ -587,8 +595,8 @@ following procedure is recommended:
    "*.diff" files can be used.
 4. Start Vim with the right locale and use |:mkspell| to generate the Vim
    spell file.
-5. Try out the spell file with ":set spell spelllang=xx" if you wrote it in
-   a spell directory in 'runtimepath', or ":set spelllang=xx.enc.spl" if you
+5. Try out the spell file with `:set spell spelllang=xx` if you wrote it in
+   a spell directory in 'runtimepath', or `:set spelllang=xx.enc.spl` if you
    wrote it somewhere else.
 
 When the Myspell files are updated you can merge the differences:
@@ -630,13 +638,14 @@ used spelling files, use this command:
 			Note: For some languages the result may be enormous,
 			causing Vim to run out of memory.
 
-:spelld[ump]!		Like ":spelldump" and include the word count.  This is
+:spelld[ump]!
+			Like `:spelldump` and include the word count.  This is
 			the number of times the word was found while
 			updating the screen.  Words that are in COMMON items
 			get a starting count of 10.
 
 The format of the word list is used |spell-wordlist-format|.  You should be
-able to read it with ":mkspell" to generate one .spl file that includes all
+able to read it with `:mkspell` to generate one .spl file that includes all
 the words.
 
 When all entries to 'spelllang' use the same regions or no regions at all then
@@ -679,20 +688,21 @@ FORMAT OF STRAIGHT WORD LIST				*spell-wordlist-format*
 
 The words must appear one per line.  That is all that is required.
 
+
 Additionally the following items are recognized:
 
-- Empty and blank lines are ignored.
->
+- Empty and blank lines are ignored. >
+
 	# comment
 <
-- Lines starting with a # are ignored (comment lines).
->
+- Lines starting with a # are ignored (comment lines). >
 	/encoding=utf-8
 <
 - A line starting with "/encoding=", before any word, specifies the encoding
   of the file.  After the second '=' comes an encoding name.  This tells Vim
   to setup conversion from the specified encoding to 'encoding'.  Thus you can
   use one word list for several target encodings.
+
 >
 	/regions=usca
 <
@@ -707,11 +717,11 @@ Additionally the following items are recognized:
   know something won't work.
 
 - A "/" may follow the word with the following items:
-    =		Case must match exactly.
-    ?		Rare word.
-    !		Bad (wrong) word.
-    1 to 9	A region in which the word is valid.  If no regions are
-		specified the word is valid in all regions.
+  - `=`: Case must match exactly.
+  - `?`: Rare word.
+  - `!`: Bad (wrong) word.
+  - `1 to 9`: A region in which the word is valid.  If no regions are specified
+    the word is valid in all regions.
 
 Example:
 
@@ -738,7 +748,7 @@ used to modify the basic words to get the full word list.  This significantly
 reduces the number of words, especially for a language like Polish.  This is
 called affix compression.
 
-The basic word list and the affix file are combined with the ":mkspell"
+The basic word list and the affix file are combined with the `:mkspell`
 command and results in a binary spell file.  All the preprocessing has been
 done, thus this file loads fast.  The binary spell file format is described in
 the source code (src/spell.c).  But only developers need to know about it.
@@ -750,7 +760,8 @@ them before the Vim word list is made.  The tools for this can be found in the
 The format for the affix and word list files is based on what Myspell uses
 (the spell checker of Mozilla and OpenOffice.org).  A description can be found
 here:
-	https://www.openoffice.org/lingucomponent/affix.readme
+https://www.openoffice.org/lingucomponent/affix.readme
+
 Note that affixes are case sensitive, this isn't obvious from the description.
 
 Vim supports quite a few extras.  They are described below |spell-affix-vim|.
@@ -848,7 +859,7 @@ done with a SET line: >
 	SET utf-8
 <
 The encoding can be different from the value of the 'encoding' option at the
-time ":mkspell" is used.  Vim will then convert everything to 'encoding' and
+time `:mkspell` is used.  Vim will then convert everything to 'encoding' and
 generate a spell file for 'encoding'.  If some of the used characters to not
 fit in 'encoding' you will get an error message.
 							*spell-affix-mbyte*
@@ -865,6 +876,8 @@ right encoding.
 
 				*spell-NAME* *spell-VERSION* *spell-HOME*
 				*spell-AUTHOR* *spell-EMAIL* *spell-COPYRIGHT*
+
+	Item		Value ~
 	NAME		Name of the language
 	VERSION		1.0.1  with fixes
 	HOME		https://www.example.com
@@ -883,7 +896,7 @@ used to view the info.
 CHARACTER TABLES
 							*spell-affix-chars*
 When using an 8-bit encoding the affix file should define what characters are
-word characters.  This is because the system where ":mkspell" is used may not
+word characters.  This is because the system where `:mkspell` is used may not
 support a locale with this encoding and isalpha() won't work.  For example
 when using "cp1250" on Unix.
 						*E761* *E762* *spell-FOL*
@@ -983,53 +996,49 @@ Summary: >
 	SFX L 0 re [^x]
 	SFX L 0 ro x
 <
-The first line is a header and has four fields:
+The first line is a header and has four fields: >
 	SFX {flag} {combine} {count}
 
-{flag}		The name used for the suffix.  Mostly it's a single letter,
-		but other characters can be used, see |spell-FLAG|.
+- {flag}: The name used for the suffix.  Mostly it's a single letter, but
+  other characters can be used, see |spell-FLAG|.
 
-{combine}	Can be 'Y' or 'N'.  When 'Y' then the word plus suffix can
-		also have a prefix.  When 'N' then a prefix is not allowed.
+- {combine}: Can be 'Y' or 'N'.  When 'Y' then the word plus suffix can also
+  have a prefix.  When 'N' then a prefix is not allowed.
 
-{count}		The number of lines following.  If this is wrong you will get
-		an error message.
+- {count}: The number of lines following.  If this is wrong you will get an
+  error message.
 
 For PFX the fields are exactly the same.
 
-The basic format for the following lines is:
+The basic format for the following lines is: >
 	SFX {flag} {strip} {add} {condition} {extra}
 
-{flag}		Must be the same as the {flag} used in the first line.
+- {flag}: Must be the same as the {flag} used in the first line.
 
-{strip}		Characters removed from the basic word.  There is no check if
-		the characters are actually there, only the length is used (in
-		bytes).  This better match the {condition}, otherwise strange
-		things may happen.  If the {strip} length is equal to or
-		longer than the basic word the suffix won't be used.
-		When {strip} is 0 (zero) then nothing is stripped.
+- {strip}: Characters removed from the basic word.  There is no check if the
+  characters are actually there, only the length is used (in bytes).  This
+  better match the {condition}, otherwise strange things may happen.  If the
+  {strip} length is equal to or longer than the basic word the suffix won't be
+  used.  When {strip} is 0 (zero) then nothing is stripped.
 
-{add}		Characters added to the basic word, after removing {strip}.
-		Optionally there is a '/' followed by flags.  The flags apply
-		to the word plus affix.  See |spell-affix-flags|
+- {add}: Characters added to the basic word, after removing {strip}.
+  Optionally there is a '/' followed by flags.  The flags apply to the word
+  plus affix.  See |spell-affix-flags|
 
-{condition}	A simplistic pattern.  Only when this matches with a basic
-		word will the suffix be used for that word.  This is normally
-		for using one suffix letter with different {add} and {strip}
-		fields for words with different endings.
-		When {condition} is a . (dot) there is no condition.
-		The pattern may contain:
-		- Literal characters.
-		- A set of characters in []. [abc] matches a, b and c.
-		  A dash is allowed for a range [a-c], but this is
-		  Vim-specific.
-		- A set of characters that starts with a ^, meaning the
-		  complement of the specified characters. [^abc] matches any
-		  character but a, b and c.
+- {condition}: A simplistic pattern.  Only when this matches with a basic word
+  will the suffix be used for that word.  This is normally for using one
+  suffix letter with different {add} and {strip} fields for words with
+  different endings.  When {condition} is a . (dot) there is no condition.
+  The pattern may contain:
+  - Literal characters.
+  - A set of characters in []. [abc] matches a, b and c.  A dash is allowed
+    for a range [a-c], but this is Vim-specific.
+  - A set of characters that starts with a ^, meaning the complement of the
+    specified characters. [^abc] matches any character but a, b and c.
 
-{extra}		Optional extra text:
-		    # comment		Comment is ignored
-		    `-`			Hunspell uses this, ignored
+- {extra}: Optional extra text:
+  - `# comment`: Comment is ignored
+  - `-`: Hunspell uses this, ignored
 
 For PFX the fields are the same, but the {strip}, {add} and {condition} apply
 to the start of the word.
@@ -1066,7 +1075,8 @@ basic word plus the affix (but there are restrictions).  Example: >
 <
 When the dictionary file contains "drink/AS" then these words are possible:
 
-	drink
+	Word		Meaning ~
+	drink	 
 	drinks		uses S suffix
 	drinkable	uses A suffix
 	drinkables	uses A suffix and then S suffix
@@ -1224,7 +1234,7 @@ the "s" flag and one word with the "e" flag.  With this dictionary: >
 	onion/s
 	soup/e
 <
-You can make these words:
+You can make these words: >
 	bork
 	borkbork
 	borkborkbork
@@ -1235,15 +1245,20 @@ You can make these words:
 
 The COMPOUNDRULE item may appear multiple times.  The argument is made out of
 one or more groups, where each group can be:
+
+	Group				Example ~
 	one flag			e.g., c
 	alternate flags inside []	e.g., [abc]
+
 Optionally this may be followed by:
+
+	Item	Meaning ~
 	*	the group appears zero or more times, e.g., sm*e
 	+	the group appears one or more times, e.g., c+
 	?	the group appears zero times or once, e.g., x?
 
 This is similar to the regexp pattern syntax (but not the same!).  A few
-examples with the sequence of word flags they require:
+examples with the sequence of word flags they require: >
     COMPOUNDRULE x+	    x xx xxx etc.
     COMPOUNDRULE yz	    yz
     COMPOUNDRULE x+z	    xz xxz xxxz etc.
@@ -1257,13 +1272,14 @@ examples with the sequence of word flags they require:
     COMPOUNDRULE s[xyz]*e  se sxe sxye sxyxe sye syze sze szye szyxe  etc.
 
 A specific example: Allow a compound to be made of two words and a dash:
-	In the .aff file: >
+
+In the .aff file: >
 	    COMPOUNDRULE sde
 	    NEEDAFFIX x
 	    COMPOUNDWORDMAX 3
 	    COMPOUNDMIN 1
 <
-	In the .dic file: >
+In the .dic file: >
 	    start/s
 	    end/e
 	    -/xd
@@ -1319,14 +1335,15 @@ COMPOUNDWORDMAX words or contains up to COMPOUNDSYLMAX syllables.
 						    *spell-COMPOUNDFORBIDFLAG*
 The COMPOUNDFORBIDFLAG specifies a flag that can be used on an affix.  It
 means that the word plus affix cannot be used in a compound word.  Example:
-	affix file: >
+
+affix file: >
 		COMPOUNDFLAG c
 		COMPOUNDFORBIDFLAG x
 		SFX a Y 2
 		SFX a 0 s   .
 		SFX a 0 ize/x .
 <
-	dictionary: >
+dictionary: >
 		word/c
 		util/ac
 <
@@ -1403,7 +1420,7 @@ suggestions when editing a short file.  Example: >
 	COMMON  the of to and a in is it you that he she was for on are
 <
 The words must be separated by white space, up to 25 per line.
-When multiple regions are specified in a ":mkspell" command the common words
+When multiple regions are specified in a `:mkspell` command the common words
 for all regions are combined and used for all regions.
 
 							*spell-NOSPLITSUGS*
@@ -1460,7 +1477,7 @@ efficient if the first letter is ASCII or at least one without accents.
 
 .SUG FILE						*spell-NOSUGFILE*
 
-When soundfolding is specified in the affix file then ":mkspell" will normally
+When soundfolding is specified in the affix file then `:mkspell` will normally
 produce a .sug file next to the .spl file.  This file is used to find
 suggestions by their sound-a-like form quickly.  At the cost of a lot of
 memory (the amount depends on the number of words, |:mkspell| will display an
@@ -1525,102 +1542,102 @@ UNSUPPORTED ITEMS				*spell-affix-not-supported*
 These items appear in the affix file of other spell checkers.  In Vim they are
 ignored, not supported or defined in another way.
 
-ACCENT		(Hunspell)				*spell-ACCENT*
+ACCENT (Hunspell)						*spell-ACCENT*
 		Use MAP instead. |spell-MAP|
 
-BREAK		(Hunspell)				*spell-BREAK*
+BREAK (Hunspell)						*spell-BREAK*
 		Define break points.  Unclear how it works exactly.
 		Not supported.
 
-CHECKCOMPOUNDCASE  (Hunspell)			*spell-CHECKCOMPOUNDCASE*
+CHECKCOMPOUNDCASE (Hunspell)			*spell-CHECKCOMPOUNDCASE*
 		Disallow uppercase letters at compound word boundaries.
 		Not supported.
 
-CHECKCOMPOUNDDUP  (Hunspell)			*spell-CHECKCOMPOUNDDUP*
+CHECKCOMPOUNDDUP (Hunspell)			*spell-CHECKCOMPOUNDDUP*
 		Disallow using the same word twice in a compound.  Not
 		supported.
 
-CHECKCOMPOUNDREP  (Hunspell)			*spell-CHECKCOMPOUNDREP*
+CHECKCOMPOUNDREP (Hunspell)			*spell-CHECKCOMPOUNDREP*
 		Something about using REP items and compound words.  Not
 		supported.
 
-CHECKCOMPOUNDTRIPLE  (Hunspell)			*spell-CHECKCOMPOUNDTRIPLE*
+CHECKCOMPOUNDTRIPLE (Hunspell)			*spell-CHECKCOMPOUNDTRIPLE*
 		Forbid three identical characters when compounding.  Not
 		supported.
 
-CHECKSHARPS  (Hunspell)				*spell-CHECKSHARPS*
+CHECKSHARPS (Hunspell)					*spell-CHECKSHARPS*
 		SS letter pair in uppercased (German) words may be upper case
 		sharp s (ß).  Not supported.
 
-COMPLEXPREFIXES  (Hunspell)				*spell-COMPLEXPREFIXES*
+COMPLEXPREFIXES (Hunspell)				*spell-COMPLEXPREFIXES*
 		Enables using two prefixes.  Not supported.
 
-COMPOUND	(Hunspell)				*spell-COMPOUND*
+COMPOUND (Hunspell)					*spell-COMPOUND*
 		This is one line with the count of COMPOUND items, followed by
 		that many COMPOUND lines with a pattern.
 		Remove the first line with the count and rename the other
 		items to COMPOUNDRULE |spell-COMPOUNDRULE|
 
-COMPOUNDFIRST	(Hunspell)				*spell-COMPOUNDFIRST*
+COMPOUNDFIRST (Hunspell)				*spell-COMPOUNDFIRST*
 		Use COMPOUNDRULE instead. |spell-COMPOUNDRULE|
 
-COMPOUNDBEGIN	(Hunspell)				*spell-COMPOUNDBEGIN*
+COMPOUNDBEGIN (Hunspell)				*spell-COMPOUNDBEGIN*
 		Words signed with COMPOUNDBEGIN may be first elements in
 		compound words.
 		Use COMPOUNDRULE instead. |spell-COMPOUNDRULE|
 
-COMPOUNDLAST	(Hunspell)				*spell-COMPOUNDLAST*
+COMPOUNDLAST (Hunspell)					*spell-COMPOUNDLAST*
 		Words signed with COMPOUNDLAST may be last elements in
 		compound words.
 		Use COMPOUNDRULE instead. |spell-COMPOUNDRULE|
 
-COMPOUNDEND	(Hunspell)				*spell-COMPOUNDEND*
+COMPOUNDEND (Hunspell)					*spell-COMPOUNDEND*
 		Probably the same as COMPOUNDLAST
 
-COMPOUNDMIDDLE	(Hunspell)				*spell-COMPOUNDMIDDLE*
+COMPOUNDMIDDLE (Hunspell)				*spell-COMPOUNDMIDDLE*
 		Words signed with COMPOUNDMIDDLE may be middle elements in
 		compound words.
 		Use COMPOUNDRULE instead. |spell-COMPOUNDRULE|
 
-COMPOUNDRULES	(Hunspell)				*spell-COMPOUNDRULES*
+COMPOUNDRULES (Hunspell)				*spell-COMPOUNDRULES*
 		Number of COMPOUNDRULE lines following.  Ignored, but the
 		argument must be a number.
 
-COMPOUNDSYLLABLE  (Hunspell)			*spell-COMPOUNDSYLLABLE*
+COMPOUNDSYLLABLE (Hunspell)			*spell-COMPOUNDSYLLABLE*
 		Use SYLLABLE and COMPOUNDSYLMAX instead. |spell-SYLLABLE|
 		|spell-COMPOUNDSYLMAX|
 
-KEY		(Hunspell)				*spell-KEY*
+KEY (Hunspell)							*spell-KEY*
 		Define characters that are close together on the keyboard.
 		Used to give better suggestions.  Not supported.
 
-LANG		(Hunspell)				*spell-LANG*
+LANG (Hunspell)							*spell-LANG*
 		This specifies language-specific behavior.  This actually
 		moves part of the language knowledge into the program,
 		therefore Vim does not support it.  Each language property
 		must be specified separately.
 
-LEMMA_PRESENT	(Hunspell)				*spell-LEMMA_PRESENT*
+LEMMA_PRESENT (Hunspell)				*spell-LEMMA_PRESENT*
 		Only needed for morphological analysis.
 
-MAXNGRAMSUGS	(Hunspell)				*spell-MAXNGRAMSUGS*
+MAXNGRAMSUGS (Hunspell)					*spell-MAXNGRAMSUGS*
 		Set number of n-gram suggestions.  Not supported.
 
-PSEUDOROOT	(Hunspell)				*spell-PSEUDOROOT*
+PSEUDOROOT (Hunspell)					*spell-PSEUDOROOT*
 		Use NEEDAFFIX instead. |spell-NEEDAFFIX|
 
-SUGSWITHDOTS	(Hunspell)				*spell-SUGSWITHDOTS*
+SUGSWITHDOTS (Hunspell)					*spell-SUGSWITHDOTS*
 		Adds dots to suggestions.  Vim doesn't need this.
 
-SYLLABLENUM	(Hunspell)				*spell-SYLLABLENUM*
+SYLLABLENUM (Hunspell)					*spell-SYLLABLENUM*
 		Not supported.
 
-TRY		(Myspell, Hunspell, others)		*spell-TRY*
+TRY (Myspell, Hunspell, others)					*spell-TRY*
 		Vim does not use the TRY item, it is ignored.  For making
 		suggestions the actual characters in the words are used, that
 		is much more efficient.
 
-WORDCHARS	(Hunspell)				*spell-WORDCHARS*
+WORDCHARS (Hunspell)					*spell-WORDCHARS*
 		Used to recognize words.  Vim doesn't need it, because there
 		is no need to separate words before checking them (using a
 		trie instead of a hashtable).

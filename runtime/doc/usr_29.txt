@@ -13,15 +13,9 @@ contains many features to aid in writing programs.  Jump around to find where
 identifiers are defined and used.  Preview declarations in a separate window.
 There is more in the next chapter.
 
-|29.1|	Using tags
-|29.2|	The preview window
-|29.3|	Moving through a program
-|29.4|	Finding global identifiers
-|29.5|	Finding local identifiers
-
-     Next chapter: |usr_30.txt|  Editing programs
- Previous chapter: |usr_28.txt|  Folding
-Table of contents: |usr_toc.txt|
+- Next chapter: |usr_30.txt|  Editing programs
+- Previous chapter: |usr_28.txt|  Folding
+- Table of contents: |usr_toc.txt|
 
 ==============================================================================
 *29.1*	Using tags
@@ -30,30 +24,33 @@ What is a tag?  It is a location where an identifier is defined.  An example
 is a function definition in a C or C++ program.  A list of tags is kept in a
 tags file.  This can be used by Vim to directly jump from any place to the
 tag, the place where an identifier is defined.
-   To generate the tags file for all C files in the current directory, use the
+
+To generate the tags file for all C files in the current directory, use the
 following command: >
 
 	ctags *.c
 
 "ctags" is a separate program.  Most Unix systems already have it installed.
 If you do not have it yet, you can find Universal ctags at:
-	https://ctags.io
+https://ctags.io
 
 Universal ctags is preferred, Exuberant ctags is no longer being developed.
 
 Now when you are in Vim and you want to go to a function definition, you can
-jump to it by using the following command: >
+jump to it by using the following command: >vim
 
 	:tag startlist
 
 This command will find the function "startlist" even if it is in another file.
-   The CTRL-] command jumps to the tag of the word that is under the cursor.
+
+The CTRL-] command jumps to the tag of the word that is under the cursor.
 This makes it easy to explore a tangle of C code.  Suppose, for example, that
 you are in the function "write_block".  You can see that it calls
 "write_line".  But what does "write_line" do?  By placing the cursor on the
 call to "write_line" and pressing CTRL-], you jump to the definition of this
 function.
-   The "write_line" function calls "write_char".  You need to figure out what
+
+The "write_line" function calls "write_char".  You need to figure out what
 it does.  So you position the cursor over the call to "write_char" and press
 CTRL-].  Now you are at the definition of "write_char".
 >
@@ -83,35 +80,37 @@ CTRL-].  Now you are at the definition of "write_char".
 				       |}				    |
 				       +------------------------------------+
 <
-The ":tags" command shows the list of tags that you traversed through:
+The `:tags` command shows the list of tags that you traversed through: >
 
 	:tags
-	  # TO tag	   FROM line  in file/text ~
-	  1  1 write_line	   8  write_block.c ~
-	  2  1 write_char	   7  write_line.c ~
-	> ~
+	  # TO tag	   FROM line  in file/text
+	  1  1 write_line	   8  write_block.c
+	  2  1 write_char	   7  write_line.c
+	>
 
 Now to go back.  The CTRL-T command goes to the preceding tag.  In the example
 above you get back to the "write_line" function, in the call to "write_char".
-   This command takes a count argument that indicates how many tags to jump
+
+This command takes a count argument that indicates how many tags to jump
 back.  You have gone forward, and now back.  Let's go forward again.  The
-following command goes to the tag on top of the list: >
+following command goes to the tag on top of the list: >vim
 
 	:tag
 
 You can prefix it with a count and jump forward that many tags.  For example:
-":3tag".  CTRL-T also can be preceded with a count.
-   These commands thus allow you to go down a call tree with CTRL-] and back
-up again with CTRL-T.  Use ":tags" to find out where you are.
+`:3tag`.  CTRL-T also can be preceded with a count.
+
+These commands thus allow you to go down a call tree with CTRL-] and back
+up again with CTRL-T.  Use `:tags` to find out where you are.
 
 
 SPLIT WINDOWS
 
-The ":tag" command replaces the file in the current window with the one
+The `:tag` command replaces the file in the current window with the one
 containing the new function.  But suppose you want to see not only the old
-function but also the new one?  You can split the window using the ":split"
-command followed by the ":tag" command.  Vim has a shorthand command that does
-both: >
+function but also the new one?  You can split the window using the `:split`
+command followed by the `:tag` command.  Vim has a shorthand command that does
+both: >vim
 	:stag tagname
 
 To split the current window and jump to the tag under the cursor use this
@@ -126,17 +125,19 @@ MORE TAGS FILES
 
 When you have files in many directories, you can create a tags file in each of
 them.  Vim will then only be able to jump to tags within that directory.
-   To find more tags files, set the 'tags' option to include all the relevant
-tags files.  Example: >
+
+To find more tags files, set the 'tags' option to include all the relevant
+tags files.  Example: >vim
 
 	:set tags=./tags,./../tags,./*/tags
 
 This finds a tags file in the same directory as the current file, one
 directory level higher and in all subdirectories.
-   This is quite a number of tags files, but it may still not be enough.  For
+
+This is quite a number of tags files, but it may still not be enough.  For
 example, when editing a file in "~/proj/src", you will not find the tags file
 "~/proj/sub/tags".  For this situation Vim offers to search a whole directory
-tree for tags files.  Example: >
+tree for tags files.  Example: >vim
 
 	:set tags=~/proj/**/tags
 
@@ -146,7 +147,8 @@ ONE TAGS FILE
 When Vim has to search many places for tags files, you can hear the disk
 rattling.  It may get a bit slow.  In that case it's better to spend this
 time while generating one big tags file.  You might do this overnight.
-   This requires the Universal or Exuberant ctags program, mentioned above.
+
+This requires the Universal or Exuberant ctags program, mentioned above.
 It offers an argument to search a whole directory tree: >
 
 	cd ~/proj
@@ -155,7 +157,8 @@ It offers an argument to search a whole directory tree: >
 The nice thing about this is that Universal/Exuberant ctags recognizes various
 file types.  Thus this doesn't work just for C and C++ programs, also for
 Eiffel and even Vim scripts.  See the ctags documentation to tune this.
-   Now you only need to tell Vim where your big tags file is: >
+
+Now you only need to tell Vim where your big tags file is: >vim
 
 	:set tags=~/proj/tags
 
@@ -163,14 +166,15 @@ Eiffel and even Vim scripts.  See the ctags documentation to tune this.
 MULTIPLE MATCHES
 
 When a function is defined multiple times (or a method in several classes),
-the ":tag" command will jump to the first one.  If there is a match in the
+the `:tag` command will jump to the first one.  If there is a match in the
 current file, that one is used first.
-   You can now jump to other matches for the same tag with: >
+
+You can now jump to other matches for the same tag with: >vim
 
 	:tnext
 
 Repeat this to find further matches.  If there are many, you can select which
-one to jump to: >
+one to jump to: >vim
 
 	:tselect tagname
 
@@ -192,6 +196,7 @@ where the match is defined.
 
 To move between the matching tags, these commands can be used:
 
+	Command			Action ~
 	:tfirst			go to first match
 	:[count]tprevious	go to [count] previous match
 	:[count]tnext		go to [count] next match
@@ -203,25 +208,28 @@ If [count] is omitted then one is used.
 GUESSING TAG NAMES
 
 Command line completion is a good way to avoid typing a long tag name.  Just
-type the first bit and press <Tab>: >
+type the first bit and press <Tab>: >vim
 
 	:tag write_<Tab>
 
 You will get the first match.  If it's not the one you want, press <Tab> until
 you find the right one.
-   Sometimes you only know part of the name of a function.  Or you have many
+
+Sometimes you only know part of the name of a function.  Or you have many
 tags that start with the same string, but end differently.  Then you can tell
 Vim to use a pattern to find the tag.
-   Suppose you want to jump to a tag that contains "block".  First type
-this: >
+
+Suppose you want to jump to a tag that contains "block".  First type
+this: >vim
 
 	:tag /block
 
 Now use command line completion: press <Tab>.  Vim will find all tags that
 contain "block" and use the first match.
-   The "/" before a tag name tells Vim that what follows is not a literal tag
+
+The "/" before a tag name tells Vim that what follows is not a literal tag
 name, but a pattern.  You can use all the items for search patterns here.  For
-example, suppose you want to select a tag that starts with "write_": >
+example, suppose you want to select a tag that starts with "write_": >vim
 
 	:tselect /^write_
 
@@ -235,7 +243,8 @@ A TAGS BROWSER
 Since CTRL-] takes you to the definition of the identifier under the cursor,
 you can use a list of identifier names as a table of contents.  Here is an
 example.
-   First create a list of identifiers (this requires Universal or Exuberant
+
+First create a list of identifiers (this requires Universal or Exuberant
 ctags): >
 
 	ctags --c-types=f -f functions *.c
@@ -247,8 +256,9 @@ window: >
 	:vsplit functions
 
 The window contains a list of all the functions.  There is some more stuff,
-but you can ignore that.  Do ":setlocal ts=99" to clean it up a bit.
-   In this window, define a mapping: >
+but you can ignore that.  Do `:setlocal ts=99` to clean it up a bit.
+
+In this window, define a mapping: >vim
 
 	:nnoremap <buffer> <CR> 0ye<C-W>w:tag <C-R>"<CR>
 
@@ -277,14 +287,16 @@ arguments.  To know what values to pass you can look at how the function is
 defined.  The tags mechanism works very well for this.  Preferably the
 definition is displayed in another window.  For this the preview window can be
 used.
-   To open a preview window to display the function "write_char": >
+
+To open a preview window to display the function "write_char": >vim
 
 	:ptag write_char
 
 Vim will open a window, and jumps to the tag "write_char".  Then it takes you
 back to the original position.  Thus you can continue typing without the need
 to use a CTRL-W command.
-   If the name of a function appears in the text, you can get its definition
+
+If the name of a function appears in the text, you can get its definition
 in the preview window with: >
 
 	CTRL-W }
@@ -292,19 +304,19 @@ in the preview window with: >
 There is a script that automatically displays the text where the word under
 the cursor was defined.  See |CursorHold-example|.
 
-To close the preview window use this command: >
+To close the preview window use this command: >vim
 
 	:pclose
 
-To edit a specific file in the preview window, use ":pedit".  This can be
-useful to edit a header file, for example: >
+To edit a specific file in the preview window, use `:pedit`.  This can be
+useful to edit a header file, for example: >vim
 
 	:pedit defs.h
 
-Finally, ":psearch" can be used to find a word in the current file and any
+Finally, `:psearch` can be used to find a word in the current file and any
 included files and display the match in the preview window.  This is
 especially useful when using library functions, for which you do not have a
-tags file.  Example: >
+tags file.  Example: >vim
 
 	:psearch popen
 
@@ -321,7 +333,8 @@ You can specify the height of the preview window, when it is opened, with the
 
 Since a program is structured, Vim can recognize items in it.  Specific
 commands can be used to move around.
-   C programs often contain constructs like this: >c
+
+C programs often contain constructs like this: >c
 
 	#ifdef USE_POPEN
 	    fd = popen("ls", "r")
@@ -332,9 +345,11 @@ commands can be used to move around.
 But then much longer, and possibly nested.  Position the cursor on the
 "#ifdef" and press %.  Vim will jump to the "#else".  Pressing % again takes
 you to the "#endif".  Another % takes you to the "#ifdef" again.
-   When the construct is nested, Vim will find the matching items.  This is a
+
+When the construct is nested, Vim will find the matching items.  This is a
 good way to check if you didn't forget an "#endif".
-   When you are somewhere inside a "#if" - "#endif", you can jump to the start
+
+When you are somewhere inside a "#if" - "#endif", you can jump to the start
 of it with: >
 
 	[#
@@ -345,14 +360,14 @@ the next "#else" or "#endif" use: >
 	]#
 
 These two commands skip any "#if" - "#endif" blocks that they encounter.
-Example:
+Example: >
 
-	#if defined(HAS_INC_H) ~
-	    a = a + inc(); ~
-	# ifdef USE_THEME ~
-	    a += 3; ~
-	# endif ~
-	    set_width(a); ~
+	#if defined(HAS_INC_H)
+	    a = a + inc();
+	# ifdef USE_THEME
+	    a += 3;
+	# endif
+	    set_width(a);
 
 With the cursor in the last line, "[#" moves to the first line.  The
 "#ifdef" - "#endif" block in the middle is skipped.
@@ -363,9 +378,11 @@ MOVING IN CODE BLOCKS
 In C code blocks are enclosed in {}.  These can get pretty long.  To move to
 the start of the outer block use the "[[" command.  Use "][" to find the end.
 This assumes that the "{" and "}" are in the first column.
-   The [{ command moves to the start of the current block.  It skips over
+
+The [{ command moves to the start of the current block.  It skips over
 pairs of {} at the same level.  "]}" jumps to the end.
-   An overview:
+
+An overview: >
 
 			function(int a)
 	   +->		{
@@ -387,7 +404,7 @@ previous start of a method.  "]m" finds the next start of a method.
 
 Additionally, "[]" moves backward to the end of a function and "]]" moves
 forward to the start of the next function.  The end of a function is defined
-by a "}" in the first column.
+by a "}" in the first column. >
 
 				int func1(void)
 				{
@@ -416,11 +433,11 @@ The [( and ]) commands work similar to [{ and ]}, except that they
 work on () pairs instead of {} pairs.
 >
 				  [(
-<		    <--------------------------------
+		    <--------------------------------
 			      <-------
-		if (a == b && (c == d || (e > f)) && x > y) ~
+		if (a == b && (c == d || (e > f)) && x > y)
 				  -------------->
-			  --------------------------------> >
+			  -------------------------------->
 				       ])
 
 MOVING IN COMMENTS
@@ -442,7 +459,8 @@ comment with "]/".  This only works for `/* - */` comments.
 
 You are editing a C program and wonder if a variable is declared as "int" or
 "unsigned".  A quick way to find this is with the "[I" command.
-   Suppose the cursor is on the word "column".  Type: >
+
+Suppose the cursor is on the word "column".  Type: >
 
 	[I
 
@@ -457,30 +475,31 @@ The advantage over using tags or the preview window is that included files are
 searched.  In most cases this results in the right declaration to be found.
 Also when the tags file is out of date.  Also when you don't have tags for the
 included files.
-   However, a few things must be right for "[I" to do its work.  First of all,
+
+However, a few things must be right for "[I" to do its work.  First of all,
 the 'include' option must specify how a file is included.  The default value
 works for C and C++.  For other languages you will have to change it.
 
 
 LOCATING INCLUDED FILES
 
-   Vim will find included files in the places specified with the 'path'
+Vim will find included files in the places specified with the 'path'
 option.  If a directory is missing, some include files will not be found.  You
-can discover this with this command: >
+can discover this with this command: >vim
 
 	:checkpath
 
 It will list the include files that could not be found.  Also files included
-by the files that could be found.  An example of the output:
+by the files that could be found.  An example of the output: >
 
-	--- Included files not found in path --- ~
-	<io.h> ~
-	vim.h --> ~
-	  <functions.h> ~
-	  <clib/exec_protos.h> ~
+	--- Included files not found in path ---
+	<io.h>
+	vim.h -->
+	  <functions.h>
+	  <clib/exec_protos.h>
 
 The "io.h" file is included by the current file and can't be found.  "vim.h"
-can be found, thus ":checkpath" goes into this file and checks what it
+can be found, thus `:checkpath` goes into this file and checks what it
 includes.  The "functions.h" and "clib/exec_protos.h" files, included by
 "vim.h" are not found.
 
@@ -492,31 +511,32 @@ includes.  The "functions.h" and "clib/exec_protos.h" files, included by
 To fix the files that could not be found, add a directory to the 'path'
 option.  A good place to find out about this is the Makefile.  Look out for
 lines that contain "-I" items, like "-I/usr/local/X11".  To add this directory
-use: >
+use: >vim
 
 	:set path+=/usr/local/X11
 
-When there are many subdirectories, you can use the "*" wildcard.  Example: >
+When there are many subdirectories, you can use the "*" wildcard.  Example: >vim
 
 	:set path+=/usr/*/include
 
 This would find files in "/usr/local/include" as well as "/usr/X11/include".
 
 When working on a project with a whole nested tree of included files, the "**"
-items is useful.  This will search down in all subdirectories.  Example: >
+items is useful.  This will search down in all subdirectories.  Example: >vim
 
 	:set path+=/projects/invent/**/include
 
-This will find files in the directories:
+This will find files in the directories: >
 
-	/projects/invent/include ~
-	/projects/invent/main/include ~
-	/projects/invent/main/os/include ~
+	/projects/invent/include
+	/projects/invent/main/include
+	/projects/invent/main/os/include
 	etc.
 
 There are even more possibilities.  Check out the 'path' option for info.
-   If you want to see which included files are actually found, use this
-command: >
+
+If you want to see which included files are actually found, use this
+command: >vim
 
 	:checkpath!
 
@@ -545,6 +565,7 @@ jump back to where you started from.
 
 RELATED COMMANDS
 
+	Command		Difference ~
 	[i		only lists the first match
 	]I		only lists items below the cursor
 	]i		only lists the first item below the cursor
@@ -560,8 +581,10 @@ The "[I" command finds any identifier.  To find only macros, defined with
 Again, this searches in included files.  The 'define' option specifies what a
 line looks like that defines the items for "[D".  You could change it to make
 it work with other languages than C or C++.
-   The commands related to "[D" are:
 
+The commands related to "[D" are:
+
+	Command		Difference ~
 	[d		only lists the first match
 	]D		only lists items below the cursor
 	]d		only lists the first item below the cursor

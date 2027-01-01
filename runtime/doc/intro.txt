@@ -17,9 +17,10 @@ and many new ones.
 
 An overview of this manual can be found in the file "help.txt", |help.txt|.
 It can be accessed from within Vim with the <Help> or <F1> key and with the
-|:help| command (just type ":help", without the bars or quotes).
-   The 'helpfile' option can be set to the name of the help file, in case it
-is not located in the default place.  You can jump to subjects like with tags:
+|:help| command (just type `:help`, without the bars or quotes).
+
+The 'helpfile' option can be set to the name of the help file, in case it is
+not located in the default place.  You can jump to subjects like with tags:
 Use CTRL-] to jump to a subject under the cursor, use CTRL-T to jump back.
 
                                                         *pronounce*
@@ -77,7 +78,7 @@ To uninstall Nvim:
   /usr/local/bin/nvim
   /usr/local/share/nvim
 <
-  - To find where Nvim is installed, run these commands: >
+  - To find where Nvim is installed, run these commands: >vim
     :echo v:progpath
     :echo $VIMRUNTIME
 <
@@ -124,7 +125,7 @@ memory however you may see fit.
 Keycodes                                 *key-notation* *key-codes* *keycodes*
 
 These names for keys are used in the documentation.  They can also be used
-with the ":map" command.
+with the `:map` command.
 
 Notation	Meaning			Equiv.	Decimal	Note ~
 <Nul>		Zero			CTRL-@	  0	(stored as 10) *<Nul>*
@@ -224,7 +225,7 @@ Note:
                                                                 *<>*
 Examples are often given in the <> notation.  Sometimes this is just to make
 clear what you need to type, but often it can be typed literally, e.g., with
-the ":map" command.  The rules are:
+the `:map` command.  The rules are:
 1.  Printable characters are typed directly, except backslash and "<"
 2.  Backslash is represented with "\\", double backslash, or "<Bslash>".
 3.  Literal "<" is represented with "\<" or "<lt>".  When there is no
@@ -342,7 +343,7 @@ Switching from mode to mode                             *mode-switching*
 
 If for any reason you do not know which mode you are in, you can always get
 back to Normal mode by typing <Esc> twice.  This doesn't work for Ex mode
-though, use ":visual".
+though, use `:visual`.
 You will know you are back in Normal mode when you see the screen flash or
 hear the bell after you type <Esc>.  However, when pressing <Esc> after using
 CTRL-O in Insert mode you get a beep but you are still in Insert mode, type
@@ -373,6 +374,7 @@ CTRL-O in Insert mode you get a beep but you are still in Insert mode, type
     - Deleting the complete line (e.g., with CTRL-U) and giving a final <BS>.
     - Hitting CTRL-C or <Esc>, which quits the command-line without executing
       the command.
+
     In the last case <Esc> may be the character defined with the 'wildchar'
     option, in which case it will start command-line completion.  You can
     ignore that and type <Esc> again.
@@ -398,9 +400,8 @@ a command that takes an argument, such as |f| or |m|, the timeout set with
         *CTRL-\_CTRL-G* *i_CTRL-\_CTRL-G* *c_CTRL-\_CTRL-G* *v_CTRL-\_CTRL-G*
 CTRL-\ CTRL-G works the same as |CTRL-\_CTRL-N| for backward compatibility.
 
-                                *:exm* *:exmode* *mode-Ex* *Ex-mode* *Ex* *EX* *E501*
-:exm[ode]
-[count]q:               Switch to Ex mode.  This is like the |cmdwin| except
+:exm[ode], [count]q:            *:exm* *:exmode* *mode-Ex* *Ex-mode* *Ex* *EX* *E501*
+                        Switch to Ex mode.  This is like the |cmdwin| except
                         it stays open, in Insert-mode, so can you keep
                         entering ":" commands (REPL style). Use |:visual| to
                         exit this mode.
@@ -432,8 +433,7 @@ Lines longer than the window width will wrap, unless the 'wrap' option is off
 (see below).  The 'linebreak' option can be set to wrap at a blank character.
 
 If the window has room after the last line of the buffer, Vim will show '~' in
-the first column of the last lines in the window, like this:
->
+the first column of the last lines in the window, like this: >
         +-----------------------+
         |some line              |
         |last line              |
@@ -444,8 +444,7 @@ the first column of the last lines in the window, like this:
 Thus the '~' lines indicate that the end of the buffer was reached.
 
 If the last line in a window doesn't fit, Vim will indicate this with a '@' in
-the first column of the last lines in the window, like this:
->
+the first column of the last lines in the window, like this: >
         +-----------------------+
         |first line             |
         |second line            |
@@ -459,8 +458,7 @@ window.
 When the "lastline" flag is present in the 'display' option, you will not see
 '@' characters at the left side of window.  If the last line doesn't fit
 completely, only the part that fits is shown, and the last three characters of
-the last line are replaced with "@@@", like this:
->
+the last line are replaced with "@@@", like this: >
         +-----------------------+
         |first line             |
         |second line            |
@@ -521,7 +519,7 @@ The current mode is "-- INSERT --" or "-- REPLACE --", see 'showmode'.  The
 command characters are those that you typed but were not used yet.
 
 If you have a slow terminal you can switch off the status messages to speed
-up editing: >
+up editing: >vim
         :set nosc noru nosm
 
 If there is an error, an error message will be shown for at least one second
@@ -546,8 +544,7 @@ Definitions                                             *definitions* *jargon*
   row, or window ("leaf" frame).
 
 A screen contains one or more windows, separated by status lines and with the
-command line at the bottom.
->
+command line at the bottom. >
         +-------------------------------+
  screen | window 1      | window 2      |
         |               |               |
@@ -609,7 +606,7 @@ to abstract or wrap the RPC API for the convenience of other applications
 (just like a REST client or SDK such as boto3 for AWS: you can speak AWS REST
 using an HTTP client like curl, but boto3 wraps that in a convenient python
 interface). For example, the Nvim node-client is an API client:
-    https://github.com/neovim/node-client
+https://github.com/neovim/node-client
 
 
 Host ~
