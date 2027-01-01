@@ -1422,7 +1422,7 @@ static void atom_ins_push(const InsSession *session, bool cascade)
     atom_free(&atom);
     return;
   }
-  atom.text = get_last_insert_save();
+  atom.text = get_last_insert_save(true);
   atom.origin = session->origin;
   atom_push_raw(cascade, &atom);
 }
