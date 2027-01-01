@@ -932,11 +932,25 @@ static void term_resume(void *data)
   pty_proc_resume(&chan->stream.pty);
 }
 
+static void term_write_cb(Stream *stream, void *data, int status)
+{
+  if (stream->pending_reqs == 1) {  // Last write? (write_cb() decrements after this.)
+    stream->write_cb = NULL;
+    Channel *chan = data;
+    multiqueue_put(chan->events, term_delayed_free, chan);
+  }
+}
+
 static inline void term_delayed_free(void **argv)
 {
   Channel *chan = argv[0];
-  if (chan->stream.proc.in.pending_reqs || chan->stream.proc.out.s.pending_reqs) {
-    multiqueue_put(chan->events, term_delayed_free, chan);
+  if (chan->stream.proc.in.pending_reqs) {
+    // Don't re-queue term_delayed_free: that would starve libuv, which must complete the write.
+    wstream_set_write_cb(&chan->stream.proc.in, term_write_cb, chan);
+    return;
+  }
+  if (chan->stream.proc.out.s.pending_reqs) {
+    multiqueue_put(chan->events, term_delayed_free, chan);  // After the queued read_event().
     return;
   }
 
