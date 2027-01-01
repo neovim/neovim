@@ -220,6 +220,8 @@ describe('fnamemodify()', function()
   it('regex replacements', function()
     eq('content-there-here.txt', fnamemodify('content-here-here.txt', ':s/here/there/'))
     eq('content-there-there.txt', fnamemodify('content-here-here.txt', ':gs/here/there/'))
+    -- Text that only starts like ":s" is not a modifier.
+    eq('content-there-here.txt', fnamemodify('content-here-here.txt', ':s/here/there/:src'))
   end)
 
   it('shell escape', function()

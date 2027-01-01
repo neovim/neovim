@@ -321,6 +321,7 @@ repeat:
   if (src[*usedlen] == ':'
       && (src[*usedlen + 1] == 's'
           || (src[*usedlen + 1] == 'g' && src[*usedlen + 2] == 's'))) {
+    didit = false;
     char *flags = "";
     s = src + *usedlen + 2;
     if (src[*usedlen + 1] == 'g') {
