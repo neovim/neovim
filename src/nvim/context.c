@@ -632,13 +632,13 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
 
   // Save the current state.
   cs->curwin = curwin->handle;
+  cs->new_curwin = wp == curwin ? cs->curwin : 0;  // Another window is set after it is validated.
   cs->curwin_xtab = !win_valid(curwin);
   cs->prevwin = prevwin == NULL ? 0 : prevwin->handle;
-  cs->same_win = wp == curwin;
   if (bt_prompt(curbuf)) {
     cs->prompt_insert = curbuf->b_prompt_insert;
   }
-  if (!cs->same_win) {
+  if (wp != curwin) {
     // Disable Visual selection, because redrawing may fail.
     cs->visual_active = Visual.active;
     Visual.active = false;
@@ -671,12 +671,13 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
       prevwin = curwin;
     }
     assert(wp == curwin || win_valid(wp));  // curwin may be outside curtab.
-  } else if (!win_valid(wp)) {
+  }
+  if (buf == NULL && !win_valid(wp)) {
     return false;
   }
+  cs->new_curwin = wp->handle;
   curwin = wp;
   curbuf = curwin->w_buffer;
-  cs->new_curwin = curwin->handle;
   set_bufref(&cs->new_curbuf, curbuf);
   if (buf != NULL && curbuf->b_localdir != NULL && !is_autochdir()) {  // 'acd' overrides :bcd.
     cwd_win = 0;
@@ -785,7 +786,7 @@ void ctx_restore(CtxSwitch *cs)
     ctx_restore_curwin(cs, NULL);
   }  // Else: only save CWD state.
 
-  if (!cs->same_win) {
+  if (cs->curwin != cs->new_curwin) {
     Visual.active = cs->visual_active;
   }
   if (cs->mode == kCtxSwitchBuf) {

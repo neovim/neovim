@@ -128,8 +128,7 @@ typedef struct {
   handle_T saved_curwin;   ///< Saved `_ctx_saved_curwin`.
   tabpage_T *curtab;       ///< Saved curtab (NULL: tabpage unchanged).
   handle_T tp_curwin;      ///< Saved `curtab->tp_curwin`.
-  bool same_win;           ///< Visual.active was not reset
-  bool visual_active;      ///< saved Visual.active
+  bool visual_active;      ///< Saved Visual.active (if `cs.new_curwin` is another window).
   int prompt_insert;       ///< saved b_prompt_insert
 
   // Temporary location (ctx_switch()):
