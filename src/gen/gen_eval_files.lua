@@ -562,7 +562,8 @@ local function render_sig_and_tag(name, name_tag, fun, write)
     end
   end
 
-  write(#tags == 0 and fun.signature or with_tags(fun.signature, tags))
+  -- Without tags it is not a heading |help-tag-heading|, so "~" is needed.
+  write(#tags == 0 and fun.signature .. ' ~' or with_tags(fun.signature, tags))
 end
 
 --- Generates vimdoc for a Vimscript "eval" function.
@@ -788,7 +789,7 @@ local function option_scope_doc(o)
       'winpinned',
     }, o.full_name)
   then
-    r = r .. '  |local-noglobal|'
+    r = r .. ' |local-noglobal|'
   end
 
   return r
@@ -805,7 +806,7 @@ local function option_attrs_doc(o)
   if #attrs == 0 then
     return nil
   end
-  return table.concat(attrs, '\n\t\t\t')
+  return table.concat(attrs, '\n\t')
 end
 
 --- @param x string
@@ -837,11 +838,11 @@ local function get_option_meta()
             return nil -- Don't include in the list of events outside window context.
           end
           local tag_pat = fmt('\n%s\t([^\t]+)\t', event_name)
-          local link_text = fmt('|%s|', event_name)
+          local link_text = fmt('- |%s|', event_name)
           local tags_match = tags_text:match(tag_pat) --- @type string?
           return tags_match and tags_match ~= 'deprecated.txt' and link_text or nil
         end
-        local extra_desc = vim.iter(vim.spairs(events)):map(map_fn):join(',\n\t')
+        local extra_desc = vim.iter(vim.spairs(events)):map(map_fn):join('\n\t')
         r.desc = r.desc:gsub('<PLACEHOLDER>', extra_desc)
       end
       r.defaults = r.defaults or {}
@@ -894,44 +895,51 @@ local function build_option_tags(opt)
   return tags
 end
 
+--- Generates vimdoc for an option. Example:
+---
+---     'autoread' 'ar'                 *'autoread'* *'ar'* *'noautoread'* *'noar'*
+---             boolean, global or local to buffer |global-local| (default on)
+---
+---             When a file was changed outside of Nvim, …
+---
 --- @param _f string
 --- @param opt vim.option_meta
 --- @param write fun(line: string)
 local function render_option_doc(_f, opt, write)
-  local tags = build_option_tags(opt)
-  local tag_str = table.concat(tags, ' ')
-  local conceal_offset = 2 * (#tags - 1)
-  local tag_pad = string.rep('\t', math.max(1, math.ceil((64 - #tag_str + conceal_offset) / 8)))
-  -- local pad = string.rep(' ', 80 - #tag_str + conceal_offset)
-  write(tag_pad .. tag_str)
-
-  local name_str --- @type string
+  local name = fmt("'%s'", opt.full_name)
   if opt.abbreviation then
-    name_str = fmt("'%s' '%s'", opt.full_name, opt.abbreviation)
-  else
-    name_str = fmt("'%s'", opt.full_name)
+    name = fmt("%s '%s'", name, opt.abbreviation)
   end
+  write(with_tags(name, build_option_tags(opt)))
 
   -- Callback (func/expr) options are labeled "string" in the help, their ":set" form.
   local otype = (opt.type == 'func' or opt.type == 'expr') and 'string' or opt.type
+  -- NOTE: gen_opt_test.vim expects the scope in the line after the name.
+  local info = fmt('\t%s, %s', otype, option_scope_doc(opt))
+  local attrs = option_attrs_doc(opt)
+  local stop = attrs and '.' or ''
+
   if opt.defaults.doc or opt.defaults.if_true ~= nil or opt.defaults.meta ~= nil then
     local v = render_option_default(opt.defaults --[[@as vim.option_defaults]], true)
-    local pad = string.rep('\t', math.max(1, math.ceil((24 - #name_str) / 8)))
-    if opt.defaults.doc then
-      local deflen = #fmt('%s%s%s (', name_str, pad, otype)
-      --- @type string
-      v = v:gsub('\n', '\n' .. string.rep(' ', deflen - 2))
+    if v:find('\n') then
+      write(info .. '. Default: >')
+      for _, l in ipairs(split(v)) do
+        write('\t    ' .. vim.trim(l))
+      end
+      write('<')
+    else
+      v = fmt('(default %s)%s', v, stop)
+      local fits = vim.fn.strdisplaywidth(info .. ' ' .. v) <= TEXT_WIDTH
+      write(info .. (fits and ' ' or '\n\t') .. v)
     end
-    write(fmt('%s%s%s\t(default %s)', name_str, pad, otype, v))
   else
-    write(fmt('%s\t%s', name_str, otype))
+    write(info .. stop)
   end
 
-  write('\t\t\t' .. option_scope_doc(opt))
-  local attrs = option_attrs_doc(opt)
   if attrs then
-    write('\t\t\t' .. attrs)
+    write('\t' .. attrs)
   end
+  write('')
   for _, l in ipairs(split(opt.desc)) do
     if l == '<' or l:match('^<%s') then
       write(l)

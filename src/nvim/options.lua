@@ -3296,8 +3296,7 @@ local options = {
         condition = 'CASE_INSENSITIVE_FILENAME',
         if_false = false,
         if_true = true,
-        doc = [[on for systems where case in file
-   names is normally ignored]],
+        doc = [[on for systems where case in file names is normally ignored]],
       },
       desc = [=[
         When set, case is ignored when using file and directory names.
@@ -6439,8 +6438,7 @@ local options = {
       deny_duplicates = true,
       defaults = {
         if_true = '',
-        doc = [["i:beam,r:beam,s:updown,sd:cross,
-            m:no,ml:up-arrow,v:rightup-arrow"]],
+        doc = [["i:beam,r:beam,s:updown,sd:cross,m:no,ml:up-arrow,v:rightup-arrow"]],
       },
       desc = [=[
         This option tells Vim what the mouse pointer should look like in
@@ -8083,8 +8081,7 @@ local options = {
       abbreviation = 'shcf',
       defaults = {
         if_true = '-c',
-        doc = [["-c"; Windows, when 'shell'
-               contains "cmd" somewhere: "/s /c"]],
+        doc = [["-c"; Windows, when 'shell' contains "cmd" somewhere: "/s /c"]],
       },
       desc = [=[
         Flag passed to the shell to execute "!" and ":!" commands; e.g.,
@@ -8156,8 +8153,7 @@ local options = {
       abbreviation = 'shq',
       defaults = {
         if_true = '',
-        doc = [[""; Windows, when 'shell'
-               contains "sh" somewhere: "\""]],
+        doc = [[""; Windows, when 'shell' contains "sh" somewhere: "\""]],
       },
       desc = [=[
         Quoting character(s), put around the command passed to the shell, for
@@ -8222,8 +8218,7 @@ local options = {
         condition = 'MSWIN',
         if_true = false,
         if_false = true,
-        doc = [[on; Windows: off, except when 'shell'
-               contains "sh" somewhere]],
+        doc = [[on; Windows: off, except when 'shell' contains "sh" somewhere]],
       },
       desc = [=[
         		only modifiable in MS-Windows
@@ -8286,8 +8281,7 @@ local options = {
       abbreviation = 'sxq',
       defaults = {
         if_true = '',
-        doc = [[""; Windows, when 'shell'
-               contains "cmd" somewhere: "\""]],
+        doc = [[""; Windows, when 'shell' contains "cmd" somewhere: "\""]],
       },
       desc = [=[
         Quoting character(s), put around the command passed to the shell, for

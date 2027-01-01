@@ -983,8 +983,8 @@ open_float({opts})                               *vim.diagnostic.open_float()*
       • {opts}  (`vim.diagnostic.Opts.Float?`)
 
     Return (multiple): ~
-        (`integer?`) float_bufnr
-        (`integer?`) winid
+      • (`integer?`) float_bufnr
+      • (`integer?`) winid
 
 reset({namespace}, {buf})                             *vim.diagnostic.reset()*
     Remove all diagnostics from the given namespace.

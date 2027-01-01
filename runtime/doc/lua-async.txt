@@ -360,12 +360,12 @@ pawait({...})                                             *vim.async.pawait()*
       • `async fun(task: vim.async.Task<R>): boolean, R...`
 
     Return (multiple): ~
-        (`boolean`) ok
-        (`R...`) ... result or error
-        (`_overload`) true
-        (`R...`)
-        (`_overload`) false
-        (`any`)
+      • (`boolean`) ok
+      • (`R...`) ... result or error
+      • (`_overload`) true
+      • (`R...`)
+      • (`_overload`) false
+      • (`any`)
 
 run({func}, {...})                                           *vim.async.run()*
     Create a task from an async function.
@@ -538,8 +538,8 @@ Task:pwait({timeout})                                           *Task:pwait()*
       • {timeout}  (`integer?`)
 
     Return (multiple): ~
-        (`boolean`)
-        (`R...`)
+      • (`boolean`)
+      • (`R...`)
 
 Task:raise_on_error()                                  *Task:raise_on_error()*
     Raise this task's error when it completes.

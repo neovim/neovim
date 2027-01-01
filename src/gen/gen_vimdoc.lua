@@ -989,6 +989,7 @@ local function render_returns(returns, generics, classes)
     table.insert(ret, '    Return: ~\n')
   end
 
+  local prefix = #returns > 1 and '      • ' or '        '
   for _, p in ipairs(returns) do
     inline_type(p, classes)
     local rnm, ty, desc = p.name, p.type, p.desc
@@ -1000,7 +1001,7 @@ local function render_returns(returns, generics, classes)
     blk[#blk + 1] = rnm
     blk[#blk + 1] = desc
 
-    ret[#ret + 1] = md_to_vimdoc(table.concat(blk, ' '), 8, 8, TEXT_WIDTH, true)
+    ret[#ret + 1] = prefix .. md_to_vimdoc(table.concat(blk, ' '), 0, 8, TEXT_WIDTH, true)
   end
 
   return table.concat(ret)
@@ -1065,6 +1066,7 @@ local function render_fun(fun, classes, cfg)
 
   if fun.attrs then
     table.insert(ret, '\n    Attributes: ~\n')
+    local prefix = #fun.attrs > 1 and '      • ' or '        '
     for _, attr in ipairs(fun.attrs) do
       local attr_str = ({
         textlock = 'not allowed when |textlock| is active',
@@ -1072,7 +1074,7 @@ local function render_fun(fun, classes, cfg)
         remote_only = '|RPC| only',
         lua_only = 'Lua |vim.api| only',
       })[attr] or attr
-      table.insert(ret, fmt('        %s\n', attr_str))
+      table.insert(ret, fmt('%s%s\n', prefix, attr_str))
     end
   end
 
