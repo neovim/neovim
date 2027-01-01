@@ -257,10 +257,17 @@ end
 ---
 ---@param args? string[] Args passed to child Nvim.
 ---@param opts? table Options
+---   - job_control: Run Nvim from a job-control shell, so that it can suspend. The shell then
+---     prints "[Suspended]", and resumes Nvim on <CR>.
 ---@return test.functional.ui.screen # Screen attached to the global (not child) Nvim session.
 function M.setup_child_nvim(args, opts)
   opts = opts or {}
   local argv = { nvim_prog, unpack(args or {}) }
+  if opts.job_control then
+    local script =
+      'set -m; "$0" "$@"; while [ $? -gt 128 ]; do printf "[Suspended]"; read _; fg; done'
+    argv = { 'dash', '-c', script, unpack(argv) }
+  end
 
   local env = t.shallowcopy(opts.env) or {}
   env.VIMRUNTIME = env.VIMRUNTIME or os.getenv('VIMRUNTIME')

@@ -1823,17 +1823,23 @@ void tui_suspend(TUIData *tui)
 static void tui_suspend_cb(TUIData *tui)
   FUNC_ATTR_NONNULL_ALL
 {
+  // Use the default action instead of the os/signal.c handler (ex_stop already did 'autowrite').
+  struct sigaction dfl = { .sa_handler = SIG_DFL };
+  struct sigaction old;
+  sigaction(SIGTSTP, &dfl, &old);
+
   tui_terminal_stop(tui, false);
   stream_set_blocking(tui->input.in_fd, true);   // normalize stream (#2598)
 
   // Stop a parent sharing our process group (e.g. `fish -c`) first, so it can't reap our stop
   // while still running and then exit instead of waiting for us when resumed.
-  pid_t ppid = getppid();
-  if (getpgid(ppid) == getpgrp()) {
-    kill(ppid, SIGSTOP);
+  pid_t ppid = getppid();  // 0 if the parent is outside of our container (PID namespace).
+  if (ppid > 0 && getpgid(ppid) == getpgrp()) {
+    kill(ppid, SIGTSTP);
   }
-  // Avoid os/signal.c SIGTSTP handler. ex_stop calls auto_writeall. #33258
-  kill(0, SIGSTOP);
+  // Unlike SIGSTOP, OS ignores SIGTSTP if there is no job control (nothing can resume us). #41416
+  kill(0, SIGTSTP);
+  sigaction(SIGTSTP, &old, NULL);
 
   tui_terminal_start(tui);
   tui_terminal_after_startup(tui);
