@@ -29,7 +29,7 @@ describe('cmdline2', function()
       {5: [No Name] }{24: [No Name] }{2:                              }{24:X}|
                                                            |
       {1:~                                                    }|*11
-      {16::}{15:set} {16:ch}{15:=}0^                                            |
+      {16::}{15:set} {16:ch}{15:=}{26:0}^                                            |
     ]])
     feed('<CR>')
     exec('tabnext')
@@ -37,7 +37,7 @@ describe('cmdline2', function()
       {24: [No Name] }{5: [No Name] }{2:                              }{24:X}|
       ^                                                     |
       {1:~                                                    }|*11
-      {16::}{15:set} {16:ch}{15:=}0                                            |
+      {16::}{15:set} {16:ch}{15:=}{26:0}                                            |
     ]])
     exec('tabnext')
     screen:expect([[
@@ -189,7 +189,7 @@ describe('cmdline2', function()
     screen:expect([[
       {10:f}oo                                                  |
       {1:~                                                    }|*12
-      {16::}{15:s}{16:/f^ }                                                |
+      {16::}{15:s}/{16:f^ }                                                |
     ]])
     feed('<Esc>:foo')
     screen:expect([[
@@ -256,7 +256,7 @@ describe('cmdline2', function()
       {3:                                                     }|
       Foo()   Fooo()                                       |
                                                            |
-      {16::}{15:call} Foo^                                            |
+      {16::}{15:call} {25:Foo}^                                            |
     ]])
     feed('<C-Z>')
     screen:expect([[
@@ -276,7 +276,7 @@ describe('cmdline2', function()
     screen:expect([[
       {10:foo}                                                  |
       {1:~                                                    }|*12
-      {16::}%{15:s}{16:/foo^ }                                             |
+      {16::}{26:%}{15:s}/{16:foo^ }                                             |
     ]])
     exec_lua(function()
       _G.events = {}
@@ -290,7 +290,7 @@ describe('cmdline2', function()
     screen:expect([[
       {10:fo}o                                                  |
       {1:~                                                    }|*12
-      {16::}%{15:s}{16:/fo^ }                                              |
+      {16::}{26:%}{15:s}/{16:fo^ }                                              |
     ]])
     t.eq({ CmdlineChanged = 1, CursorMovedC = 1 }, exec_lua('return _G.events'))
   end)
@@ -303,7 +303,7 @@ describe('cmdline2', function()
       {1:~                                                    }|*9
       {3:                                                     }|
       Switching to backtracking RE engine for pattern: .\{ |*2
-      {16::}%{15:s}{16:/.\{//}^ }                                          |
+      {16::}{26:%}{15:s}/{16:.\{}//{16:}}^                                           |
     ]])
   end)
 
