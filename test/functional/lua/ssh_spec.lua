@@ -178,6 +178,7 @@ describe('remote-ssh', function()
   --- @param behavior? table Optional fields:
   ---   - `confirm`: Result of `confirm()`.
   ---   - `ssh_config`, `uname`: Output of `ssh -G`, of `uname -s && uname -m`.
+  ---   - `ssh_version`: Output of `ssh -V`, by default OpenSSH 9.6.
   ---   - `digest`: Digest of the release archive (any platform) per the GitHub API (a file), by
   ---     default `sha256:aaa…`. `false`: The API fails.
   ---   - `tunnel`: The tunnel (`-L`) command, by default `{ serve = true }`:
@@ -197,6 +198,7 @@ describe('remote-ssh', function()
       dir = fake_dir,
       nvim_prog = nvim_prog,
       ssh_config = behavior.ssh_config or 'stricthostkeychecking ask\nserveraliveinterval 0\n',
+      ssh_version = behavior.ssh_version or 'OpenSSH_9.6p1, OpenSSL 3.0.13',
       uname = behavior.uname or 'Linux\nx86_64\n',
       tunnel = behavior.tunnel or { serve = true },
     })
@@ -218,6 +220,8 @@ describe('remote-ssh', function()
       require('vim.net._ssh').ssh_cmd = ssh_cmd
       require('vim.net._autoinstall').release_api = ('file://%s'):format(release)
       vim.env.XDG_CONFIG_HOME = ('%s/config'):format(dir)
+      vim.env.SSH_ASKPASS = nil
+      vim.env.SSH_ASKPASS_REQUIRE = nil
       _G.confirm_log = {}
       vim.fn.confirm = function(...)
         table.insert(_G.confirm_log, { ... })
@@ -346,6 +350,34 @@ describe('remote-ssh', function()
     eq('E6101: SSH connection failed: UI detached: channel 999', n.eval('v:errmsg'))
     eq(true, tunnel_exited())
     eq(true, vim.uv.fs_stat(fake_dir .. '/forward.cancelled') ~= nil)
+  end)
+
+  it('uses SSH_ASKPASS if set, forcing it unless SSH_ASKPASS_REQUIRE=never', function()
+    skip(is_os('win'), 'remote-ssh is POSIX-only')
+    --- Connects with `env` set. Returns the BatchMode and SSH_ASKPASS_REQUIRE that ssh got.
+    local function connect(env, ssh_version)
+      setup_fake_ssh({ ssh_version = ssh_version })
+      n.exec_lua(function(env)
+        for k, v in pairs(env) do
+          vim.env[k] = v
+        end
+        local _, teardown = require('vim.net._ssh').connect('ssh://user@test-server')
+        teardown()
+      end, env)
+      local args = t.read_file(fake_dir .. '/tunnel.args')
+      return { args:match('BatchMode=(%a+)'), t.read_file(fake_dir .. '/tunnel.env') }
+    end
+
+    local askpass = { SSH_ASKPASS = '/usr/bin/askpass' }
+    local function with(value)
+      return vim.tbl_extend('error', askpass, { SSH_ASKPASS_REQUIRE = value })
+    end
+    eq({ 'yes', '(unset)' }, connect({}))
+    eq({ 'no', 'force' }, connect(askpass))
+    eq({ 'no', 'force' }, connect(with('prefer')))
+    eq({ 'yes', 'never' }, connect(with('never')))
+    -- OpenSSH before 8.4 has no SSH_ASKPASS_REQUIRE.
+    eq({ 'yes', '(unset)' }, connect(askpass, 'OpenSSH_8.2p1, OpenSSL 1.1.1f'))
   end)
 
   it('stops the local server when the session ends, unless it is in use', function()

@@ -359,6 +359,25 @@ local function new_progress_report()
   end
 end
 
+--- Env for ssh if it may prompt through `SSH_ASKPASS`, else nil.
+---
+--- Forced, else ssh prompts on the controlling terminal, if present (e.g. `--headless --listen`).
+---
+--- @return table<string,string>?
+local function askpass_env()
+  if not vim.env.SSH_ASKPASS or vim.env.SSH_ASKPASS_REQUIRE == 'never' then
+    return nil
+  end
+  -- SSH_ASKPASS_REQUIRE needs OpenSSH 8.4+.
+  local cmd = vim.list_extend(vim.list_slice(M.ssh_cmd), { '-V' })
+  local version = vim.system(cmd, { text = true }):wait().stderr or ''
+  local major, minor = version:match('OpenSSH[%a_]*_(%d+)%.(%d+)')
+  if not major or not vim.version.ge({ tonumber(major), tonumber(minor), 0 }, { 8, 4, 0 }) then
+    return nil
+  end
+  return { SSH_ASKPASS_REQUIRE = 'force' }
+end
+
 --- Builds a command for the remote host identified by `ssh_uri`.
 ---
 --- `ssh_args` are inserted before the target; `remote_cmd` is appended after the target.
@@ -378,11 +397,13 @@ local function get_ssh_cmd(ssh_uri, opts)
     log().warn(('ControlPath too long, no multiplexing: %s'):format(mux_path))
     mux_path = 'none'
   end
+
+  local batch_mode = askpass_env() and 'no' or 'yes'
   local ssh_cmd = vim.list_extend(vim.list_slice(M.ssh_cmd), {
     '-T',
-    -- Fails instead of prompting for a password or key passphrase.
+    -- BatchMode=yes fails instead of prompting for a password.
     '-o',
-    'BatchMode=yes',
+    'BatchMode=' .. batch_mode,
     '-o',
     'ControlMaster=auto',
     '-o',
@@ -447,7 +468,7 @@ local function run_script(uri, args, opts, on_exit)
   local remote_cmd = vim.list_extend({ 'sh', '-s', '--' }, args)
   local ssh_cmd = get_ssh_cmd(uri, { ssh_args = opts.ssh_args, remote_cmd = remote_cmd })
   log().debug('run_script: running', ssh_cmd)
-  local obj = vim.system(ssh_cmd, { stdin = true }, on_exit)
+  local obj = vim.system(ssh_cmd, { env = askpass_env(), stdin = true }, on_exit)
   -- Write the script to stdin, `sh -s -` executes it.
   -- Stdin stays open and the remote Nvim inherits it (see remote_ssh.sh).
   obj:write(script)
@@ -494,7 +515,7 @@ local function push_config(uri, dir)
   -- Quoted for the remote login shell (any shell, e.g. fish), which passes it to `sh` verbatim.
   local ssh_cmd = get_ssh_cmd(uri, { remote_cmd = { 'sh', '-c', ("'%s'"):format(script) } })
   log().debug('push_config: running', ssh_cmd)
-  local obj = vim.system(ssh_cmd, { stdin = tar.stdout }):wait(300000)
+  local obj = vim.system(ssh_cmd, { env = askpass_env(), stdin = tar.stdout }):wait(300000)
   if obj.code ~= 0 then
     error(('Failed to copy %s: %s'):format(dir, vim.trim(obj.stderr or '')), 0)
   end
@@ -508,7 +529,7 @@ function M.get_system_info(uri)
   local ssh_cmd = get_ssh_cmd(uri, { remote_cmd = { 'uname -s && uname -m' } })
   log().debug('get_system_info: running', ssh_cmd)
 
-  local obj = vim.system(ssh_cmd, { text = true }):wait(300000)
+  local obj = vim.system(ssh_cmd, { env = askpass_env(), text = true }):wait(300000)
   log().debug('get_system_info: code', obj.code, 'stdout', obj.stdout, 'stderr', obj.stderr)
   local stdout = vim.trim(obj.stdout or '')
   if obj.code ~= 0 then

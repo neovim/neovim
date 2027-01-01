@@ -183,9 +183,9 @@ Connect UI to a different server
                 - Local: `ssh` (OpenSSH 7.6+). Win32-OpenSSH lacks
                   multiplexing (`ControlMaster`), thus not supported.
                 - Local: key-based authentication. `ssh` runs with
-                  `BatchMode=yes`, so it never prompts. An unknown host key is
-                  accepted and recorded, unless your ssh_config sets
-                  `StrictHostKeyChecking`.
+                  `BatchMode=yes`, so it never prompts (unless SSH_ASKPASS
+                  is defined). An unknown host key is accepted and recorded,
+                  unless your ssh_config sets `StrictHostKeyChecking`.
                 - Remote: POSIX `sh`, `tar`, writable `/tmp`.
                 - Remote (auto-install): Linux (x86_64/aarch64, glibc) or
                   macOS (arm64/x86_64), `curl`, `sha256sum`. Else `nvim` must
