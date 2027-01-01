@@ -56,6 +56,7 @@
 ^mch_fopen(
 ^mch_job_[a-z]\+(
 ^mch_libcall(
+^mch_print_[_a-z]\+(
 ^mch_[_a-z]\+_job(job_T
 ^mem_[a-zA-Z0-9_]\+(
 ^parse_argument_types(
