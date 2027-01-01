@@ -1496,6 +1496,34 @@ describe('pty process teardown', function()
     assert_alive()
   end)
 
+  it('jobstop() cancels pending writes #43526', function()
+    local status = n.exec_lua(function(prg)
+      local ready, status ---@type boolean?, integer?
+      local job = vim.fn.jobstart({ prg, 'HOLD' }, { -- Never reads its input.
+        pty = true,
+        on_stdout = function()
+          ready = true
+        end,
+        on_exit = function(_, code)
+          status = code
+        end,
+      })
+      vim.wait(5000, function() -- SIGHUP needs a controlling terminal, set by the child after fork.
+        return ready
+      end)
+      vim.fn.chansend(job, ('x\n'):rep(50000)) -- More than the PTY can buffer.
+      vim.fn.jobstop(job)
+      vim.wait(5000, function()
+        return status ~= nil
+      end)
+      return status
+    end, testprg('shell-test'))
+    ok(status ~= nil)
+    if not is_os('win') then
+      eq(129, status) -- SIGHUP, not SIGTERM/SIGKILL.
+    end
+  end)
+
   it('does not prevent/delay exit. #4798 #4900', function()
     skip(fn.executable('sleep') == 0, 'missing "sleep" command')
     -- Use a nested nvim (in :term) to test without --headless.

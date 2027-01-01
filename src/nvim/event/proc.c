@@ -150,6 +150,10 @@ void proc_teardown(Loop *loop) FUNC_ATTR_NONNULL_ALL
 void proc_close_streams(Proc *proc) FUNC_ATTR_NONNULL_ALL
 {
   stream_may_close(&proc->in);
+  if (proc->type == kProcTypePty && proc->in.pending_reqs) {  // Close was deferred?
+    // Cancel pending writes. They may never complete, and keep PTY master open (no SIGHUP). #43526
+    stream_close_handle(&proc->in);
+  }
   rstream_may_close(&proc->out);
   rstream_may_close(&proc->err);
 }
