@@ -1361,16 +1361,18 @@ For example, you can turn the native |:find| command into a fuzzy, interactive
 file picker: >
 
 	set findfunc=Find
-	func Find(arg, _)
-	  if empty(s:filescache)
-	    let s:filescache = globpath('.', '**', 1, 1)
-	    call filter(s:filescache, '!isdirectory(v:val)')
-	    call map(s:filescache, "fnamemodify(v:val, ':.')")
-	  endif
-	  return a:arg == '' ? s:filescache : matchfuzzy(s:filescache, a:arg)
-	endfunc
 	let s:filescache = []
-	autocmd CmdlineEnter : let s:filescache = []
+	function! Find(cmdarg, cmdcomplete) abort
+	  let l:files = s:filescache
+	  if empty(l:files)
+	    let l:files = filter(expand('**', 1, 1), {_, v -> !isdirectory(v)})
+	    if a:cmdcomplete
+	      let s:filescache = l:files
+	      autocmd CmdlineLeave : ++once let s:filescache = []
+	    endif
+	  endif
+	  return empty(a:cmdarg) ? l:files : matchfuzzy(l:files, a:cmdarg)
+	endfunction
 
 The `:Grep` command searches for lines matching a pattern and updates the
 results dynamically as you type (triggered after two characters; note: needs
