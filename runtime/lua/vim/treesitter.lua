@@ -306,6 +306,30 @@ function M.get_captures_at_pos(buf, row, col)
   return M.get_captures(buf, { row, col })
 end
 
+--- Gets the parser used for highlighting, which can have another language than the filetype, or else
+--- the one for the filetype.
+---
+---@param buf integer
+---@return vim.treesitter.LanguageTree?
+local function get_highlights_parser(buf)
+  local highlighter = M.highlighter.active[buf]
+  if highlighter then
+    return highlighter.tree
+  end
+  return (M.get_parser(buf))
+end
+
+---@param buf integer
+---@param lang string
+---@return vim.treesitter.Query?
+local function get_highlights_query(buf, lang)
+  local highlighter = M.highlighter.active[buf]
+  if highlighter then
+    return highlighter:get_query(lang):query()
+  end
+  return M.query.get(lang, 'highlights')
+end
+
 --- Returns highlight captures at a position, on a line, or overlapping a range.
 ---
 --- {start} and {stop} can be a row number or a `{row, col}` pair. All rows and
@@ -319,14 +343,16 @@ end
 ---
 --- Each result includes the full captured node range, adjusted by directives such as
 --- `#offset!`, which may extend outside the requested range. Returns an empty list if
---- treesitter highlighting is not active in {buf}.
+--- treesitter highlighting is not active in {buf}, unless `force` is set.
 ---
 ---@since 15
 ---@param buf integer Buffer number (0 for current buffer)
 ---@param start integer|[integer,integer] Start row or `{row, col}`
 ---@param stop? integer|[integer,integer] Stop row or `{row, col}` (excluded)
+---@param opts? table Optional keyword arguments:
+---   - force (boolean) Use the parser of {buf} if highlighting is not active. (default: false)
 ---@return vim.treesitter.CaptureInfo[]
-function M.get_captures(buf, start, stop)
+function M.get_captures(buf, start, stop, opts)
   buf = vim._resolve_bufnr(buf)
 
   --- @type integer, integer, integer, integer
@@ -346,9 +372,9 @@ function M.get_captures(buf, start, stop)
     end_row, end_col = stop[1], stop[2]
   end
 
-  local buf_highlighter = M.highlighter.active[buf]
-
-  if not buf_highlighter or M._range.cmp_pos.ge(start_row, start_col, end_row, end_col) then
+  local force = opts and opts.force
+  local parser = (M.highlighter.active[buf] or force) and get_highlights_parser(buf)
+  if not parser or M._range.cmp_pos.ge(start_row, start_col, end_row, end_col) then
     return {}
   end
 
@@ -356,8 +382,8 @@ function M.get_captures(buf, start, stop)
   local query_range = { start_row, start_col, end_row, end_col } --- @type Range4
 
   -- Highlighting only parses visible ranges, so offscreen injections may be missing.
-  buf_highlighter.tree:parse(query_range)
-  buf_highlighter.tree:for_each_tree(function(tstree, tree)
+  parser:parse(query_range)
+  parser:for_each_tree(function(tstree, tree)
     if not tstree then
       return
     end
@@ -367,15 +393,14 @@ function M.get_captures(buf, start, stop)
       return
     end
 
-    local q = buf_highlighter:get_query(tree:lang())
-    local query = q:query()
+    local query = get_highlights_query(buf, tree:lang())
 
     -- Some injected languages may not have highlight queries.
     if not query then
       return
     end
 
-    local iter = query:iter_captures(root, buf_highlighter.bufnr, start_row, end_row, {
+    local iter = query:iter_captures(root, buf, start_row, end_row, {
       start_col = start_col,
       end_col = end_col,
     })
@@ -405,6 +430,84 @@ function M.get_captures(buf, start, stop)
     end
   end)
   return matches
+end
+
+--- 'inccommand' restores the text and changedtick after each key, so caching makes previews cheap.
+local get_regions = vim.func._memoize('concat', function(buf, first, last, _changedtick, _source)
+  local size = api.nvim_buf_get_offset(buf, api.nvim_buf_line_count(buf))
+  local regions = vim.defaulttable() --- @type table<string, [integer, integer][]>
+  for _, c in ipairs(M.get_captures(buf, first, last, { force = true })) do
+    local range = M._range.add_bytes(buf, { c.row, c.col, c.end_row, c.end_col })
+    table.insert(regions[c.capture], { range[3] - size, range[6] - size })
+  end
+  return regions
+end)
+
+--- Checks if a highlights query of {ltree} or its children has a capture for which {matches} is true.
+---
+---@param buf integer
+---@param ltree vim.treesitter.LanguageTree
+---@param matches fun(capture: string): boolean
+---@return boolean
+local function has_capture(buf, ltree, matches)
+  local query = get_highlights_query(buf, ltree:lang())
+  return query and vim.iter(query.captures):any(matches)
+    or vim.iter(pairs(ltree:children())):any(function(_, child)
+      return has_capture(buf, child, matches)
+    end)
+end
+
+--- Gets the regions where |:substitute| can replace text for {scope}, see |:s_@|. Positions are byte
+--- offsets from the end of the buffer, see `sub_in_scope()`.
+---
+---@param scope string As typed: "@foo" includes "@foo.bar", "@foo." does not, "!@foo" is the inverse.
+---  "(" is reserved for nodes, see `sub_parse_flags()`.
+---@param first integer First row
+---@param last integer Last row (excluded)
+---@return integer[]|string # Start and end of each region (both ascending), or an error message.
+function M._sub_scope(scope, first, last)
+  local buf = api.nvim_get_current_buf()
+  local parser = get_highlights_parser(buf)
+  if not parser then
+    return 'no treesitter parser for this buffer'
+  end
+
+  local inverse, name = scope:match('^(!?)@(.*)$')
+  ---@param capture string
+  local function matches(capture)
+    return vim.startswith(capture .. '.', name .. '.') or capture .. '.' == name
+  end
+
+  local matching = {} --- @type [integer, integer][]
+  local source = tostring(M.highlighter.active[buf] or parser)
+  for capture, regions in pairs(get_regions(buf, first, last, vim.b.changedtick, source)) do
+    if matches(capture) then
+      vim.list_extend(matching, regions)
+    end
+  end
+  -- Don't treat this like a capture that does not occur, else "!@typo" substitutes everywhere.
+  if not matching[1] and not has_capture(buf, parser, matches) then
+    parser:parse(true) -- Maybe it is from an injected language outside of the range.
+    if not has_capture(buf, parser, matches) then
+      return 'unknown capture'
+    end
+  end
+  table.sort(matching, function(a, b)
+    return a[1] < b[1]
+  end)
+
+  local ret = {} --- @type integer[]
+  -- End of the regions so far, initially before the start of the buffer.
+  local pos = -api.nvim_buf_get_offset(buf, api.nvim_buf_line_count(buf)) - 1
+  for _, region in ipairs(matching) do
+    if inverse == '!' and region[1] >= pos then
+      vim.list_extend(ret, { pos, region[1] }) -- Text between the regions.
+    elseif inverse == '' and region[2] > pos then
+      vim.list_extend(ret, region) -- Skip regions inside of another one.
+    end
+    pos = math.max(pos, region[2])
+  end
+  return inverse == '!' and vim.list_extend(ret, { pos, 0 }) or ret
 end
 
 --- Returns a list of highlight capture names under the cursor

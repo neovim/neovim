@@ -119,6 +119,7 @@ typedef struct {
   bool do_list;         ///< list last line with subs
   bool do_number;       ///< list last line with line nr
   SubIgnoreType do_ic;  ///< ignore case flag
+  char scope[64];       ///< treesitter scope as typed (e.g. "!@comment"), or empty
 } subflags_T;
 
 /// Partial result of a substitution during :substitute.
@@ -138,6 +139,8 @@ typedef struct {
 
 #include "ex_cmds.c.generated.h"
 
+static const char e_cannot_use_scope_str_str[]
+  = N_("E5432: Cannot use scope %s: %s");
 static const char e_non_numeric_argument_to_z[]
   = N_("E144: Non-numeric argument to :z");
 
@@ -3410,6 +3413,7 @@ static bool sub_joining_lines(exarg_T *eap, String pat, const char *sub, const c
       }
       // put pattern in history
       add_to_history(HIST_SEARCH, pat.data, pat.size, true, NUL);
+      old_subflags.scope[0] = NUL;  // ":&&" must not use the scope of an earlier command
     }
 
     return true;
@@ -3474,6 +3478,7 @@ static char *sub_parse_flags(char *cmd, subflags_T *subflags, int *which_pat)
     subflags->do_count = false;
     subflags->do_number = false;
     subflags->do_ic = kSubHonorOptions;
+    subflags->scope[0] = NUL;
   }
   while (*cmd) {
     // Note that 'g' and 'c' are always inverted.
@@ -3509,7 +3514,102 @@ static char *sub_parse_flags(char *cmd, subflags_T *subflags, int *which_pat)
     subflags->do_ask = false;
   }
 
+  // Scope: "@{capture}" or "!@{capture}".  Only vim.treesitter._sub_scope() knows what it means.
+  // "(" is deliberately not accepted: it is reserved for a "({node})" scope.
+  char *end = cmd + (*cmd == '!');
+  if (*end == '@') {
+    do {
+      end++;
+    } while (ASCII_ISALNUM(*end) || vim_strchr("_.-", (uint8_t)(*end)) != NULL);
+    size_t len = (size_t)(end - cmd);
+    if (end[-1] != '@' && len < sizeof(subflags->scope)) {
+      xmemcpyz(subflags->scope, cmd, len);
+      return end;
+    }
+  }
+
   return cmd;
+}
+
+/// Get the regions where "scope" allows matches.
+///
+/// @param[out] regions  Start and end of each region, both ascending, see sub_in_scope().
+///
+/// @return false if the scope can't be used, after giving an error message if "emsg_on" is set.
+static bool sub_get_scope(const char *scope, linenr_T line1, linenr_T line2, bool emsg_on,
+                          Array *regions)
+  FUNC_ATTR_NONNULL_ALL
+{
+  MAXSIZE_TEMP_ARRAY(args, 3);
+  ADD_C(args, CSTR_AS_OBJ(scope));
+  ADD_C(args, INTEGER_OBJ(line1 - 1));
+  ADD_C(args, INTEGER_OBJ(line2));
+
+  Error err = ERROR_INIT;
+  textlock++;  // Parser callbacks must not change the text.
+  Object res = NLUA_EXEC_STATIC("return vim.treesitter._sub_scope(...)", args, kRetObject, NULL,
+                                &err);
+  textlock--;
+  if (res.type == kObjectTypeArray) {
+    *regions = res.data.array;
+    return true;
+  }
+
+  if (emsg_on) {
+    semsg(_(e_cannot_use_scope_str_str), scope,
+          ERROR_SET(&err) ? err.msg : res.data.string.data);
+  }
+  api_free_object(res);
+  api_clear_error(&err);
+  return false;
+}
+
+/// Check if a match in line "lnum" is completely inside of one of the "regions".  These are byte
+/// offsets from the end of the buffer: the text before the match may have changed, but not the text
+/// after it.
+static bool sub_in_scope(const Array *regions, const regmmatch_T *regmatch, linenr_T lnum)
+  FUNC_ATTR_NONNULL_ALL
+{
+  lpos_T start = regmatch->startpos[0];
+  lpos_T end = regmatch->endpos[0];
+  int size = ml_find_line_or_offset(curbuf, curbuf->b_ml.ml_line_count + 1, NULL, true);
+  int start_off = ml_find_line_or_offset(curbuf, lnum + start.lnum, NULL, true) + start.col - size;
+  int end_off = ml_find_line_or_offset(curbuf, lnum + end.lnum, NULL, true) + end.col - size;
+
+  // Find the first region that does not end before the match.
+  size_t low = 0;
+  size_t high = regions->size / 2;
+  while (low < high) {
+    size_t mid = (low + high) / 2;
+    if (regions->items[2 * mid + 1].data.integer < end_off) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  return low < regions->size / 2 && regions->items[2 * low].data.integer <= start_off;
+}
+
+/// Like vim_regexec_multi() for the current buffer, but skip matches that are not in "scope", unless
+/// it is NULL.
+static inline int sub_regexec(regmmatch_T *regmatch, const Array *scope, linenr_T lnum, colnr_T col,
+                              proftime_T *tm, int *timed_out)
+  FUNC_ATTR_NONNULL_ARG(1, 5, 6) FUNC_ATTR_ALWAYS_INLINE
+{
+  int nmatch;
+  while ((nmatch = vim_regexec_multi(regmatch, curwin, curbuf, lnum, col, tm, timed_out)) > 0
+         && scope != NULL && !sub_in_scope(scope, regmatch, lnum)) {
+    // Try again one character further.  Like in searchit(), use rmm_matchcol, which is the actual
+    // start of the match, ignoring "\zs".
+    line_breakcheck();
+    col = regmatch->rmm_matchcol;
+    const char *line = ml_get(lnum);
+    if (line[col] == NUL || got_int) {
+      return 0;
+    }
+    col += utfc_ptr2len(line + col);
+  }
+  return nmatch;
 }
 
 /// Skip over the "sub" part in :s/pat/sub/ where "delimiter" is the separating
@@ -3544,7 +3644,7 @@ static int check_regexp_delim(int c)
 /// Perform a substitution from line eap->line1 to line eap->line2 using the
 /// command pointed to by eap->arg which should be of the form:
 ///
-/// /pattern/substitution/{flags}
+/// /pattern/substitution/{flags}[!][@capture]
 ///
 /// The usual escapes are supported as described in the regexp docs.
 ///
@@ -3748,6 +3848,26 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
     regmatch.rmm_ic = false;
   }
 
+  Array regions = ARRAY_DICT_INIT;
+  const Array *scope = NULL;
+  if (subflags.scope[0] != NUL) {
+    // A match can end, or start after "\zs", below the last line.
+    bool below = re_multiline(regmatch.regprog)
+                 && (subflags.scope[0] == '!' || strstr(get_search_pat(), "\\zs") != NULL);
+    if (!sub_get_scope(subflags.scope, eap->line1,
+                       below ? curbuf->b_ml.ml_line_count : eap->line2, subflags.do_error,
+                       &regions)) {
+      vim_regfree(regmatch.regprog);
+      xfree(sub);
+      return 0;
+    }
+    scope = &regions;
+    if (cmdpreview_ns > 0) {
+      // Getting the scope can be slow, but it is cached: don't disable 'inccommand' because of it.
+      tm = profile_setlimit(p_rdt);
+    }
+  }
+
   sub_firstline = NULL_STRING;
 
   assert(sub != NULL);
@@ -3780,8 +3900,7 @@ static int do_sub(exarg_T *eap, proftime_T tm, const int cmdpreview_ns,
        && (cmdpreview_ns <= 0 || preview_lines.lines_needed <= (linenr_T)p_cwh
            || lnum <= curwin->w_botline);
        lnum++) {
-    int nmatch = vim_regexec_multi(&regmatch, curwin, curbuf, lnum,
-                                   0, &tm, &timed_out);
+    int nmatch = sub_regexec(&regmatch, scope, lnum, 0, &tm, &timed_out);
     if (nmatch) {
       colnr_T copycol;
       colnr_T matchcol;
@@ -4334,9 +4453,8 @@ skip:
         // need to replace the line first (using \zs after \n).
         if (lastone
             || nmatch_tl > 0
-            || (nmatch = vim_regexec_multi(&regmatch, curwin,
-                                           curbuf, sub_firstlnum,
-                                           matchcol, &tm, &timed_out)) == 0
+            || (nmatch = sub_regexec(&regmatch, scope, sub_firstlnum,
+                                     matchcol, &tm, &timed_out)) == 0
             || regmatch.startpos[0].lnum > 0) {
           if (new_start.data != NULL) {
             // Copy the rest of the line, that didn't match.
@@ -4410,8 +4528,8 @@ skip:
             copycol = 0;
           }
           if (nmatch == -1 && !lastone) {
-            nmatch = vim_regexec_multi(&regmatch, curwin, curbuf,
-                                       sub_firstlnum, matchcol, &tm, &timed_out);
+            nmatch = sub_regexec(&regmatch, scope, sub_firstlnum,
+                                 matchcol, &tm, &timed_out);
           }
 
           // 5. break if there isn't another match in this line
@@ -4542,6 +4660,7 @@ skip:
 
   vim_regfree(regmatch.regprog);
   xfree(sub);
+  api_free_array(regions);
 
   int retv = 0;
 
