@@ -340,6 +340,36 @@ describe('nvim.matchit', function()
       jump('[%', { 3, 2 }, { 2, 5 })
     end)
 
+    it('finds words in Vimscript', function()
+      start('vim', {
+        'function! F() abort',
+        '  while a',
+        '    if b " if',
+        '      break | endif',
+        '  endwhile',
+        '  append',
+        '.',
+        '  return 1',
+        'endfunc',
+        'augroup Foo',
+        '  au! BufRead * if c | d | end',
+        'augroup END',
+        'let x =<< trim EOF',
+        '  if',
+        'EOF',
+      })
+      check('%', { { 1, 0 }, { 9, 0 } })
+      check('%', { { 2, 2 }, { 5, 2 } })
+      check('%', { { 3, 4 }, { 4, 14 } })
+      jump('%', { 4, 6 }, { 5, 2 })
+      jump('%', { 8, 2 }, { 9, 0 })
+      check('%', { { 10, 0 }, { 12, 8 } })
+      jump('%', { 12, 0 }, { 10, 0 })
+      check('%', { { 11, 16 }, { 11, 27 } })
+      check('%', { { 13, 15 }, { 15, 0 } })
+      jump('[%', { 8, 2 }, { 1, 0 })
+    end)
+
     it('finds code blocks in help files', function()
       start('vimdoc', { 'Example: >lua', '    do', '    end', '<', '', 'Example: >', '    a', 'b' })
       check('%', { { 1, 9 }, { 4, 0 } })
