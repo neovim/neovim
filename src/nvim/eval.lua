@@ -4088,7 +4088,7 @@ M.funcs = {
     returns = '[integer, integer, integer, integer, integer]',
     signature = 'getcurpos([{winid}])',
     see_lua = {
-      '|nvim_win_get_cursor()|; return shape, 0-based column, and `curswant`/invalid-window semantics differ',
+      '|nvim_win_get_cursor()| (see also |vim.pos.cursor()|, experimental); return shape, indexing, and `off`/`curswant`/window semantics differ',
     },
   },
   getcursorcharpos = {
@@ -4593,7 +4593,7 @@ M.funcs = {
     returns = '[integer, integer, integer, integer]',
     signature = 'getpos({expr})',
     see_lua = {
-      '|nvim_win_get_cursor()| for "." or |nvim_buf_get_mark()| for marks; return shape, `off`, and special-position semantics differ',
+      '|nvim_win_get_cursor()| for "." (see also |vim.pos.cursor()|, experimental) or |nvim_buf_get_mark()| for marks; return shape, indexing, `off`, and special-position semantics differ',
     },
   },
   getqflist = {
