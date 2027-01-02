@@ -19,6 +19,7 @@ local group = api.nvim_create_augroup('nvim.treesitter.fold')
 ---
 ---@field levels string[] the cached foldexpr result for each line
 ---@field levels0 integer[] the cached raw fold levels
+---@field starts integer[] the cached number of folds starting on each line
 ---
 ---The range edited since the last invocation of the callback scheduled in on_bytes.
 ---Should compute fold levels in this range.
@@ -42,6 +43,7 @@ function FoldInfo.new(buf)
   return setmetatable({
     levels0 = {},
     levels = {},
+    starts = {},
     parser = ts.get_parser(buf, nil),
   }, FoldInfo)
 end
@@ -52,6 +54,7 @@ end
 function FoldInfo:remove_range(srow, erow)
   vim._list_remove(self.levels, srow + 1, erow)
   vim._list_remove(self.levels0, srow + 1, erow)
+  vim._list_remove(self.starts, srow + 1, erow)
 end
 
 ---@package
@@ -60,6 +63,7 @@ end
 function FoldInfo:add_range(srow, erow)
   vim._list_insert(self.levels, srow + 1, erow, -1)
   vim._list_insert(self.levels0, srow + 1, erow, -1)
+  vim._list_insert(self.starts, srow + 1, erow, 0)
 end
 
 ---@param range Range2
@@ -80,7 +84,7 @@ end
 ---@param info TS.FoldInfo
 ---@param srow integer?
 ---@param erow integer? 0-indexed, exclusive
----@param callback function?
+---@param callback? fun(srow: integer, erow: integer)
 local function compute_folds_levels(bufnr, info, srow, erow, callback)
   srow = srow or 0
   erow = erow or api.nvim_buf_line_count(bufnr)
@@ -107,6 +111,8 @@ local function compute_folds_levels(bufnr, info, srow, erow, callback)
     local leave_counts = {} ---@type table<integer, integer>
     local prev_start = -1
     local prev_stop = -1
+    local first_start = srow
+    local last_stop = erow
 
     parser:for_each_tree(function(tree, ltree)
       local query = ts.query.get(ltree:lang(), 'folds')
@@ -142,8 +148,13 @@ local function compute_folds_levels(bufnr, info, srow, erow, callback)
             if
               fold_length > vim.wo.foldminlines and not (start == prev_start and stop == prev_stop)
             then
-              enter_counts[start + 1] = (enter_counts[start + 1] or 0) + 1
+              local enter_count = (enter_counts[start + 1] or 0) + 1
+              enter_counts[start + 1] = enter_count
               leave_counts[stop + 1] = (leave_counts[stop + 1] or 0) + 1
+              if start < srow and enter_count > (info.starts[start + 1] or 0) then
+                first_start = math.min(first_start, start)
+                last_stop = math.max(last_stop, stop + 1)
+              end
               prev_start = start
               prev_stop = stop
             end
@@ -151,6 +162,12 @@ local function compute_folds_levels(bufnr, info, srow, erow, callback)
         end
       end
     end)
+
+    -- An edit can make a fold above the recomputed range long enough to show.
+    if first_start < srow then
+      compute_folds_levels(bufnr, info, first_start, last_stop, callback)
+      return
+    end
 
     local nestmax = vim.wo.foldnestmax
     local level0_prev = info.levels0[srow] or 0
@@ -196,13 +213,14 @@ local function compute_folds_levels(bufnr, info, srow, erow, callback)
       -- Record the "real" level, so that it can be used as "base" of later compute_folds_levels().
       info.levels0[lnum] = adjusted
       info.levels[lnum] = prefix .. tostring(clamped)
+      info.starts[lnum] = enter_line
 
       leave_prev = leave_line
       level0_prev = adjusted
     end
 
     if callback then
-      callback()
+      callback(srow, erow)
     end
   end)
 end
@@ -306,9 +324,9 @@ local function on_changedtree(bufnr, tree_changes)
       end
       -- Start from `srow - foldminlines`, because this edit may have shrunken the fold below limit.
       srow = math.max(srow - vim.wo.foldminlines, 0)
-      srow_upd = srow_upd and math.min(srow_upd, srow) or srow
-      erow_upd = erow_upd and math.max(erow_upd, erow) or erow
-      compute_folds_levels(bufnr, foldinfo, srow, erow, function()
+      compute_folds_levels(bufnr, foldinfo, srow, erow, function(first, last)
+        srow_upd = srow_upd and math.min(srow_upd, first) or first
+        erow_upd = erow_upd and math.max(erow_upd, last) or last
         iterations = iterations + 1
         if iterations == #tree_changes then
           foldinfo:foldupdate(bufnr, srow_upd, erow_upd)
@@ -377,8 +395,8 @@ local function on_bytes(bufnr, start_row, start_col, old_row, old_col, new_row, 
       foldinfo.on_bytes_range = nil
       -- Start from `srow - foldminlines`, because this edit may have shrunken the fold below limit.
       srow = math.max(srow - vim.wo.foldminlines, 0)
-      compute_folds_levels(bufnr, foldinfo, srow, erow, function()
-        foldinfo:foldupdate(bufnr, srow, erow)
+      compute_folds_levels(bufnr, foldinfo, srow, erow, function(first, last)
+        foldinfo:foldupdate(bufnr, first, last)
       end)
     end)
   end
