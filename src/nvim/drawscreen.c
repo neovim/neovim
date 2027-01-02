@@ -759,6 +759,7 @@ int update_screen(void)
   }
 
   updating_screen = false;
+  ui_may_schedule_refresh();
 
   if (need_maketitle) {
     maketitle();

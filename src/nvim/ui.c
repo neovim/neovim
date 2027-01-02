@@ -73,6 +73,7 @@ static bool ui_cb_ext[kUIExtCount];  ///< Internalized UI capabilities.
 static bool has_mouse = false;
 static int pending_has_mouse = -1;
 static bool pending_default_colors = false;
+static bool pending_ui_refresh = false;
 static char *ui_cwd = NULL;  ///< CWD last sent to UIs ("chdir" event).
 
 #ifdef NVIM_LOG_DEBUG
@@ -244,6 +245,8 @@ void ui_refresh(void)
     return;
   }
 
+  pending_ui_refresh = false;
+
   ui_default_colors_set();
   // Before screen_resize(), so that its flush includes these.
   ui_mode_info_set();
@@ -293,7 +296,24 @@ static void ui_refresh_event(void **argv)
 
 void ui_schedule_refresh(void)
 {
+  if (exiting) {
+    // During teardown/exit the loop was already destroyed, cannot schedule.
+    // https://github.com/neovim/neovim/pull/5119#issuecomment-258667046
+    return;
+  }
+  if (updating_screen) {
+    pending_ui_refresh = true;
+    return;
+  }
+  pending_ui_refresh = false;
   multiqueue_put(resize_events, ui_refresh_event, NULL);
+}
+
+void ui_may_schedule_refresh(void)
+{
+  if (pending_ui_refresh) {
+    ui_schedule_refresh();
+  }
 }
 
 void ui_default_colors_set(void)
@@ -447,10 +467,7 @@ void ui_detach_impl(RemoteUI *ui, uint64_t chanid)
     shift_index++;
   }
 
-  if (--ui_count
-      // During teardown/exit the loop was already destroyed, cannot schedule.
-      // https://github.com/neovim/neovim/pull/5119#issuecomment-258667046
-      && !exiting) {
+  if (--ui_count) {
     ui_schedule_refresh();
   }
 
