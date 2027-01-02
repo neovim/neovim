@@ -868,7 +868,9 @@ void f_winrestview(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
   if (curwin->w_topline > curbuf->b_ml.ml_line_count) {
     curwin->w_topline = curbuf->b_ml.ml_line_count;
   }
-  check_topfill(curwin, true);
+  if (!preserve_topfill(curwin)) {
+    check_topfill(curwin, true);
+  }
 }
 
 /// "winsaveview()" function

@@ -4101,11 +4101,225 @@ describe('extmark decorations', function()
       api.nvim_buf_del_extmark(0, ns, id)
       return views
     end
-    -- Topline moves to line 46 with as many virtual lines as fit above it.
-    eq({ '36+0', '37+0', '38+0', '39+0', '40+0', '46+13', '46+12' }, scroll_views(20))
-    -- Same when the virtual lines fit, but line 46 doesn't fit below them.
+    -- Topline moves to line 46 and scrolls through its virtual lines.
+    eq({ '36+0', '37+0', '38+0', '39+0', '40+0', '46+20', '46+19' }, scroll_views(20))
+    -- The first two rows of line 46 fit below the virtual lines.
     api.nvim_buf_set_lines(0, 45, 46, true, { ('x'):rep(120) })
-    eq({ '36+0', '37+0', '38+0', '39+0', '40+0', '46+11', '46+10' }, scroll_views(12))
+    eq({ '36+0', '37+0', '38+0', '39+0', '40+0', '46+12', '46+11' }, scroll_views(12))
+  end)
+
+  local function add_virt_lines(row)
+    local virt_lines = {}
+    for i = 1, 20 do
+      virt_lines[i] = { { ('virt_above %d %d'):format(row + 1, i) } }
+    end
+    api.nvim_buf_set_extmark(0, ns, row, 0, { virt_lines = virt_lines, virt_lines_above = true })
+  end
+
+  local function setup_tall_virt_lines()
+    api.nvim_buf_set_lines(0, 0, -1, true, fn.map(fn.range(1, 100), '"line " .. v:val'))
+    add_virt_lines(49)
+  end
+
+  local function scroll_views(keys)
+    local result = {}
+    for _, key in ipairs(keys) do
+      feed(key)
+      command('redraw')
+      local v = fn.winsaveview()
+      table.insert(result, ('%d+%d %d@%d'):format(v.topline, v.topfill, v.lnum, fn.winline()))
+    end
+    return result
+  end
+
+  it('scrolls through virt_lines_above taller than the window #43144', function()
+    setup_tall_virt_lines()
+    feed('49Gzt')
+    -- Every virtual line is scrolled into view, the cursor stays in the last
+    -- window line while line 50 is below the window.
+    eq({ '50+20 50@14', '50+19 50@14', '50+20 50@14', '49+0 49@1' }, scroll_views({ '<C-E>', '<C-E>', '<C-Y>', '<C-Y>' }))
+    feed('6<C-E>')
+    screen:expect([[
+      virt_above 50 6                                   |
+      virt_above 50 7                                   |
+      virt_above 50 8                                   |
+      virt_above 50 9                                   |
+      virt_above 50 10                                  |
+      virt_above 50 11                                  |
+      virt_above 50 12                                  |
+      virt_above 50 13                                  |
+      virt_above 50 14                                  |
+      virt_above 50 15                                  |
+      virt_above 50 16                                  |
+      virt_above 50 17                                  |
+      virt_above 50 18                                  |
+      ^virt_above 50 19                                  |
+                                                        |
+    ]])
+    -- Moving the cursor below line 50 scrolls it into view.
+    eq({ '50+12 51@14', '50+8 51@10', '50+1 58@10' }, scroll_views({ 'j', '4<C-E>', '<C-D>' }))
+    -- The view and the cursor column are kept.
+    feed('50G$')
+    eq({ '50+18 50@14', '50+19 50@14' }, scroll_views({ '17<C-Y>', '<C-Y>' }))
+    eq(7, fn.col('.'))
+    fn.winrestview(fn.winsaveview())
+    eq({ '50+19 50@14' }, scroll_views({ '' }))
+    -- A wrapped line scrolls out of and back into view one row at a time.
+    fn.setline(50, ('x'):rep(120))
+    eq(
+      { '50+11 50@12', '50+12 50@13', '50+13 50@14', '50+12 50@13', '50+11 50@12' },
+      scroll_views({ '50Gzt11<C-Y>', '<C-Y>', '<C-Y>', '<C-E>', '<C-E>' })
+    )
+    -- Also above line 1.
+    add_virt_lines(0)
+    eq({ '1+20 1@14', '1+19 1@14' }, scroll_views({ 'gg20<C-Y>', '<C-E>' }))
+  end)
+
+  it('zt puts the cursor line at the top after scrolling into virt_lines_above', function()
+    setup_tall_virt_lines()
+    feed('49Gzt')
+    eq({ '50+20 50@14', '50+0 50@1' }, scroll_views({ '<C-E>', 'zt' }))
+    command('set scrolloff=3')
+    eq({ '50+20 50@14', '50+3 50@4' }, scroll_views({ '20<C-Y>', 'zt' }))
+  end)
+
+  it('scrolls the wheel through virt_lines_above a window-height wrapped line', function()
+    setup_tall_virt_lines()
+    fn.setline(50, ('x'):rep(690))
+    for _, sms in ipairs({ false, true }) do
+      api.nvim_set_option_value('smoothscroll', sms, {})
+      feed('49Gzt12<C-E>')
+      eq(9, fn.winsaveview().topfill)
+      eq('x', fn.screenstring(10, 1))
+      for _, dir in ipairs({ 'up', 'down' }) do
+        api.nvim_input_mouse('wheel', dir, '', 0, 3, 5)
+        command('redraw')
+        eq(dir == 'up' and 12 or 9, fn.winsaveview().topfill)
+      end
+      feed('<C-Y><C-Y><C-Y>')
+      eq(12, fn.winsaveview().topfill)
+      eq('x', fn.screenstring(13, 1))
+      feed('3<C-E>')
+      eq(9, fn.winsaveview().topfill)
+      -- The cursor's wrapped row can be hidden even though the first row
+      -- of the same line is visible.
+      feed('50Gzt$3<C-Y>')
+      local saved = fn.winsaveview()
+      eq(3, saved.topfill)
+      feed('h')
+      eq(0, fn.winsaveview().topfill)
+      fn.winrestview(saved)
+      command('redraw')
+      eq(saved, fn.winsaveview())
+    end
+  end)
+
+  it('scrolls by half pages through virt_lines_above in both directions', function()
+    setup_tall_virt_lines()
+    for _, wrap in ipairs({ true, false }) do
+      api.nvim_set_option_value('wrap', wrap, {})
+      feed('49Gzt')
+      eq(
+        { '50+14 50@14', '50+7 56@14', '50+0 63@14', '50+7 56@14', '50+14 50@14', '49+0 49@1' },
+        scroll_views({ '<C-D>', '<C-D>', '<C-D>', '<C-U>', '<C-U>', '<C-U>' })
+      )
+    end
+    command('set wrap smoothscroll')
+    -- Correcting the cursor column on a shorter line keeps the view.
+    fn.setline(50, 'x')
+    feed('49G$zt<C-D>')
+    eq(14, fn.winsaveview().topfill)
+    eq(1, fn.col('.'))
+    -- Moving within a long line must not skip wrapped rows while a
+    -- virtual line is still at the top.
+    fn.setline(50, ('x'):rep(2000))
+    feed('49G0zt5<C-D><C-D><C-D><C-D>')
+    eq(1, fn.winsaveview().topfill)
+    eq(0, fn.winsaveview().skipcol)
+  end)
+
+  it('restores a view inside virt_lines_above with scrolloff', function()
+    setup_tall_virt_lines()
+    for _, so in ipairs({ 3, 999 }) do
+      command('set scrolloff=' .. so)
+      feed('49Gzt8<C-E>')
+      local saved = fn.winsaveview()
+      eq(19, saved.topfill)
+      feed('gg')
+      for _ = 1, 2 do
+        fn.winrestview(saved)
+        command('redraw')
+        eq(saved, fn.winsaveview())
+      end
+    end
+  end)
+
+  it('keeps scrolling through virt_lines_above when inline text changes on the cursor line', function()
+    setup_tall_virt_lines()
+    feed('49Gzt')
+    eq({ '50+20 50@14' }, scroll_views({ '<C-E>' }))
+    local id = api.nvim_buf_set_extmark(0, ns, 49, 0, { virt_text = { { '*' } }, virt_text_pos = 'inline' })
+    eq({ '50+19 50@14' }, scroll_views({ '<C-E>' }))
+    api.nvim_buf_del_extmark(0, ns, id)
+    eq({ '50+18 50@14', '50+13 50@14' }, scroll_views({ '<C-E>', 'x' }))
+    eq('i', fn.screenstring(14, 1))
+  end)
+
+  it('reveals text under virt_lines_above on cursor motion, mode change or edit', function()
+    setup_tall_virt_lines()
+    feed('49Gzt<C-E>')
+    local saved = fn.winsaveview()
+    for _, key in ipairs({ 'l', '$', 'v', 'i', 'x' }) do
+      fn.winrestview(saved)
+      command('redraw')
+      eq('v', fn.screenstring(14, 1))
+      feed(key)
+      eq(13, fn.winsaveview().topfill)
+      eq(key == 'x' and 'i' or 'l', fn.screenstring(14, 1))
+      feed('<Esc>')
+    end
+    fn.winrestview(saved)
+    feed('dG')
+    eq(49, fn.line('.'))
+    eq(0, fn.winsaveview().topfill)
+  end)
+
+  it('discards stale virt_lines_above in an empty buffer', function()
+    add_virt_lines(0)
+    feed('20<C-Y>')
+    local saved = fn.winsaveview()
+    eq(20, saved.topfill)
+    api.nvim_buf_clear_namespace(0, ns, 0, -1)
+    fn.winrestview(saved)
+    command('redraw')
+    eq(0, fn.winsaveview().topfill)
+    eq(1, fn.winline())
+  end)
+
+  it('perf: counted <C-Y> does not measure a wrapped line for every row', function()
+    command('set smoothscroll conceallevel=2 concealcursor=n')
+    fn.setline(1, { ('x'):rep(20000), 'end' })
+    local short, long = unpack(exec_lua(function(nsid)
+      local calls = 0
+      vim.api.nvim_set_decoration_provider(nsid, {
+        _on_conceal = function(_, _, _, row)
+          if row == 0 then
+            calls = calls + 1
+          end
+        end,
+      })
+      vim.api.nvim__buf_set_conceal_provider(0, true)
+      local function measurements(count)
+        vim.cmd('normal! 2Gzt')
+        vim.cmd('redraw')
+        calls = 0
+        vim.cmd('normal! ' .. count .. vim.keycode('<C-Y>'))
+        return calls
+      end
+      return { measurements(50), measurements(100) }
+    end, ns))
+    t.ok(short > 0)
+    eq(short, long)
   end)
 
   it('conceal_lines not checking on invalid row #36057', function()
