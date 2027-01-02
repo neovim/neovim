@@ -131,13 +131,22 @@ int proc_spawn(Proc *proc, bool in, bool out, bool err)
 void proc_teardown(Loop *loop) FUNC_ATTR_NONNULL_ALL
 {
   proc_is_tearing_down = true;
-  for (size_t i = 0; i < kv_size(loop->children); i++) {
+  for (size_t i = kv_size(loop->children); i-- > 0;) {  // Backwards: decref() may remove `proc`.
     Proc *proc = kv_A(loop->children, i);
+    if (proc->events) {
+      // Restore the parent queue, in case jobwait() replaced it.
+      multiqueue_move_events(loop->events, proc->events);
+      multiqueue_replace_parent(proc->events, loop->events);
+    }
     if (proc->detach || proc->type == kProcTypePty) {
       // Close handles to process without killing it.
       CREATE_EVENT(loop->events, proc_close_handles, proc);
     } else {
       proc_stop(proc);
+    }
+    // Interrupted proc_wait() calls never return, so drop their refs. #43562
+    for (; proc->waiters > 0; proc->waiters--) {
+      decref(proc);
     }
   }
 
@@ -182,6 +191,7 @@ int proc_wait(Proc *proc, int ms, MultiQueue *events)
   // Increase refcount to stop the exit callback from being called (and possibly
   // freed) before we have a chance to get the status.
   proc->refcount++;
+  proc->waiters++;
   LOOP_PROCESS_EVENTS_UNTIL(proc->loop, events, ms,
                             // Until...
                             got_int                   // interrupted by the user
@@ -205,6 +215,7 @@ int proc_wait(Proc *proc, int ms, MultiQueue *events)
     }
   }
 
+  proc->waiters--;
   if (proc->refcount == 1) {
     // Job exited, free its resources.
     decref(proc);
