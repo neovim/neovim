@@ -1,8 +1,9 @@
 local t = require('test.testutil')
 local n = require('test.functional.testnvim')()
 
-local describe, it, before_each = t.describe, t.it, t.before_each
+local describe, it, before_each, after_each = t.describe, t.it, t.before_each, t.after_each
 local assert_alive = n.assert_alive
+local assert_log = t.assert_log
 local command = n.command
 local feed_command = n.feed_command
 local feed = n.feed
@@ -199,4 +200,66 @@ describe('when piping to stdin, no crash during exit', function()
     }, '')
     eq(0, n.api.nvim_get_vvar('shell_error'))
   end)
+end)
+
+describe('loop_close()', function()
+  local testlog = 'Xtest-exit-loop-close.log'
+  local ProcStream = require('test.client.uv_stream').ProcStream
+  local uv = vim.uv
+
+  after_each(function()
+    os.remove(testlog)
+  end)
+
+  --- Runs Nvim to completion, killing it if it does not exit within `timeout` ms.
+  local function run_nvim(args, env, timeout)
+    local argv, spawn_env = n._new_argv({ args = args, env = env, merge = false })
+    local proc = ProcStream.spawn(argv, spawn_env)
+    proc.collect_text = true
+    proc:read_start()
+    local timed_out = false
+    local timer = uv.new_timer()
+    timer:start(timeout, 0, function()
+      if proc.status == nil and proc._proc and not proc._proc:is_closing() then
+        timed_out = true
+        proc._proc:kill('sigkill')
+      end
+    end)
+    while not (proc.stdout_eof and proc.stderr_eof and proc.status) do
+      uv.run('once')
+    end
+    timer:stop()
+    timer:close()
+    proc:close()
+    return proc, timed_out
+  end
+
+  for _, pending_reqs in ipairs({ 0, 1 }) do
+    local desc = ('exits when the libuv handle queue is corrupted (pending_reqs=%d)'):format(
+      pending_reqs
+    )
+    it(desc, function()
+      if not pcall(require, 'ffi') then
+        pending('N/A: missing LuaJIT FFI')
+      end
+      os.remove(testlog)
+      local proc, timed_out = run_nvim({
+        '--headless',
+        '-u',
+        'NONE',
+        '-i',
+        'NONE',
+        '--cmd',
+        ('let g:loop_test_pending_reqs = %d'):format(pending_reqs),
+        '-c',
+        'luafile test/functional/fixtures/loop_close_cyclic.lua',
+        '-c',
+        'qa!',
+      }, { NVIM_LOG_FILE = testlog }, 5000)
+      eq(false, timed_out)
+      eq(1, proc.status)
+      assert_log('loop_close:%d+: uv_loop_close%(%) hang%?', testlog, 300)
+      assert_log('stopped after %d+ handles', testlog, 300)
+    end)
+  end
 end)
