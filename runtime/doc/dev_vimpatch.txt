@@ -27,7 +27,7 @@ QUICKSTART                                           *dev-vimpatch-quickstart*
 3. Choose a patch from the list (usually the oldest one), e.g. `8.0.0123`.
    - Check for open vim-patch PRs
      https://github.com/neovim/neovim/pulls?q=is%3Apr+is%3Aopen+label%3Avim-patch.
-4. Run `./scripts/vim-patch.sh -p 8.0.0123`
+4. Run `./scripts/vim-patch.sh -P 8.0.0123`
 5. Follow the instructions given by the script.
 
 NOTES
@@ -130,6 +130,28 @@ https://github.com/neovim/neovim/pull/7780 based on the presence of
 - The automation script (`scripts/vimpatch.lua`) only recognizes tokens like
   `vim-patch:8.0.1206`, not `vim-patch:<hash>`.
 
+==============================================================================
+HELP FILES                                                 *dev-vimpatch-docs*
+
+Nvim wraps, indents, and marks up help text differently from Vim. To keep this
+from getting in the way, `scripts/vim-patch.sh -P` merges help files by words
+instead of lines, see `merge()` in `scripts/vimpatch_port.lua`:
+
+- Changes of generated help files are merged into their source:
+  `src/nvim/options.lua`, `src/nvim/eval.lua`, or `src/nvim/vvars.lua`. Run
+  `make doc` to update the help files.
+- Changes of only whitespace are skipped.
+- Changes that could not be merged are written to a `.rej` file next to the
+  file to change, like for any other patch. New options and functions must
+  always be added by hand.
+- Lines that should be checked are listed, e.g. if a tag was changed, or if
+  columns or line breaks are only shown by whitespace.
+
+After changing help files by hand, you can check the layout of the changed
+lines: >bash
+
+    nvim -l scripts/vimpatch_port.lua check upstream/master
+<
 ==============================================================================
 CODE DIFFERENCES                                           *dev-vimpatch-diff*
 

@@ -65,7 +65,7 @@ local function init_cwd(root)
     local path = ('%s/%s'):format(cwd, name)
     assert(vim.fn.delete(path, 'rf') == 0, path) -- Deletes symlinks, not their targets.
   end
-  for _, name in ipairs({ 'runtime', 'src', 'test', 'README.md' }) do
+  for _, name in ipairs({ 'runtime', 'scripts', 'src', 'test', 'README.md' }) do
     local is_dir = name ~= 'README.md'
     local link = ('%s/%s'):format(cwd, name)
     assert(uv.fs_symlink(('%s/%s'):format(root, name), link, { dir = is_dir, junction = is_dir }))
