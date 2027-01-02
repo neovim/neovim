@@ -1457,7 +1457,7 @@ function Client:_on_detach(bufnr)
     end
   end
 
-  vim.diagnostic.reset(lsp.diagnostic.get_namespace(self.id, false), bufnr)
+  lsp.diagnostic._clear_client_diagnostics(self.id, bufnr)
 
   changetracking.reset_buf(self, bufnr)
 
@@ -1505,6 +1505,8 @@ function Client:_on_exit(code, signal)
         reset_defaults(bufnr)
       end
     end
+
+    lsp.diagnostic._clear_client_diagnostics(self.id)
 
     -- Schedule the deletion of the client object
     -- so that it exists in the execution of autocommands
