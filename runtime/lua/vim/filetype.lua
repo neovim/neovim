@@ -1075,6 +1075,7 @@ local extension = {
   pdb = 'prolog',
   pml = 'promela',
   proto = 'proto',
+  prpl = 'prpl',
   prql = 'prql',
   psd1 = 'ps1',
   psm1 = 'ps1',
