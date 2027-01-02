@@ -647,7 +647,7 @@ bool ctx_switch(CtxSwitch *cs, win_T *wp, tabpage_T *tp, buf_T *buf, CtxSwitchFl
     block_autocmds();
   }
   if (tp != NULL) {
-    cs->curtab = curtab;
+    cs->curtab = curtab->handle;
     if (flags & kCtxNoDisplay) {
       win_T *const tp_curwin = curtab->tp_curwin;
       cs->tp_curwin = tabpage_win_valid(curtab, tp_curwin) ? tp_curwin->handle : 0;
@@ -729,21 +729,22 @@ void ctx_restore(CtxSwitch *cs)
 
   if (cs->mode == kCtxSwitchWin) {
     // Window target: restore tabpage and curwin.
-    if (cs->curtab != NULL && valid_tabpage(cs->curtab)) {
+    tabpage_T *const save_curtab = handle_get_tabpage(cs->curtab);
+    if (save_curtab != NULL) {
       if (cs->flags & kCtxNoDisplay) {
         win_T *const old_tp_curwin = curtab->tp_curwin;
 
         unuse_tabpage(curtab);
         // Don't change the curwin of the tabpage we temporarily visited.
         curtab->tp_curwin = old_tp_curwin;
-        use_tabpage(cs->curtab);
+        use_tabpage(save_curtab);
         // Undo the unuse_tabpage() of ctx_switch(), unless tp_curwin was changed (or closed) since.
         win_T *const tp_curwin = handle_get_window(cs->tp_curwin);
         if (curwin == handle_get_window(cs->curwin) && tabpage_win_valid(curtab, tp_curwin)) {
           curtab->tp_curwin = tp_curwin;
         }
       } else {
-        goto_tabpage_tp(cs->curtab, false, false);
+        goto_tabpage_tp(save_curtab, false, false);
       }
     }
 
