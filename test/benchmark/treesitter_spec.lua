@@ -190,4 +190,63 @@ describe('treesitter perf', function()
     ]]
     test_long_line({ 1, math.floor(#long_line_mb / 2) }, true, long_line_mb, grid)
   end)
+
+  --- Edits a row in the middle of the buffer, then parses the rows around it like the highlighter.
+  local function test_injections(_lang, _lines, _text, _injections)
+    local edit, parse, rows = unpack(exec_lua(function(lang, lines, text, injections)
+      vim.api.nvim_buf_set_lines(0, 0, -1, true, lines)
+      local mid = math.floor(#lines / 2)
+      local parser = assert(vim.treesitter.get_parser(0, lang, { injections = injections }))
+      local view = { mid - 25, mid + 25 }
+      parser:parse(view)
+
+      local edits, parses = {}, {}
+      for i = 1, 30 do
+        local tic = vim.uv.hrtime()
+        vim.api.nvim_buf_set_lines(0, mid, mid + i % 2, true, i % 2 == 1 and {} or { text })
+        local toc = vim.uv.hrtime()
+        parser:parse(view)
+        edits[i] = (toc - tic) / 1e6
+        parses[i] = (vim.uv.hrtime() - toc) / 1e6
+      end
+      table.sort(edits)
+      table.sort(parses)
+
+      local tic = vim.uv.hrtime()
+      for row = 0, 999 do
+        parser:parse({ row, row + 1 })
+      end
+      return { edits[15], parses[15], (vim.uv.hrtime() - tic) / 1e6 }
+    end, _lang, _lines, _text, _injections))
+    print(('\n\tedit %.2fms, parse %.2fms, 1000 single rows %.0fms'):format(edit, parse, rows))
+  end
+
+  --- @param n integer
+  --- @param ... string
+  local function rep(n, ...)
+    local lines = {} --- @type string[]
+    for _ = 1, n do
+      vim.list_extend(lines, { ... })
+    end
+    return lines
+  end
+
+  it('can edit Markdown', function()
+    local lines = rep(2000, '# Title', '', 'Text with `code`.', '', '```lua', 'f("a")', '```', '')
+    test_injections('markdown', lines, 'More *text*')
+  end)
+
+  it('can edit many small injections', function()
+    test_injections('c', rep(10000, '#define A (1 + 2)'), '#define B 3')
+  end)
+
+  it('can edit a combined injection', function()
+    test_injections('lua', rep(10000, 'f("let a = 1")'), 'f("let b = 2")', {
+      lua = [[
+        ((string content: (_) @injection.content)
+          (#set! injection.language "vim")
+          (#set! injection.combined))
+      ]],
+    })
+  end)
 end)

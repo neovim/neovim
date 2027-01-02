@@ -803,6 +803,51 @@ local function region_tostr(region)
   return string.format('[%d:%d-%d:%d]', srow, scol, erow, ecol)
 end
 
+--- Sorts the ranges of {region} and merges overlapping ones, as required by
+--- `TSParser:set_included_ranges()`. A combined injection of nested nodes has neither.
+---@param region Range6[]
+---@return Range6[]
+local function normalize_region(region)
+  local sorted, prev_end = true, 0
+  for _, range in ipairs(region) do
+    sorted = sorted and prev_end <= range[3]
+    prev_end = range[6]
+  end
+  if sorted then
+    return region
+  end
+
+  table.sort(region, function(a, b)
+    return a[3] < b[3]
+  end)
+  local result = {} ---@type Range6[]
+  for _, range in ipairs(region) do
+    local prev = result[#result]
+    if not prev or prev[6] <= range[3] then
+      result[#result + 1] = range
+    elseif prev[6] < range[6] then
+      result[#result] = { prev[1], prev[2], prev[3], range[4], range[5], range[6] }
+    end
+  end
+  return result
+end
+
+---@param ranges1 Range6[]
+---@param ranges2 Range6[]
+---@return boolean
+local function equal_ranges(ranges1, ranges2)
+  if #ranges1 ~= #ranges2 then
+    return false
+  end
+  for i, range in ipairs(ranges1) do
+    local other = assert(ranges2[i])
+    if range[3] ~= other[3] or range[6] ~= other[6] then
+      return false
+    end
+  end
+  return true
+end
+
 ---@private
 ---Iterate through all the regions. fn returns a boolean to indicate if the
 ---region is valid or not.
@@ -857,7 +902,7 @@ end
 ---@param new_regions (Range4|Range6|TSNode)[][] List of regions this tree should manage and parse.
 function LanguageTree:set_included_regions(new_regions)
   -- Transform the tables from 4 element long to 6 element long (with byte offset)
-  for _, region in ipairs(new_regions) do
+  for region_i, region in ipairs(new_regions) do
     for i, range in ipairs(region) do
       if type(range) == 'table' and #range == 4 then
         region[i] = Range.add_bytes(self._source, range --[[@as Range4]])
@@ -866,6 +911,7 @@ function LanguageTree:set_included_regions(new_regions)
         region[i] = { range:range(true) }
       end
     end
+    new_regions[region_i] = normalize_region(region --[[@as Range6[] ]])
   end
 
   ---@cast new_regions Range6[][]
@@ -881,9 +927,20 @@ function LanguageTree:set_included_regions(new_regions)
     self._regions_from_tree_ranges = false
     self:invalidate()
   else
-    self:_iter_regions(function(i, region)
-      return vim.deep_equal(new_regions[i], region)
-    end)
+    for i, region in pairs(self:included_regions()) do
+      local tree, new_region = self._trees[i], new_regions[i]
+      if tree and not (new_region and equal_ranges(region, new_region)) then
+        -- Only reuse a tree for the same ranges. Otherwise tree-sitter may keep nodes that are wrong
+        -- in the new ranges.
+        self:_do_callback('changedtree', tree:included_ranges(true), tree)
+        self._trees[i] = nil
+        if self._valid_regions[i] then
+          self._valid_regions[i] = nil
+          self._num_valid_regions = self._num_valid_regions - 1
+          self._is_entirely_valid = false
+        end
+      end
+    end
   end
 
   self._regions = new_regions
@@ -942,39 +999,6 @@ local function get_node_ranges(node, source, metadata, include_children)
   return ranges
 end
 
----Finds the intersection between two regions, assuming they are sorted in ascending order by
----starting point.
----@param region1 Range6[]
----@param region2 Range6[]?
----@return Range6[]
-local function clip_regions(region1, region2)
-  if not region2 then
-    return region1
-  end
-
-  local result = {}
-  local i, j = 1, 1
-
-  while i <= #region1 and j <= #region2 do
-    local r1 = assert(region1[i])
-    local r2 = assert(region2[j])
-
-    local intersection = Range.intersection(r1, r2)
-    if intersection then
-      table.insert(result, intersection)
-    end
-
-    -- Advance the range that ends earlier
-    if Range.cmp_pos.le(r1[4], r1[5], r2[4], r2[5]) then
-      i = i + 1
-    else
-      j = j + 1
-    end
-  end
-
-  return result
-end
-
 ---@nodoc
 ---@class vim.treesitter.languagetree.InjectionElem
 ---@field combined boolean
@@ -990,7 +1014,8 @@ end
 ---@param parent_ranges Range6[]?
 ---@param result table<string,Range6[][]>
 local function add_injection(t, pattern, lang, combined, ranges, parent_ranges, result)
-  ranges = clip_regions(ranges, parent_ranges)
+  ranges = normalize_region(ranges)
+  ranges = parent_ranges and Range.clip(ranges, parent_ranges) or ranges
   if #ranges == 0 then
     -- Make sure not to add an empty range set as this is interpreted to mean the whole buffer.
     return
@@ -1243,15 +1268,6 @@ function LanguageTree:_edit(
     self._regions_from_tree_ranges = true
   end
 
-  local changed_range = {
-    start_row,
-    start_col,
-    start_byte,
-    end_row_old,
-    end_col_old,
-    end_byte_old,
-  }
-
   -- Validate regions after editing the tree
   self:_iter_regions(function(_, region)
     if #region == 0 then
@@ -1259,7 +1275,8 @@ function LanguageTree:_edit(
       return false
     end
     for _, r in ipairs(region) do
-      if Range.intercepts(r, changed_range) then
+      -- Include edits next to the region: text deleted from its end leaves no overlap.
+      if r[3] <= end_byte_new and r[6] >= start_byte then
         return false
       end
     end

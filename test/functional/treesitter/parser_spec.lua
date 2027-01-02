@@ -1180,6 +1180,183 @@ describe('treesitter parser API', function()
     )
   end)
 
+  it('sorts and merges the ranges of injections #32635', function()
+    eq(
+      { '(', '(', '(', ')', ')', ')' },
+      exec_lua(function()
+        local source = 'int a = (b + (c + (d)));'
+        local parser = vim.treesitter.get_string_parser(source, 'c', {
+          injections = {
+            c = [[
+              ((parenthesized_expression) @injection.content
+                (#set! injection.language "lua")
+                (#set! injection.combined))
+            ]],
+          },
+        })
+        parser:parse(true)
+        return vim.tbl_map(function(range)
+          return source:sub(range[3] + 1, range[6])
+        end, parser:children().lua:trees()[1]:included_ranges(true))
+      end)
+    )
+
+    eq(
+      { { { 0, 0, 0, 0, 6, 6 }, { 0, 8, 8, 0, 9, 9 } } },
+      exec_lua(function()
+        local parser = vim.treesitter.get_string_parser('int a = 1;', 'c')
+        parser:set_included_regions({ { { 0, 8, 0, 9 }, { 0, 4, 0, 6 }, { 0, 0, 0, 5 } } })
+        return parser:included_regions()
+      end)
+    )
+
+    eq(
+      { '(', '(', ')', ')' },
+      exec_lua(function()
+        local source = 'int a = ((d));'
+        local parser = vim.treesitter.get_string_parser(source, 'c', {
+          injections = {
+            c = [[
+              ((parenthesized_expression
+                (parenthesized_expression) @injection.content) @injection.content
+                (#set! injection.language "lua"))
+            ]],
+          },
+        })
+        parser:parse(true)
+        return vim.tbl_map(function(range)
+          return source:sub(range[3] + 1, range[6])
+        end, parser:children().lua:trees()[1]:included_ranges(true))
+      end)
+    )
+
+    matches(
+      'Ranges must be sorted',
+      pcall_err(exec_lua, function()
+        vim
+          ._create_ts_parser('c')
+          :set_included_ranges({ { 0, 5, 5, 0, 6, 6 }, { 0, 0, 0, 0, 1, 1 } })
+      end)
+    )
+  end)
+
+  describe('injections match a fresh parse', function()
+    before_each(function()
+      exec_lua(function()
+        --- Gets the injected trees, as sorted strings.
+        local function get_trees(parser)
+          local res = {} ---@type string[]
+          parser:for_each_tree(function(tree, ltree)
+            res[#res + 1] = vim.inspect({
+              ltree:lang(),
+              tree:included_ranges(true),
+              { tree:root():range(true) },
+              tree:root():sexpr(),
+            })
+          end)
+          table.sort(res)
+          return res
+        end
+
+        --- Compares the trees of `parser` with those of a new parser.
+        function _G.check_trees(parser, opts)
+          local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
+          local fresh =
+            vim.treesitter.get_string_parser(table.concat(lines, '\n') .. '\n', parser:lang(), opts)
+          parser:parse(true)
+          fresh:parse(true)
+          -- After a syntax error, the root tree may depend on the previous tree.
+          if parser:trees()[1]:root():sexpr() ~= fresh:trees()[1]:root():sexpr() then
+            return
+          end
+          local expected, actual = get_trees(fresh), get_trees(parser)
+          if not vim.deep_equal(expected, actual) then
+            error(vim.inspect({ text = lines, expected = expected, actual = actual }))
+          end
+        end
+      end)
+    end)
+
+    it('after deleting the end of a region', function()
+      insert([[vim.cmd("echo x")]])
+      exec_lua(function()
+        local parser = vim.treesitter.get_parser(0, 'lua')
+        parser:parse(true)
+        vim.api.nvim_buf_set_text(0, 0, 13, 0, 15, {})
+        _G.check_trees(parser)
+      end)
+    end)
+
+    --- @param lang string
+    --- @param choices string[] lines to insert
+    --- @param injections? table<string, string>
+    local function test_random_edits(lang, choices, injections)
+      exec_lua(function()
+        vim.g.__ts_debug = nil -- Every LanguageTree opens a log file.
+        -- Unlike `math.random()`, this gives the same edits on every platform.
+        local seed = 1
+        local function rand(m, n)
+          if not n then
+            m, n = 1, m
+          end
+          seed = seed * 16807 % 2147483647
+          return m + seed % (n - m + 1)
+        end
+
+        for _ = 1, 30 do
+          vim.api.nvim_buf_set_lines(0, 0, 0, true, { choices[rand(#choices)] })
+        end
+        local opts = { injections = injections }
+        local parser = vim.treesitter.get_parser(0, lang, opts)
+        parser:parse(true)
+
+        for _ = 1, 100 do
+          local row = rand(0, vim.api.nvim_buf_line_count(0) - 1)
+          local col = rand(0, #vim.api.nvim_buf_get_lines(0, row, row + 1, true)[1])
+          local op = rand(4)
+          if op == 1 then
+            vim.api.nvim_buf_set_lines(0, row, row, true, { choices[rand(#choices)] })
+          elseif op == 2 then
+            vim.api.nvim_buf_set_lines(0, row, row + 1, true, {})
+          elseif op == 3 and col > 0 then
+            vim.api.nvim_buf_set_text(0, row, col - 1, row, col, {})
+          else
+            local chars = { { 'x' }, { ' ' }, { '"' }, { ']' }, { '', '' } }
+            vim.api.nvim_buf_set_text(0, row, col, row, col, chars[rand(#chars)])
+          end
+          _G.check_trees(parser, opts)
+        end
+      end)
+    end
+
+    it('after random edits (vimdoc)', function()
+      test_random_edits('vimdoc', {
+        '>lua',
+        '>vim',
+        '<',
+        '  local a = 1',
+        '  vim.cmd("set nu")',
+        '  lua print("x")',
+        'text |tag|',
+        '',
+      })
+    end)
+
+    it('after random edits (combined)', function()
+      test_random_edits(
+        'lua',
+        { 'f("int x;")', 'f("{", 1)', 'f("}")', '-- c', 'f("if (x)")', 'f"//"' },
+        {
+          lua = [[
+          ((string content: (_) @injection.content)
+            (#set! injection.language "c")
+            (#set! injection.combined))
+        ]],
+        }
+      )
+    end)
+  end)
+
   describe('when getting the language for a range', function()
     before_each(function()
       insert([[

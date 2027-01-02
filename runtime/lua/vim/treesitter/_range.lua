@@ -90,6 +90,43 @@ function M.intersection(r1, r2)
   return { rs[1], rs[2], rs[3], re[4], re[5], re[6] }
 end
 
+---Gets the parts of {ranges1} that are in {ranges2}. Both must be sorted and must not overlap.
+---@param ranges1 Range6[]
+---@param ranges2 Range6[]
+---@return Range6[]
+function M.clip(ranges1, ranges2)
+  local result = {} ---@type Range6[]
+  local i, j = 1, 1
+  local r1, r2 = ranges1[1], ranges2[1]
+
+  if r1 and r2 and r2[6] <= r1[3] then
+    -- Skip the ranges before the first one: a combined injection can have thousands.
+    local last = #ranges2 + 1
+    while j < last do
+      local mid = math.floor((j + last) / 2)
+      if assert(ranges2[mid])[6] > r1[3] then
+        last = mid
+      else
+        j = mid + 1
+      end
+    end
+    r2 = ranges2[j]
+  end
+
+  while r1 and r2 do
+    result[#result + 1] = M.intersection(r1, r2)
+    -- Advance the range that ends earlier.
+    if r1[6] <= r2[6] then
+      i = i + 1
+      r1 = ranges1[i]
+    else
+      j = j + 1
+      r2 = ranges2[j]
+    end
+  end
+  return result
+end
+
 ---@param r Range
 ---@return integer, integer, integer, integer
 function M.unpack4(r)
