@@ -1251,21 +1251,21 @@ static int terminal_execute(VimState *state, int key)
     break;
 
   case K_EVENT:
-    // We cannot let an event free the terminal yet. It is still needed.
+  case K_COMMAND:
+  case K_LUA:
+    // We cannot let an event or mapping free the terminal yet. It is still needed.
     s->term->refcount++;
-    state_handle_k_event(false);
+    if (mod_key == K_EVENT) {
+      state_handle_k_event(false);
+    } else if (mod_key == K_COMMAND) {
+      do_cmdline(NULL, getcmdkeycmd, NULL, 0);
+    } else {
+      map_execute_lua(false, false);
+    }
     s->term->refcount--;
     if (s->term->buf_handle == 0) {
       s->close = true;
     }
-    break;
-
-  case K_COMMAND:
-    do_cmdline(NULL, getcmdkeycmd, NULL, 0);
-    break;
-
-  case K_LUA:
-    map_execute_lua(false, false);
     break;
 
   case K_IGNORE:

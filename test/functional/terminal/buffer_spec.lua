@@ -1006,6 +1006,43 @@ describe(':terminal buffer', function()
     end)
   end)
 
+  it('deleting terminal from terminal-mode mapping #43489', function()
+    local first_buf = api.nvim_get_current_buf()
+    for _, use_lua in ipairs({ true, false }) do
+      local second_buf = exec_lua(function(is_lua)
+        _G.mapping_done = false
+        vim.cmd('tabnew')
+        vim.api.nvim_open_term(0, {})
+        if is_lua then
+          vim.keymap.set('t', '<F2>', function()
+            vim.api.nvim_buf_delete(0, { force = true })
+            vim.wait(100)
+            _G.mapping_done = true
+          end)
+        else
+          vim.keymap.set(
+            't',
+            '<F2>',
+            '<Cmd>lua vim.api.nvim_buf_delete(0, { force = true });'
+              .. ' vim.wait(100); _G.mapping_done = true<CR>'
+          )
+        end
+        return vim.api.nvim_get_current_buf()
+      end, use_lua)
+      command('startinsert')
+      eq('t', fn.mode(1))
+      feed('<F2>')
+      retry(nil, 2000, function()
+        eq(true, exec_lua('return _G.mapping_done'))
+      end)
+      -- Wait for the next terminal_check()/terminal_check_focus() iteration.
+      poke_eventloop()
+      eq(false, api.nvim_buf_is_valid(second_buf))
+      eq(first_buf, api.nvim_get_current_buf())
+      assert_alive()
+    end
+  end)
+
   it('reports color scheme queries', function()
     local function assert_color_scheme(background, response)
       command('enew!')
