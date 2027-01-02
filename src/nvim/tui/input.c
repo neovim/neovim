@@ -800,6 +800,8 @@ static size_t handle_raw_buffer(TermInput *input, bool force, const char *data, 
     if (!force) {
       size_t consumed = handle_focus_event(input, ptr, size);
       if (consumed) {
+        // These escape sequences bypass termkey, but still interrupt an OSC string.
+        termkey_cancel_incomplete(input->tk);
         ptr += consumed;
         size -= consumed;
         continue;
@@ -813,6 +815,7 @@ static size_t handle_raw_buffer(TermInput *input, bool force, const char *data, 
         // incomplete sequence.
         return (size_t)(ptr - data);
       } else if (consumed) {
+        termkey_cancel_incomplete(input->tk);
         ptr += consumed;
         size -= consumed;
         continue;
