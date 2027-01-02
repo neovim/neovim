@@ -151,11 +151,10 @@ local function clipboard()
     health.error('pbcopy does not work with tmux version: ' .. tostring(tmux_version), advice)
   end
 
-  local clipboard_tool = vim.fn['provider#clipboard#Executable']() ---@type string
+  local clipboard_tool = require('vim.os.clipboard')._detect()
   if vim.g.clipboard ~= nil and clipboard_tool == '' then
-    local error_message = vim.fn['provider#clipboard#Error']() ---@type string
     health.error(
-      error_message,
+      require('vim.os.clipboard')._error(),
       "Use the example in :help g:clipboard as a template, or don't set g:clipboard at all."
     )
   elseif clipboard_tool:find('^%s*$') then

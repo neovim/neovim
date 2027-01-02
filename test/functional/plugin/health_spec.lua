@@ -138,7 +138,7 @@ describe(':checkhealth', function()
       vim.g.loaded_ruby_provider = 0
       vim.env.VIRTUAL_ENV = nil
       vim.env.PYENV_ROOT = vim.uv.cwd()
-      vim.fn['provider#clipboard#Executable'] = function()
+      require('vim.os.clipboard')._detect = function()
         return 'test'
       end
       vim.provider.python.detect_by_module = function(module)

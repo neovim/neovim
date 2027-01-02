@@ -4,7 +4,7 @@ local t = require('test.testutil')
 local n = require('test.functional.testnvim')()
 local Screen = require('test.functional.ui.screen')
 
-local describe, it, before_each = t.describe, t.it, t.before_each
+local describe, it, before_each, after_each = t.describe, t.it, t.before_each, t.after_each
 local clear, feed, insert = n.clear, n.feed, n.insert
 local expect, eq, eval, source = n.expect, t.eq, n.eval, n.source
 local command = n.command
@@ -225,6 +225,161 @@ describe('clipboard', function()
     command("call setreg('+', 'x')")
     eq(':UTF-8', t.read_file(copied))
     eq(':UTF-8', eval("getreg('+')"))
+  end)
+
+  describe('g:clipboard using shell commands', function()
+    local dir --- @type string
+
+    --- @param cache_enabled integer
+    --- @param copy string Shell script, run for each copy.
+    --- @param paste? string
+    local function setup_tool(cache_enabled, copy, paste)
+      api.nvim_set_var('clipboard', {
+        name = 'custom',
+        copy = {
+          ['+'] = { 'sh', '-c', copy, 'copy', dir .. '/plus' },
+          ['*'] = { 'sh', '-c', copy, 'copy', dir .. '/star' },
+        },
+        paste = {
+          ['+'] = { 'sh', '-c', paste or 'cat "$1"', 'paste', dir .. '/plus' },
+          ['*'] = { 'sh', '-c', paste or 'cat "$1"', 'paste', dir .. '/star' },
+        },
+        cache_enabled = cache_enabled,
+      })
+    end
+
+    before_each(function()
+      t.skip(t.is_os('win'), 'N/A: needs sh')
+      dir = t.tmpname(false)
+      t.mkdir(dir)
+    end)
+
+    after_each(function()
+      if dir then
+        n.rmdir(dir)
+      end
+    end)
+
+    it('copies and pastes', function()
+      setup_tool(0, 'cat > "$1"')
+      command([[call setreg('+', ["a\nb", 'c'], 'V')]])
+      eq({ 'a\nb', 'c' }, eval([[getreg('+', 1, v:true)]]))
+      eq('V', eval([[getregtype('+')]]))
+      eq('a\0b\nc\n', t.read_file(dir .. '/plus'))
+      eq(nil, t.read_file(dir .. '/star'))
+    end)
+
+    it('keeps the regtype of a yank with clipboard=unnamedplus', function()
+      setup_tool(0, 'cat > "$1"')
+      command('set clipboard=unnamedplus')
+      insert('abc\nabc')
+      feed('gg0<C-v>jly')
+      eq('\0222', eval([[getregtype('+')]]))
+      -- Changed by another application.
+      t.write_file(dir .. '/plus', 'other')
+      eq('v', eval([[getregtype('+')]]))
+    end)
+
+    it('copies to both registers with clipboard=unnamed,unnamedplus', function()
+      setup_tool(0, 'cat > "$1"')
+      command('set clipboard=unnamed,unnamedplus')
+      insert('abc')
+      feed('yiw')
+      eq('abc', eval([[getreg('+')]]))
+      eq('abc', eval([[getreg('*')]]))
+    end)
+
+    it('uses the cache until the copy command exits', function()
+      setup_tool(1, 'cat > "$1.new"; while ! test -e "$1.exit"; do sleep 0.01; done', 'echo pasted')
+      command([[call setreg('+', 'copied', 'b')]])
+      eq('copied', eval([[getreg('+')]]))
+      eq('\0226', eval([[getregtype('+')]]))
+      eq('pasted\n', eval([[getreg('*')]]))
+      t.write_file(dir .. '/plus.exit', '')
+      t.retry(nil, nil, function()
+        eq('pasted\n', eval([[getreg('+')]]))
+      end)
+    end)
+
+    it('shows errors', function()
+      setup_tool(0, 'cat > /dev/null; echo copy failed; exit 1', 'echo paste failed; exit 1')
+      command([[call setreg('+', 'x')]])
+      t.retry(nil, nil, function()
+        eq('clipboard: error: copy failed', n.exec_capture('messages'))
+      end)
+      -- Only once.
+      eq('', eval([[getreg('+')]]))
+      eq('clipboard: error: copy failed', n.exec_capture('messages'))
+
+      clear()
+      setup_tool(1, 'cat > /dev/null; echo copy failed >&2; exit 1')
+      command([[call setreg('+', 'x')]])
+      t.retry(nil, nil, function()
+        eq('clipboard: error invoking sh: copy failed ', n.exec_capture('messages'))
+      end)
+    end)
+
+    it('can be reloaded', function()
+      setup_tool(0, 'cat > "$1"', 'echo old')
+      eq('old\n', eval([[getreg('+')]]))
+      setup_tool(0, 'cat > "$1"', 'echo new')
+      command('unlet g:loaded_clipboard_provider')
+      command('runtime autoload/provider/clipboard.vim')
+      eq('new\n', eval([[getreg('+')]]))
+    end)
+  end)
+
+  it('calls the same Vimscript function once for both registers', function()
+    source([[
+      let g:copied = []
+      func! Copy(lines, regtype)
+        call add(g:copied, a:lines)
+      endfunc
+      let g:clipboard = {
+            \ 'copy': {'+': function('Copy'), '*': function('Copy')},
+            \ 'paste': {'+': {-> 0}, '*': {-> 0}},
+            \}
+      set clipboard=unnamed,unnamedplus
+    ]])
+    insert('abc')
+    feed('yy')
+    eq({ { 'abc', '' } }, eval('g:copied'))
+  end)
+
+  it('works in the sandbox', function()
+    source([[
+      let g:copied = ['a']
+      let g:clipboard = {
+            \ 'copy': {'+': {lines -> extend(g:, {'copied': lines})}, '*': ['tool']},
+            \ 'paste': {'+': {-> g:copied}, '*': ['tool']},
+            \}
+    ]])
+    -- Loads the provider.
+    eq('a', n.exec_capture('sandbox echo @+'))
+    command('sandbox let @+ = "b"')
+    eq('b', eval('@+'))
+    t.matches('E48:', n.exec_capture('sandbox let @* = "b"'))
+  end)
+
+  it('reports a paste function which returns nothing', function()
+    n.exec_lua(function()
+      vim.g.clipboard = { copy = { ['+'] = 'x' }, paste = { ['+'] = function() end } }
+    end)
+    t.matches('provider returned invalid data', t.pcall_err(command, 'echo @+'))
+  end)
+
+  it('does not recurse if a copy function fails with `:redir @+`', function()
+    n.exec_lua(function()
+      _G.count = 0
+      local function copy()
+        _G.count = _G.count + 1
+        error('copy failed')
+      end
+      vim.g.clipboard = { copy = { ['+'] = copy }, paste = { ['+'] = copy } }
+    end)
+    feed(':redir @+<cr>:echo "x"<cr>:redir END<cr>')
+    t.matches('copy failed', n.exec_capture('messages'))
+    t.ok(n.exec_lua('return _G.count') < 5)
   end)
 
   it('g:clipboard using Vimscript functions', function()
