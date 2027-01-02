@@ -15,7 +15,6 @@
 #include "nvim/globals.h"
 #include "nvim/log.h"
 #include "nvim/main.h"
-#include "nvim/memory_defs.h"
 #include "nvim/os/proc.h"
 #include "nvim/os/pty_proc.h"
 #include "nvim/os/shell.h"
@@ -27,6 +26,10 @@
 // Time for a process to exit cleanly before we send KILL.
 // For PTY processes SIGTERM is sent first (in case SIGHUP was not enough).
 #define KILL_TIMEOUT_MS 2000
+
+// Typical upper bound of default pipe and PTY buffer sizes (e.g. 64 KiB on Linux/macOS pipes
+// and FreeBSD PTY TTYBUF_MAX; smaller on Linux/macOS PTYs). #3030
+#define SYSTEM_BUFFER_SIZE (64 * 1024)
 
 /// Externally defined with gcov.
 #ifdef USE_GCOV
@@ -359,29 +362,12 @@ static void flush_stream(Proc *proc, RStream *stream)
     return;
   }
 
-  size_t max_bytes = SIZE_MAX;
-#ifdef MSWIN
-  if (true) {
-#else
-  // Don't limit remaining data size of PTY master unless when tearing down, as it may
-  // have more remaining data than system buffer size (at least on Linux). #3030
-  if (proc->type != kProcTypePty || proc_is_tearing_down) {
-#endif
-    // Maximal remaining data size of terminated process is system buffer size.
-    // Also helps with a child process that keeps the output streams open. If it
-    // keeps sending data, we only accept as much data as the system buffer size.
-    // Otherwise this would block cleanup/teardown.
-    int system_buffer_size = 0;
-    // All members of the stream->s.uv union share the same address.
-    int err = uv_recv_buffer_size((uv_handle_t *)&stream->s.uv, &system_buffer_size);
-    if (err != 0) {
-      system_buffer_size = ARENA_BLOCK_SIZE;
-    }
-    max_bytes = stream->num_bytes + (size_t)system_buffer_size;
-  }
+  // An exited process typically can't have more unread output than the system buffer size.
+  // More data means a child keeps writing to the stream, which could block forever. #38014
+  const size_t start_bytes = stream->num_bytes;
 
   // Read remaining data.
-  while (!stream->s.closed && stream->num_bytes < max_bytes && !got_int) {
+  while (!stream->s.closed && stream->num_bytes - start_bytes < SYSTEM_BUFFER_SIZE && !got_int) {
     // Remember number of bytes before polling.
     size_t num_bytes = stream->num_bytes;
 
@@ -396,13 +382,18 @@ static void flush_stream(Proc *proc, RStream *stream)
 
     // Stream can be closed if it is empty.
     if (num_bytes == stream->num_bytes) {
-      if (stream->read_cb && !stream->did_eof) {
-        // Stream callback could miss EOF handling if a child keeps the stream
-        // open. But only send EOF if we haven't already.
-        stream->read_cb(stream, stream->buffer, 0, stream->s.cb_data, true);
-      }
       break;
     }
+  }
+
+  if (!stream->s.closed && stream->read_cb && !stream->did_eof) {
+    // Stream callback could miss EOF handling if a child keeps the stream
+    // open. But only send EOF if we haven't already.
+    if (!stream->s.before_close_cb) {
+      // Keep reading if before_close_cb (Windows ConPTY) needs to flush the final frame.
+      rstream_stop(stream);  // No data after EOF.
+    }
+    stream->read_cb(stream, stream->buffer, 0, stream->s.cb_data, true);
   }
 }
 
