@@ -693,6 +693,32 @@ local function screen_tests(linegrid)
       screen:try_resize(25, 10)
       eq(81, api.nvim_get_option_value('columns', {}))
       eq({ { 0, 40 }, { 41, 40 } }, wins())
+
+      -- A 'winfixheight' window in a nested frame keeps its height: the other windows shrink.
+      command('only | set winminwidth& winwidth&')
+      local function hwins()
+        return exec_lua(function()
+          return vim.tbl_map(function(w)
+            return { vim.api.nvim_win_get_position(w)[1], vim.api.nvim_win_get_height(w) }
+          end, vim.api.nvim_tabpage_list_wins(0))
+        end)
+      end
+      screen:try_resize(40, 100)
+      exec([[
+        botright new | resize 60
+        belowright vnew | wincmd h
+        split | setlocal winfixheight | resize 30
+      ]])
+      eq({ { 0, 32 }, { 33, 30 }, { 64, 34 }, { 33, 65 } }, hwins())
+      screen:try_resize(40, 50)
+      eq({ { 0, 15 }, { 16, 30 }, { 47, 1 }, { 16, 32 } }, hwins())
+
+      -- Shrinking a window next to a rightmost 'winfixwidth' window with winminwidth=0 fills
+      -- the available columns instead of leaving a gap.
+      command('only | set winminwidth=0')
+      screen:try_resize(60, 20)
+      exec('vsplit | wincmd l | setlocal winfixwidth | wincmd h | vertical resize 10')
+      eq({ { 0, 10 }, { 11, 49 } }, wins())
       assert_alive()
     end)
 

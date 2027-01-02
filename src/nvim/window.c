@@ -3867,12 +3867,13 @@ void frame_new_height(frame_T *topfrp, int height, bool topfirst, bool wfh, bool
     if (extra_lines < 0) {
       // reduce height of contained frames, bottom or top frame first
       while (frp != NULL) {
-        int h = frame_minheight(frp, NULL);
-        if (frp->fr_height + extra_lines < h) {
-          extra_lines += frp->fr_height - h;
-          frame_new_height(frp, h, topfirst, wfh, set_ch);
-        } else {
-          frame_new_height(frp, frp->fr_height + extra_lines, topfirst, wfh, set_ch);
+        int old_height = frp->fr_height;
+        frame_new_height(frp, MAX(old_height + extra_lines, frame_minheight(frp, NULL)),
+                         topfirst, wfh, set_ch);
+        // Take the rest from the next frame. Count the height actually taken: a frame may stay
+        // taller than requested, e.g. if it contains a 'winfixheight' window.
+        extra_lines += old_height - frp->fr_height;
+        if (extra_lines >= 0) {
           break;
         }
         if (topfirst) {
@@ -6459,8 +6460,8 @@ static void frame_setwidth(frame_T *curfrp, int width, bool from_left)
       room_reserved = room - width;
     }
     // If there is only a 'winfixwidth' window and making the
-    // window smaller, need to make the other window narrower.
-    if (take < 0 && room - curfrp->fr_width < room_reserved) {
+    // window smaller, need to make the other window wider.
+    if (take < 0 && room - curfrp->fr_width <= room_reserved) {
       room_reserved = 0;
     }
 
