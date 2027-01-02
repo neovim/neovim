@@ -183,6 +183,9 @@ These existing features changed their behavior.
   cursor specified by 'guicursor' instead of a blinking block.
 • |:verbose| shows "Last set from API client" for settings and definitions
   invoked by non-UI |RPC|, e.g. by |nvim_command()| or |nvim_exec_lua()|.
+• New files in 'directory', 'backupdir' and 'undodir' use |vim.fs.slug()|,
+  instead of replacing path separators with "%". Existing files with "%" signs
+  are still used as before.
 
 ==============================================================================
 REMOVED FEATURES                                                 *news-removed*
