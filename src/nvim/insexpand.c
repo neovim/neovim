@@ -3526,8 +3526,8 @@ static void ins_compl_add_dict(dict_T *dict)
 /// completion is cancelled, or the original text is completed.
 static void save_orig_extmarks(void)
 {
-  extmark_splice_delete(curbuf, curwin->w_cursor.lnum - 1, compl_col, curwin->w_cursor.lnum - 1,
-                        compl_col + compl_length, &compl_orig_extmarks, true, kExtmarkUndo);
+  extmark_process_range(curbuf, curwin->w_cursor.lnum - 1, compl_col, curwin->w_cursor.lnum - 1,
+                        compl_col + compl_length, &compl_orig_extmarks, true, kExtmarkNoUndo);
 }
 
 static void restore_orig_extmarks(void)

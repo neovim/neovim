@@ -1211,7 +1211,19 @@ static bool win_redraw_signcols(win_T *wp)
   if (!buf->b_signcols.autom
       && (*wp->w_p_stc != NUL || (wp->w_maxscwidth > 1 && wp->w_minscwidth != wp->w_maxscwidth))) {
     buf->b_signcols.autom = true;
-    buf_signcols_count_range(buf, 0, buf->b_ml.ml_line_count - 1, MAXLNUM, kFalse);
+  }
+  if (buf->b_signcols.autom) {
+    // An empty buffer keeps one line. Loading text can also change the size
+    // without moving extmarks. Account for the difference at the buffer end.
+    int cached_rows = buf->b_signcols.line_count;
+    int buffer_rows = buf->b_ml.ml_line_count;
+    if (buffer_rows < cached_rows) {
+      buf_signcols_count_range(buf, buffer_rows, cached_rows - 1, 0, kTrue);
+    }
+    buf->b_signcols.line_count = buffer_rows;
+    if (buffer_rows > cached_rows) {
+      buf_signcols_count_range(buf, cached_rows, buffer_rows - 1, 0, kNone);
+    }
   }
 
   while (buf->b_signcols.max > 0 && buf->b_signcols.count[buf->b_signcols.max - 1] == 0) {
