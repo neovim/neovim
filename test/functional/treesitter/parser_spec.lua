@@ -1243,35 +1243,44 @@ describe('treesitter parser API', function()
   describe('injections match a fresh parse', function()
     before_each(function()
       exec_lua(function()
-        --- Gets the injected trees, as sorted strings.
-        local function get_trees(parser)
+        --- Gets the trees in a range of rows (default: all), as sorted strings.
+        local function get_trees(parser, range)
           local res = {} ---@type string[]
           parser:for_each_tree(function(tree, ltree)
-            res[#res + 1] = vim.inspect({
-              ltree:lang(),
-              tree:included_ranges(true),
-              { tree:root():range(true) },
-              tree:root():sexpr(),
-            })
+            local ranges = tree:included_ranges(true)
+            local in_range = not range
+              or vim.iter(ranges):any(function(r)
+                return vim.treesitter._range.intercepts(r, range)
+              end)
+            if in_range then
+              res[#res + 1] = vim.inspect({
+                ltree:lang(),
+                ranges,
+                { tree:root():range(true) },
+                tree:root():sexpr(),
+              })
+            end
           end)
           table.sort(res)
           return res
         end
 
         --- Compares the trees of `parser` with those of a new parser.
-        function _G.check_trees(parser, opts)
+        function _G.check_trees(parser, opts, range)
           local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
           local fresh =
             vim.treesitter.get_string_parser(table.concat(lines, '\n') .. '\n', parser:lang(), opts)
-          parser:parse(true)
-          fresh:parse(true)
+          parser:parse(range or true)
+          fresh:parse(range or true)
           -- After a syntax error, the root tree may depend on the previous tree.
           if parser:trees()[1]:root():sexpr() ~= fresh:trees()[1]:root():sexpr() then
             return
           end
-          local expected, actual = get_trees(fresh), get_trees(parser)
+          local expected, actual = get_trees(fresh, range), get_trees(parser, range)
           if not vim.deep_equal(expected, actual) then
-            error(vim.inspect({ text = lines, expected = expected, actual = actual }))
+            error(
+              vim.inspect({ text = lines, range = range, expected = expected, actual = actual })
+            )
           end
         end
       end)
@@ -1283,6 +1292,43 @@ describe('treesitter parser API', function()
         local parser = vim.treesitter.get_parser(0, 'lua')
         parser:parse(true)
         vim.api.nvim_buf_set_text(0, 0, 13, 0, 15, {})
+        _G.check_trees(parser)
+      end)
+    end)
+
+    it('after overlapping parses', function()
+      local lines = { 'vim.cmd[[' }
+      for i = 1, 100 do
+        lines[#lines + 1] = ('let x%d = 1'):format(i)
+      end
+      vim.list_extend(lines, { ']]', 'vim.cmd("set nu")', 'vim.cmd("set rnu")' })
+      insert(table.concat(lines, '\n'))
+
+      exec_lua(function()
+        local parser = vim.treesitter.get_parser(0, 'lua')
+        parser:parse()
+
+        -- Interrupts a parse as often as possible.
+        local function start(rows)
+          local parse, state = coroutine.wrap(parser._parse), {}
+          return function()
+            state.yield_at = 1
+            return parse(parser, rows, state)
+          end
+        end
+
+        local step1, step2 = start({ { 0, 104 } }), start({ { 103, 104 } })
+        repeat
+          assert(not step1())
+          local vim_tree = parser:children().vim
+        until vim_tree and vim_tree._pending
+        parser:parse({ 102, 103 })
+
+        local done1, done2 = false, false
+        repeat
+          done1 = done1 or step1()
+          done2 = done2 or step2()
+        until done1 and done2
         _G.check_trees(parser)
       end)
     end)
@@ -1324,7 +1370,13 @@ describe('treesitter parser API', function()
             local chars = { { 'x' }, { ' ' }, { '"' }, { ']' }, { '', '' } }
             vim.api.nvim_buf_set_text(0, row, col, row, col, chars[rand(#chars)])
           end
-          _G.check_trees(parser, opts)
+          for _ = 1, rand(3) do
+            local start_row = rand(0, vim.api.nvim_buf_line_count(0) - 1)
+            _G.check_trees(parser, opts, { start_row, start_row + rand(10) })
+          end
+          if rand(3) == 1 then
+            _G.check_trees(parser, opts)
+          end
         end
       end)
     end
@@ -1338,6 +1390,22 @@ describe('treesitter parser API', function()
         '  vim.cmd("set nu")',
         '  lua print("x")',
         'text |tag|',
+        '',
+      })
+    end)
+
+    it('after random edits (Markdown)', function()
+      test_random_edits('markdown', {
+        '```lua',
+        '```vim',
+        '```',
+        'vim.cmd("set nu")',
+        'lua print("x")',
+        '# *a*',
+        '- `b`',
+        '> c',
+        '| a | b |',
+        '|---|---|',
         '',
       })
     end)
@@ -1705,6 +1773,73 @@ describe('treesitter parser API', function()
     eq({ { { 0, 0, 0, 0, 3, 3 } } }, exec_lua('return parser2:children().lua:included_regions()'))
   end)
 
+  it('keeps the trees of other injections', function()
+    insert(('vim.cmd("set nu")\n'):rep(10))
+    eq(
+      { 10, 1, 1 },
+      exec_lua(function()
+        local parser = vim.treesitter.get_parser(0, 'lua')
+        local changes = {} ---@type table<string, integer>
+        parser:register_cbs({
+          on_changedtree = function(_, tree)
+            local lang = tree:root():type()
+            changes[lang] = (changes[lang] or 0) + 1
+          end,
+        }, true)
+
+        local function get_changes()
+          changes = {}
+          parser:parse(true)
+          return changes.script_file or 0
+        end
+
+        local result = { get_changes() }
+        vim.api.nvim_buf_set_lines(0, 5, 5, true, { 'vim.cmd("set rnu")' })
+        result[2] = get_changes()
+        vim.api.nvim_buf_set_lines(0, 2, 3, true, {})
+        result[3] = get_changes()
+        return result
+      end)
+    )
+  end)
+
+  it('async parse of a valid tree finishes at once', function()
+    insert('vim.cmd("set nu")')
+    eq(
+      true,
+      exec_lua(function()
+        local parser = vim.treesitter.get_parser(0, 'lua')
+        parser:parse(true)
+        -- The time slice is already used up.
+        return coroutine.wrap(parser._parse)(parser, { { 0, 1 } }, { yield_at = 1 })
+      end)
+    )
+  end)
+
+  it('searches every region once for single-row parses #43524', function()
+    insert('| a | b |\n|---|---|\n' .. ('| a | b |\n'):rep(20))
+    local full, rows = unpack(exec_lua(function()
+      local Query = getmetatable(vim.treesitter.query.get('markdown_inline', 'injections'))
+      local count, iter_matches = 0, Query.iter_matches
+      function Query:iter_matches(...)
+        count = count + (self.lang == 'markdown_inline' and 1 or 0)
+        return iter_matches(self, ...)
+      end
+
+      vim.treesitter.get_parser(0, 'markdown'):parse(true)
+      local full = count
+      count = 0
+      local source = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, true), '\n')
+      local parser = vim.treesitter.get_string_parser(source, 'markdown')
+      for row = 0, vim.api.nvim_buf_line_count(0) - 1 do
+        parser:parse({ row, row + 1 })
+      end
+      return { full, count }
+    end))
+    eq(true, full > 0)
+    eq(full, rows)
+  end)
+
   it('parses injections incrementally', function()
     insert(dedent [[
       >lua
@@ -1753,20 +1888,29 @@ describe('treesitter parser API', function()
       end)
     )
 
-    --- Only parse injections between lines 0, 2
+    --- Only parse injections in lines 0 and 1
     eq(
       1,
       exec_lua(function()
-        _G.parser:parse({ 0, 2 })
+        _G.parser:parse({ 0, 0, 1, 3 })
         return #_G.parser:children().lua:trees()
       end)
     )
 
+    --- Keep the injections from the earlier parse
     eq(
-      1,
+      2,
       exec_lua(function()
         _G.parser:parse({ 2, 6 })
         return #_G.parser:children().lua:trees()
+      end)
+    )
+    eq(
+      { true, true, false },
+      exec_lua(function()
+        return vim.tbl_map(function(range)
+          return _G.parser:is_valid(false, range)
+        end, { { 0, 0, 1, 3 }, { 2, 6 }, { 6, 10 } })
       end)
     )
 

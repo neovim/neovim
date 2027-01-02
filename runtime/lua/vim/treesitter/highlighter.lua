@@ -198,14 +198,6 @@ function TSHighlighter.new(tree, opts)
     on_changedtree = function(...)
       self:on_changedtree(...)
     end,
-    on_child_removed = function(child)
-      if TSHighlighter.active[self.bufnr] ~= self then
-        return
-      end
-      child:for_each_tree(function(t)
-        self:on_changedtree(t:included_ranges(true))
-      end)
-    end,
     on_child_added = function()
       if TSHighlighter.active[self.bufnr] ~= self then
         return
