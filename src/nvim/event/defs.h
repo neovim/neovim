@@ -157,6 +157,7 @@ struct proc {
   Loop *loop;
   void *data;
   int pid, status, refcount;
+  int waiters;  ///< Number of refs held by proc_wait().
   uint8_t exit_signal;  // Signal used when killing (on Windows).
   uint64_t stopped_time;  // proc_stop() timestamp
   const char *cwd;

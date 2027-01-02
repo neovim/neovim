@@ -67,6 +67,27 @@ describe('exit:', function()
     eq('', eval('v:exitreason'))
   end)
 
+  it('exits if RPC channel closes during system(), jobwait() #43562', function()
+    local function test_exit(wait_cmd)
+      local status = n.exec_lua(function(nvim, prg, cmd)
+        vim.g.ready = nil
+        local job = vim.fn.jobstart({ nvim, '--clean', '--embed', '--headless' }, { rpc = true })
+        vim.rpcrequest(job, 'nvim_set_var', 'cmd', { prg, 'HOLD' })
+        cmd = 'call rpcnotify(1, "nvim_set_var", "ready", 1) | ' .. cmd
+        vim.rpcnotify(job, 'nvim_command', cmd)
+        assert(vim.wait(5000, function()
+          return vim.g.ready
+        end))
+        vim.fn.chanclose(job)
+        return vim.fn.jobwait({ job }, 5000)[1]
+      end, n.nvim_prog, n.testprg('shell-test'), wait_cmd)
+      eq(1, status)
+    end
+
+    test_exit('call system(g:cmd)')
+    test_exit('call jobwait([jobstart(g:cmd), jobstart(g:cmd)])')
+  end)
+
   it('interrupts prompts after the UI detached', function()
     local testlog = 'Xtest-exit-prompt.log'
     local fname = 'Xtest-corrupt.shada'
