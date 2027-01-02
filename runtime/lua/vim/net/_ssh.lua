@@ -478,8 +478,22 @@ local function push_config(uri, dir)
     end
   end
 
-  vim.list_extend(cmd, { '-C', dir, '.' })
-  local tar = vim.system(cmd, { env = env }):wait()
+  -- `--mode` keeps a read-only config from packing read-only directories, which a remote tar
+  -- such as BusyBox cannot extract into. Only GNU tar and bsdtar 3.8.10+ have it; `--no-xattrs`
+  -- (pax headers only warn on extraction) is wider. Try the flags from most to fewest. #43299
+  ---@type vim.SystemCompleted
+  local tar
+  for _, flags in ipairs({ { '--mode=u+rwX,go+rX,go-w', '--no-xattrs' }, { '--no-xattrs' }, {} }) do
+    tar = vim
+      .system(
+        vim.list_extend(vim.list_extend(vim.deepcopy(cmd), flags), { '-C', dir, '.' }),
+        { env = env }
+      )
+      :wait()
+    if tar.code == 0 then
+      break
+    end
+  end
   if tar.code ~= 0 then
     error(('Failed to pack %s: %s'):format(dir, vim.trim(tar.stderr or '')), 0)
   end
@@ -487,9 +501,16 @@ local function push_config(uri, dir)
     ('d="${XDG_CONFIG_HOME:-$HOME/.config}/%s"'):format(autoinstall.appname),
     -- Sanity check before `rm -rf`. Literal, so a bad `appname` (e.g. empty) can't pass it.
     'case "$d" in */nvim-remote) ;; *) echo "Refusing to replace $d" >&2; exit 1 ;; esac',
-    'rm -rf "$d"',
+    -- Do not "fix" a `d` we cannot replace (e.g. read-only from an earlier failed push):
+    -- fail with a hint instead. #43299
+    'rm -rf "$d" || { echo "could not replace $d (chmod -R u+wX $d first), skipping copy" >&2; exit 1 ; }',
     'mkdir -p "$d"',
-    'tar -xzf - -C "$d"',
+    -- GNU tar gives a directory its archive mode as soon as the next entry is not its own, and
+    -- then fails on the directory's files. bsdtar defers by default and rejects the flag. #43299
+    'tar -xzf - -C "$d" $(tar --version 2>/dev/null </dev/null | grep -q "GNU tar" && echo --delay-directory-restore)',
+    -- Make the copy owner-writable: a read-only config (e.g. a dotfiles manager) would otherwise
+    -- give it read-only modes, which `rm -rf` on the next connect cannot remove. #43299
+    'chmod -R u+rwX "$d"',
   }, ' && ')
   -- Quoted for the remote login shell (any shell, e.g. fish), which passes it to `sh` verbatim.
   local ssh_cmd = get_ssh_cmd(uri, { remote_cmd = { 'sh', '-c', ("'%s'"):format(script) } })

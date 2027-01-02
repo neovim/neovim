@@ -449,6 +449,154 @@ describe('remote-ssh', function()
     eq('-- init', t.read_file(remote_config .. '/init.lua'))
   end)
 
+  it('pushes a read-only config without read-only modes #43299', function()
+    skip(is_os('win'), 'remote-ssh is POSIX-only')
+    setup_fake_ssh()
+    local config = ('%s/config/nvim'):format(fake_dir)
+    n.mkdir_p(config .. '/lua')
+    t.write_file(config .. '/init.lua', '-- init')
+    t.write_file(config .. '/lua/a.lua', '-- a')
+    -- Read-only config, as with a dotfiles manager. #43299
+    n.fn.setfperm(config, 'r-xr-xr-x')
+    n.fn.setfperm(config .. '/lua', 'r-xr-xr-x')
+    n.fn.setfperm(config .. '/init.lua', 'r--r--r--')
+    n.fn.setfperm(config .. '/lua/a.lua', 'r--r--r--')
+    local remote_config = ('%s/home/.config/nvim-remote'):format(fake_dir)
+    -- The remote copy as well, so a failed assertion leaves nothing the harness can't delete.
+    t.finally(function()
+      for _, dir in ipairs({ config, config .. '/lua', remote_config, remote_config .. '/lua' }) do
+        n.fn.setfperm(dir, 'rwxrwxrwx')
+      end
+      for _, file in ipairs({
+        config .. '/init.lua',
+        config .. '/lua/a.lua',
+        remote_config .. '/init.lua',
+        remote_config .. '/lua/a.lua',
+      }) do
+        n.fn.setfperm(file, 'rw-rw-rw-')
+      end
+    end)
+
+    -- First connect copies the config.
+    n.exec_lua(function()
+      local _, teardown = require('vim.net._ssh').connect('ssh://user@test-server')
+      teardown()
+    end)
+    -- The remote copy is user-writable: read-only modes must not come along. #43299
+    t.matches('^rwx', n.fn.getfperm(remote_config))
+    t.matches('^rwx', n.fn.getfperm(remote_config .. '/lua'))
+    t.matches('^rw', n.fn.getfperm(remote_config .. '/init.lua'))
+    t.matches('^rw', n.fn.getfperm(remote_config .. '/lua/a.lua'))
+
+    -- A second connect replaces the copy: stale read-only modes would fail `rm -rf`.
+    local ok = n.exec_lua(function()
+      local ok2, _, teardown = pcall(require('vim.net._ssh').connect, 'ssh://user@test-server')
+      if teardown then
+        teardown()
+      end
+      return ok2
+    end)
+    eq(true, ok)
+    eq('-- init', t.read_file(remote_config .. '/init.lua'))
+
+    -- A remote config dir that cannot be replaced (here: the parent is read-only, like a
+    -- failed push can leave) is not auto-repaired: the copy fails with a hint instead of a
+    -- bare `rm -rf` error. #43299
+    local remote_config_dir = ('%s/home/.config'):format(fake_dir)
+    n.fn.setfperm(remote_config_dir, 'r-xr-xr-x')
+    t.finally(function()
+      n.fn.setfperm(remote_config_dir, 'rwxrwxrwx')
+    end)
+    local failed, msg = n.exec_lua(function()
+      local sock, teardown = require('vim.net._ssh').connect('ssh://user@test-server')
+      if teardown then
+        teardown()
+      end
+      return sock == nil, vim.api.nvim_exec2('messages', { output = true }).output
+    end)
+    eq(true, failed)
+    t.matches('chmod %-R u%+wX', msg)
+  end)
+
+  it(
+    'push_config() extracts a read-only archive whose directory comes before other entries #43299',
+    function()
+      skip(is_os('win'), 'remote-ssh is POSIX-only')
+      setup_fake_ssh()
+      local config = ('%s/config/nvim'):format(fake_dir)
+      n.mkdir_p(config)
+      t.write_file(config .. '/init.lua', '-- init')
+      -- The remote script, as `connect()` sent it:
+      n.exec_lua(function()
+        local _, teardown = require('vim.net._ssh').connect('ssh://user@test-server')
+        teardown()
+      end)
+      local script = assert(t.read_file(('%s/push.cmd'):format(fake_dir)):match("^sh %-c '(.*)'$"))
+
+      -- bsdtar writes a directory, then other directories, then the directory's files. GNU tar gives a
+      -- directory its archive mode as soon as the next entry is not its own, and then fails on the
+      -- files. The same order, from the local tar:
+      local ro = ('%s/ro'):format(fake_dir)
+      local home = ('%s/ordered'):format(fake_dir)
+      local remote = ('%s/.config/nvim-remote'):format(home)
+      local dirs =
+        { ro .. '/ftplugin', ro .. '/after', remote, remote .. '/ftplugin', remote .. '/after' }
+      local files = { ro .. '/ftplugin/x.vim', remote .. '/ftplugin/x.vim' }
+      n.mkdir_p(ro .. '/ftplugin')
+      n.mkdir_p(ro .. '/after')
+      t.write_file(ro .. '/ftplugin/x.vim', '-- x')
+      n.mkdir_p(home)
+      t.finally(function()
+        for _, path in ipairs(dirs) do
+          n.fn.setfperm(path, 'rwxrwxrwx')
+        end
+        for _, path in ipairs(files) do
+          n.fn.setfperm(path, 'rw-rw-rw-')
+        end
+      end)
+      for _, path in ipairs(dirs) do
+        n.fn.setfperm(path, 'r-xr-xr-x')
+      end
+      for _, path in ipairs(files) do
+        n.fn.setfperm(path, 'r--r--r--')
+      end
+      local archive = ('%s/ordered.tar.gz'):format(fake_dir)
+      local packed = n.exec_lua(function(archive, ro)
+        local res = vim
+          .system({
+            'tar',
+            '-czf',
+            archive,
+            '--no-recursion',
+            '--no-xattrs',
+            '-C',
+            ro,
+            './ftplugin',
+            './after',
+            './ftplugin/x.vim',
+          })
+          :wait()
+        return { res.code, res.stderr }
+      end, archive, ro)
+      eq(0, packed[1], packed[2])
+
+      local res = n.exec_lua(function(script, archive, home)
+        local stdin = vim.fn.readblob(archive)
+        local res = vim
+          .system(
+            { 'sh', '-c', script },
+            { stdin = stdin, clear_env = true, env = { HOME = home, PATH = vim.env.PATH } }
+          )
+          :wait()
+        return { res.code, res.stderr }
+      end, script, archive, home)
+      eq(0, res[1], res[2])
+      t.matches('^rwx', n.fn.getfperm(remote .. '/ftplugin'))
+      t.matches('^rw', n.fn.getfperm(remote .. '/ftplugin/x.vim'))
+      eq('-- x', t.read_file(remote .. '/ftplugin/x.vim'))
+    end
+  )
+
   it('remote script runs acceptable `nvim` from $PATH, else installs the release', function()
     skip(is_os('win'), 'remote-ssh is POSIX-only')
     local home = vim.fs.abspath(t.tmpname(false))
