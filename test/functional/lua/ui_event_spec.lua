@@ -435,6 +435,32 @@ describe('vim.ui_attach', function()
     n.command('set showcmd | !echo "foo"')
     n.assert_alive()
   end)
+
+  it('does not hang when ui_refresh() is triggered during statusline vim.wait() #31252', function()
+    exec_lua(function()
+      local attached = false
+      function _G.stl_wait()
+        if not attached then
+          attached = true
+          vim.schedule(function()
+            vim.ui_attach(_G.ns, { ext_messages = true }, _G.on_event)
+          end)
+          vim.wait(500, function()
+            return vim.o.cmdheight == 0
+          end, 10)
+        end
+        return 'ok'
+      end
+      vim.o.laststatus = 2
+      vim.o.statusline = '%{%v:lua.stl_wait()%}'
+    end)
+    screen:expect([[
+      ^                                        |
+      {1:~                                       }|*3
+      {3:ok                                      }|
+    ]])
+    eq(0, n.api.nvim_get_option_value('cmdheight', {}))
+  end)
 end)
 
 describe('vim.ui_attach', function()

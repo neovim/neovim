@@ -83,7 +83,9 @@ static void mpack_str_small(char **buf, const char *str, size_t len)
 static void remote_ui_destroy(RemoteUI *ui)
   FUNC_ATTR_NONNULL_ALL
 {
-  xfree(ui->packer.startptr);
+  if (ui->packer.startptr) {
+    free_block(ui->packer.startptr);
+  }
   XFREE_CLEAR(ui->term_name);
   xfree(ui);
 }
@@ -981,10 +983,10 @@ static void ui_flush_buf(RemoteUI *ui, bool incomplete_event)
   }
 
   WBuffer *buf = wstream_new_buffer(ui->packer.startptr, BUF_POS(ui), 1, free_block);
-  rpc_write_raw(ui->channel_id, buf);
 
   ui->packer.startptr = NULL;
   ui->packer.ptr = NULL;
+  rpc_write_raw(ui->channel_id, buf);
 
   // we have sent events to the client, but possibly not yet the final "flush" event.
   ui->flushed_events = true;
