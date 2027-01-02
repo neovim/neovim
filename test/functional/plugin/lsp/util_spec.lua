@@ -1484,6 +1484,7 @@ describe('vim.lsp.util', function()
       })
       exec_lua([[
       vim.g.syntax_on = false
+      vim.g._ts_force_sync_parsing = true -- The height must not depend on the parse time.
       vim.lsp.util.open_floating_preview({ '```lua', 'local foo', '```' }, 'markdown', {
         border = 'single',
         focus = false,

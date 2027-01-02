@@ -5,14 +5,19 @@ local cmp_lt = Range.cmp_pos.lt
 local cmp_ge = Range.cmp_pos.ge
 
 local ns = api.nvim_create_namespace('nvim.treesitter.highlighter')
--- Intra-line conceal, apart from `ns`, where on_range_impl() looks up `conceal_lines` marks.
-local conceal_ns = api.nvim_create_namespace('nvim.treesitter.highlighter.conceal')
+-- If conceal changes the layout, wait for it, so that text does not move after it is drawn and
+-- floating windows get the right height. Loading the queries of a language can take about 50 ms, but
+-- a delay of more than 100 ms is noticeable.
+local conceal_timeout_ns = 100 * 1000000
+-- Number of rows for which conceal is added at once. Fewer rows are slower; more rows are hardly
+-- faster, and slow down small windows.
+local conceal_rows = 32
 
 ---@alias vim.treesitter.highlighter.Iter fun(end_line: integer|nil, end_col: integer|nil): integer, TSNode, vim.treesitter.query.TSMetadata, TSQueryMatch, TSTree
 
 ---@class (private) vim.treesitter.highlighter.Query
 ---@field private _query vim.treesitter.Query?
----@field private lang string
+---@field lang string
 ---@field private hl_cache table<integer,integer>
 local TSHighlighterQuery = {}
 TSHighlighterQuery.__index = TSHighlighterQuery
@@ -70,23 +75,21 @@ end
 ---@field active table<integer,vim.treesitter.highlighter>
 ---@field bufnr integer
 ---@field private orig_spelloptions string
---- A map from window ID to highlight states.
---- This state is kept during rendering across each line update.
+--- Trees in the current window, with the position up to which they are drawn.
 ---@field private _highlight_states vim.treesitter.highlighter.State[]
 ---@field private _queries table<string,vim.treesitter.highlighter.Query>
---- Whether a query of the tree can conceal text. Only turns on: a row parse drops the injected
---- trees outside the row.
----@field  _has_conceal boolean
---- Like `_has_conceal`, for `conceal_lines`.
----@field  _has_conceal_line boolean
---- Rows whose conceal is in the marktree (see `TSHighlighter._on_conceal()`): `true` with
---- intra-line conceal, `false` with only `conceal_lines`.
----@field  _conceal_checked table<integer, boolean>
+--- Whether a query of the tree can conceal text. Never turns off, since injections come and go.
+---@field private _has_conceal boolean
+---@field private _has_conceal_line boolean
+--- Rows whose conceal is in the marktree (see `TSHighlighter._on_conceal()`).
+---@field private _conceal_checked table<integer, boolean>
 ---@field tree vim.treesitter.LanguageTree
 --- Unregisters the callbacks on `tree`.
 ---@field private _unregister_cbs fun()
+--- Visible rows of all windows in the last redraw.
+---@field private _visible Range2[]
 ---@field private redraw_count integer
---- A map from window ID to whether we are currently parsing that window asynchronously
+--- Whether an async parse is running, or a parse failed.
 ---@field parsing boolean
 local TSHighlighter = {
   active = {},
@@ -122,30 +125,6 @@ function TSHighlighter.new(tree, opts)
   opts = opts or {} ---@type { queries: table<string,string> }
   self.tree = tree
 
-  --- Sets `_has_conceal` and `_has_conceal_line` from the queries of all trees.
-  local function update_conceal_metadata()
-    local has_conceal_line = self._has_conceal_line
-    local has_conceal = self._has_conceal
-    ---@param lang_tree vim.treesitter.LanguageTree
-    local function visit(lang_tree)
-      local q = self:get_query(lang_tree:lang()):query()
-      has_conceal_line = has_conceal_line or q ~= nil and q.has_conceal_line == true
-      has_conceal = has_conceal or q ~= nil and q.has_conceal == true
-      for _, child in pairs(lang_tree:children()) do
-        visit(child)
-      end
-    end
-    visit(self.tree)
-    if self._has_conceal_line ~= has_conceal_line or self._has_conceal ~= has_conceal then
-      self._conceal_checked = {}
-    end
-    if has_conceal and not self._has_conceal then
-      api.nvim__buf_set_conceal_provider(self.bufnr, true)
-    end
-    self._has_conceal_line = has_conceal_line
-    self._has_conceal = has_conceal
-  end
-
   self.bufnr = source
   self.redraw_count = 0
   self._has_conceal = false
@@ -153,16 +132,20 @@ function TSHighlighter.new(tree, opts)
   self._conceal_checked = {}
   self._queries = {}
   self._highlight_states = {}
+  self._visible = {}
   self.parsing = false
 
   -- Queries for a specific language can be overridden by a custom
   -- string query... if one is not provided it will be looked up by file.
   if opts.queries then
     for lang, query_string in pairs(opts.queries) do
-      self._queries[lang] = TSHighlighterQuery.new(lang, query_string)
+      self:_set_query(TSHighlighterQuery.new(lang, query_string))
     end
   end
-  update_conceal_metadata()
+  tree:for_each_tree(function(_, ltree)
+    self:get_query(ltree:lang())
+  end)
+  self:get_query(tree:lang())
   self.orig_spelloptions = vim.bo[self.bufnr].spelloptions
 
   vim.bo[self.bufnr].syntax = ''
@@ -198,11 +181,11 @@ function TSHighlighter.new(tree, opts)
     on_changedtree = function(...)
       self:on_changedtree(...)
     end,
-    on_child_added = function()
+    on_child_added = function(child)
       if TSHighlighter.active[self.bufnr] ~= self then
         return
       end
-      update_conceal_metadata()
+      self:get_query(child:lang())
     end,
   }, true)
   TSHighlighter.active[self.bufnr] = self
@@ -241,7 +224,6 @@ function TSHighlighter:destroy()
     vim.bo[self.bufnr].spelloptions = self.orig_spelloptions
     vim.b[self.bufnr].ts_highlight = nil
     api.nvim_buf_clear_namespace(self.bufnr, ns, 0, -1)
-    api.nvim_buf_clear_namespace(self.bufnr, conceal_ns, 0, -1)
     if vim.g.syntax_on == 1 then
       api.nvim_exec_autocmds(
         'FileType',
@@ -314,6 +296,18 @@ function TSHighlighter:on_changedtree(changes)
 end
 
 --- Gets the query used for @param lang
+---@private
+---@param hl_query vim.treesitter.highlighter.Query
+function TSHighlighter:_set_query(hl_query)
+  self._queries[hl_query.lang] = hl_query
+  local ts_query = hl_query:query()
+  self._has_conceal_line = self._has_conceal_line or ts_query ~= nil and ts_query.has_conceal_line
+  if ts_query and ts_query.has_conceal and not self._has_conceal then
+    self._has_conceal = true
+    api.nvim__buf_set_conceal_provider(self.bufnr, true)
+  end
+end
+
 ---@nodoc
 ---@param lang string Language used by the highlighter.
 ---@return vim.treesitter.highlighter.Query
@@ -324,7 +318,7 @@ function TSHighlighter:get_query(lang)
       self:destroy()
       error(result)
     end
-    self._queries[lang] = result
+    self:_set_query(result)
   end
 
   return self._queries[lang]
@@ -377,8 +371,6 @@ end
 ---@param range_end_row integer
 ---@param range_end_col integer
 ---@param on_spell boolean
----@param on_conceal boolean
----@param on_conceal_intra boolean? Add the intra-line conceal of row `range_start_row`.
 local function on_range_impl(
   self,
   buf,
@@ -386,28 +378,8 @@ local function on_range_impl(
   range_start_col,
   range_end_row,
   range_end_col,
-  on_spell,
-  on_conceal,
-  on_conceal_intra
+  on_spell
 )
-  local conceal_range ---@type Range4?
-  if on_conceal_intra then
-    conceal_range = {
-      range_start_row,
-      0,
-      range_start_row,
-      #api.nvim_buf_get_lines(buf, range_start_row, range_start_row + 1, true)[1],
-    }
-  end
-
-  if self._has_conceal_line then
-    range_start_col = 0
-    if range_end_col ~= 0 then
-      range_end_row = range_end_row + 1
-      range_end_col = 0
-    end
-  end
-
   local draw_range = { range_start_row, range_start_col, range_end_row, range_end_col }
 
   local MAX_ROW = 2147483647 -- sentinel for skipping to the end of file
@@ -479,27 +451,15 @@ local function on_range_impl(
 
         local spell, spell_pri_offset = get_spell(capture_name)
 
-        -- The "conceal" attribute can be set at the pattern level or on a particular capture
-        local conceal = metadata.conceal ---@type boolean|string?
-        if conceal == nil and metadata[capture] then
-          conceal = metadata[capture].conceal
-        end
-        if capture_name == 'noconceal' then
-          conceal = false
-        end
-        local conceal_pri_offset = conceal == false and 1 or 0
-
         -- The "priority" attribute can be set at the pattern level or on a particular capture
         local priority = (
           vim._tointeger(metadata.priority or metadata[capture] and metadata[capture].priority)
           or vim.hl.priorities.treesitter
-        )
-          + spell_pri_offset
-          + conceal_pri_offset
+        ) + spell_pri_offset
 
         local url = get_url(match, buf, capture, metadata)
 
-        if hl and not on_conceal and (not on_spell or spell ~= nil) then
+        if hl and (not on_spell or spell ~= nil) then
           -- Workaround for #35814: ensure the range is within buffer bounds,
           -- allowing the last line if end_col is 0.
           -- TODO(skewb1k): investigate a proper concurrency-safe handling of extmarks.
@@ -510,38 +470,9 @@ local function on_range_impl(
               hl_group = hl,
               ephemeral = true,
               priority = priority,
-              conceal = conceal,
               spell = spell,
               url = url,
               _subpriority = subtree_counter,
-            })
-          end
-        end
-
-        if
-          (metadata.conceal_lines or metadata[capture] and metadata[capture].conceal_lines)
-          and #api.nvim_buf_get_extmarks(buf, ns, { start_row, 0 }, { start_row, 0 }) == 0
-        then
-          api.nvim_buf_set_extmark(buf, ns, start_row, 0, {
-            -- Inclusive, unlike the capture's end: a capture ending at column 0 excludes that row.
-            end_line = end_col == 0 and math.max(start_row, end_row - 1) or end_row,
-            conceal_lines = '',
-          })
-        end
-
-        -- Clip only intra-line conceal; conceal_lines needs the full capture range.
-        if conceal_range and hl and conceal ~= nil then
-          local intra_range =
-            Range.intersection({ start_row, start_col, end_row, end_col }, conceal_range)
-          if intra_range then
-            local sr, sc, er, ec = Range.unpack4(intra_range)
-            api.nvim_buf_set_extmark(buf, conceal_ns, sr, sc, {
-              end_row = er,
-              end_col = ec,
-              conceal = conceal,
-              undo_restore = false,
-              _conceal_continuation = conceal ~= false and (sr ~= start_row or sc ~= start_col),
-              priority = priority,
             })
           end
         end
@@ -570,7 +501,7 @@ function TSHighlighter._on_range(_, _, buf, br, bc, er, ec, _)
     return
   end
 
-  return on_range_impl(self, buf, br, bc, er, ec, false, false)
+  return on_range_impl(self, buf, br, bc, er, ec, false)
 end
 
 ---@private
@@ -589,56 +520,135 @@ function TSHighlighter._on_spell_nav(_, _, buf, srow, _, erow, _)
   local search_erow = math.max(erow, srow + 1)
   self:prepare_highlight_states(srow, erow)
 
-  on_range_impl(self, buf, srow, 0, search_erow, 0, true, false)
+  on_range_impl(self, buf, srow, 0, search_erow, 0, true)
   self._highlight_states = highlight_states
 end
 
+--- Parses `range`. If this takes too long, it continues asynchronously, and the buffer is redrawn
+--- when it is done.
 ---@private
---- Adds the conceal of row `row` to the marktree, after parsing the row: `conceal_lines`, and
---- intra-line conceal for 'wrap' (see `nvim__buf_set_conceal_provider()`).
+---@param win integer
+---@param range Range2
+---@return boolean # Whether the trees are up to date.
+function TSHighlighter:_parse(win, range)
+  if self.parsing then
+    return false
+  end
+  local buf = self.bufnr
+  local timeout = self:_conceal_sets_layout(win) and conceal_timeout_ns or nil
+  -- The first parse after an edit drops the injections in all other rows.
+  local ranges = vim.list_extend({ range }, self._visible)
+  self.parsing = nil
+    == self.tree:_async_parse(ranges, function(err, trees)
+      -- Do not retry after an error: it skips highlighting in all windows.
+      self.parsing = self.parsing or err ~= nil
+      if trees and self.parsing and TSHighlighter.active[buf] == self then
+        self.parsing = false
+        api.nvim__redraw({ buf = buf, valid = false, flush = false })
+      end
+    end, timeout)
+  return not self.parsing
+end
+
+---@private
+--- Whether conceal can change the layout of `win`, so that drawing should wait for it.
+---@param win integer
+---@return boolean
+function TSHighlighter:_conceal_sets_layout(win)
+  local level = vim.wo[win].conceallevel
+  return self._has_conceal and vim.wo[win].wrap and level > 0
+    or self._has_conceal_line and level > 1
+end
+
+---@private
+--- Adds the conceal of row `row`, and of unchecked rows around it, to the marktree. Every mark
+--- conceals (a part of) a single row, so that each row can be updated on its own.
 ---@param win integer
 ---@param buf integer
 ---@param row integer
-function TSHighlighter._on_conceal(event, win, buf, row)
+function TSHighlighter._on_conceal(_, win, buf, row)
   local self = TSHighlighter.active[buf]
-  local checked = self and self._conceal_checked[row]
-  if not self or checked then
-    return
-  end
-  -- Under 'wrap' both events run, `conceal_line` first; under 'nowrap' it needs only
-  -- `conceal_lines`.
-  local intra = self._has_conceal and (event == 'conceal' or vim.wo[win].wrap)
-  if not (intra or self._has_conceal_line) or (checked == false and not intra) then
+  if not self or not self._has_conceal or self._conceal_checked[row] then
     return
   end
 
-  -- Do not affect potentially populated highlight state.
-  local highlight_states = self._highlight_states
-  self.tree:parse({ row, row + 1 })
-  self._conceal_checked[row] = intra
-  -- Replace the row's marks, which an edit may have moved here.
-  local marks = api.nvim_buf_get_extmarks(
-    buf,
-    ns,
-    { row, 0 },
-    { row, -1 },
-    { overlap = true, details = true }
-  )
-  api.nvim_buf_clear_namespace(buf, ns, row, row + 1)
-  api.nvim_buf_clear_namespace(buf, conceal_ns, row, row + 1)
-  self:prepare_highlight_states(row, row)
-  on_range_impl(self, buf, row, 0, row + 1, 0, false, true, intra)
-  -- This row's query need not return the capture of a `conceal_lines` mark that spans other rows
-  -- (e.g. moved by `#offset!`, or shrunk by an edit there): query its rows.
-  for _, mark in ipairs(marks) do
-    local srow, erow = mark[2], assert(mark[4]).end_row or mark[2]
-    if #api.nvim_buf_get_extmarks(buf, ns, { srow, 0 }, { srow, 0 }, {}) == 0 then
-      self.tree:parse({ srow, erow + 1 })
-      self:prepare_highlight_states(srow, erow)
-      on_range_impl(self, buf, srow, 0, erow + 1, 0, false, true)
+  local first = row - row % conceal_rows
+  local last = math.min(first + conceal_rows, api.nvim_buf_line_count(buf)) - 1
+  local srow, erow = row, row
+  while srow > first and not self._conceal_checked[srow - 1] do
+    srow = srow - 1
+  end
+  while erow < last and not self._conceal_checked[erow + 1] do
+    erow = erow + 1
+  end
+
+  if not self:_parse(win, { srow, erow + 1 }) then
+    return -- Keep the marks until the redraw after the parse.
+  end
+  for r = srow, erow do
+    self._conceal_checked[r] = true
+  end
+  api.nvim_buf_clear_namespace(buf, ns, srow, erow + 1)
+
+  self.tree:_for_each_tree_in({ { srow, erow + 1 } }, function(tstree, ltree)
+    local hl_query = self:get_query(ltree:lang())
+    local ts_query = hl_query:query()
+    if ts_query and ts_query.has_conceal then
+      self:_add_conceal(tstree, hl_query, srow, erow)
+    end
+  end)
+end
+
+---@private
+---@param tstree TSTree
+---@param hl_query vim.treesitter.highlighter.Query
+---@param srow integer
+---@param erow integer inclusive
+function TSHighlighter:_add_conceal(tstree, hl_query, srow, erow)
+  local buf = self.bufnr
+  local ranges = tstree:included_ranges(true)
+  local ts_query = assert(hl_query:query())
+
+  -- Also search the adjacent rows, since `#offset!` can move a capture.
+  for capture, node, metadata in
+    ts_query:iter_captures(tstree:root(), buf, math.max(srow - 1, 0), erow + 2)
+  do
+    local capture_metadata = metadata[capture] or {}
+    local conceal = metadata.conceal ---@type boolean|string?
+    if ts_query.captures[capture] == 'noconceal' then
+      conceal = false
+    elseif conceal == nil then
+      conceal = capture_metadata.conceal
+    end
+    local conceal_lines = metadata.conceal_lines or capture_metadata.conceal_lines
+    local priority = vim._tointeger(metadata.priority or capture_metadata.priority)
+      or vim.hl.priorities.treesitter
+
+    local range = vim.treesitter.get_range(node, buf, metadata[capture])
+    local has_conceal = conceal ~= nil or conceal_lines
+    for _, r in ipairs(has_conceal and Range.clip({ range }, ranges) or {}) do
+      local start_row, start_col, end_row, end_col = Range.unpack4(r)
+      -- A capture that ends at column 0 does not include that row.
+      local last_row = end_col == 0 and math.max(start_row, end_row - 1) or end_row
+      for row = math.max(start_row, srow), math.min(last_row, erow) do
+        if conceal ~= nil then
+          api.nvim_buf_set_extmark(buf, ns, row, row == start_row and start_col or 0, {
+            end_row = row,
+            end_col = row == end_row and end_col or vim.v.maxcol,
+            strict = false,
+            conceal = conceal,
+            hl_group = conceal and conceal ~= '' and hl_query:get_hl_from_capture(capture) or nil,
+            undo_restore = false,
+            _conceal_continuation = conceal ~= false and row ~= start_row,
+            priority = priority + (conceal == false and 1 or 0),
+          })
+        end
+        if conceal_lines then
+          api.nvim_buf_set_extmark(buf, ns, row, 0, { conceal_lines = '', undo_restore = false })
+        end
+      end
     end
   end
-  self._highlight_states = highlight_states
 end
 
 ---@private
@@ -650,56 +660,34 @@ function TSHighlighter._on_win(_, _, buf, topline, botline)
   if not self then
     return false
   end
-  if not self.parsing then
-    self.redraw_count = self.redraw_count + 1
-    self:prepare_highlight_states(topline, botline)
-  else
-    self:for_each_highlight_state(function(state)
-      state.iter = nil
-      state.next_row = 0
-      state.next_col = 0
-    end)
-  end
+  self.redraw_count = self.redraw_count + 1
+  self:prepare_highlight_states(topline, botline)
   return next(self._highlight_states) ~= nil
 end
 
 function TSHighlighter._on_start()
-  local buf_ranges = {} ---@type table<integer, Range[]>
-  local buf_conceal = {} ---@type table<integer, boolean>
+  local wins = {} ---@type [integer, vim.treesitter.highlighter, Range2][]
+  local visible = {} ---@type table<vim.treesitter.highlighter, Range2[]>
   for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
     local buf = api.nvim_win_get_buf(win)
-    if TSHighlighter.active[buf] then
-      if not buf_ranges[buf] then
-        buf_ranges[buf] = {}
-      end
-      buf_conceal[buf] = buf_conceal[buf] or vim.wo[win].wrap and vim.wo[win].conceallevel > 0
+    local self = TSHighlighter.active[buf]
+    if self then
       local topline = vim.fn.line('w0', win) - 1
       -- +1 because w$ is the last completely displayed line (w_botline - 1), which may be -1 of the
       -- last line that is at least partially visible.
-      local botline = vim.fn.line('w$', win) + 1
-      table.insert(buf_ranges[buf], { topline, botline })
+      local botline = math.min(vim.fn.line('w$', win) + 1, api.nvim_buf_line_count(buf))
+      wins[#wins + 1] = { win, self, { topline, botline } }
+      visible[self] = visible[self] or {}
+      table.insert(visible[self], { topline, botline })
     end
   end
-  for buf, ranges in pairs(buf_ranges) do
-    local highlighter = TSHighlighter.active[buf]
-    if not highlighter.parsing then
-      table.sort(ranges, function(a, b)
-        return a[1] < b[1]
-      end)
-      if highlighter._has_conceal and buf_conceal[buf] then
-        -- Conceal sets the 'wrap' layout, which must not wait for an async parse.
-        highlighter.tree:parse(ranges)
-      else
-        highlighter.parsing = highlighter.parsing
-          or nil
-            == highlighter.tree:parse(ranges, function(err, trees)
-              -- Do not retry after an error: it skips highlighting in all windows.
-              highlighter.parsing = highlighter.parsing or err ~= nil
-              if trees and highlighter.parsing and TSHighlighter.active[buf] == highlighter then
-                highlighter.parsing = false
-                api.nvim__redraw({ buf = buf, valid = false, flush = false })
-              end
-            end)
+  for _, item in ipairs(wins) do
+    local win, self, range = item[1], item[2], item[3]
+    self._visible = visible[self]
+    if self:_parse(win, range) and self:_conceal_sets_layout(win) then
+      -- Add the conceal before drawing, since it can bring more lines into view.
+      for row = range[1], range[2] - 1 do
+        TSHighlighter._on_conceal(nil, win, self.bufnr, row)
       end
     end
   end
@@ -710,7 +698,6 @@ api.nvim_set_decoration_provider(ns, {
   on_start = TSHighlighter._on_start,
   on_range = TSHighlighter._on_range,
   _on_spell_nav = TSHighlighter._on_spell_nav,
-  _on_conceal_line = TSHighlighter._on_conceal,
   _on_conceal = TSHighlighter._on_conceal,
 })
 

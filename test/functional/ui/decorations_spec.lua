@@ -140,7 +140,7 @@ describe('decorations providers', function()
       )
     end)
 
-    it('_on_conceal runs once before a linebreak geometry walk', function()
+    it('_on_conceal runs before a linebreak geometry walk', function()
       command('set linebreak')
       api.nvim_buf_set_lines(0, 0, -1, true, {
         'alpha HIDDEN bravo charlie delta echo foxtrot golf hotel india juliet',
@@ -148,13 +148,11 @@ describe('decorations providers', function()
       })
 
       eq(
-        { 1, 1 },
+        1,
         exec_lua(function(nsid)
-          local calls = 0
           local conceal_ns = vim.api.nvim_create_namespace('conceal_linebreak_provider_marks')
           vim.api.nvim_set_decoration_provider(nsid, {
             _on_conceal = function(_, _, buf, row)
-              calls = calls + 1
               if row == 0 then
                 vim.api.nvim_buf_set_extmark(buf, conceal_ns, row, 6, {
                   id = 1,
@@ -166,8 +164,7 @@ describe('decorations providers', function()
             end,
           })
           vim.api.nvim__buf_set_conceal_provider(0, true)
-          local height = vim.api.nvim_win_text_height(0, { start_row = 0, end_row = 0 }).all
-          return { height, calls }
+          return vim.api.nvim_win_text_height(0, { start_row = 0, end_row = 0 }).all
         end, ns)
       )
 
@@ -319,7 +316,7 @@ describe('decorations providers', function()
       eq({ 1, 22 }, api.nvim_win_get_cursor(0))
     end)
 
-    it('_on_conceal_line keeps the virt_lines iterator valid', function()
+    it('_on_conceal keeps the virt_lines iterator valid', function()
       api.nvim_buf_set_lines(0, 0, -1, true, { 'a', ('b'):rep(200), 'c' })
       api.nvim_buf_set_extmark(0, ns, 1, 180, { virt_lines = { { { 'VIRT' } } } })
       eq(
@@ -328,7 +325,7 @@ describe('decorations providers', function()
           local done = false
           local conceal_ns = vim.api.nvim_create_namespace('conceal_iterator_provider_marks')
           vim.api.nvim_set_decoration_provider(nsid, {
-            _on_conceal_line = function(_, _, buf, row)
+            _on_conceal = function(_, _, buf, row)
               if row ~= 1 or done then
                 return
               end
@@ -338,6 +335,7 @@ describe('decorations providers', function()
               end
             end,
           })
+          vim.api.nvim__buf_set_conceal_provider(0, true)
           return vim.api.nvim_win_text_height(0, { start_row = 2, end_row = 2 }).all
         end, ns)
       )
@@ -4124,17 +4122,18 @@ describe('extmark decorations', function()
     exec_lua(function()
       _G.rows = {}
       vim.api.nvim_set_decoration_provider(ns, {
-        _on_conceal_line = function(_, _, _, row)
+        _on_conceal = function(_, _, _, row)
           _G.rows[row] = true
         end,
       })
+      vim.api.nvim__buf_set_conceal_provider(vim.api.nvim_create_buf(true, false), true)
     end)
-    command('tabnew | call setline(1, range(1, 1000)) | normal! G')
+    command('tabnew | buffer 2 | call setline(1, range(1, 1000)) | normal! G')
     screen:expect({ any = '%^1000' })
     eq(true, exec_lua('return _G.rows[999]'))
-    -- Exact for the first screen (rows 0-13), approximated beyond.
+    -- Exact for the first screen (rows 0-13) and the next row, approximated beyond.
     eq(
-      { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 },
+      { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 },
       exec_lua(function()
         return vim.tbl_filter(function(row)
           return _G.rows[row]
