@@ -21,6 +21,30 @@ local function clear_serverlist()
   end
 end
 
+local function start_peer_sessions(root, env)
+  -- Set XDG_RUNTIME_DIR to sibling temp dirs in both sessions to isolate
+  -- serverlist({peer=true}) on Unix. #35492
+  local own_dir, peer_dir = root .. '/own', root .. '/peer'
+  assert(mkdir(own_dir))
+  assert(mkdir(peer_dir))
+  -- Windows named pipes share a namespace, so isolate them by app name.
+  local appname = is_os('win') and ('test-nvim+peers/' .. vim.fs.basename(root)) or 'nvim'
+  local current = clear({
+    env = vim.tbl_extend('force', env or {}, { XDG_RUNTIME_DIR = own_dir, NVIM_APPNAME = appname }),
+  })
+  local peer = n.new_session(true, {
+    args = { '--clean', '--headless', '--embed' },
+    env = { XDG_RUNTIME_DIR = peer_dir, NVIM_APPNAME = appname },
+    merge = false,
+  })
+  finally(function()
+    peer:close()
+  end)
+  local ok, addr = peer:request('nvim_get_vvar', 'servername')
+  assert(ok, vim.inspect(addr))
+  return current, peer, addr
+end
+
 after_each(function()
   check_close()
   os.remove(testlog)
@@ -192,44 +216,46 @@ describe('server', function()
   end)
 
   it('serverlist({peer=true}) gets peer sessions (concurrently)', function()
-    t.skip(is_os('win'), 'peer discovery is not supported on Windows')
-    -- Set XDG_RUNTIME_DIR to a temp dir to properly test serverlist({peer=true}). #35492
-    local tmp_dir = assert(vim.uv.fs_mkdtemp(vim.fs.dirname(t.tmpname(false)) .. '/XXXXXX'))
-    local current_server = clear({ env = { XDG_RUNTIME_DIR = tmp_dir } })
-
-    local old_servs_num = #fn.serverlist({ peer = true })
-    local peer_temp = n.new_pipename()
-    local peer_name = peer_temp:match('[^/]*$')
-
-    local tmp_dir2 = assert(vim.uv.fs_mkdtemp(vim.fs.dirname(t.tmpname(false)) .. '/XXXXXX'))
-    local peer_addr = ('%s/%s'):format(tmp_dir2, peer_name)
-    -- Set XDG_RUNTIME_DIR to a temp dir in this session to properly test serverlist({peer = true}). See #35492
-    local client = n.new_session(true, {
-      args = { '--clean', '--listen', peer_addr, '--embed' },
-      env = { XDG_RUNTIME_DIR = tmp_dir2 },
-      merge = false,
-    })
-    n.set_session(client)
-    eq(peer_addr, fn.serverlist()[1])
-    -- Deeply nested socket, like snap: "$XDG_RUNTIME_DIR/snap.nvim/nvim.*".
-    local deep_addr = ('%s/snap.nvim/sub/%s'):format(tmp_dir, peer_name)
-    n.mkdir_p(tmp_dir .. '/snap.nvim/sub')
-    eq(deep_addr, fn.serverstart(deep_addr))
-
-    n.set_session(current_server)
-
-    local new_servs = fn.serverlist({ peer = true })
-    local servers_without_peer = fn.serverlist()
-    eq(true, vim.list_contains(new_servs, peer_addr))
-    eq(true, vim.list_contains(new_servs, deep_addr))
-    eq(true, #servers_without_peer < #new_servs)
-    eq(true, old_servs_num < #new_servs)
+    local root = assert(vim.uv.fs_mkdtemp(vim.fs.dirname(t.tmpname(false)) .. '/XXXXXX'))
+    finally(function()
+      rmdir(root)
+    end)
+    local current_server, client, peer_addr = start_peer_sessions(root)
+    local own_addr = assert(fn.serverlist()[1])
+    local generated_addr = fn.serverstart()
+    local own_addrs = { own_addr, generated_addr }
+    eq(own_addrs, fn.serverlist())
+    local expected = { own_addr, generated_addr, peer_addr }
+    if not is_os('win') then
+      -- Deeply nested socket, like snap: "$XDG_RUNTIME_DIR/snap.nvim/nvim.*".
+      local deep_dir = root .. '/own/snap.nvim/sub'
+      local deep_addr = deep_dir .. '/' .. vim.fs.basename(peer_addr)
+      n.set_session(client)
+      n.mkdir_p(deep_dir)
+      eq(deep_addr, fn.serverstart(deep_addr))
+      n.set_session(current_server)
+      table.insert(expected, deep_addr)
+    end
+    -- Own listeners matching the discovery pattern must be excluded before probing.
+    local new_servs, probes = unpack(n.exec_lua(function()
+      local new_pipe = vim.uv.new_pipe
+      local count = 0
+      vim.uv.new_pipe = function(...)
+        count = count + 1
+        return new_pipe(...)
+      end
+      local ok, servers = pcall(vim.fn.serverlist, { peer = true })
+      vim.uv.new_pipe = new_pipe
+      assert(ok, vim.inspect(servers))
+      return { servers, count }
+    end))
+    eq(expected, new_servs)
+    eq(#expected - #own_addrs, probes)
 
     -- serverlist({info=true}) returns rich info dicts (implies peer=true)
     local info_servs = fn.serverlist({ info = true })
     eq(#new_servs, #info_servs)
 
-    local own_addr = fn.serverlist()[1]
     local self_pid = fn.getpid()
     ---@type table<string, table>
     local by_addr = {}
@@ -240,12 +266,14 @@ describe('server', function()
     end
 
     -- own server: own=true, pid matches, active present
-    local own_entry = by_addr[own_addr]
-    eq(true, own_entry ~= nil)
-    eq(true, own_entry.own)
-    eq(self_pid, own_entry.pid)
-    eq('number', type(own_entry.active))
-    eq(eval('v:useractive'), own_entry.active)
+    for _, addr in ipairs(own_addrs) do
+      local own_entry = by_addr[addr]
+      eq(true, own_entry ~= nil)
+      eq(true, own_entry.own)
+      eq(self_pid, own_entry.pid)
+      eq('number', type(own_entry.active))
+      eq(eval('v:useractive'), own_entry.active)
+    end
 
     -- peer server: own=false, pid + active from peer process
     local peer_entry = by_addr[peer_addr]
@@ -260,18 +288,59 @@ describe('server', function()
     eq(peer_pid, peer_entry.pid)
     eq(peer_active, peer_entry.active)
 
+    if is_os('win') then
+      -- A restarted server can answer RPC while it is still waiting for its first UI.
+      local starting = n.new_session(true, {
+        args = { '--clean', '--embed' },
+        env = { NVIM_APPNAME = eval('$NVIM_APPNAME'), __NVIM_STARTREASON = 'restart!' },
+        merge = false,
+      })
+      finally(function()
+        starting:close()
+      end)
+      local success, starting_addr = starting:request('nvim_get_vvar', 'servername')
+      assert(success, vim.inspect(starting_addr))
+      local _, did_enter = starting:request('nvim_get_vvar', 'vim_did_enter')
+      eq(0, did_enter)
+      eq(expected, fn.serverlist({ peer = true }))
+
+      Screen.new(nil, nil, nil, starting)
+      t.retry(nil, nil, function()
+        eq(true, vim.list_contains(fn.serverlist({ peer = true }), starting_addr))
+      end)
+      starting:close()
+
+      local canonical_addr = n.new_pipename()
+      -- Keep the bootstrap pipe listening while the replacement waits for a UI.
+      local ok, err = client:request(
+        'nvim_exec_lua',
+        "require('vim._core.server').rebind_after_restart(...)",
+        { canonical_addr, 1 }
+      )
+      assert(ok, vim.inspect(err))
+      t.retry(nil, nil, function()
+        local _, addrs = client:request('nvim_call_function', 'serverlist', {})
+        eq({ peer_addr, canonical_addr }, addrs)
+      end)
+      peer_addr = canonical_addr
+      expected[#own_addrs + 1] = canonical_addr
+      eq(expected, fn.serverlist({ peer = true }))
+    end
+
     -- Queries peers concurrently, omits unresponsive ones (connection accepted, but no answer).
-    local hung_dir = assert(vim.uv.fs_mkdtemp(vim.fs.dirname(t.tmpname(false)) .. '/XXXXXX'))
+    local hung_prefix = root .. '/nvim.hung'
+    if is_os('win') then
+      hung_prefix = peer_addr:gsub('%.%d+%.%d+$', '') .. '.' .. vim.uv.os_getpid()
+    end
     local hung = {} ---@type uv.uv_pipe_t[]
     finally(function()
       for _, pipe in ipairs(hung) do
         pipe:close()
       end
-      n.rmdir(hung_dir)
     end)
     for i = 1, 4 do
       local pipe = assert(vim.uv.new_pipe())
-      assert(pipe:bind(('%s/nvim.hung.%d'):format(hung_dir, i)))
+      assert(pipe:bind(('%s.%d'):format(hung_prefix, i)))
       assert(pipe:listen(8, function() end))
       table.insert(hung, pipe)
     end
@@ -282,34 +351,22 @@ describe('server', function()
     end))
     -- One timeout (1s) for all, not one per server.
     t.ok(ms < 3000, '< 3000 ms', ms)
-    t.not_matches('nvim%.hung', table.concat(servers, ' '))
-    eq(true, vim.list_contains(servers, peer_addr))
-
-    client:close()
+    eq(expected, servers)
   end)
 
   it(':connect (no args) shows peers + ssh hosts', function()
-    t.skip(is_os('win'), 'peer discovery is not supported on Windows')
-    local base = vim.fs.dirname(t.tmpname(false))
-    local run_dir = assert(vim.uv.fs_mkdtemp(base .. '/XXXXXX'))
-    local peer_dir = assert(vim.uv.fs_mkdtemp(base .. '/XXXXXX'))
-    local home = assert(vim.uv.fs_mkdtemp(base .. '/XXXXXX'))
+    local root = assert(vim.uv.fs_mkdtemp(vim.fs.dirname(t.tmpname(false)) .. '/XXXXXX'))
     finally(function()
-      n.rmdir(peer_dir)
-      n.rmdir(run_dir)
-      n.rmdir(home)
+      rmdir(root)
     end)
-    t.mkdir(home .. '/.ssh')
+    local home = vim.fs.abspath(root .. '/home')
+    assert(mkdir(home))
+    assert(mkdir(home .. '/.ssh'))
     t.write_file(home .. '/.ssh/config', 'Host *\n  User me\nHost host1 host2\n  Port 22\n')
-    local current_server = clear({ env = { XDG_RUNTIME_DIR = run_dir, HOME = home } })
-    local own_name = vim.fs.basename(fn.serverlist()[1])
-    local peer_name = vim.fs.basename(n.new_pipename())
-    local client = n.new_session(true, {
-      args = { '--clean', '--listen', ('%s/%s'):format(peer_dir, peer_name), '--embed' },
-      env = { XDG_RUNTIME_DIR = peer_dir },
-      merge = false,
-    })
-    client:request('nvim_get_vvar', 'servername') -- Waits until it listens.
+    local current_server, client, peer_addr =
+      start_peer_sessions(root, { HOME = home, USERPROFILE = home })
+    local own_name = vim.fs.basename(fn.serverlist()[1] --[[@as string]])
+    local peer_name = vim.fs.basename(peer_addr)
     Screen.new() -- `:connect` needs a UI.
     n.exec_lua(function()
       vim.ui.select = function(addrs, opts)
@@ -333,8 +390,6 @@ describe('server', function()
     t.not_matches(vim.pesc(own_name), items)
 
     eq('Vim(connect):E477: No ! allowed', pcall_err(n.command, 'connect!'))
-
-    client:close()
   end)
 
   it('v:useractive advances on UI input', function()
