@@ -74,6 +74,8 @@ local buf_handles = {}
 --- @class vim.lsp.completion.Context
 local Context = {
   cursor = nil, --- @type [integer, integer]?
+  line = '', -- cursor line when the menu was shown
+  word_col = 0, -- where items without an edit range start
   last_request_time = nil, --- @type integer?
   pending_requests = {}, --- @type function[]
   isIncomplete = false,
@@ -997,24 +999,21 @@ local function on_complete_done()
   local position_encoding = client.offset_encoding or 'utf-16'
   local resolve_provider = completion_options(client, bufnr).resolveProvider
 
-  -- Keep reference to avoid race where completion/resolve response arrives after on_insert_leave
-  -- and Context.cursor got cleared before clear_word() gets called
-  local context_cursor = assert(Context.cursor)
-
   local function clear_word()
     if not expand_snippet then
       return nil
     end
 
-    -- Remove the already inserted word.
-    api.nvim_buf_set_text(
-      bufnr,
-      context_cursor[1] - 1,
-      context_cursor[2] - 1,
-      cursor_row,
-      cursor_col,
-      { '' }
-    )
+    -- The snippet replaces the item's own range, which may not start at the menu column.
+    local cursor = assert(Context.cursor)
+    local line, lnum, col = Context.line, cursor[1] - 1, cursor[2] - 1
+    local char = edit_start_char(completion_item, lnum)
+    local start = char and vim.str_byteindex(line, position_encoding, char, false)
+      or Context.word_col
+    -- Remove the inserted word, keeping the text in front of the range.
+    local keep = { line:sub(col + 1, start) }
+    api.nvim_buf_set_text(bufnr, lnum, math.min(col, start), cursor_row, cursor_col, keep)
+    api.nvim_win_set_cursor(0, { cursor[1], start })
   end
 
   local function exec_command()
@@ -1191,6 +1190,7 @@ local function trigger(bufnr, clients, ctx)
 
     local start_col = (server_start_boundary or word_boundary) + 1
     Context.cursor = { cursor_row, start_col }
+    Context.line, Context.word_col = line, word_boundary
     if #matches > 0 and has_completeopt('popup') then
       local group = get_augroup(bufnr)
       if #api.nvim_get_autocmds({ buf = bufnr, event = 'CompleteChanged', group = group }) == 0 then

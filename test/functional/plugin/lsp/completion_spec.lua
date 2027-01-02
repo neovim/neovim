@@ -1542,6 +1542,15 @@ describe('vim.lsp.completion: integration', function()
           label = 'foobar',
           insertTextFormat = 1,
         },
+        {
+          label = 'foobaz',
+          insertTextFormat = 2,
+          textEdit = {
+            newText = 'foobaz($0)',
+            range = { start = { line = 0, character = 4 }, ['end'] = { line = 0, character = 7 } },
+          },
+        },
+        { label = 'foobuz', insertText = 'foobuz($0)', insertTextFormat = 2 },
       },
     }
     exec_lua(function()
@@ -1558,6 +1567,24 @@ describe('vim.lsp.completion: integration', function()
     wait_for_pum()
     feed('<C-N><C-Y>')
     eq('div.foobar', n.api.nvim_get_current_line())
+
+    feed('<Esc>ccdiv.foo<C-x><C-O>')
+    wait_for_pum()
+    feed('<C-N><C-N><C-Y>')
+    eq('div.foobaz()', n.api.nvim_get_current_line())
+
+    exec_lua(function()
+      vim.lsp.completion.enable(false, client_id, 0)
+      vim.lsp.completion.enable(true, client_id, 0, {
+        convert = function(item)
+          return { word = item.label:sub(1, 3) }
+        end,
+      })
+    end)
+    feed('<Esc>ccdiv.foo<C-x><C-O>')
+    wait_for_pum()
+    feed('<C-N><C-N><C-N><C-Y>')
+    eq('div.foobuz()', n.api.nvim_get_current_line())
 
     assert_cleanup_after_detach(client_id)
   end)
@@ -1577,6 +1604,14 @@ describe('vim.lsp.completion: integration', function()
             },
           },
         },
+        {
+          label = 'foobaz',
+          insertTextFormat = 2,
+          textEdit = {
+            newText = 'foobaz($0)',
+            range = { start = { line = 0, character = 4 }, ['end'] = { line = 0, character = 7 } },
+          },
+        },
       },
     }
     local completion_list2 = {
@@ -1594,6 +1629,25 @@ describe('vim.lsp.completion: integration', function()
     feed('<C-Y>')
     eq('<div class="foo"></div>', n.api.nvim_get_current_line())
     eq({ 1, 17 }, n.api.nvim_win_get_cursor(0))
+
+    -- The menu starts at the later column of this client.
+    local range = { start = { line = 0, character = 4 }, ['end'] = { line = 0, character = 7 } }
+    create_server('dummy4', {
+      isIncomplete = false,
+      items = { { label = 'zzz', textEdit = { newText = 'zzz', range = range } } },
+    })
+    feed('<Esc>ccdiv.foo<C-x><C-O>')
+    wait_for_pum()
+    feed('<C-N><C-Y>')
+    eq('div.foobaz()', n.api.nvim_get_current_line())
+
+    -- This item starts before the menu.
+    feed('<Esc>ccdiv.foo<C-x><C-O>')
+    wait_for_pum()
+    feed('<C-N><C-P>')
+    eq('div.div.foo', n.api.nvim_get_current_line())
+    feed('<C-Y>')
+    eq('<div class="foo"></div>', n.api.nvim_get_current_line())
   end)
 
   it('sorts items when fuzzy is enabled and prefix not empty #33610', function()
