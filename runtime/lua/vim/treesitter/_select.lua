@@ -112,6 +112,13 @@ local function top_node_is_higher_priority(node1, node2)
   local srow1, scol1, erow1, ecol1 = Range.unpack4(node_range(node1))
   local srow2, scol2, erow2, ecol2 = Range.unpack4(node_range(node2))
 
+  -- HACK(altermo): comment injections ofter overlap with other injections (e.x. luadoc), and one
+  -- almost never want's to select the comment injection over the other injection, so de-prioritize
+  -- comment injections.
+  if (node1.ltree:lang() == 'comment') ~= (node2.ltree:lang() == 'comment') then
+    return node1.ltree:lang() == 'comment'
+  end
+
   if M.TEST_SWITCH_PRIORITY then
     if Range.cmp_pos.ne(srow1, scol1, srow2, scol2) then
       return Range.cmp_pos.lt(srow1, scol1, srow2, scol2)
