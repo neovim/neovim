@@ -4702,6 +4702,50 @@ vim.net.request({method}, {url}, {opts}, {on_response})    *vim.net.request()*
 
 
 ==============================================================================
+Lua module: vim.os.clipboard                                *vim.os.clipboard*
+
+Access to the system |clipboard|, for the registers "+" and "*". By default
+this uses a |clipboard-tool|. Nvim calls these functions whenever it needs the
+clipboard, so you can replace them to change what happens, and call the
+original function to keep the default behavior.
+
+Example: convert line endings when pasting: >lua
+    local get = vim.os.clipboard.get
+    vim.os.clipboard.get = function(reg)
+      local text, opts = get(reg)
+      return text and text:gsub('\r\n', '\n'), opts
+    end
+<
+
+If there is no |clipboard-tool|, replace both functions before Nvim uses the
+clipboard (see |provider-reload|), so that it is enabled.
+
+
+vim.os.clipboard.get({reg})                           *vim.os.clipboard.get()*
+    Gets (pastes) the text from the clipboard.
+
+    Parameters: ~
+      • {reg}  (`'+'|'*'`)
+
+    Return (multiple): ~
+        (`string?`) text Text, or nil if it failed. May contain any bytes,
+        including NUL.
+        (`table?`) opts As for |vim.os.clipboard.set()|.
+        • {regtype}? (`string`) "v", "V" or "b" as for |setreg()|. By default,
+          "V" if the text ends with a newline, else "v".
+
+vim.os.clipboard.set({reg}, {text}, {opts})           *vim.os.clipboard.set()*
+    Copies text to the clipboard.
+
+    Parameters: ~
+      • {reg}   (`'+'|'*'`)
+      • {text}  (`string`) May contain any bytes, including NUL.
+      • {opts}  (`table?`) A table with the following fields:
+                • {regtype}? (`string`) "v", "V" or "b" as for |setreg()|. By
+                  default, "V" if the text ends with a newline, else "v".
+
+
+==============================================================================
 Lua module: vim.pos                                                  *vim.pos*
 
 EXPERIMENTAL: This API is unstable, do not use it. Its semantics are not yet

@@ -41,6 +41,7 @@
 #include "nvim/change.h"
 #include "nvim/channel.h"
 #include "nvim/channel_defs.h"
+#include "nvim/clipboard.h"
 #include "nvim/context.h"
 #include "nvim/cursor.h"
 #include "nvim/cursor_shape.h"
@@ -2248,29 +2249,12 @@ static bool on_color_scheme_query(GhosttyTerminal ghostty FUNC_ATTR_UNUSED,
 
 static void term_clipboard_set(void **argv)
 {
-  char regname = (char)(intptr_t)argv[0];
+  int name = (int)(intptr_t)argv[0];
   char *data = argv[1];
-
-  // Split the payload into readfile()-style list (:h chansend()).
-  // TODO(justinmk): drop this, support Blob in clipboard provider: #41097
-  list_T *lines = tv_list_alloc(kListLenMayKnow);
-  char *start = data;
-  char *end;
-  while ((end = strchr(start, '\n')) != NULL) {
-    tv_list_append_string(lines, start, end - start);
-    start = end + 1;
+  if (adjust_clipboard_name(&name, false, true)) {
+    clipboard_set_text((char)name, cstr_as_string(data), 'v');
   }
-  tv_list_append_string(lines, start, -1);
   xfree(data);
-
-  list_T *args = tv_list_alloc(3);
-  tv_list_append_list(args, lines);
-
-  const char regtype = 'v';
-  tv_list_append_string(args, &regtype, 1);
-
-  tv_list_append_string(args, &regname, 1);
-  eval_call_provider("clipboard", "set", args, true);
 }
 
 // }}}

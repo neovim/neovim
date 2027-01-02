@@ -10,7 +10,7 @@ local expect, eq, eval, source = n.expect, t.eq, n.eval, n.source
 local command = n.command
 local api = n.api
 
-local function basic_register_test(noblock)
+local function basic_register_test()
   insert('some words')
 
   feed('^dwP')
@@ -68,19 +68,10 @@ local function basic_register_test(noblock)
     some some text, stuff and some more]])
 
   feed('ggw<c-v>jwyggP')
-  if noblock then
-    expect([[
-      stuf
-      me s
-      , stuff and some more
-      some some random text
-      some some text, stuff and some more]])
-  else
-    expect([[
-      stuf, stuff and some more
-      me ssome some random text
-      some some text, stuff and some more]])
-  end
+  expect([[
+    stuf, stuff and some more
+    me ssome some random text
+    some some text, stuff and some more]])
 
   -- pasting in visual does unnamed delete of visual selection
   feed('ggdG')
@@ -326,6 +317,122 @@ describe('clipboard', function()
       command('unlet g:loaded_clipboard_provider')
       command('runtime autoload/provider/clipboard.vim')
       eq('new\n', eval([[getreg('+')]]))
+    end)
+  end)
+
+  describe('vim.os.clipboard', function()
+    it('get(), set()', function()
+      n.exec_lua(function()
+        vim.g.clipboard = {
+          copy = {
+            ['+'] = function(...)
+              _G.copied = { ... }
+            end,
+          },
+          paste = {
+            ['+'] = function()
+              return _G.copied
+            end,
+          },
+        }
+        vim.os.clipboard.set('+', 'a\nb', { regtype = 'b' })
+      end)
+      eq({ 'a\nb', { regtype = 'b' } }, n.exec_lua('return { vim.os.clipboard.get("+") }'))
+      eq('a\nb', eval([[getreg('+')]]))
+      eq('\0221', eval([[getregtype('+')]]))
+
+      -- Default regtype.
+      n.exec_lua([[vim.os.clipboard.set('+', 'a\n')]])
+      eq({ { 'a', '' }, 'V' }, n.exec_lua('return _G.copied'))
+      n.exec_lua([[vim.os.clipboard.set('+', 'a')]])
+      eq({ { 'a' }, 'v' }, n.exec_lua('return _G.copied'))
+
+      t.matches(
+        'text: expected string, got table',
+        t.pcall_err(n.exec_lua, [[vim.os.clipboard.set('+', { 'a' })]])
+      )
+    end)
+
+    it('preserves all bytes', function()
+      n.exec_lua(function(xxd)
+        vim.g.clipboard = {
+          copy = { ['+'] = { xxd, '-p', '-', 'Xcopied' } },
+          paste = { ['+'] = { xxd, '-r', '-p', 'Xcopied' } },
+          cache_enabled = 0,
+        }
+      end, n.testprg('xxd'))
+      t.finally(function()
+        os.remove('Xcopied')
+      end)
+      eq(
+        true,
+        n.exec_lua(function()
+          local text = '\0a\0\n\n\r\n\255\0'
+          vim.os.clipboard.set('+', text)
+          return vim.os.clipboard.get('+') == text
+        end)
+      )
+      eq('0061000a0a0d0aff00', vim.trim(t.read_file('Xcopied')))
+      eq({ '\na\n', '', '\r', '\255\n' }, eval([[getreg('+', 1, v:true)]]))
+    end)
+
+    it('can be wrapped', function()
+      n.exec_lua(function()
+        vim.g.clipboard = {
+          copy = {
+            ['+'] = function(...)
+              _G.plus = { ... }
+            end,
+            ['*'] = function(...)
+              _G.star = { ... }
+            end,
+          },
+          paste = {
+            ['+'] = function()
+              return _G.plus
+            end,
+            ['*'] = function()
+              return _G.star
+            end,
+          },
+        }
+        local get, set = vim.os.clipboard.get, vim.os.clipboard.set
+        vim.os.clipboard.set = function(reg, text, opts)
+          set(reg, text:upper(), opts)
+        end
+        vim.os.clipboard.get = function(reg)
+          local text, opts = get(reg)
+          return reg .. '\n' .. text, opts
+        end
+      end)
+      command('set clipboard=unnamed,unnamedplus')
+      insert('abc')
+      feed('yy')
+      eq('+\nABC\n', eval([[getreg('+')]]))
+      eq('*\nABC\n', eval([[getreg('*')]]))
+    end)
+
+    it('works without a clipboard tool', function()
+      command('let g:clipboard = "bogus"')
+      n.exec_lua(function()
+        vim.os.clipboard.set = function(reg, text)
+          _G.copied = { reg, text }
+        end
+        vim.os.clipboard.get = function()
+          return _G.copied[2]
+        end
+      end)
+      eq(1, eval([[has('clipboard')]]))
+      command([[let @+ = 'x']])
+      eq('x', eval('@+'))
+      eq({ '+', 'x' }, n.exec_lua('return _G.copied'))
+
+      n.exec_lua(function()
+        vim.os.clipboard.get = function()
+          return { 'not text' }
+        end
+      end)
+      t.matches('provider returned invalid data', t.pcall_err(command, 'echo @+'))
     end)
   end)
 
@@ -638,8 +745,18 @@ describe('clipboard (with fake clipboard.vim)', function()
 
     it('works with pure text clipboard', function()
       command('let g:cliplossy = 1')
-      -- expect failure for block mode
-      basic_register_test(true)
+      basic_register_test()
+
+      -- The regtype of a yank is known, until the clipboard changes.
+      feed('gg0<c-v>jy')
+      eq('\0221', eval('getregtype("*")'))
+      command("let g:test_clip['*'] = [['some', 'block', ''], 'b']")
+      eq('V', eval('getregtype("*")'))
+      feed('gg"_dGP')
+      expect([[
+        some
+        block
+        ]])
     end)
 
     it('links the "* and unnamed registers', function()

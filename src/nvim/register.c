@@ -2576,8 +2576,8 @@ static yankreg_T *init_write_reg(int name, yankreg_T **old_y_previous, bool must
 /// @param len length of the string (Ignored when str_list=true.)
 /// @param blocklen width of visual block, or -1 for "I don't know."
 /// @param str_list True if str is `char **`.
-static void str_to_reg(yankreg_T *y_ptr, MotionType yank_type, const char *str, size_t len,
-                       colnr_T blocklen, bool str_list)
+void str_to_reg(yankreg_T *y_ptr, MotionType yank_type, const char *str, size_t len,
+                colnr_T blocklen, bool str_list)
   FUNC_ATTR_NONNULL_ALL
 {
   if (y_ptr->y_array == NULL) {  // NULL means empty register

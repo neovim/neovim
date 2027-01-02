@@ -222,6 +222,7 @@ local config = {
       'lpeg.lua',
       'mpack.lua',
       'net.lua',
+      'clipboard.lua', -- os/clipboard.lua
       'pos.lua',
       'range.lua',
       're.lua',
@@ -264,6 +265,7 @@ local config = {
       'runtime/lua/vim/loader.lua',
       'runtime/lua/vim/log.lua',
       'runtime/lua/vim/net.lua',
+      'runtime/lua/vim/os/clipboard.lua',
       'runtime/lua/vim/pos.lua',
       'runtime/lua/vim/range.lua',
       'runtime/lua/vim/secure.lua',
@@ -296,6 +298,7 @@ local config = {
     end,
     section_name = {
       ['_inspector.lua'] = 'inspector',
+      ['clipboard.lua'] = 'os.clipboard',
       ['img.lua'] = 'ui.img',
       ['ui2.lua'] = 'ui2',
     },

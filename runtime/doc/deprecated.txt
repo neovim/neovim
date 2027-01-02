@@ -17,6 +17,8 @@ VIMSCRIPT
 
 • *provider#clipboard#Executable()*	Use `has('clipboard')` instead.
 • *provider#clipboard#Error()*		Use `:checkhealth vim.provider` instead.
+• Custom "autoload/provider/clipboard.vim" scripts. Use |g:clipboard| or
+  |vim.os.clipboard| instead.
 • msgpack.vim (all msgpack#… functions).		*msgpack.vim-deprecated*
   Use these instead:
 

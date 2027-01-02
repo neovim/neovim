@@ -1,15 +1,19 @@
 // clipboard.c: Functions to handle the clipboard
 
-#include <assert.h>
-
+#include "klib/kvec.h"
+#include "nvim/api/private/defs.h"
 #include "nvim/api/private/helpers.h"
 #include "nvim/ascii_defs.h"
 #include "nvim/clipboard.h"
 #include "nvim/eval.h"
-#include "nvim/eval/typval.h"
+#include "nvim/lua/executor.h"
 #include "nvim/mcursor.h"
+#include "nvim/memory.h"
+#include "nvim/memory_defs.h"
+#include "nvim/message.h"
 #include "nvim/option_vars.h"
 #include "nvim/register.h"
+#include "nvim/strings.h"
 
 #include "clipboard.c.generated.h"
 
@@ -83,12 +87,41 @@ end:
   return target;
 }
 
+/// Executes Lua code, and shows an error if it fails.
+static Object clipboard_exec(const char *code, Array args, Arena *arena)
+{
+  Error err = ERROR_INIT;
+  Object ret = nlua_exec(cstr_as_string(code), NULL, args, kRetObject, arena, &err);
+  if (ERROR_SET(&err)) {
+    semsg_multiline("emsg", "E5108: %s", err.msg);
+    api_clear_error(&err);
+  }
+  return ret;
+}
+
+/// Finds the clipboard tool, and sets g:loaded_clipboard_provider.
+void clipboard_load(void)
+{
+  clipboard_exec("require('vim.os.clipboard')._load()", (Array)ARRAY_DICT_INIT, NULL);
+}
+
+/// Copies text to the clipboard.
+///
+/// @param name  '+', '*', or '"' for both.
+/// @param regtype  'v', 'V' or 'b'.
+void clipboard_set_text(char name, String text, char regtype)
+{
+  MAXSIZE_TEMP_ARRAY(args, 4);
+  ADD_C(args, STATIC_CSTR_AS_OBJ("set"));
+  ADD_C(args, STRING_OBJ(cbuf_as_string(&name, 1)));
+  ADD_C(args, STRING_OBJ(text));
+  ADD_C(args, STRING_OBJ(cbuf_as_string(&regtype, 1)));
+  clipboard_exec("require('vim.os.clipboard')._call(...)", args, NULL);
+}
+
 bool get_clipboard(int name, yankreg_T **target, bool quiet)
 {
   const bool implicit = name == NUL;  // clipboard=unnamed[plus]
-  // show message on error
-  bool errmsg = true;
-
   yankreg_T *reg = adjust_clipboard_name(&name, quiet, false);
   if (reg == NULL) {
     return false;
@@ -102,111 +135,32 @@ bool get_clipboard(int name, yankreg_T **target, bool quiet)
   }
   free_register(reg);
 
-  list_T *const args = tv_list_alloc(1);
-  const char regname = (char)name;
-  tv_list_append_string(args, &regname, 1);
-
-  typval_T result = eval_call_provider("clipboard", "get", args, false);
-
-  if (result.v_type != VAR_LIST) {
-    if (result.v_type == VAR_NUMBER && result.vval.v_number <= 0) {
-      // failure has already been indicated by provider, or by an error (-1)
-      errmsg = false;
-    }
-    goto err;
-  }
-
-  list_T *res = result.vval.v_list;
-  list_T *lines = NULL;
-  if (tv_list_len(res) == 2
-      && TV_LIST_ITEM_TV(tv_list_first(res))->v_type == VAR_LIST) {
-    lines = TV_LIST_ITEM_TV(tv_list_first(res))->vval.v_list;
-    if (TV_LIST_ITEM_TV(tv_list_last(res))->v_type != VAR_STRING) {
-      goto err;
-    }
-    char *regtype = TV_LIST_ITEM_TV(tv_list_last(res))->vval.v_string;
-    if (regtype == NULL || strlen(regtype) > 1) {
-      goto err;
-    }
-    switch (regtype[0]) {
-    case 0:
-      reg->y_type = kMTUnknown;
-      break;
-    case 'v':
-    case 'c':
-      reg->y_type = kMTCharWise;
-      break;
-    case 'V':
-    case 'l':
-      reg->y_type = kMTLineWise;
-      break;
-    case 'b':
-    case Ctrl_V:
-      reg->y_type = kMTBlockWise;
-      break;
-    default:
-      goto err;
-    }
-  } else {
-    lines = res;
-    // provider did not specify regtype, calculate it below
-    reg->y_type = kMTUnknown;
-  }
-
-  reg->y_array = xcalloc((size_t)tv_list_len(lines), sizeof(String));
-  reg->y_size = (size_t)tv_list_len(lines);
-  reg->y_width = 0;  // Will be updated by update_yankreg_width() below.
-  reg->additional_data = NULL;
-  reg->timestamp = 0;
-  // Timestamp is not saved for clipboard registers because clipboard registers
-  // are not saved in the ShaDa file.
-
-  size_t tv_idx = 0;
-  TV_LIST_ITER_CONST(lines, li, {
-    if (TV_LIST_ITEM_TV(li)->v_type != VAR_STRING) {
-      goto err;
-    }
-    const char *s = TV_LIST_ITEM_TV(li)->vval.v_string;
-    reg->y_array[tv_idx++] = cstr_to_string(s != NULL ? s : "");
-  });
-
-  if (reg->y_size > 0 && reg->y_array[reg->y_size - 1].size == 0) {
-    // a known-to-be charwise yank might have a final linebreak
-    // but otherwise there is no line after the final newline
-    if (reg->y_type != kMTCharWise) {
-      xfree(reg->y_array[reg->y_size - 1].data);
-      reg->y_size--;
-      if (reg->y_type == kMTUnknown) {
-        reg->y_type = kMTLineWise;
-      }
-    }
-  } else {
-    if (reg->y_type == kMTUnknown) {
-      reg->y_type = kMTCharWise;
-    }
-  }
-
-  update_yankreg_width(reg);
-
   *target = reg;
-  return true;
 
-err:
-  if (reg->y_array) {
-    for (size_t i = 0; i < reg->y_size; i++) {
-      xfree(reg->y_array[i].data);
+  Arena arena = ARENA_EMPTY;
+  char regname = (char)name;
+  MAXSIZE_TEMP_ARRAY(args, 2);
+  ADD_C(args, STATIC_CSTR_AS_OBJ("get"));
+  ADD_C(args, STRING_OBJ(cbuf_as_string(&regname, 1)));
+  Object res = clipboard_exec("return require('vim.os.clipboard')._call(...)", args, &arena);
+
+  // Text and regtype, or nil if the error was already shown.
+  const Array ret = res.type == kObjectTypeArray ? res.data.array : (Array)ARRAY_DICT_INIT;
+  bool ok = ret.size == 2 && ret.items[0].type == kObjectTypeString
+            && ret.items[1].type == kObjectTypeString
+            && prepare_yankreg_from_object(reg, ret.items[1].data.string);
+  if (!ok) {
+    if (res.type != kObjectTypeNil) {
+      emsg("clipboard: provider returned invalid data");
     }
-    xfree(reg->y_array);
+  } else if (ret.items[0].data.string.size == 0 && reg->y_type != kMTCharWise) {
+    reg->y_array = xcalloc(1, sizeof(String));  // No lines, but not unset.
+  } else {
+    const String text = ret.items[0].data.string;
+    str_to_reg(reg, reg->y_type, text.data, text.size, reg->y_width > 0 ? reg->y_width : -1, false);
   }
-  reg->y_array = NULL;
-  reg->y_size = 0;
-  reg->additional_data = NULL;
-  reg->timestamp = 0;
-  if (errmsg) {
-    emsg("clipboard: provider returned invalid data");
-  }
-  *target = reg;
-  return false;
+  arena_mem_free(arena_finish(&arena));
+  return ok;
 }
 
 void set_clipboard(int name, yankreg_T *reg)
@@ -216,35 +170,26 @@ void set_clipboard(int name, yankreg_T *reg)
     return;
   }
 
-  list_T *const lines = tv_list_alloc((ptrdiff_t)reg->y_size + (reg->y_type != kMTCharWise));
-
+  StringBuilder text = KV_INITIAL_VALUE;
   for (size_t i = 0; i < reg->y_size; i++) {
-    tv_list_append_string(lines, reg->y_array[i].data, (int)reg->y_array[i].size);
+    const String line = reg->y_array[i];
+    if (i > 0) {
+      kv_push(text, NL);
+    }
+    if (line.size > 0) {
+      kv_concat_len(text, line.data, line.size);
+      memchrsub(text.items + text.size - line.size, NL, NUL, line.size);
+    }
   }
 
-  char regtype;
-  switch (reg->y_type) {
-  case kMTLineWise:
-    regtype = 'V';
-    tv_list_append_string(lines, NULL, 0);
-    break;
-  case kMTCharWise:
-    regtype = 'v';
-    break;
-  case kMTBlockWise:
-    regtype = 'b';
-    tv_list_append_string(lines, NULL, 0);
-    break;
-  case kMTUnknown:
-    abort();
+  char regtype = 'v';
+  if (reg->y_type != kMTCharWise) {
+    regtype = reg->y_type == kMTLineWise ? 'V' : 'b';
+    kv_push(text, NL);
   }
 
-  list_T *args = tv_list_alloc(3);
-  tv_list_append_list(args, lines);
-  tv_list_append_string(args, &regtype, 1);
-  tv_list_append_string(args, ((char[]) { (char)name }), 1);
-
-  eval_call_provider("clipboard", "set", args, true);
+  clipboard_set_text((char)name, cbuf_as_string(text.items, text.size), regtype);
+  kv_destroy(text);
 }
 
 /// Avoid slow things (clipboard) during batch operations (while/for-loops).
