@@ -3679,6 +3679,27 @@ describe('LSP', function()
       -- Null id must be dispatched as a request, not as a notification.
       eq(false, result.notification_received)
     end)
+
+    it('$/progress accepts positional [token, value] params', function()
+      exec_lua(create_server_definition)
+      local params = exec_lua(function()
+        local server = _G._create_server()
+        local client_id = assert(vim.lsp.start({ name = 'dummy', cmd = server.cmd }))
+        local received --- @type table?
+        vim.api.nvim_create_autocmd('LspProgress', {
+          callback = function(ev)
+            received = ev.data.params
+          end,
+        })
+        vim.lsp.handlers['$/progress'](
+          nil,
+          { 'token', { kind = 'begin', title = 'Indexing' } },
+          { client_id = client_id, method = '$/progress' }
+        )
+        return received
+      end)
+      eq({ token = 'token', value = { kind = 'begin', title = 'Indexing' } }, params)
+    end)
   end)
 
   describe('#dynamic vim.lsp._dynamic', function()
