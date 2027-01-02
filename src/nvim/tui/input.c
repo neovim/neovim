@@ -292,6 +292,8 @@ static void handle_kitty_key_protocol(TermInput *input, TermKeyKey *key)
 
 static void forward_simple_utf8(TermInput *input, TermKeyKey *key)
 {
+  tui_smooth_anim_finish(input->tui_data);
+  tui_smooth_scroll_cancel(input->tui_data);
   size_t len = 0;
   char buf[64];
   char *ptr = key->utf8;
@@ -316,6 +318,8 @@ static void forward_simple_utf8(TermInput *input, TermKeyKey *key)
 
 static void forward_modified_utf8(TermInput *input, TermKeyKey *key)
 {
+  tui_smooth_anim_finish(input->tui_data);
+  tui_smooth_scroll_cancel(input->tui_data);
   size_t len;
   char buf[64];
 
@@ -362,6 +366,7 @@ static void forward_modified_utf8(TermInput *input, TermKeyKey *key)
 
 static void forward_mouse_event(TermInput *input, TermKeyKey *key)
 {
+  tui_smooth_anim_finish(input->tui_data);
   char buf[64];
   size_t len = 0;
   int button, row, col;
@@ -535,6 +540,8 @@ static size_t handle_bracketed_paste(TermInput *input, const char *ptr, size_t s
 
     if (enable) {
       // Flush before starting paste.
+      tui_smooth_anim_finish(input->tui_data);
+      tui_smooth_scroll_cancel(input->tui_data);
       tinput_flush(input);
       // Paste phase: "first-chunk".
       input->paste = 1;
@@ -563,6 +570,17 @@ static void handle_term_response(TermInput *input, const TermKeyKey *key)
   const char *str = NULL;
   if (termkey_interpret_string(input->tk, key, &str) == TERMKEY_RES_KEY) {
     assert(str != NULL);
+
+    if (key->type == TERMKEY_TYPE_OSC && strnequal(str, S_LEN("2254;a=q"))) {
+      TUIData *tui = input->tui_data;
+      if (strstr(str, "n=") != NULL) {
+        tui_smooth_scroll_set_region_query(tui);
+      }
+      if (strstr(str, "e=s") != NULL && strstr(str, "P=0") != NULL) {
+        tui_smooth_scroll_set_abs_query(tui);
+      }
+      return;
+    }
 
     // Handle DECRQSS SGR response for the query from tui_query_extended_underline().
     // Some terminals include "0" in the attribute list unconditionally; others don't.
@@ -656,6 +674,149 @@ static void handle_modereport(TermInput *input, const TermKeyKey *key)
   }
 }
 
+static int csi_signed_value(int value, const int *subs, size_t nsubs)
+{
+  if (value != 0 && nsubs > 0 && subs[0] == 1) {
+    return -value;
+  }
+  return value;
+}
+
+static void enqueue_detailed_mouse_key(TermInput *input, int col, int row, int kitty_mods,
+                                       const char *event_name)
+{
+  char buf[96];
+  size_t len = 0;
+  buf[len++] = '<';
+  int mods = kitty_mods > 0 ? kitty_mods - 1 : 0;
+  if (mods & 1) {
+    len += (size_t)snprintf(buf + len, sizeof(buf) - len, "S-");
+  }
+  if (mods & 2) {
+    len += (size_t)snprintf(buf + len, sizeof(buf) - len, "A-");
+  }
+  if (mods & 4) {
+    len += (size_t)snprintf(buf + len, sizeof(buf) - len, "C-");
+  }
+  len += (size_t)snprintf(buf + len, sizeof(buf) - len, "%s><%d,%d>", event_name, col, row);
+  assert(len < sizeof(buf));
+  tinput_enqueue(input, buf, len);
+}
+
+static const char *detailed_mouse_button_name(int button)
+{
+  switch (button) {
+  case 1: return "Left";
+  case 2: return "Middle";
+  case 3: return "Right";
+  case 4: return "X1";
+  case 5: return "X2";
+  default: return NULL;
+  }
+}
+
+static void enqueue_detailed_button_event(TermInput *input, int col, int row, int kitty_mods,
+                                          int button, const char *suffix)
+{
+  const char *name = detailed_mouse_button_name(button);
+  if (name == NULL) {
+    return;
+  }
+  char event_name[32];
+  snprintf(event_name, sizeof(event_name), "%s%s", name, suffix);
+  enqueue_detailed_mouse_key(input, col, row, kitty_mods, event_name);
+}
+
+/// Handle detailed mouse reporting (private mode 5523).
+static void handle_detailed_mouse(TermInput *input, TermKeyCsiParam *params, size_t nparams)
+{
+  tui_smooth_anim_finish(input->tui_data);
+  if (nparams < 8) {
+    return;
+  }
+  int arg[16];
+  int subs[16][4];
+  size_t nsubs[16];
+  for (size_t i = 0; i < nparams && i < 16; i++) {
+    size_t cap = 4;
+    if (termkey_interpret_csi_param(params[i], &arg[i], subs[i], &cap) != TERMKEY_RES_KEY) {
+      return;
+    }
+    nsubs[i] = cap;
+  }
+  int type = arg[0];
+  int col = arg[1] - 1;
+  int row = arg[2] - 1;
+  int mods = arg[6];
+  if (col < 0 || row < 0) {
+    return;
+  }
+
+  if (type == 4) {
+    if (nparams < 14 || (arg[8] == 0 && arg[9] == 0)) {
+      return;
+    }
+    int dx = csi_signed_value(arg[8], subs[8], nsubs[8]);
+    int dy = csi_signed_value(arg[9], subs[9], nsubs[9]);
+    int unit = arg[10];
+    int mult = nsubs[10] > 0 ? subs[10][0] : 0;
+    TUIData *tui = input->tui_data;
+    if (tui_smooth_scroll_enabled(tui)) {
+      MAXSIZE_TEMP_ARRAY(value, 6);
+      ADD_C(value, INTEGER_OBJ(row));
+      ADD_C(value, INTEGER_OBJ(col));
+      ADD_C(value, INTEGER_OBJ(dx));
+      ADD_C(value, INTEGER_OBJ(dy));
+      ADD_C(value, INTEGER_OBJ(unit));
+      ADD_C(value, INTEGER_OBJ(mult));
+      MAXSIZE_TEMP_ARRAY(args, 2);
+      ADD_C(args, STATIC_CSTR_AS_OBJ("smoothscroll_scroll"));
+      ADD_C(args, ARRAY_OBJ(value));
+      rpc_send_event(ui_client_channel_id, "nvim_ui_term_event", args);
+      return;
+    }
+    if (dx != 0) {
+      return;
+    }
+    if (dy > 0) {
+      enqueue_detailed_mouse_key(input, col, row, mods, "ScrollWheelDown");
+    } else if (dy < 0) {
+      enqueue_detailed_mouse_key(input, col, row, mods, "ScrollWheelUp");
+    }
+    return;
+  }
+
+  if (type == 1) {
+    if (nparams < 10) {
+      return;
+    }
+    int button = arg[8];
+    enqueue_detailed_button_event(input, col, row, mods, button, "Mouse");
+  } else if (type == 2) {
+    if (nparams < 10) {
+      return;
+    }
+    int button = arg[8];
+    enqueue_detailed_button_event(input, col, row, mods, button, "Release");
+  } else if (type == 3) {
+    int buttons = arg[5];
+    if (buttons == 0) {
+      enqueue_detailed_mouse_key(input, col, row, mods, "MouseMove");
+    } else {
+      int button = 0;
+      for (int i = 1; i <= 5; i++) {
+        if (buttons & (1 << (i - 1))) {
+          button = i;
+          break;
+        }
+      }
+      if (button > 0) {
+        enqueue_detailed_button_event(input, col, row, mods, button, "Drag");
+      }
+    }
+  }
+}
+
 /// Handle a CSI sequence from the terminal that is unrecognized by libtermkey.
 static void handle_unknown_csi(TermInput *input, const TermKeyKey *key)
   FUNC_ATTR_NONNULL_ALL
@@ -719,7 +880,7 @@ static void handle_unknown_csi(TermInput *input, const TermKeyKey *key)
     }
     break;
   case 't':
-    if (nparams == 5) {
+    if (nparams >= 3) {
       // We only care about the first 3 parameters, and we ignore subparameters
       int args[3];
       for (size_t i = 0; i < ARRAY_SIZE(args); i++) {
@@ -728,12 +889,20 @@ static void handle_unknown_csi(TermInput *input, const TermKeyKey *key)
         }
       }
 
-      if (args[0] == 48) {
+      if (args[0] == 48 && nparams == 5) {
         // In-band resize event (DEC private mode 2048)
         int height_chars = args[1];
         int width_chars = args[2];
         tui_set_size(input->tui_data, width_chars, height_chars);
+      } else if (args[0] == 6) {
+        // Reply to CSI 16 t: CSI 6 ; cell-height ; cell-width t
+        tui_smooth_scroll_set_cell_size(input->tui_data, args[1], args[2]);
       }
+    }
+    break;
+  case 'M':
+    if (initial == '>') {
+      handle_detailed_mouse(input, params, nparams);
     }
     break;
   case 'n':

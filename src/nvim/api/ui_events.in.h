@@ -47,6 +47,10 @@ void chdir(String path, String host)
 void ui_send(String content)
   FUNC_API_SINCE(14) FUNC_API_REMOTE_IMPL;
 
+// Internal TUI smooth scrolling protocol support.
+void _smooth_scroll(Integer action, Integer id, Integer row, Integer col, Integer width,
+                    Integer height, Integer position);
+
 // First revision of the grid protocol, used by default
 void update_fg(Integer fg)
   FUNC_API_SINCE(3) FUNC_API_REMOTE_ONLY;

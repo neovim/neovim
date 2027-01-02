@@ -12,6 +12,7 @@ typedef enum {
   kTermModeGraphemeClusters = 2027,
   kTermModeThemeUpdates = 2031,
   kTermModeResizeEvents = 2048,
+  kTermModeDetailedMouse = 5523,
 } TermMode;
 
 typedef enum {
@@ -21,3 +22,11 @@ typedef enum {
   kTermModePermanentlySet = 3,
   kTermModePermanentlyReset = 4,
 } TermModeState;
+
+enum {
+  kSmoothScrollRemove = 0,
+  kSmoothScrollDefine = 1,
+  kSmoothScrollTo = 2,
+  kSmoothScrollSync = 3,
+  kSmoothScrollKey = 4,
+};

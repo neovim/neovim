@@ -50,4 +50,11 @@ enum {
   MSCR_RIGHT = -2,
 };
 
+void smooth_scroll_init(int cell_height, int cell_width);
+void smooth_scroll_reset_from_tui(void);
+void smooth_scroll_handle_wheel(int row, int col, int dx, int dy, int unit, int mult_milli);
+bool smooth_scroll_is_enabled(void);
+bool smooth_scroll_mouse_scrolling(void);
+void smooth_scroll_notify_viewport_scroll(win_T *wp, int rows);
+
 #include "mouse.h.generated.h"
