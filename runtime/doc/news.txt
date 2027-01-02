@@ -125,6 +125,9 @@ OPTIONS
 
 PERFORMANCE
 
+• Copying to the |clipboard| does not wait for the clipboard tool, also if
+  "cache_enabled" is not set in |g:clipboard| or on macOS. Example: deleting
+  text with 'clipboard' set to "unnamedplus".
 • |vim.hl.range()| is faster when called many times, as it no longer switches
   context.
 • Diagnostic highlights update faster when editing with multiple cursors.

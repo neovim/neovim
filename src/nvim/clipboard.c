@@ -6,6 +6,7 @@
 #include "nvim/ascii_defs.h"
 #include "nvim/clipboard.h"
 #include "nvim/eval.h"
+#include "nvim/globals.h"
 #include "nvim/lua/executor.h"
 #include "nvim/mcursor.h"
 #include "nvim/memory.h"
@@ -111,8 +112,9 @@ void clipboard_load(void)
 /// @param regtype  'v', 'V' or 'b'.
 void clipboard_set_text(char name, String text, char regtype)
 {
-  MAXSIZE_TEMP_ARRAY(args, 4);
+  MAXSIZE_TEMP_ARRAY(args, 5);
   ADD_C(args, STATIC_CSTR_AS_OBJ("set"));
+  ADD_C(args, BOOLEAN_OBJ(secure || sandbox != 0));
   ADD_C(args, STRING_OBJ(cbuf_as_string(&name, 1)));
   ADD_C(args, STRING_OBJ(text));
   ADD_C(args, STRING_OBJ(cbuf_as_string(&regtype, 1)));
@@ -139,8 +141,9 @@ bool get_clipboard(int name, yankreg_T **target, bool quiet)
 
   Arena arena = ARENA_EMPTY;
   char regname = (char)name;
-  MAXSIZE_TEMP_ARRAY(args, 2);
+  MAXSIZE_TEMP_ARRAY(args, 3);
   ADD_C(args, STATIC_CSTR_AS_OBJ("get"));
+  ADD_C(args, BOOLEAN_OBJ(secure || sandbox != 0));
   ADD_C(args, STRING_OBJ(cbuf_as_string(&regname, 1)));
   Object res = clipboard_exec("return require('vim.os.clipboard')._call(...)", args, &arena);
 
