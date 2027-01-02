@@ -101,6 +101,8 @@ EDITOR
 EVENTS
 
 • |TermRequest| also fires for OSC 52 (clipboard) sequences. |terminal-osc52|
+• |VisualChanged| is triggered when entering Visual mode or changing Visual
+  selection.
 
 HIGHLIGHTS
 
