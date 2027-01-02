@@ -1496,6 +1496,35 @@ describe('pty process teardown', function()
     assert_alive()
   end)
 
+  it('on_exit, buffered on_stdout are called if a child keeps writing #38014', function()
+    skip(is_os('win'), 'N/A: requires sh')
+    for _, opts in ipairs({ {}, { pty = true }, { term = true } }) do
+      local rv = n.exec_lua(function(opts_)
+        local events = {} ---@type string[]
+        local tmr = assert(vim.uv.new_timer())
+        -- Keep the event loop busy so flush_stream() doesn't see an empty read
+        -- between shell writes (e.g. dash), reliably triggering #38014 without fix.
+        tmr:start(0, 1, function()
+          vim.uv.sleep(4)
+        end)
+        opts_.stdout_buffered = true
+        opts_.on_stdout = function(_, data)
+          table.insert(events, (vim.trim(data[1])))
+        end
+        opts_.on_exit = function(_, status)
+          table.insert(events, ('exit:%d'):format(status))
+        end
+        local cmd = [[(trap '' HUP; while echo foo; do :; done) & sleep 0.1; exit 7]]
+        local job = vim.fn.jobstart({ 'sh', '-c', cmd }, opts_)
+        local waited = vim.fn.jobwait({ job }, 5000)
+        tmr:close()
+        return { waited, events }
+      end, opts)
+      eq({ { 7 }, { 'foo', 'exit:7' } }, rv, opts)
+    end
+    assert_alive()
+  end)
+
   it('jobstop() cancels pending writes #43526', function()
     local status = n.exec_lua(function(prg)
       local ready, status ---@type boolean?, integer?
