@@ -1423,10 +1423,59 @@ static void cursor_correct_sms(win_T *wp)
   }
 }
 
+static int64_t smooth_scroll_viewport_delta(win_T *wp, linenr_T old_topline, linenr_T old_botline,
+                                            int old_topfill, colnr_T old_skipcol)
+{
+  const linenr_T line_count = wp->w_buffer->b_ml.ml_line_count;
+  const linenr_T cur_topline = MIN(wp->w_topline, line_count);
+  const linenr_T cur_botline = MIN(wp->w_botline, line_count);
+  const int64_t max = wp->w_view_height;
+  int64_t delta = 0;
+  linenr_T last_topline = old_topline;
+  linenr_T last_botline = MIN(old_botline, line_count);
+  int last_topfill = old_topfill;
+  int64_t last_skipcol = old_skipcol;
+  if (last_topline > line_count) {
+    delta -= last_topline - line_count;
+    last_topline = line_count;
+    last_topfill = 0;
+    last_skipcol = MAXCOL;
+  }
+  if (cur_topline < last_topline
+      || (cur_topline == last_topline && wp->w_skipcol < last_skipcol)) {
+    int64_t vcole = last_skipcol;
+    linenr_T lnume = last_topline;
+    if (last_topline > 0 && cur_botline < last_topline) {
+      delta -= last_topline - cur_botline;
+      lnume = cur_botline;
+      vcole = 0;
+    }
+    linenr_T const lnum_end = lnume;
+    int64_t const height = win_text_height(wp, cur_topline, wp->w_skipcol, &lnume, &vcole, NULL,
+                                           max, true);
+    delta -= height + (height >= max ? MAX(lnum_end - lnume - 1, 0) : 0);
+  } else if (cur_topline > last_topline
+             || (cur_topline == last_topline && wp->w_skipcol > last_skipcol)) {
+    int64_t vcole = wp->w_skipcol;
+    linenr_T lnume = cur_topline;
+    if (last_botline > 0 && cur_topline > last_botline) {
+      delta += cur_topline - last_botline;
+      lnume = last_botline;
+      vcole = 0;
+    }
+    linenr_T const lnum_end = lnume;
+    int64_t const height = win_text_height(wp, last_topline, last_skipcol, &lnume, &vcole, NULL,
+                                           max, true);
+    delta += height + (height >= max ? MAX(lnum_end - lnume - 1, 0) : 0);
+  }
+  return delta + last_topfill - wp->w_topfill;
+}
+
 /// Scroll "count" lines up or down, and redraw.
 void scroll_redraw(int up, linenr_T count)
 {
   linenr_T prev_topline = curwin->w_topline;
+  linenr_T prev_botline = curwin->w_botline;
   int prev_skipcol = curwin->w_skipcol;
   int prev_topfill = curwin->w_topfill;
   linenr_T prev_lnum = curwin->w_cursor.lnum;
@@ -1434,6 +1483,13 @@ void scroll_redraw(int up, linenr_T count)
   bool moved = up
                ? scrollup(curwin, count, true)
                : scrolldown(curwin, count, true);
+  if (smooth_scroll_is_enabled() && !smooth_scroll_mouse_scrolling()) {
+    int64_t rows = smooth_scroll_viewport_delta(curwin, prev_topline, prev_botline,
+                                                prev_topfill, prev_skipcol);
+    if (rows != 0 && rows >= -2147483647 && rows <= 2147483647) {
+      smooth_scroll_notify_viewport_scroll(curwin, (int)rows);
+    }
+  }
 
   if (get_scrolloff_value(curwin) > 0) {
     // Adjust the cursor position for 'scrolloff'.  Mark w_topline as

@@ -2,6 +2,7 @@
 
 #include <assert.h>
 #include <inttypes.h>
+#include <math.h>
 #include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -106,6 +107,39 @@ struct TUIData {
   bool mouse_move_enabled;
   bool mouse_focus_enabled;
   bool mouse_enabled_save;
+  bool smooth_scroll_enabled;
+  bool smooth_scroll_initialized;
+  bool smooth_scroll_query_region;
+  bool smooth_scroll_query_abs;
+  int smooth_cell_height;
+  int smooth_cell_width;
+  bool smooth_region_defined;
+  int smooth_region_id;
+  int smooth_region_row;
+  int smooth_region_col;
+  int smooth_region_width;
+  int smooth_region_height;
+  bool smooth_sync_pending;
+
+  // Keyboard/general grid_scroll animation
+  bool smooth_capture;
+  int smooth_capture_top;
+  int smooth_capture_bot;
+  int smooth_capture_left;
+  int smooth_capture_right;
+  int smooth_capture_rows;
+  bool smooth_anim_active;
+  uv_timer_t smooth_anim_timer;
+  int smooth_anim_top;
+  int smooth_anim_left;
+  int smooth_anim_width;
+  int smooth_anim_height;
+  int smooth_anim_rows;
+  int smooth_anim_shift;
+  int64_t smooth_anim_total_px;
+  int64_t smooth_anim_last_px;
+  uint64_t smooth_anim_start_ms;
+  int smooth_anim_duration_ms;
   bool title_enabled;
   bool sync_output;
   bool sync_output_active;
@@ -192,6 +226,8 @@ void tui_start(TUIData **tui_p, int *width, int *height, char **term, bool *rgb)
   uv_timer_init(&tui->loop->uv, &tui->startup_delay_timer);
   tui->startup_delay_timer.data = tui;
   uv_timer_start(&tui->startup_delay_timer, after_startup_cb, 100, 0);
+  uv_timer_init(&tui->loop->uv, &tui->smooth_anim_timer);
+  tui->smooth_anim_timer.data = tui;
 
   *tui_p = tui;
   loop_poll_events(&main_loop, 1);
@@ -314,7 +350,151 @@ static void tui_query_kitty_keyboard(TUIData *tui)
 {
   // Set the key encoding whenever the Device Attributes (DA1) response is received.
   tui->input.callbacks.primary_device_attr = tui_set_key_encoding;
-  out(tui, S_LEN("\x1b[?u\x1b[c"));
+  out(tui, S_LEN("\x1b]2254;a=q\x1b\\\x1b]2254;a=q:e=s:P=0\x1b\\\x1b[16t\x1b[?u\x1b[c"));
+}
+
+static void tui_send_smooth_scroll_init(TUIData *tui)
+  FUNC_ATTR_NONNULL_ALL
+{
+  MAXSIZE_TEMP_ARRAY(value, 2);
+  ADD_C(value, INTEGER_OBJ(tui->smooth_cell_height));
+  ADD_C(value, INTEGER_OBJ(tui->smooth_cell_width));
+  MAXSIZE_TEMP_ARRAY(args, 2);
+  ADD_C(args, STATIC_CSTR_AS_OBJ("smoothscroll_init"));
+  ADD_C(args, ARRAY_OBJ(value));
+  rpc_send_event(ui_client_channel_id, "nvim_ui_term_event", args);
+}
+
+void tui_maybe_enable_smooth_scroll(TUIData *tui)
+  FUNC_ATTR_NONNULL_ALL
+{
+  if (tui->smooth_scroll_initialized || !tui->smooth_scroll_query_region
+      || !tui->smooth_scroll_query_abs || tui->smooth_cell_height <= 0) {
+    return;
+  }
+  tui->smooth_scroll_initialized = true;
+  tui->smooth_scroll_enabled = true;
+  tui_set_term_mode(tui, kTermModeDetailedMouse, true);
+  tui_send_smooth_scroll_init(tui);
+}
+
+void tui_smooth_scroll_set_region_query(TUIData *tui)
+  FUNC_ATTR_NONNULL_ALL
+{
+  tui->smooth_scroll_query_region = true;
+  tui_maybe_enable_smooth_scroll(tui);
+}
+
+void tui_smooth_scroll_set_abs_query(TUIData *tui)
+  FUNC_ATTR_NONNULL_ALL
+{
+  tui->smooth_scroll_query_abs = true;
+  tui_maybe_enable_smooth_scroll(tui);
+}
+
+void tui_smooth_scroll_set_cell_size(TUIData *tui, int cell_height, int cell_width)
+  FUNC_ATTR_NONNULL_ALL
+{
+  bool was_initialized = tui->smooth_scroll_initialized;
+  bool changed = tui->smooth_cell_height != cell_height || tui->smooth_cell_width != cell_width;
+  tui->smooth_cell_height = cell_height;
+  tui->smooth_cell_width = cell_width;
+  tui_maybe_enable_smooth_scroll(tui);
+  if (was_initialized && changed) {
+    tui_send_smooth_scroll_init(tui);
+  }
+}
+
+bool tui_smooth_scroll_enabled(TUIData *tui)
+  FUNC_ATTR_NONNULL_ALL
+{
+  return tui->smooth_scroll_enabled;
+}
+
+void tui_smooth_scroll_cancel(TUIData *tui)
+  FUNC_ATTR_NONNULL_ALL
+{
+  if (!tui->smooth_scroll_enabled || !tui->smooth_region_defined) {
+    return;
+  }
+  out_printf(tui, 64, "\x1b]2254;a=r:i=%d\x1b\\", tui->smooth_region_id);
+  tui->smooth_region_defined = false;
+  tui->smooth_sync_pending = false;
+  tui->grid.row = -1;
+  MAXSIZE_TEMP_ARRAY(args, 2);
+  ADD_C(args, STATIC_CSTR_AS_OBJ("smoothscroll_reset"));
+  ADD_C(args, ARRAY_OBJ((Array)ARRAY_DICT_INIT));
+  rpc_send_event(ui_client_channel_id, "nvim_ui_term_event", args);
+}
+
+void tui__smooth_scroll(TUIData *tui, Integer action, Integer id, Integer row, Integer col,
+                        Integer width, Integer height, Integer position)
+{
+  if (!tui->smooth_scroll_enabled) {
+    return;
+  }
+  switch (action) {
+  case kSmoothScrollRemove:
+    if (tui->smooth_region_defined) {
+      out_printf(tui, 64, "\x1b]2254;a=r:i=%d\x1b\\", tui->smooth_region_id);
+    }
+    tui->smooth_region_defined = false;
+    tui->smooth_sync_pending = false;
+    tui->grid.row = -1;
+    break;
+  case kSmoothScrollDefine:
+    out_printf(tui, 128, "\x1b]2254;a=d:i=%d:x=%d:y=%d:w=%d:h=%d:k=3:p=1",
+               (int)id, (int)col + 1, (int)row + 1, (int)width, (int)height);
+    if (position != 0) {
+      out_printf(tui, 32, ":P=%d", (int)position);
+    }
+    out_len(tui, "\x1b\\");
+    tui->smooth_region_defined = true;
+    tui->smooth_region_id = (int)id;
+    tui->smooth_region_row = (int)row;
+    tui->smooth_region_col = (int)col;
+    tui->smooth_region_width = (int)width;
+    tui->smooth_region_height = (int)height;
+    tui->smooth_sync_pending = false;
+    tui->grid.row = -1;
+    break;
+  case kSmoothScrollTo:
+  case kSmoothScrollSync:
+    if (tui->smooth_region_defined) {
+      out_printf(tui, 64, "\x1b]2254;a=s:i=%d:P=%d\x1b\\", (int)id, (int)position);
+      tui->smooth_sync_pending = (action == kSmoothScrollSync);
+      tui->grid.row = -1;
+    }
+    break;
+  case kSmoothScrollKey:
+    if (tui->smooth_anim_active) {
+      tui_smooth_anim_finish(tui);
+    }
+    {
+      int r = (int)row;
+      int c = (int)col;
+      int h = (int)height;
+      int w = (int)width;
+      int rows = (int)position;
+      if (tui->smooth_capture && r == tui->smooth_capture_top
+          && r + h == tui->smooth_capture_bot
+          && c == tui->smooth_capture_left
+          && c + w == tui->smooth_capture_right) {
+        tui->smooth_capture_rows += rows;
+      } else {
+        tui->smooth_capture = true;
+        tui->smooth_capture_top = r;
+        tui->smooth_capture_bot = r + h;
+        tui->smooth_capture_left = c;
+        tui->smooth_capture_right = c + w;
+        tui->smooth_capture_rows = rows;
+      }
+      tui->grid.row = -1;
+    }
+    break;
+  default:
+    break;
+  }
 }
 
 void tui_set_key_encoding(TUIData *tui)
@@ -487,6 +667,17 @@ static void terminfo_start(TUIData *tui)
   tui->modes.resize_events = false;
   tui->modes.theme_updates = false;
   tui->showing_mode = SHAPE_IDX_N;
+  tui->smooth_scroll_enabled = false;
+  tui->smooth_scroll_initialized = false;
+  tui->smooth_scroll_query_region = false;
+  tui->smooth_scroll_query_abs = false;
+  tui->smooth_cell_height = 0;
+  tui->smooth_cell_width = 0;
+  tui->smooth_region_defined = false;
+  tui->smooth_region_id = 0;
+  tui->smooth_sync_pending = false;
+  tui->smooth_capture = false;
+  tui->smooth_anim_active = false;
   tui->terminfo_ext.enable_focus_reporting = NULL;
   tui->terminfo_ext.disable_focus_reporting = NULL;
 
@@ -662,6 +853,16 @@ static void terminfo_disable(TUIData *tui)
 
   // Destroy output stuff
   tui_mode_change(tui, NULL_STRING, SHAPE_IDX_N);
+  uv_timer_stop(&tui->smooth_anim_timer);
+  tui->smooth_anim_active = false;
+  tui->smooth_capture = false;
+  if (tui->smooth_scroll_enabled) {
+    out(tui, S_LEN("\x1b]2254;a=r\x1b\\"));
+    tui_set_term_mode(tui, kTermModeDetailedMouse, false);
+    tui->smooth_region_defined = false;
+    tui->smooth_sync_pending = false;
+    tui->smooth_scroll_enabled = false;
+  }
   tui_mouse_off(tui);
   terminfo_out(tui, kTerm_exit_attribute_mode);
   // Reset cursor to normal before exiting alternate screen.
@@ -769,6 +970,8 @@ void tui_stop(TUIData *tui, bool keep_altscreen)
     WLOG("TUI: timed out waiting for DA1 response");
   }
   tui->stopped = true;
+  uv_timer_stop(&tui->smooth_anim_timer);
+  uv_close((uv_handle_t *)&tui->smooth_anim_timer, NULL);
 
   tui_terminal_stop(tui, keep_altscreen);
   stream_set_blocking(tui->input.in_fd, true);   // normalize stream (#2598)
@@ -1352,9 +1555,162 @@ static void reset_scroll_region(TUIData *tui, bool fullwidth)
   grid->row = -1;
 }
 
+
+static void smooth_anim_paint_region_row(TUIData *tui, int grid_row, int term_row)
+{
+  UGrid *grid = &tui->grid;
+  int left = tui->smooth_anim_left;
+  int right = tui->smooth_anim_left + tui->smooth_anim_width;
+  if (grid_row < 0 || grid_row >= grid->height || right <= left) {
+    return;
+  }
+  int clear_attr = grid->cells[grid_row][right - 1].attr;
+  int clear_col;
+  for (clear_col = right; clear_col > left; clear_col--) {
+    UCell *cell = &grid->cells[grid_row][clear_col - 1];
+    if (!(cell->data == schar_from_ascii(' ') && cell->attr == clear_attr)) {
+      break;
+    }
+  }
+  UGRID_FOREACH_CELL(grid, grid_row, left, clear_col, {
+    print_cell_at_pos(tui, term_row, curcol, cell,
+                      curcol < clear_col - 1 && (cell + 1)->data == NUL);
+  });
+  if (clear_col < right) {
+    clear_region(tui, term_row, term_row + 1, clear_col, right, clear_attr);
+  }
+}
+
+static void smooth_anim_apply_position(TUIData *tui, int64_t px)
+{
+  int h = MAX(1, tui->smooth_cell_height);
+  int rows = tui->smooth_anim_rows;
+  int total = abs(rows);
+  int new_shift;
+  if (rows > 0) {
+    new_shift = (int)((px + h - 1) / h);
+  } else {
+    new_shift = -(int)((-px + h - 1) / h);
+  }
+  if (px == tui->smooth_anim_last_px && new_shift == tui->smooth_anim_shift) {
+    return;
+  }
+  out_printf(tui, 64, "\x1b]2254;a=s:i=%d:P=%lld\x1b\\", 2, (long long)px);
+  tui->grid.row = -1;
+  int old_shift = tui->smooth_anim_shift;
+  if (rows > 0 && new_shift > old_shift) {
+    int d = new_shift - old_shift;
+    for (int i = 0; i < d; i++) {
+      int final_row = tui->smooth_anim_height - total + old_shift + i;
+      int term_row = tui->smooth_anim_top + tui->smooth_anim_height - d + i;
+      smooth_anim_paint_region_row(tui, tui->smooth_anim_top + final_row, term_row);
+    }
+  } else if (rows < 0) {
+    int old_k = -old_shift;
+    int new_k = -new_shift;
+    if (new_k > old_k) {
+      int d = new_k - old_k;
+      for (int i = 0; i < d; i++) {
+        int final_row = total - new_k + i;
+        int term_row = tui->smooth_anim_top + i;
+        smooth_anim_paint_region_row(tui, tui->smooth_anim_top + final_row, term_row);
+      }
+    }
+  }
+  tui->smooth_anim_shift = new_shift;
+  tui->smooth_anim_last_px = px;
+}
+
+void tui_smooth_anim_finish(TUIData *tui)
+  FUNC_ATTR_NONNULL_ALL
+{
+  if (!tui->smooth_anim_active) {
+    return;
+  }
+  uv_timer_stop(&tui->smooth_anim_timer);
+  int rows = tui->smooth_anim_rows;
+  int h = MAX(1, tui->smooth_cell_height);
+  int64_t final_px = (int64_t)rows * h;
+  out_printf(tui, 64, "\x1b]2254;a=s:i=%d:P=%lld\x1b\\", 2, (long long)final_px);
+  tui->grid.row = -1;
+  // Repaint the whole region so cell/attribute updates from the same frame are applied.
+  for (int r = 0; r < tui->smooth_anim_height; r++) {
+    smooth_anim_paint_region_row(tui, tui->smooth_anim_top + r, tui->smooth_anim_top + r);
+  }
+  out_printf(tui, 32, "\x1b]2254;a=r:i=%d\x1b\\", 2);
+  tui->smooth_anim_active = false;
+  tui->grid.row = -1;
+  cursor_goto(tui, tui->row, tui->col);
+  flush_buf(tui, kFlushBufFinal);
+}
+
+static void smooth_anim_tick_cb(uv_timer_t *handle)
+{
+  TUIData *tui = handle->data;
+  if (!tui->smooth_anim_active) {
+    uv_timer_stop(handle);
+    return;
+  }
+  uint64_t now = uv_now(&tui->loop->uv);
+  int elapsed = (int)(now - tui->smooth_anim_start_ms);
+  if (elapsed >= tui->smooth_anim_duration_ms) {
+    tui_smooth_anim_finish(tui);
+    return;
+  }
+  double t = (double)elapsed / (double)tui->smooth_anim_duration_ms;
+  double eased = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
+  int64_t px = (int64_t)llround((double)tui->smooth_anim_total_px * eased);
+  smooth_anim_apply_position(tui, px);
+  flush_buf(tui, kFlushBufFinal);
+}
+
+static void smooth_anim_begin(TUIData *tui)
+{
+  int h = MAX(1, tui->smooth_cell_height);
+  int rows = tui->smooth_capture_rows;
+  tui->smooth_capture = false;
+  if (rows == 0 || h <= 0) {
+    return;
+  }
+  tui->smooth_anim_active = true;
+  tui->smooth_anim_top = tui->smooth_capture_top;
+  tui->smooth_anim_left = tui->smooth_capture_left;
+  tui->smooth_anim_width = tui->smooth_capture_right - tui->smooth_capture_left;
+  tui->smooth_anim_height = tui->smooth_capture_bot - tui->smooth_capture_top;
+  tui->smooth_anim_rows = rows;
+  tui->smooth_anim_shift = 0;
+  tui->smooth_anim_total_px = (int64_t)rows * h;
+  tui->smooth_anim_last_px = 0;
+  tui->smooth_anim_start_ms = uv_now(&tui->loop->uv);
+  tui->smooth_anim_duration_ms = MAX(60, MIN(200, abs(rows) * 16));
+  out_printf(tui, 128, "\x1b]2254;a=d:i=%d:x=%d:y=%d:w=%d:h=%d:k=%d:p=1",
+             2, tui->smooth_anim_left + 1, tui->smooth_anim_top + 1,
+             tui->smooth_anim_width, tui->smooth_anim_height, tui->smooth_anim_height);
+  out_len(tui, "\x1b\\");
+  tui->grid.row = -1;
+  flush_buf(tui, kFlushBufFinal);
+  uv_timer_start(&tui->smooth_anim_timer, smooth_anim_tick_cb, 16, 16);
+}
+
+static void smooth_anim_abort(TUIData *tui)
+{
+  if (tui->smooth_anim_active) {
+    uv_timer_stop(&tui->smooth_anim_timer);
+    out_printf(tui, 32, "\x1b]2254;a=r:i=%d\x1b\\", 2);
+    tui->smooth_anim_active = false;
+    tui->grid.row = -1;
+  }
+  tui->smooth_capture = false;
+}
+
 void tui_grid_resize(TUIData *tui, Integer g, Integer width, Integer height)
 {
   UGrid *grid = &tui->grid;
+  smooth_anim_abort(tui);
+  tui_smooth_scroll_cancel(tui);
+  if (tui->smooth_scroll_initialized) {
+    out(tui, S_LEN("\x1b[16t"));
+  }
   ugrid_resize(grid, (int)width, (int)height);
 
   // resize might not always be followed by a clear before flush
@@ -1378,6 +1734,8 @@ void tui_grid_resize(TUIData *tui, Integer g, Integer width, Integer height)
 void tui_grid_clear(TUIData *tui, Integer g)
 {
   UGrid *grid = &tui->grid;
+  smooth_anim_abort(tui);
+  tui_smooth_scroll_cancel(tui);
   ugrid_clear(grid);
   // safe to clear cache at this point
   schar_cache_clear_if_full();
@@ -1595,6 +1953,46 @@ void tui_grid_scroll(TUIData *tui, Integer g, Integer startrow, Integer endrow, 
   bool fullwidth = left == 0 && right == tui->width - 1;
   bool full_screen_scroll = fullwidth && top == 0 && bot == tui->height - 1;
 
+  bool smooth_match = tui->smooth_scroll_enabled && tui->smooth_region_defined
+                      && top == tui->smooth_region_row
+                      && bot == tui->smooth_region_row + tui->smooth_region_height - 1
+                      && left == tui->smooth_region_col
+                      && right == tui->smooth_region_col + tui->smooth_region_width - 1;
+  if (smooth_match && tui->smooth_sync_pending) {
+    ugrid_scroll(grid, top, bot, left, right, (int)rows);
+    // Terminal cells were already moved by OSC 2254.
+    tui->smooth_sync_pending = false;
+    grid->row = -1;
+    return;
+  } else if (smooth_match) {
+    // Unexpected scroll inside an active smooth region: drop it and fall back.
+    tui_smooth_scroll_cancel(tui);
+  }
+
+  if (tui->smooth_scroll_enabled && rows != 0) {
+    if (tui->smooth_anim_active) {
+      tui_smooth_anim_finish(tui);
+    }
+    if (tui->smooth_capture) {
+      if (top == tui->smooth_capture_top && bot + 1 == tui->smooth_capture_bot
+          && left == tui->smooth_capture_left && right + 1 == tui->smooth_capture_right) {
+        ugrid_scroll(grid, top, bot, left, right, (int)rows);
+        grid->row = -1;
+        return;
+      }
+      tui->smooth_capture = false;
+    }
+    tui->smooth_capture = true;
+    tui->smooth_capture_top = top;
+    tui->smooth_capture_bot = bot + 1;
+    tui->smooth_capture_left = left;
+    tui->smooth_capture_right = right + 1;
+    tui->smooth_capture_rows = (int)rows;
+    ugrid_scroll(grid, top, bot, left, right, (int)rows);
+    grid->row = -1;
+    return;
+  }
+
   ugrid_scroll(grid, top, bot, left, right, (int)rows);
 
   bool has_lr_margins = tui->has_left_and_right_margin_mode && tui->can_set_lr_margin;
@@ -1776,8 +2174,14 @@ void tui_flush(TUIData *tui)
     }
   }
 
+  if (tui->smooth_capture) {
+    smooth_anim_begin(tui);
+    return;
+  }
+
   cursor_goto(tui, tui->row, tui->col);
 
+  tui->smooth_sync_pending = false;
   flush_buf(tui, kFlushBufFinal);
 }
 
@@ -1976,19 +2380,44 @@ void tui_raw_line(TUIData *tui, Integer g, Integer linerow, Integer startcol, In
     grid->cells[linerow][c].data = chunk[c - startcol];
     grid->cells[linerow][c].attr = attrs[c - startcol];
   }
+  bool smooth_suppress = tui->smooth_capture
+                         && linerow >= tui->smooth_capture_top
+                         && linerow < tui->smooth_capture_bot;
+  bool suppressed_any = false;
   UGRID_FOREACH_CELL(grid, (int)linerow, (int)startcol, (int)endcol, {
-    print_cell_at_pos(tui, (int)linerow, curcol, cell,
-                      curcol < endcol - 1 && (cell + 1)->data == NUL);
+    if (smooth_suppress && curcol >= tui->smooth_capture_left
+        && curcol < tui->smooth_capture_right) {
+      suppressed_any = true;
+    } else {
+      print_cell_at_pos(tui, (int)linerow, curcol, cell,
+                        curcol < endcol - 1 && (cell + 1)->data == NUL);
+    }
   });
 
   if (clearcol > endcol) {
     ugrid_clear_chunk(grid, (int)linerow, (int)endcol, (int)clearcol,
                       (sattr_T)clearattr);
-    clear_region(tui, (int)linerow, (int)linerow + 1, (int)endcol, (int)clearcol,
-                 (int)clearattr);
+    if (!smooth_suppress) {
+      clear_region(tui, (int)linerow, (int)linerow + 1, (int)endcol, (int)clearcol,
+                   (int)clearattr);
+    } else {
+      if ((int)endcol < tui->smooth_capture_left) {
+        int stop = MIN((int)clearcol, tui->smooth_capture_left);
+        clear_region(tui, (int)linerow, (int)linerow + 1, (int)endcol, stop, (int)clearattr);
+      }
+      if ((int)clearcol > tui->smooth_capture_right) {
+        int start = MAX((int)endcol, tui->smooth_capture_right);
+        clear_region(tui, (int)linerow, (int)linerow + 1, start, (int)clearcol,
+                     (int)clearattr);
+      }
+      suppressed_any = true;
+    }
+  }
+  if (suppressed_any) {
+    grid->row = -1;
   }
 
-  if (flags & kLineFlagWrap && tui->width == grid->width
+  if (!smooth_suppress && flags & kLineFlagWrap && tui->width == grid->width
       && linerow + 1 < grid->height) {
     // Only do line wrapping if the grid width is equal to the terminal
     // width and the line continuation is within the grid.
@@ -2613,7 +3042,7 @@ static void augment_terminfo(TUIData *tui, const char *term, int vte_version, in
 
 static bool should_invisible(TUIData *tui)
 {
-  return tui->busy || tui->want_invisible;
+  return tui->busy || tui->want_invisible || tui->smooth_anim_active;
 }
 
 /// Flushes the rendered buffer to the TTY.

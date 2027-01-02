@@ -27,6 +27,7 @@
 #include "nvim/msgpack_rpc/channel.h"
 #include "nvim/msgpack_rpc/channel_defs.h"
 #include "nvim/msgpack_rpc/packer.h"
+#include "nvim/mouse.h"
 #include "nvim/msgpack_rpc/packer_defs.h"
 #include "nvim/types_defs.h"
 #include "nvim/ui.h"
@@ -67,5 +68,34 @@ void nvim_ui_term_event(uint64_t channel_id, String event, Object value, Error *
     const String termresponse = value.data.string;
     set_vim_var_string(VV_TERMRESPONSE, termresponse.data, (ptrdiff_t)termresponse.size);
     do_termresponse_autocmd(termresponse, channel_id);
+  } else if (strequal("smoothscroll_init", event.data)) {
+    if (value.type == kObjectTypeArray && value.data.array.size >= 2) {
+      Object h = value.data.array.items[0];
+      Object w = value.data.array.items[1];
+      if (h.type == kObjectTypeInteger && w.type == kObjectTypeInteger) {
+        smooth_scroll_init((int)h.data.integer, (int)w.data.integer);
+      }
+    }
+  } else if (strequal("smoothscroll_reset", event.data)) {
+    smooth_scroll_reset_from_tui();
+  } else if (strequal("smoothscroll_scroll", event.data)) {
+    if (value.type == kObjectTypeArray && value.data.array.size >= 6) {
+      Array a = value.data.array;
+      bool ok = true;
+      for (size_t i = 0; i < 6; i++) {
+        if (a.items[i].type != kObjectTypeInteger) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) {
+        smooth_scroll_handle_wheel((int)a.items[0].data.integer,
+                                   (int)a.items[1].data.integer,
+                                   (int)a.items[2].data.integer,
+                                   (int)a.items[3].data.integer,
+                                   (int)a.items[4].data.integer,
+                                   (int)a.items[5].data.integer);
+      }
+    }
   }
 }

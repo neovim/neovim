@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -59,6 +60,7 @@
 #include "nvim/strings.h"
 #include "nvim/terminal.h"
 #include "nvim/types_defs.h"
+#include "nvim/tui/tui_defs.h"
 #include "nvim/ui.h"
 #include "nvim/ui_compositor.h"
 #include "nvim/vim_defs.h"
@@ -2152,4 +2154,311 @@ void f_getmousepos(typval_T *argvars, typval_T *rettv, EvalFuncData fptr)
   tv_dict_add_nr(d, S_LEN("line"), (varnumber_T)lnum);
   tv_dict_add_nr(d, S_LEN("column"), column);
   tv_dict_add_nr(d, S_LEN("coladd"), coladd);
+}
+
+
+// Smooth pixel scrolling using the kitty OSC 2254 + mode 5523 protocols.
+typedef struct {
+  bool enabled;
+  int cell_height;
+  int cell_width;
+  bool active;
+  int id;
+  win_T *win;
+  int row, col, width, height;
+  int64_t p;
+  int s;
+  double pending_pixels;
+  bool changed_sms;
+  bool prev_sms;
+} SmoothScrollState;
+
+static SmoothScrollState smooth;
+static bool smooth_scroll_in_mouse = false;
+
+bool smooth_scroll_is_enabled(void)
+{
+  return smooth.enabled;
+}
+
+bool smooth_scroll_mouse_scrolling(void)
+{
+  return smooth_scroll_in_mouse;
+}
+
+static int64_t smooth_floor_div(int64_t a, int64_t b)
+{
+  int64_t q = a / b;
+  int64_t r = a % b;
+  if (r != 0 && ((r < 0) != (b < 0))) {
+    q--;
+  }
+  return q;
+}
+
+static int64_t smooth_ceil_div(int64_t a, int64_t b)
+{
+  return -smooth_floor_div(-a, b);
+}
+
+static void smooth_scroll_restore_window(void)
+{
+  if (smooth.changed_sms && smooth.win != NULL && win_valid(smooth.win)) {
+    smooth.win->w_p_sms = smooth.prev_sms;
+    if (!smooth.prev_sms) {
+      smooth.win->w_skipcol = 0;
+      redraw_later(smooth.win, UPD_VALID);
+    }
+  }
+  smooth.changed_sms = false;
+}
+
+static void smooth_scroll_send_remove(void)
+{
+  if (smooth.active) {
+    ui_call__smooth_scroll(kSmoothScrollRemove, smooth.id, 0, 0, 0, 0, 0);
+  }
+  smooth_scroll_restore_window();
+  smooth.active = false;
+  smooth.win = NULL;
+  smooth.pending_pixels = 0;
+}
+
+void smooth_scroll_init(int cell_height, int cell_width)
+{
+  smooth.enabled = cell_height > 0;
+  smooth.cell_height = MAX(1, cell_height);
+  smooth.changed_sms = false;
+  smooth.cell_width = MAX(1, cell_width);
+  smooth.active = false;
+  smooth.win = NULL;
+  smooth.pending_pixels = 0;
+  smooth.p = 0;
+  smooth.s = 0;
+}
+
+void smooth_scroll_reset_from_tui(void)
+{
+  smooth_scroll_restore_window();
+  smooth.active = false;
+  smooth.win = NULL;
+  smooth.pending_pixels = 0;
+  smooth.p = 0;
+  smooth.s = 0;
+}
+
+static win_T *smooth_find_window(int row, int col)
+{
+  int grid = DEFAULT_GRID_HANDLE;
+  int r = row;
+  int c = col;
+  win_T *wp = mouse_find_win_inner(&grid, &r, &c);
+  if (wp == NULL || r < 0 || c < 0 || r >= wp->w_view_height || c >= wp->w_view_width) {
+    return NULL;
+  }
+  return wp;
+}
+
+static bool smooth_scroll_window_rect(win_T *wp, int *row, int *col, int *width, int *height)
+{
+  if (wp == NULL || !win_valid(wp) || wp->w_floating || wp->w_grid.target != &default_grid) {
+    return false;
+  }
+  if (wp->w_view_width <= 0 || wp->w_view_height <= 0) {
+    return false;
+  }
+  int r = wp->w_grid.row_offset;
+  int c = wp->w_grid.col_offset;
+  int w = wp->w_view_width;
+  int h = wp->w_view_height;
+  if (r < 0 || c < 0 || w <= 0 || h <= 0 || r + h > Rows || c + w > Columns) {
+    return false;
+  }
+  FOR_ALL_WINDOWS_IN_TAB(other, curtab) {
+    if (!other->w_floating || other->w_config.hide || other->w_grid_alloc.chars == NULL) {
+      continue;
+    }
+    int orow = other->w_winrow;
+    int ocol = other->w_wincol;
+    int oheight = other->w_height_outer;
+    int owidth = other->w_width_outer;
+    if (!(orow >= r + h || orow + oheight <= r || ocol >= c + w || ocol + owidth <= c)) {
+      return false;
+    }
+  }
+  *row = r;
+  *col = c;
+  *width = w;
+  *height = h;
+  return true;
+}
+
+/// Scroll window wp by up to steps screen lines, returning actual lines moved.
+/// forward=true moves towards the end of the buffer (top line increases).
+static int smooth_scroll_window_lines(win_T *wp, int steps, bool forward)
+{
+  int changed = 0;
+  win_T *old_curwin = curwin;
+  buf_T *old_curbuf = curbuf;
+  curwin = wp;
+  curbuf = wp->w_buffer;
+  bool prev_in_mouse = smooth_scroll_in_mouse;
+  smooth_scroll_in_mouse = true;
+  for (int i = 0; i < steps; i++) {
+    linenr_T topline = wp->w_topline;
+    int topfill = wp->w_topfill;
+    colnr_T skipcol = wp->w_skipcol;
+    // scroll_redraw(up=true) is CTRL-E: content moves up, top line increases.
+    scroll_redraw(forward, 1);
+    if (wp->w_topline == topline && wp->w_topfill == topfill && wp->w_skipcol == skipcol) {
+      break;
+    }
+    changed += forward ? 1 : -1;
+  }
+  smooth_scroll_in_mouse = prev_in_mouse;
+  wp->w_redr_status = true;
+  curwin = old_curwin;
+  curbuf = old_curbuf;
+  return changed;
+}
+
+void smooth_scroll_notify_viewport_scroll(win_T *wp, int rows)
+{
+  if (!smooth.enabled || rows == 0 || wp == NULL || !win_valid(wp) || wp->w_floating
+      || wp->w_grid.target != &default_grid) {
+    return;
+  }
+  int r = wp->w_grid.row_offset;
+  int c = wp->w_grid.col_offset;
+  int w = wp->w_view_width;
+  int h = wp->w_view_height;
+  int wr = 0, wc = 0, ww = 0, wh = 0;
+  if (!smooth_scroll_window_rect(wp, &wr, &wc, &ww, &wh) || wr != r || wc != c || ww != w
+      || wh != h) {
+    return;
+  }
+  ui_call__smooth_scroll(kSmoothScrollKey, 0, r, c, w, h, rows);
+}
+
+static void smooth_scroll_fallback(win_T *wp, int dy)
+{
+  int lines = MAX(1, (int)p_mousescroll_vert);
+  smooth_scroll_window_lines(wp, lines, dy > 0);
+  update_screen();
+  ui_flush();
+}
+
+void smooth_scroll_handle_wheel(int row, int col, int dx, int dy, int unit, int mult_milli)
+{
+  if (!smooth.enabled || smooth.cell_height <= 0 || dy == 0) {
+    return;
+  }
+  double px_delta;
+  if (unit == 2) {
+    double m = mult_milli > 0 ? (double)mult_milli / 1000.0 : 1.0;
+    px_delta = (double)dy * m;
+  } else {
+    double lpc = mult_milli > 0 ? (double)mult_milli / 1000.0 : 3.0;
+    px_delta = lpc * (double)dy / 120.0 * (double)smooth.cell_height;
+  }
+  win_T *wp = smooth_find_window(row, col);
+  int wr = 0, wc = 0, ww = 0, wh = 0;
+  if (wp == NULL || !smooth_scroll_window_rect(wp, &wr, &wc, &ww, &wh)) {
+    smooth_scroll_send_remove();
+    if (wp != NULL) {
+      smooth_scroll_fallback(wp, dy);
+      ui_flush();
+    }
+    return;
+  }
+  if (smooth.active
+      && (!win_valid(smooth.win) || smooth.win != wp || smooth.row != wr || smooth.col != wc
+          || smooth.width != ww || smooth.height != wh)) {
+    smooth_scroll_send_remove();
+  }
+  bool defined_now = false;
+  if (!smooth.active) {
+    smooth.id = 1;
+    smooth.win = wp;
+    smooth.row = wr;
+    smooth.col = wc;
+    smooth.width = ww;
+    smooth.height = wh;
+    smooth.p = 0;
+    smooth.s = 0;
+    smooth.pending_pixels = 0;
+    smooth.changed_sms = wp->w_p_wrap && !wp->w_p_sms;
+    if (smooth.changed_sms) {
+      smooth.prev_sms = wp->w_p_sms;
+      wp->w_p_sms = true;
+    }
+    smooth.active = true;
+    defined_now = true;
+    ui_call__smooth_scroll(kSmoothScrollDefine, smooth.id, smooth.row, smooth.col,
+                           smooth.width, smooth.height, 0);
+  }
+
+  double val = smooth.pending_pixels + px_delta;
+  int d;
+  double rounded = round(val);
+  if (fabs(val - rounded) < 1e-6) {
+    d = (int)rounded;
+    smooth.pending_pixels = 0;
+  } else {
+    d = (int)val;
+    smooth.pending_pixels = val - d;
+  }
+  if (d == 0) {
+    if (defined_now) {
+      ui_flush();
+    }
+    return;
+  }
+
+  int64_t old_p = smooth.p;
+  int old_s = smooth.s;
+  int64_t target_p = old_p + d;
+  if (target_p > 2147483647) {
+    target_p = 2147483647;
+  } else if (target_p < -2147483647) {
+    target_p = -2147483647;
+  }
+  int h = smooth.cell_height;
+  int64_t desired_s = old_s;
+  if (target_p > old_p) {
+    desired_s = smooth_ceil_div(target_p, h);
+  } else if (target_p < old_p) {
+    desired_s = smooth_floor_div(target_p, h);
+  }
+  int actual_s = old_s;
+  if (desired_s != old_s) {
+    int steps = (int)llabs(desired_s - old_s);
+    bool forward = desired_s > old_s;
+    actual_s = old_s + smooth_scroll_window_lines(wp, steps, forward);
+  }
+  int64_t new_p;
+  if (actual_s == desired_s) {
+    new_p = target_p;
+  } else if (desired_s > old_s) {
+    int64_t limit = (int64_t)actual_s * h;
+    new_p = MIN(target_p, MAX(old_p, limit));
+  } else {
+    int64_t limit = (int64_t)actual_s * h;
+    new_p = MAX(target_p, MIN(old_p, limit));
+  }
+  if (new_p == old_p && actual_s == old_s) {
+    smooth.pending_pixels = 0;
+    if (defined_now) {
+      ui_flush();
+    }
+    return;
+  }
+  int action = actual_s != old_s ? kSmoothScrollSync : kSmoothScrollTo;
+  ui_call__smooth_scroll(action, smooth.id, 0, 0, 0, 0, (Integer)new_p);
+  smooth.p = new_p;
+  smooth.s = actual_s;
+  if (actual_s != old_s) {
+    update_screen();
+  }
+  ui_flush();
 }
