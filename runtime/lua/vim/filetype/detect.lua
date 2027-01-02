@@ -883,29 +883,37 @@ function M.header(_, bufnr)
     return 'ch'
   end
 
+  local any_objc = false
+  local any_cpp = false
+
   for _, line in ipairs(getlines(bufnr, 1, 100)) do
-    if
-      findany(line:lower(), { '^%s*@interface%f[^%w_]', '^%s*@end%f[^%w_]', '^%s*@class%f[^%w_]' })
-    then
-      if vim.g.c_syntax_for_h then
-        return 'objc'
-      else
-        return 'objcpp'
-      end
-    end
-    if
-      findany(line:lower(), {
+    any_objc = any_objc
+      or findany(line:lower(), {
+        '^%s*#import%f[^%w_]',
+        '^%s*@import%f[^%w_]',
+        '^%s*@interface%f[^%w_]',
+        '^%s*@end%f[^%w_]',
+        '^%s*@class%f[^%w_]',
+      })
+
+    any_cpp = any_cpp
+      or findany(line:lower(), {
         '^%s*class%f[^%w_]',
         '^%s*namespace%f[^%w_]',
         '^%s*template%f[^%w_]',
         '^%s*using%f[^%w_]',
       })
-    then
-      return 'cpp'
-    end
   end
 
-  return 'c'
+  if any_objc and any_cpp then
+    return 'objcpp'
+  elseif any_objc then
+    return 'objc'
+  elseif any_cpp then
+    return 'cpp'
+  else
+    return 'c'
+  end
 end
 
 --- Recursively searches for Hare source files within a directory, up to a given
