@@ -1540,6 +1540,7 @@ static void win_update(win_T *wp)
 
   // Validate w_virtcol here as it can change the redraw type.
   validate_virtcol(wp);
+  validate_cursor_col(wp);
   type = wp->w_redr_type;
 
   // Make sure skipcol is valid, it depends on various options, the window width and the topline's
